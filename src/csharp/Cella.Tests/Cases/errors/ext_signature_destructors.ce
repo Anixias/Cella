@@ -31,7 +31,6 @@ ext
 {
 	show: fun(buffer: Buffer) -> i32
 	keep: fun(buffer: Buffer)
-	fill: fun(mut buffer: Buffer)
 	make: fun -> Buffer
 	hold: fun(holder: Holder)
 	send: fun(packet: Packet)
@@ -41,6 +40,6 @@ ext
 }
 
 echo: ext fun(buffer: Buffer) -> Buffer => buffer
-forward: fun(imm callback: fun[ext fun[Buffer]]) {}
+forward: fun(callback: ref fun[ext fun[Buffer]]) {}
 
 main: fun -> i32 => 0

@@ -1,18 +1,18 @@
-Error at ext_constraint_arguments.ce:35:69
+Error at ext_constraint_arguments.ce:35:70
 34 │ 
-35 │ outer[U]: fun(f: ext fun[i32 -> i32], imm value: U) -> i32 => visit[U](undef, null)
-                                                                         ^ 'visit' requires 'T: ext'
-                                                                         | 'U' can't be used in 'ext' signatures
+35 │ outer[U]: fun(f: ext fun[i32 -> i32], value: imm[U]) -> i32 => visit[U](undef, null)
+                                                                          ^ 'visit' requires 'T: ext'
+                                                                          | 'U' can't be used in 'ext' signatures
 
 Error at ext_constraint_arguments.ce:39:17
 38 │ {
 39 │     var f: ext fun[array[T, 2] -> i32]
                         ╘═════════╛ Cannot use 'array[T, 2]' in 'ext' signatures
 
-Error at ext_constraint_arguments.ce:40:35
+Error at ext_constraint_arguments.ce:40:36
 39 │ var f: ext fun[array[T, 2] -> i32]
-40 │ val g = fun(imm x: T) -> ext fun[T -> i32] => undef
-                                      ^ Cannot use 'T' in 'ext' signatures
+40 │ val g = fun(x: imm[T]) -> ext fun[T -> i32] => undef
+                                       ^ Cannot use 'T' in 'ext' signatures
 
 Error at ext_constraint_arguments.ce:46:2
 45 │ {

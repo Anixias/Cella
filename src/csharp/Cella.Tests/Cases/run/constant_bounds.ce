@@ -7,30 +7,30 @@ ext
 
 Score: trait
 {
-	score: fun(self) -> i32
+	score: fun(own self) -> i32
 }
 
 Ranked: trait req Score
 {
-	rank: fun(self) -> i32
-	weight: fun(self) -> i32 => 1
+	rank: fun(own self) -> i32
+	weight: fun(own self) -> i32 => 1
 }
 
 Gem: rec impl const Ranked
 {
 	value: i32
 	
-	score: const fun(self) -> i32 => self.value * 10
-	rank: const fun(self) -> i32 => self.value
-	weight: const fun(self) -> i32 => 2
+	score: const fun(own self) -> i32 => self.value * 10
+	rank: const fun(own self) -> i32 => self.value
+	weight: const fun(own self) -> i32 => 2
 }
 
 Rock: rec impl Ranked
 {
 	value: i32
 	
-	score: fun(self) -> i32 => self.value
-	rank: fun(self) -> i32 => 0
+	score: fun(own self) -> i32 => self.value
+	rank: fun(own self) -> i32 => 0
 }
 
 Pair[T]: rec

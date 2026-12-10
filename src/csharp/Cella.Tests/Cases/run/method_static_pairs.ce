@@ -9,7 +9,7 @@ P: rec
 {
 	x: i32
 
-	f: fun(imm self)
+	f: fun(self)
 	{
 		printf("method %d\n", self.x)
 	}
@@ -19,7 +19,7 @@ P: rec
 		printf("static %d\n", p.x)
 	}
 
-	g: fun(imm self, y: i32 = 0)
+	g: fun(self, y: i32 = 0)
 	{
 		printf("g method %d\n", y)
 	}

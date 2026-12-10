@@ -2,12 +2,7 @@ mod test
 
 Tag: trait
 {
-	tag: fun(imm self) -> i32
-}
-
-Token: ref rec
-{
-	id: i32
+	tag: fun(self) -> i32
 }
 
 Box[T]: rec
@@ -15,24 +10,14 @@ Box[T]: rec
 	value: T
 }
 
-List[T: noref]: rec
-{
-	value: T
-}
-
 Box[T]: impl Tag
 {
-	tag: fun(imm self) -> i32 => 1
+	tag: fun(self) -> i32 => 1
 }
 
 Box[i32]: impl Tag
 {
 	tag: fun(self) -> i32 => 2
-}
-
-List[Token]: impl
-{
-	get: fun(self) -> i32 => 1
 }
 
 main: fun -> i32 => 0

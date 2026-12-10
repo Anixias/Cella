@@ -41,14 +41,8 @@ public sealed partial class CodeGenerator
 		var target = (FunctionType)Substitute(conversion.To);
 		switch (Substitute(conversion.From))
 		{
-			case ClosureType closure when TakesCopies(closure.Signature, target):
-				return BuildFunctionValue(type, GetClosureCallThunk(target, closure), address, builder);
-			
 			case ClosureType closure:
 				return BuildFunctionValue(type, GetFunctionValue(closure.Function), address, builder);
-			
-			case FunctionType stored when TakesCopies(stored, target):
-				return BuildFunctionValue(type, GetStoredCallThunk(target, stored), address, builder);
 			
 			case FunctionType { IsExternal: true } external:
 				return BuildFunctionValue(type, GetExternalCallThunk(external),

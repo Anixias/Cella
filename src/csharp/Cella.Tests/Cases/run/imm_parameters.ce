@@ -14,7 +14,7 @@ Token: own rec
 		printf("drop %d\n", self.id)
 	}
 
-	get: fun(imm self) -> i32 => self.id
+	get: fun(self) -> i32 => self.id
 }
 
 Point: rec
@@ -23,13 +23,13 @@ Point: rec
 	y: i32
 
 	moved: fun(self, dx: i32) -> Point => Point(self.x + dx, self.y)
-	first: fun(imm self) -> imm[i32] => imm self.x
+	first: fun(self) -> imm[i32] => @self.x
 }
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
-	scaled: fun(imm self, imm factor: i32) -> i32
+	area: fun(self) -> i32
+	scaled: fun(self, factor: i32) -> i32
 }
 
 Square: rec impl Shape
@@ -40,25 +40,28 @@ Square: rec impl Shape
 	scaled: fun(self, factor: i32) -> i32 => self.side * factor
 }
 
-show: fun(imm token: Token) -> i32 => token.id
+show: fun(token: imm[Token]) -> i32 => token.id
 
 sum: fun(p: Point) -> i32 => p.x + p.y
 
 copies[T: copy]: fun(value: T) -> T => value
 
-measure[T: Shape]: fun(imm shape: T) -> i32 => shape.area() + shape.scaled(2)
+measure[T: Shape]: fun(shape: imm[T]) -> i32 => shape.area() + shape.scaled(2)
 
-total: fun(imm shape: dyn[Shape]) -> i32 => shape.area() + shape.scaled(3)
+total: fun(shape: imm[dyn[Shape]]) -> i32 => shape.area() + shape.scaled(3)
 
 main: fun -> i32
 {
 	val token = Token(5)
 	var point = Point(2, 3)
 	val square = Square(4)
-	printf("%d %d %d %d\n", show(imm token), show(Token(6)), token.get(), sum(point))
+	{
+		val temporary1 = Token(6)
+		printf("%d %d %d %d\n", show(@token), show(@temporary1), token.get(), sum(point))
+	}
 	val next = point.moved(10)
 	point.x = 7
-	printf("%d %d %d %d\n", next.x, point.first(), copies(9), copies(point).y)
-	printf("%d %d %d\n", measure(imm square), total(imm square), square.area())
+	printf("%d %d %d %d\n", next.x, (*point.first()), copies(9), copies(point).y)
+	printf("%d %d %d\n", measure(@square), total(@square), square.area())
 	ret 0
 }

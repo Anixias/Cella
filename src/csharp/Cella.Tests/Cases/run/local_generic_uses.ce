@@ -8,13 +8,13 @@ ext
 twice: fun(x: i32) -> i32 => x * 2
 twice: fun(x: f64) -> f64 => x * 2.0
 
-apply[T: copy]: fun(imm f: fun[T -> T], x: T) -> T => f(x)
+apply[T: copy]: fun(f: ref fun[T -> T], x: T) -> T => f(x)
 
-swap[T: copy + noref]: fun(mut a: T, mut b: T)
+swap[T: copy]: fun(a: ptr[T], b: ptr[T])
 {
-	val t = a
-	a = b
-	b = t
+	val t = *a
+	*a = *b
+	*b = t
 }
 
 main: fun -> i32
@@ -23,7 +23,7 @@ main: fun -> i32
 	val g = fun(x) => x + 1
 	var x = 1
 	var y: u8 = 2
-	swap(mut x, mut y)
-	printf("%.1f %d %d %d\n", apply(imm f, 2.5), apply(imm g, 2), x, y)
+	swap(@x, @y)
+	printf("%.1f %d %d %d\n", apply(f, 2.5), apply(g, 2), x, y)
 	ret 0
 }

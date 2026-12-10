@@ -10,7 +10,7 @@ Slots[const N: usize]: rec
 	count: i32
 	per: const usize = 10 / N
 
-	share: fun(imm self) -> usize => per
+	share: fun(self) -> usize => per
 }
 
 main: fun -> i32
@@ -30,14 +30,14 @@ when windows
 {
 	ext
 	{
-		write: ext("_write") fun(fd: i32, data: ptr, count: u32) -> i32
+		write: ext("_write") fun(fd: i32, data: imm, count: u32) -> i32
 	}
 }
 else
 {
 	ext
 	{
-		write: fun(fd: i32, data: ptr, count: u32) -> i32
+		write: fun(fd: i32, data: imm, count: u32) -> i32
 	}
 }
 

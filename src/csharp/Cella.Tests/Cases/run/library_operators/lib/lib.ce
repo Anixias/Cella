@@ -20,5 +20,5 @@ Tagged[T]: pub rec
 	value: T
 	tag: i32
 
-	<: op(imm a: Tagged[T], imm b: Tagged[T]) -> bool => a.tag < b.tag
+	<: op(a: Tagged[T], b: Tagged[T]) -> bool => a.tag < b.tag
 }

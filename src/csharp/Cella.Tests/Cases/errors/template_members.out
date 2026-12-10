@@ -18,14 +18,9 @@ Error at template_members.ce:14:10
 14 │ val d = text.spec()
              ╘═══════╛ 'spec' takes one argument
 
-Error at template_members.ce:16:21
-15 │ var j: usize = 0
-16 │ val e = text.piece(mut j)
-                        ╘═╛ 'index' isn't a 'mut' parameter
-
-Error at template_members.ce:17:15
-16 │ val e = text.piece(mut j)
-17 │ val f = text.missing(0)
+Error at template_members.ce:15:15
+14 │ val d = text.spec()
+15 │ val f = text.missing(0)
                   ╘═════╛ Type 'fstr[Display]' has no member 'missing'
 
 [compilation failed]

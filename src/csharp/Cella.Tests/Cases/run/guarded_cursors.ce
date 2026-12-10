@@ -22,13 +22,13 @@ Bag: own rec
 	in: op(mut self) -> BagCursor
 	{
 		self.loops += 1
-		ret BagCursor(mut self.loops, imm self.items, 0, 0)
+		ret BagCursor(@self.loops, @self.items, 0, 0)
 	}
 }
 
-BagCursor: own ref rec
+BagCursor: own rec
 {
-	loops: mut[i32]
+	loops: ptr[i32]
 	items: imm[array[Name, 3]]
 	current: usize
 	next: usize
@@ -40,18 +40,18 @@ BagCursor: own ref rec
 		ret self.current < 3
 	}
 
-	*: op(imm self) -> imm[Name] => imm self.items[self.current]
+	*: op(self) -> imm[Name] => @(*self.items)[self.current]
 
 	drop: op
 	{
-		self.loops -= 1
+		*self.loops -= 1
 	}
 }
 
-largest: fun(mut bag: Bag) -> i32
+largest: fun(bag: ptr[Bag]) -> i32
 {
-	var best: imm[Name] = bag.items[0]
-	for imm name in mut bag
+	var best: imm[Name] = @bag.items[0]
+	for @name in *bag
 	{
 		if name.id > best.id
 			best = name
@@ -64,6 +64,6 @@ largest: fun(mut bag: Bag) -> i32
 main: fun -> i32
 {
 	var bag = Bag([Name(4), Name(9), Name(2)], 0)
-	printf("%d\n", largest(mut bag))
+	printf("%d\n", largest(@bag))
 	ret 0
 }

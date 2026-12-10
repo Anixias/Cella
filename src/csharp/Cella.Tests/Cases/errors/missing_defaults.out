@@ -123,10 +123,10 @@ Hint at missing_defaults.ce:146:1
 146 │ closer: fun -> i32
       ╘════╛ 'closer' is never used
 
-Error at missing_defaults.ce:149:25
+Error at missing_defaults.ce:149:22
 148 │ var closer: Closer
-149 │ ret describeCloser(imm closer)
-                             ╘════╛ Cannot use uninitialized values
+149 │ ret describeCloser(@closer)
+                          ╘════╛ Cannot use uninitialized values
 
 Hint at missing_defaults.ce:152:1
 151 │ 
@@ -143,10 +143,10 @@ Hint at missing_defaults.ce:158:1
 158 │ keeper: fun -> i32
       ╘════╛ 'keeper' is never used
 
-Error at missing_defaults.ce:162:25
+Error at missing_defaults.ce:162:22
 161 │ keeper.count = 1
-162 │ ret describeKeeper(imm keeper)
-                             ╘════╛ Cannot use partly initialized values
+162 │ ret describeKeeper(@keeper)
+                          ╘════╛ Cannot use partly initialized values
 
 Hint at missing_defaults.ce:173:1
 172 │ 

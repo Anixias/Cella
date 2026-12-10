@@ -24,8 +24,8 @@ Point: rec
 {
 	x: i32
 	y:
-	scale: fun(imm self, factor) -> i32 => self.x
-	shift: fun(imm self) -> i32
+	scale: fun(self, factor) -> i32 => self.x
+	shift: fun(self) -> i32
 	new: op(x: i32, y)
 	{
 		self.x = x
@@ -38,7 +38,7 @@ Payload: enum
 	some(value: )
 }
 
-first[T: ]: fun(imm a: T) -> i32 => 0
+first[T: ]: fun(a: T) -> i32 => 0
 
 none: fun -> Payload => Payload.none
 

@@ -10,21 +10,21 @@ Hint at constant_properties.ce:22:3
 
 Error at constant_properties.ce:55:9
 54 │ 
-55 │ width: get(imm self) -> u32 => self.side
+55 │ width: get(self) -> u32 => self.side
             ╘═╛ 'width' must be 'const' to match 'Sized.width'
 
 Error at constant_properties.ce:60:3
 59 │ {
-60 │     get(imm self) => self.side
+60 │     get(self) => self.side
          ╘═╛ 'depth.get' must be 'const' to match 'Sized.depth.get'
 
 Error at constant_properties.ce:73:10
-72 │ width: const get(imm self) -> u32 => self.side
-73 │ height: get(imm self) -> u32 => self.side
+72 │ width: const get(self) -> u32 => self.side
+73 │ height: get(self) -> u32 => self.side
              ╘═╛ 'height' must be 'const' in 'impl const Sized'
 
 Error at constant_properties.ce:78:3
-77 │ const get(imm self) => self.side
+77 │ const get(self) => self.side
 78 │ set(mut self, value)
      ╘═╛ 'depth.set' must be 'const' in 'impl const Sized'
 

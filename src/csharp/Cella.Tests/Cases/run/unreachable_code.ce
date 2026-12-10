@@ -62,15 +62,18 @@ held: fun -> i32
 	printf("%d ", second.id)
 }
 
-elements: fun(imm fallback: Buffer) -> i32
+elements: fun(fallback: imm[Buffer]) -> i32
 {
-	val views = [imm fallback, ret fallback.id]
+	val views = [fallback, ret fallback.id]
 	ret views[0].id
 }
 
 main: fun -> i32
 {
-	printf("%d %d %d %d\n", count(10), forever(), held(), elements(Buffer(3)))
+	{
+		val temporary1 = Buffer(3)
+		printf("%d %d %d %d\n", count(10), forever(), held(), elements(@temporary1))
+	}
 	ret 0
 	printf("after\n")
 }

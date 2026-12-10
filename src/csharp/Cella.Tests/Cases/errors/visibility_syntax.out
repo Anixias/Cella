@@ -46,7 +46,7 @@ Error at visibility_syntax.ce:26:13
 
 Error at visibility_syntax.ce:27:5
 26 │ e: pvt set mod i32
-27 │ f: pvt set fun(self) -> i32 => 0
+27 │ f: pvt set fun(own self) -> i32 => 0
         ╘═════╛ Cannot use 'pvt set' on functions
 
 Error at visibility_syntax.ce:32:6

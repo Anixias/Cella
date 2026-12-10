@@ -22,7 +22,7 @@ Box[T]: own rec
 		self.target = adopt
 	}
 
-	*: op(imm self) -> imm[T] => imm *self.target
+	*: op(self) -> imm[T] => @*self.target
 
 	drop: op
 	{

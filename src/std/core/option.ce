@@ -5,33 +5,33 @@ Option[T]: pub enum
 	none
 	some(value: T)
 	
-	hasValue: get(imm self) -> bool => self is some(_)
+	hasValue: get(self) -> bool => self is some(_)
 	
-	unwrap: fun(self) -> T => match self
+	unwrap: fun(own self) -> T => match self
 	{
 		some(val value) => value
 		none => panic "called '{nameOf(unwrap)}' on '{nameOf(none)}'"
 	}
 	
-	expect: fun(self, message: str) -> T => match self
+	expect: fun(own self, message: str) -> T => match self
 	{
 		some(val value) => value
 		none => panic message
 	}
 	
-	valueOr: fun(self, fallback: T) -> T => match self
+	valueOr: fun(own self, fallback: T) -> T => match self
 	{
 		some(val value) => value
 		none => fallback
 	}
 	
-	map[U]: fun(self, imm selector: fun[T -> U]) -> Option[U] => match self
+	map[U]: fun(own self, selector: ref fun[T -> U]) -> Option[U] => match self
 	{
 		some(val value) => some(selector(value))
 		none => none
 	}
 	
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		some(val value) => value
 		none => ret none

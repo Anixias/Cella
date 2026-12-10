@@ -37,11 +37,11 @@ TraceBox: own rec
 		*self.pointer = trace
 	}
 
-	*: op(imm self) -> imm[Trace] => imm *self.pointer
+	*: op(self) -> imm[Trace] => @*self.pointer
 
-	*: op(mut self) -> mut[Trace] => mut *self.pointer
+	*: op(mut self) -> ptr[Trace] => @*self.pointer
 
-	value: get(imm self) -> i32 => -1
+	value: get(self) -> i32 => -1
 
 	drop: op
 	{

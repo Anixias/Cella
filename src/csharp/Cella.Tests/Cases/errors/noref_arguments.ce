@@ -1,10 +1,5 @@
 mod test
 
-Cell[Element: noref]: rec
-{
-	value: Element
-}
-
 Copier[Element: copy]: rec
 {
 	value: Element
@@ -12,9 +7,7 @@ Copier[Element: copy]: rec
 
 Holder[T]: rec
 {
-	inner: Cell[T]
 	other: Copier[T]
-	nested: Cell[Cell[T]]
 }
 
 main: fun -> i32 => 0

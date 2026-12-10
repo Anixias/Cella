@@ -39,20 +39,20 @@ public static class Completion
 	
 	private static readonly string[] _expressionKeywords =
 	[
-		"true", "false", "null", "undef", "default", "new", "self", "imm", "mut", "own", "if", "match", "sizeOf",
+		"true", "false", "null", "undef", "default", "new", "self", "imm", "own", "if", "match", "sizeOf",
 		"alignOf", "nameOf"
 	];
 	
-	private static readonly string[] _typeKeywords = ["dyn", "fun", "imm", "mut", ..NativeSymbols.GenericNames];
+	private static readonly string[] _typeKeywords = ["dyn", "fun", "imm", ..NativeSymbols.GenericNames];
 	
 	private static readonly string[] _requirementKeywords =
-		["copy", "noref", "default", "ext", "drop", "null", "atomic", "new", "fun"];
+		["copy", "default", "ext", "drop", "null", "atomic", "new", "fun"];
 	
 	private static readonly string[] _constraintKeywords = ["const", "trait", .._requirementKeywords];
 	
 	private static readonly string[] _declarationKeywords =
 	[
-		"fun", "rec", "enum", "union", "trait", "impl", "ref", "const", "val", "var", "ext", "pub", "pvt", "mod", "op",
+		"fun", "rec", "enum", "union", "trait", "impl", "const", "val", "var", "ext", "pub", "pvt", "mod", "op",
 		"prop", "get", "set", "req"
 	];
 	
@@ -60,7 +60,7 @@ public static class Completion
 	
 	private static readonly HashSet<string> _completionKeywords =
 	[
-		"ret", "if", "while", "match", "in", "is", "panic", "drop", "imm", "mut", "own", "break", "cont", "impl", "req"
+		"ret", "if", "while", "match", "in", "is", "panic", "drop", "own", "break", "cont", "impl", "req"
 	];
 	
 	private static readonly HashSet<char> _operatorCharacters = [..".=+-*/%&|^<>!"];
@@ -345,27 +345,20 @@ public static class Completion
 			return item;
 		}
 		
-		var modes = functions.Select(function => SemanticModel.GetCallParameters(function)
-			.Select(i => ModeOf(function.Signature.GetMode(i))).ToArray()).ToList();
+		var counts = functions.Select(static function => SemanticModel.GetCallParameters(function).Count())
+			.Distinct()
+			.ToList();
 		
-		var shared = modes.Skip(1).All(other => other.SequenceEqual(modes[0])) ? modes[0] : null;
-		item["insertText"] = shared switch
+		item["insertText"] = counts switch
 		{
-			null => $"{name}($0)",
-			[] => $"{name}()$0",
-			_ => $"{name}({string.Join(", ", shared.Select(static (mode, i) => $"{mode}${{{i + 1}}}"))})$0"
+			[0] => $"{name}()$0",
+			[var count] => $"{name}({string.Join(", ", Enumerable.Range(1, count).Select(static i => $"${{{i}}}"))})$0",
+			_ => $"{name}($0)"
 		};
 		
 		item["insertTextFormat"] = Snippet;
 		return item;
 	}
-	
-	private static string ModeOf(ParameterMode mode) => mode switch
-	{
-		ParameterMode.Mut => "mut ",
-		ParameterMode.Imm => "imm ",
-		_ => ""
-	};
 	
 	private static int RankOf(CompletionProbe probe, CompletionCandidate candidate)
 	{

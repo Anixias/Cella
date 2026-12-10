@@ -39,7 +39,7 @@ owned: fun -> i32
 	val x = makeWrap(1)
 	match x
 	{
-		w(Holder(val name)) =>
+		w(Holder(@name)) =>
 		{
 			printf("owned %d\n", name.id)
 			ret name.id
@@ -51,9 +51,10 @@ owned: fun -> i32
 
 temporary: fun -> i32
 {
-	match makeWrap(2)
+	val x = makeWrap(2)
+	match x
 	{
-		w(Holder(val name)) =>
+		w(Holder(@name)) =>
 		{
 			printf("temporary %d\n", name.id)
 			ret name.id
@@ -68,7 +69,7 @@ stored: fun -> i32
 	val x = makeWrap(3)
 	match x
 	{
-		w(Holder(val name)) =>
+		w(Holder(@name)) =>
 		{
 			printf("stored %d\n", name.id)
 			ret name.id
@@ -80,15 +81,16 @@ stored: fun -> i32
 
 mixed: fun(guarded: bool) -> i32
 {
-	match Wrap.pair(Holder(Name(4)), Name(5))
+	val x = Wrap.pair(Holder(Name(4)), Name(5))
+	match x
 	{
-		pair(Holder(val name), Name(val id)) if guarded =>
+		pair(Holder(@name), Name(val id)) if guarded =>
 		{
 			printf("guarded %d %d\n", name.id, id)
 			ret name.id + id
 		}
 
-		pair(Holder(val name), val other) =>
+		pair(Holder(@name), @other) =>
 		{
 			printf("mixed %d %d\n", name.id, other.id)
 			ret name.id

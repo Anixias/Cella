@@ -6,8 +6,8 @@ ext
 
 Option[T]: enum { none, some(value: T) }
 Wrap[T]: rec { value: T }
-pick: fun(imm o: Option[u16]) -> i32 => 16
-pick: fun(imm o: Option[i64]) -> i32 => 64
+pick: fun(o: Option[u16]) -> i32 => 16
+pick: fun(o: Option[i64]) -> i32 => 64
 wrap: fun(w: Wrap[i8]) -> i32 => 8
 wrap: fun(w: Wrap[u8]) -> i32 => 9
 main: fun -> i32

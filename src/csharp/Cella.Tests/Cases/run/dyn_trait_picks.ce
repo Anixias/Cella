@@ -7,17 +7,17 @@ ext
 
 Named: trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 }
 
 Shape: trait req Named
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 }
 
 Other: trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 }
 
 A: rec
@@ -27,19 +27,19 @@ A: rec
 
 A: impl Named
 {
-	name: fun(imm self) -> i32 => 1
+	name: fun(self) -> i32 => 1
 }
 
 A: impl Shape
 {
-	area: fun(imm self) -> i32 => self.v
+	area: fun(self) -> i32 => self.v
 }
 
-f: fun(imm s: dyn[Shape]) -> i32 => Named(s).name() * 10 + Shape(s).name() * 100 + Shape(s).area()
+f: fun(s: imm[dyn[Shape]]) -> i32 => Named((*s)).name() * 10 + Shape((*s)).name() * 100 + Shape((*s)).area()
 
 main: fun -> i32
 {
 	val a = A(3)
-	printf("%d\n", f(imm a))
+	printf("%d\n", f(@a))
 	ret 0
 }

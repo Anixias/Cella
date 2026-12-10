@@ -5,7 +5,7 @@ ext
 	strlen: fun(text: cstr) -> usize
 }
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -24,14 +24,12 @@ bytes: fun(...values: View[u8]) {}
 main: fun -> i32
 {
 	val v = View[i32](null, 0)
-	var n = 1
 	all(1, ...v)
 	all(...v, 1)
 	all(...v, ...v)
 	fixed(...v)
 	strlen(...v)
 	val w = View[i32](...v)
-	all(mut n)
 	all(v)
 	bytes(1, 300)
 	ret 0

@@ -10,13 +10,13 @@ Choice[T]: enum
 	none
 	some(value: T)
 
-	unwrap: fun(self) -> T => match self
+	unwrap: fun(own self) -> T => match self
 	{
 		some(val value) => value
 		none => panic
 	}
 
-	describe: fun(self) -> cstr => nameOf(self.unwrap)
+	describe: fun(own self) -> cstr => nameOf(self.unwrap)
 
 	misuse: fun -> cstr => "called '{nameOf(unwrap)}' on '{nameOf(none)}'"
 

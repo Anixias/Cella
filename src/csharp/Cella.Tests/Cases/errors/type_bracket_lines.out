@@ -9,10 +9,11 @@ Error at type_bracket_lines.ce:16:18
 16 │ function: fun(f: fun
                       ╘═╛ Expected '['
 
-Error at type_bracket_lines.ce:19:18
-18 │ 
+Error at type_bracket_lines.ce:20:2
 19 │ borrowed: fun(b: imm
-                      ╘═╛ Expected '['
+20 │     [i32]) -> i32 = 0
+         ^ Expected ',' or ')'
+         | To match the '(' on line 19
 
 Error at type_bracket_lines.ce:22:21
 21 │ 

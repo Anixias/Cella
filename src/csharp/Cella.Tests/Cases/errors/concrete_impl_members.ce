@@ -2,7 +2,7 @@ mod test
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Box[T]: rec
@@ -22,7 +22,7 @@ Box[u8]: impl
 
 Box[K: Hash]: impl
 {
-	hashed: fun(imm self) -> u64 => 3
+	hashed: fun(self) -> u64 => 3
 }
 
 main: fun -> i32

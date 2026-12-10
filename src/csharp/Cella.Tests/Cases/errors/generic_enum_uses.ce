@@ -8,12 +8,6 @@ Option[T]: enum
 	empty: fun -> Option[T] => Option[T].none
 }
 
-Strict[T: noref]: enum
-{
-	none
-	some(value: T)
-}
-
 uses: fun
 {
 	val bare: Option = Option[i32].none
@@ -25,8 +19,6 @@ uses: fun
 	val converted: Option[i32] = Option.some(true)
 	val payload = Option[i32].some(true)
 	val cast = Option(1)
-	val borrowed = Strict[imm[i32]].none
-	val inferred = Strict.some("text")
 }
 
 main: fun -> i32 => 0

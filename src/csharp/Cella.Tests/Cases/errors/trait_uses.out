@@ -13,10 +13,10 @@ Error at trait_uses.ce:37:32
 37 │     hash: fun(self) -> u64 => u64(helper())
                                        ╘══════╛ 'helper' is private to its impl block
 
-Error at trait_uses.ce:47:49
+Error at trait_uses.ce:47:50
 46 │ 
-47 │ run[T: Hash]: fun(imm value: T) -> u64 => value.scale()
-                                                     ╘═══╛ 'scale' is private to its trait
+47 │ run[T: Hash]: fun(value: imm[T]) -> u64 => value.scale()
+                                                      ╘═══╛ 'scale' is private to its trait
 
 Error at trait_uses.ce:58:2
 57 │ val q = Plain(1)

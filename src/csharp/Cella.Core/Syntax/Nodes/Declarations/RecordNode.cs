@@ -7,7 +7,6 @@ public sealed class RecordNode
 (
 	Token identifier,
 	IEnumerable<Token> modifiers,
-	bool isRef,
 	IEnumerable<IDeclarationNode> members
 ) : IDeclarationNode
 {
@@ -16,7 +15,6 @@ public sealed class RecordNode
 	public Token Identifier { get; } = identifier;
 	public ImmutableArray<Token> Modifiers { get; } = modifiers.ToImmutableArray();
 	public Token? Visibility { get; init; }
-	public bool IsRef { get; } = isRef;
 	public bool IsOwn { get; init; }
 	public ImmutableArray<IDeclarationNode> Members { get; } = members.ToImmutableArray();
 	public ImmutableArray<TypeParameterNode> TypeParameters { get; init; } = [];

@@ -19,7 +19,7 @@ trace: fun(id: i32) when release
 {
 }
 
-show: fun(imm b: Buffer) when release
+show: fun(b: imm[Buffer]) when release
 {
 }
 
@@ -27,7 +27,7 @@ main: fun -> i32
 {
 	val a = Buffer(1)
 	take(a)
-	show(imm a)
+	show(@a)
 	val x: i32
 	trace(x)
 	x = 1

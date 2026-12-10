@@ -281,7 +281,7 @@ public sealed partial class ConstantEvaluator
 		if (TypePool.PassesByPointer(mode) || mode == ParameterMode.Mut)
 			return argument is ReferenceConstant ? argument : new ReferenceConstant(type, Temporary(argument));
 		
-		return argument is ReferenceConstant reference && type is not (BorrowType or PointerType)
+		return argument is ReferenceConstant reference && type is not PointerType
 			? Read(reference.Place)
 			: argument;
 	}

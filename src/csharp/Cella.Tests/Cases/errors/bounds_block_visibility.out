@@ -5,7 +5,7 @@ Error at main.ce:15:13
 
 Hint at main.ce:22:2
 21 │ {
-22 │     equalTo: fun(imm self, imm value: T) -> bool => self.value == value
+22 │     equalTo: fun(self, value: imm[T]) -> bool => self.value == *value
          ╘═════╛ 'equalTo' is never used
 
 [compilation failed]

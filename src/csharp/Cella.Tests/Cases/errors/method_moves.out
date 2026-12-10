@@ -8,25 +8,10 @@ Error at method_moves.ce:24:35
 24 │ take: fun(mut self) -> Buffer => self.buffer
                                       ╘═════════╛ Cannot leave 'self' partly moved
 
-Hint at method_moves.ce:32:2
-31 │ 
-32 │ retarget: fun(mut self, other: str)
-     ╘══════╛ 'retarget' is never used
-
-Error at method_moves.ce:34:15
-33 │ {
-34 │     self.text = other
-                     ╘═══╛ Cannot store new borrows in 'self'
-
-Hint at method_moves.ce:37:2
-36 │ 
-37 │ advance: fun(mut self)
-     ╘═════╛ 'advance' is never used
-
-Error at method_moves.ce:47:2
-46 │ unit.release()
-47 │ unit.restore(2)
+Error at method_moves.ce:31:2
+30 │ unit.release()
+31 │ unit.restore(2)
      ╘══╛ Cannot use moved values
-        | Moved on line 46
+        | Moved on line 30
 
 [compilation failed]

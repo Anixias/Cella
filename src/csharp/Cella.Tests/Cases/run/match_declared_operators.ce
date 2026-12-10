@@ -7,19 +7,19 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Eq
 
-count[T: Eq]: fun(imm items: array[T, 4], imm wanted: T) -> i32
+count[T: Eq]: fun(items: imm[array[T, 4]], wanted: imm[T]) -> i32
 {
 	var total = 0
 	for i in 0..4
 	{
-		match items[i]
+		match (*items)[i]
 		{
-			wanted => total += 1
+			*wanted => total += 1
 			else => {}
 		}
 	}
@@ -64,6 +64,6 @@ main: fun -> i32
 	printf("%d %d\n", name(Team.red), name(Team.blue(2)))
 	val items = [1, 2, 1, 1]
 	val one = 1
-	printf("%d\n", count(imm items, imm one))
+	printf("%d\n", count(@items, @one))
 	ret 0
 }

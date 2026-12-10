@@ -20,7 +20,7 @@ Effect: own enum
 	none
 	hold(buffer: Buffer)
 
-	isHeld: fun(imm self) -> bool => self is hold(_)
+	isHeld: fun(self) -> bool => self is hold(_)
 }
 
 Pair: rec
@@ -29,18 +29,18 @@ Pair: rec
 	right: i32
 }
 
-peek: fun(imm e: Effect) -> i32 => match e
+peek: fun(e: imm[Effect]) -> i32 => match *e
 {
-	hold(val b) => b.id
+	hold(@b) => b.id
 	else => 0
 }
 
-show: fun(mut e: Effect, id: i32)
+show: fun(e: ptr[Effect], id: i32)
 {
-	printf("show %d %d\n", id, peek(imm e))
+	printf("show %d %d\n", id, peek(e))
 }
 
-bump: fun(mut pair: Pair)
+bump: fun(pair: ptr[Pair])
 {
 	pair.left += 10
 }
@@ -48,15 +48,15 @@ bump: fun(mut pair: Pair)
 main: fun -> i32
 {
 	var e = Effect.hold(Buffer(1))
-	if imm e is hold(val b)
+	if e is hold(@b)
 	{
-		printf("%d %d %d\n", peek(imm e), i32(e.isHeld()), b.id)
-		show(mut e, b.id)
+		printf("%d %d %d\n", peek(@e), i32(e.isHeld()), b.id)
+		show(@e, b.id)
 	}
 
 	var pair = Pair(1, 2)
-	val left = imm pair.left
-	bump(mut pair)
-	printf("%d\n", left)
+	val left = @pair.left
+	bump(@pair)
+	printf("%d\n", *left)
 	ret 0
 }

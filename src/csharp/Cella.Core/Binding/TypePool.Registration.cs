@@ -108,8 +108,7 @@ public sealed partial class TypePool
 	
 	private TypeSymbol? FindForeign(TypeSymbol type, HashSet<TypeSymbol> visited) => type switch
 	{
-		DynType or FStrType or BorrowType or FunctionType { IsExternal: false } or NamedTypeSymbol { IsRef: true } =>
-			type,
+		DynType or FStrType or FunctionType { IsExternal: false } => type,
 		StringType when type == NativeSymbols.Str => type,
 		PointerType pointer => FindFatTarget(pointer.BaseType),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType)
@@ -125,7 +124,6 @@ public sealed partial class TypePool
 	{
 		DynType or FStrType => type,
 		PointerType pointer => FindFatTarget(pointer.BaseType),
-		BorrowType borrow => FindFatTarget(borrow.Target),
 		ArrayType array => FindFatTarget(array.ElementType),
 		_ => null
 	};
@@ -146,7 +144,7 @@ public sealed partial class TypePool
 			RecordSymbol record => GetMembers(record).OfType<FieldSymbol>().Select(GetTypeOfMember),
 			ArrayType array => [array.ElementType],
 			FunctionType { IsExternal: true } function =>
-				[..function.ParameterTypes.Select((_, i) => function.GetDeclaredType(i)), function.ReturnType],
+				[..function.ParameterTypes, function.ReturnType],
 			_ => []
 		};
 		
@@ -155,7 +153,7 @@ public sealed partial class TypePool
 	
 	public static bool TakesNullLiteral(TypeSymbol type) => type is PointerType || type == NativeSymbols.CStr;
 	
-	public static bool HasNull(TypeSymbol type) => type is PointerType or FunctionType or BorrowType
+	public static bool HasNull(TypeSymbol type) => type is PointerType or FunctionType
 		                                               or TypeParameterSymbol { HasNull: true } ||
 	                                               type == NativeSymbols.CStr;
 	

@@ -4,7 +4,7 @@ U: union
 
 R: rec
 
-Shape: ref rec
+Shape: rec
 
 Box[T]: rec
 

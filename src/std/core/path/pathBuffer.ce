@@ -1,6 +1,6 @@
 ﻿mod std.path
 
-use std.[Hash, HashBuilder, Shows, View]
+use std.[Hash, HashBuilder, View]
 use std.cmp.Eq
 use std.containers.List
 use std.mem.[Allocator, Heap]
@@ -20,9 +20,9 @@ PathBuffer[A: Allocator = Heap]: pub own rec
 		self.bytes.addAll(path.bytes)
 	}
 	
-	as: op(imm self) -> Path => Path(View[u8](self.bytes))
+	as: op(self) -> Path => Path(View[u8](self.bytes))
 	
-	*: op(imm self) -> Path => Path(View[u8](self.bytes))
+	*: op(self) -> Path => Path(View[u8](self.bytes))
 	
 	add: fun(mut self, other: Path)
 	{
@@ -88,21 +88,19 @@ PathBuffer[A: Allocator + new]: impl
 
 PathBuffer[A: Allocator]: impl Eq
 {
-	==: op(imm left: PathBuffer[A], imm right: PathBuffer[A]) -> bool => Path(left) == Path(right)
+	==: op(left: PathBuffer[A], right: PathBuffer[A]) -> bool => Path(left) == Path(right)
 	
-	!=: op(imm left: PathBuffer[A], imm right: PathBuffer[A]) -> bool => !(left == right)
+	!=: op(left: PathBuffer[A], right: PathBuffer[A]) -> bool => !(left == right)
 }
 
 PathBuffer[A: Allocator]: impl Hash
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H) => hashBuilder.writeBytes(...Path(self).bytes)
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => hashBuilder.writeBytes(...Path(self).bytes)
 }
 
-PathBuffer[A: Allocator]: impl Shows[Path]
+PathBuffer[A: Allocator]: impl Eq[Path]
 {
-	show[F: fun[imm Path -> bool]]: fun(imm value: PathBuffer[A], imm check: F) -> bool
-	{
-		val path: Path = value
-		ret check(imm path)
-	}
+	==: op(left: PathBuffer[A], right: Path) -> bool => Path(left) == right
+	
+	!=: op(left: PathBuffer[A], right: Path) -> bool => !(left == right)
 }

@@ -68,31 +68,19 @@ Error at new_constraint_declarations.ce:30:20
 30 │ seventh[K: trait + new(i32)]: fun -> i32 => 0
                         ╘══════╛ Cannot combine 'trait' with other constraints
 
-Error at new_constraint_declarations.ce:32:15
+Error at new_constraint_declarations.ce:32:14
 31 │ 
-32 │ eighth[T: new(imm[i32])]: fun -> i32 => 0
-                   ╘══════╛ Cannot use borrow types for parameters
-                          | Did you mean 'imm i32'?
-
-Error at new_constraint_declarations.ce:34:14
-33 │ 
-34 │ ninth[T: new(mut[i32])]: fun -> i32 => 0
-                  ╘══════╛ Cannot use borrow types for parameters
-                         | Did you mean 'mut i32'?
-
-Error at new_constraint_declarations.ce:36:14
-35 │ 
-36 │ tenth[T: new(dyn[Shape])]: fun -> i32 => 0
+32 │ tenth[T: new(dyn[Shape])]: fun -> i32 => 0
                   ╘════════╛ Cannot use 'dyn[Shape]' by value
 
-Error at new_constraint_declarations.ce:38:17
-37 │ 
-38 │ eleventh[T: new(dyn[Shape])]: fun -> i32 => 0
+Error at new_constraint_declarations.ce:34:17
+33 │ 
+34 │ eleventh[T: new(dyn[Shape])]: fun -> i32 => 0
                      ╘════════╛ Cannot use 'dyn[Shape]' by value
 
-Error at new_constraint_declarations.ce:40:17
-39 │ 
-40 │ wrap[T: new(Box[T])]: fun -> i32 => 0
+Error at new_constraint_declarations.ce:36:17
+35 │ 
+36 │ wrap[T: new(Box[T])]: fun -> i32 => 0
                      ^ 'Box' requires 'T: new(i32)'
                      | 'T' has no constructor taking 'i32'
 

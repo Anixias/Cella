@@ -67,8 +67,8 @@ Handle: rec
 {
 	sprite: Sprite
 
-	as: op(self) -> imm[Sprite] => imm self.sprite
-	as: op(mut self) -> mut[Sprite] => mut self.sprite
+	as: op(self) -> imm[Sprite] => @self.sprite
+	as: op(mut self) -> ptr[Sprite] => @self.sprite
 }
 
 takeInt: fun(value: i32) {}
@@ -77,7 +77,7 @@ takeName: fun(name: Name) {}
 
 log: fun(arg: Arg) {}
 
-heal: fun(mut sprite: Sprite) {}
+heal: fun(sprite: ptr[Sprite]) {}
 
 main: fun -> i32
 {

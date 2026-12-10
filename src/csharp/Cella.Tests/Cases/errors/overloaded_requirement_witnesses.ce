@@ -2,15 +2,15 @@ mod test
 
 Show: trait
 {
-	show: fun(imm self, x: i32) -> i32
-	show: fun(imm self, x: f32) -> i32
+	show: fun(self, x: i32) -> i32
+	show: fun(self, x: f32) -> i32
 }
 
 Point: rec impl Show
 {
 	x: i32
 
-	show: fun(imm self, x: i32) -> i32 => x
+	show: fun(self, x: i32) -> i32 => x
 }
 
 Make: trait
@@ -33,8 +33,8 @@ Both: rec impl Show
 {
 	x: i32
 
-	show: fun(imm self, x: i32) -> i32 => x
-	show: fun(imm self, x: f32) -> i32 => 0
+	show: fun(self, x: i32) -> i32 => x
+	show: fun(self, x: f32) -> i32 => 0
 }
 
 main: fun -> i32 => 0

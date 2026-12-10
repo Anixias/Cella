@@ -17,8 +17,14 @@ Effect: own enum
 	hold(buffer: Buffer)
 }
 
-touch: fun(mut buffer: Buffer)
+touch: fun(buffer: ptr[Buffer])
 {
+}
+
+touchHeld: fun(effect: Effect)
+{
+	if effect is hold(val buffer)
+		touch(@buffer)
 }
 
 main: fun -> i32
@@ -37,7 +43,6 @@ main: fun -> i32
 		{
 			buffer.id = 4
 			buffer = Buffer(5)
-			touch(mut buffer)
 		}
 		else => ret 0
 	}

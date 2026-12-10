@@ -1,6 +1,6 @@
 Hint at required_redeclarations.ce:25:2
-24 │ name: fun(imm self) -> i32
-25 │ compare: fun(imm left: Self, imm right: Self) -> Ordering
+24 │ name: fun(self) -> i32
+25 │ compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
      ╘═════╛ Redundant 'compare'
            | Declared in 'Ord'
 

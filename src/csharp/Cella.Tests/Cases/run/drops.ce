@@ -64,7 +64,7 @@ Holder: own rec
 
 make: fun(id: i32) -> Buffer => Buffer(id)
 take: fun(buffer: Buffer) -> i32 => buffer.id
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
 effect: fun(id: i32) -> Effect => Effect.pair(make(id), make(id + 1))
 
 order: fun
@@ -138,7 +138,10 @@ assigned: fun
 temporaries: fun
 {
 	printf("-- temporaries\n")
-	printf("shown %d\n", show(make(80)))
+	{
+		val temporary1 = make(80)
+		printf("shown %d\n", show(@temporary1))
+	}
 	printf("end\n")
 }
 

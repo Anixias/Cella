@@ -35,8 +35,8 @@ main: fun -> i32
 	val values: array[u8, local + 1] = [5, 6, 7]
 	printf("%zu %zu %zu %d\n", count[Size](), count[Grid.Width](), grid.cells.length, i32(Shape.large))
 	printf("%d %s\n", values[2], Banner)
-	*@Speed = 5.5
-	*@Grid.Origin = 8
+	*ptr[f32](@Speed) = 5.5
+	*ptr[i32](@Grid.Origin) = 8
 	printf("%.1f %d\n", Speed, Grid.Origin)
 	val picked = match 3
 	{

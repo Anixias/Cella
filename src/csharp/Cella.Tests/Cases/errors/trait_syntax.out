@@ -15,7 +15,7 @@ Error at trait_syntax.ce:20:1
 
 Hint at trait_syntax.ce:25:1
 24 │ 
-25 │ takesOther: fun(imm value: Other) -> i32 => 0
+25 │ takesOther: fun(value: Other) -> i32 => 0
      ╘════════╛ 'takesOther' is never used
 
 [compilation failed]

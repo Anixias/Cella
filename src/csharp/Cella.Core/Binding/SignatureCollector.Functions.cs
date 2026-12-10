@@ -16,7 +16,6 @@ public sealed partial class SignatureCollector
 		var containingType = context.ContainingType!;
 		var visibility = GetEffectiveVisibility(function, context);
 		ReportDuplicateParameters(node.Parameters);
-		ReportBorrowParameters(node.Parameters, false);
 		ReportVariadicParameters(node.Parameters, null);
 		
 		var scope = new Scope();
@@ -95,7 +94,6 @@ public sealed partial class SignatureCollector
 		
 		ReportDuplicateParameters(node.Parameters);
 		ReportParameterNameClashes(node.TypeParameters, node.Parameters);
-		ReportBorrowParameters(node.Parameters, node.IsExternal, function.Property?.Node?.Type);
 		ReportVariadicParameters(node.Parameters, node.IsExternal ? "'ext' functions"
 			: node.Identifier.Type != TokenType.Identifier ? "operators"
 			: null);
@@ -219,7 +217,6 @@ public sealed partial class SignatureCollector
 		ResolutionContext context)
 	{
 		ReportDuplicateParameters(node.Parameters);
-		ReportBorrowParameters(node.Parameters, true);
 		ReportTypedVariadics(node);
 		
 		var paramTypes = new List<TypeSymbol>(node.Parameters.Length);
@@ -316,10 +313,6 @@ public sealed partial class SignatureCollector
 				Diagnostics.Add(new(DiagnosticSeverity.Error, ellipsis.SourceLocation,
 					$"Cannot take variadic parameters in {place}"));
 			
-			if (parameters[i].Mode is { } mode)
-				Diagnostics.Add(new(DiagnosticSeverity.Error, mode.SourceLocation,
-					$"Cannot take '{mode.Text}' variadic parameters"));
-			
 			if (i + 1 < parameters.Length)
 				Diagnostics.Add(new(DiagnosticSeverity.Error, parameters[i + 1].Identifier.SourceLocation,
 					"Cannot take parameters after variadic parameters"));
@@ -362,15 +355,6 @@ public sealed partial class SignatureCollector
 				continue;
 			}
 			
-			if (parameter.Mode is { Type: TokenType.KeywordMut })
-			{
-				Diagnostics.Add(new(DiagnosticSeverity.Error, value.SourceLocation,
-					"Cannot declare defaults for 'mut' parameters"));
-				
-				defaults.Add(InvalidConstant.Instance);
-				continue;
-			}
-			
 			var type = types[i];
 			var resolved = type is InvalidType ? null : constants!.ResolveInitializer(value, type, context);
 			var constant = resolved is null
@@ -378,11 +362,8 @@ public sealed partial class SignatureCollector
 				: EvaluateChecked(resolved) ?? (IsParametric(resolved) ? new ParametricConstant(resolved) : null);
 			
 			if (constant is null)
-				Diagnostics.Add(_typePool.HoldsBorrows(type)
-					? new(DiagnosticSeverity.Error, parameter.Type.SourceLocation,
-						"Cannot declare defaults for parameters that hold borrows")
-					: new(DiagnosticSeverity.Error, value.SourceLocation,
-						$"The default value of '{parameter.Identifier.Text}' must be a constant"));
+				Diagnostics.Add(new(DiagnosticSeverity.Error, value.SourceLocation,
+					$"The default value of '{parameter.Identifier.Text}' must be a constant"));
 			
 			defaults.Add(constant ?? InvalidConstant.Instance);
 		}
@@ -416,9 +397,7 @@ public sealed partial class SignatureCollector
 		if (parameters is not [.., { IsVariadic: true } last])
 			return false;
 		
-		if (last.Mode is null)
-			_variadicTypes.Add((types[^1], last.Type, CurrentOwner));
-		
+		_variadicTypes.Add((types[^1], last.Type, CurrentOwner));
 		return true;
 	}
 	
@@ -447,9 +426,9 @@ public sealed partial class SignatureCollector
 			using var frame = Own(owner);
 			var message = _typePool.FindRunElements(type).Count switch
 			{
-				0 => $"'{type.Name}' doesn't meet 'new(ptr[T], usize)'",
+				0 => $"'{type.Name}' doesn't meet 'new(imm[T], usize)'",
 				1 => null,
-				_ => $"'{type.Name}' meets 'new(ptr[T], usize)' more than once"
+				_ => $"'{type.Name}' meets 'new(imm[T], usize)' more than once"
 			};
 			
 			if (message is not null)
@@ -477,27 +456,4 @@ public sealed partial class SignatureCollector
 	private void ReportDuplicateParameters(IEnumerable<ParameterNode> parameters) =>
 		Diagnostics.AddRange(DiagnosticReporter.ReportDuplicates(parameters.Select(static p => p.Identifier),
 			static name => $"Parameter '{name}' is declared more than once"));
-	
-	private void ReportBorrowParameters(IEnumerable<ParameterNode> parameters, bool isExternal,
-		ITypeNode? sharedType = null)
-	{
-		foreach (var parameter in parameters)
-		{
-			var diagnostic = parameter.Type switch
-			{
-				BorrowTypeNode borrow => DiagnosticReporter.ReportBorrowParameter(borrow, parameter.Identifier.Text,
-					parameter.Mode is not null, isExternal),
-				FunctionTypeNode { IsRef: true } function => DiagnosticReporter.ReportRefFunctionParameter(function,
-					parameter.Identifier.Text, parameter.Mode is not null, isExternal),
-				_ => null
-			};
-			
-			if (diagnostic is null)
-				continue;
-			
-			Diagnostics.Add(parameter.Type == sharedType
-				? new(DiagnosticSeverity.Error, parameter.Identifier.SourceLocation, diagnostic.Message)
-				: diagnostic);
-		}
-	}
 }

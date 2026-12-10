@@ -7,17 +7,17 @@ Ring[T, const N: usize]: rec
 
 Ring[T, const N: u8]: impl
 {
-	slots: fun(imm self) -> u8 => N
+	slots: fun(self) -> u8 => N
 }
 
 Short: trait
 {
-	doubled: fun(imm self) -> u8
+	doubled: fun(self) -> u8
 }
 
 array[T, const N: u8]: impl Short
 {
-	doubled: fun(imm self) -> u8 => N * 2
+	doubled: fun(self) -> u8 => N * 2
 }
 
 Small[const N: u8]: rec
@@ -33,7 +33,7 @@ misuse[const N: usize]: fun -> usize
 	ret N
 }
 
-typed[T]: fun(imm value: T) {}
+typed[T]: fun(value: imm[T]) {}
 
 tiny[const N: u8]: fun(values: array[i32, N]) -> i32 => 0
 

@@ -2,7 +2,7 @@
 
 use std.Cursor
 
-Component: pub ref enum
+Component: pub enum
 {
 	prefix(path: Path)
 	root
@@ -11,7 +11,7 @@ Component: pub ref enum
 	normal(name: Path)
 }
 
-Components: pub ref rec impl Cursor[Component]
+Components: pub rec impl Cursor[Component]
 {
 	path: pvt Path
 	head: pvt Prefix

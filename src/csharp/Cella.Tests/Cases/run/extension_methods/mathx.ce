@@ -4,7 +4,7 @@ use geometry.Point
 
 i32: impl
 {
-	clamp: fun(imm self, low: i32, high: i32) -> i32
+	clamp: fun(self, low: i32, high: i32) -> i32
 	{
 		if self < low
 		{
@@ -25,18 +25,18 @@ i32: impl
 	}
 
 	parse: fun(digit: u8) -> i32 => i32(digit) - 48
-	doubled: get(imm self) -> i32 => self * 2
+	doubled: get(self) -> i32 => self * 2
 }
 
 Point: impl
 {
-	lengthSquared: fun(imm self) -> i32 => self.x * self.x + self.y * self.y
-	sum: fun(imm self) -> i32 => 0
-	sum: fun(imm self, extra: i32) -> i32 => self.x + self.y + extra
-	+: op(imm a: Point, imm b: Point) -> Point => Point(a.x + b.x, a.y + b.y)
+	lengthSquared: fun(self) -> i32 => self.x * self.x + self.y * self.y
+	sum: fun(self) -> i32 => 0
+	sum: fun(self, extra: i32) -> i32 => self.x + self.y + extra
+	+: op(a: Point, b: Point) -> Point => Point(a.x + b.x, a.y + b.y)
 }
 
 [T]: impl
 {
-	byteSize: fun(imm self) -> usize => sizeOf(T)
+	byteSize: fun(self) -> usize => sizeOf(T)
 }

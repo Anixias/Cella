@@ -7,10 +7,15 @@ main: fun -> i32
 	values.length += 1
 	var text = "abc"
 	text.byteLength = 1
-	var address = @values.length
 	val pointer = @values
 	pointer.length = 3
 	val view = @text
 	view.byteLength = 2
 	ret 0
+}
+
+addresses: fun
+{
+	var values: array[i32, 4]
+	var address = @values.length
 }

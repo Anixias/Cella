@@ -2,7 +2,7 @@ mod test
 
 Additive: trait
 {
-	+: op(imm left: Self, imm right: Self) -> Self
+	+: op(left: Self, right: Self) -> Self
 }
 
 Number: trait req copy + Additive
@@ -15,12 +15,12 @@ Ring: trait req Number
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Ord: trait req Eq
 {
-	<: op(imm a: Self, imm b: Self) -> bool
+	<: op(a: Self, b: Self) -> bool
 }
 
 Ordered: trait req Eq
@@ -29,7 +29,7 @@ Ordered: trait req Eq
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64 => 0
+	hash: fun(self) -> u64 => 0
 }
 
 [T]: impl Hash
@@ -71,7 +71,7 @@ Replaced: rec impl Hashable + Hash
 {
 	n: i32
 
-	hash: fun(imm self) -> u64 => 1
+	hash: fun(self) -> u64 => 1
 }
 
 Stray: rec
@@ -81,7 +81,7 @@ Stray: rec
 
 Stray: impl Hashable
 {
-	hash: fun(imm self) -> u64 => 2
+	hash: fun(self) -> u64 => 2
 }
 
 main: fun -> i32 => 0

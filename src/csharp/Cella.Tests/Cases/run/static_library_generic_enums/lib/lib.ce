@@ -18,7 +18,7 @@ Option[T]: pub enum
 		ret Option.some(value)
 	}
 
-	orElse: fun(self, fallback: T) -> T
+	orElse: fun(own self, fallback: T) -> T
 	{
 		match self
 		{
@@ -27,7 +27,7 @@ Option[T]: pub enum
 		}
 	}
 
-	isSome: get(imm self) -> bool => self is some(_)
+	isSome: get(self) -> bool => self is some(_)
 }
 
 Token: pub own rec

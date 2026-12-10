@@ -10,7 +10,7 @@ Spannable[T]: trait
 	spanned: fun(mut self) -> Span[T]
 }
 
-Span[T]: ref rec
+Span[T]: rec
 {
 	data: ptr[T]
 	length: usize
@@ -21,9 +21,9 @@ Span[T]: ref rec
 		self.length = length
 	}
 
-	as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](ptr[T](ptr(@values)), N)
+	as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](ptr[T](ptr(values)), N)
 
-	as[C: Spannable[T]]: op(mut values: C) -> Span[T] => values.spanned()
+	as[C: Spannable[T]]: op(values: ptr[C]) -> Span[T] => values.spanned()
 }
 
 Bag: rec
@@ -36,14 +36,14 @@ Bag: impl Spannable[i32]
 	spanned: fun(mut self) -> Span[i32] => Span[i32](ptr[i32](ptr(@self.items)), 2)
 }
 
-check[T: copy]: fun(values: Span[T], imm test: fun[T -> bool]) -> bool => test(values.data[0])
+check[T: copy]: fun(values: Span[T], test: ref fun[T -> bool]) -> bool => test(values.data[0])
 
 main: fun -> i32
 {
 	var numbers: array[i32, 4] = [1, 2, 3, 4]
 	var bag = Bag([5, 6])
 	var loose = [7, 8, 9]
-	printf("%d %d %d\n", i32(check(mut numbers, fun(a) => a > 0)), i32(check(mut bag, fun(a) => a > 5)),
-		i32(check(mut loose, fun(a) => a > 7)))
+	printf("%d %d %d\n", i32(check(@numbers, fun(a) => a > 0)), i32(check(@bag, fun(a) => a > 5)),
+		i32(check(@loose, fun(a) => a > 7)))
 	ret 0
 }

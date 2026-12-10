@@ -74,8 +74,7 @@ public sealed class ConversionTable
 		if (from is not FunctionType source || to is not FunctionType { Lambda: null } target || source == target)
 			return null;
 		
-		Conversion? conversion = FunctionType.CanStandIn(source, target) &&
-		                         source.ParameterModes.SequenceEqual(target.ParameterModes)
+		Conversion? conversion = FunctionType.CanStandIn(source, target)
 			? new FreeConversion(from, to, ConversionKind.Implicit)
 			: source.IsExternal && !target.IsExternal && FunctionType.SignatureStandsIn(source, target)
 				? new ExternalFunctionConversion(source, target)
@@ -218,6 +217,8 @@ public sealed class ConversionTable
 		// cstr <-> ptr
 		table.Add(new FreeConversion(NativeSymbols.CStr, NativeSymbols.VoidPtr, ConversionKind.Implicit));
 		table.Add(new FreeConversion(NativeSymbols.VoidPtr, NativeSymbols.CStr, ConversionKind.Explicit));
+		table.Add(new FreeConversion(NativeSymbols.CStr, PointerType.ReadOnlyVoidPtr, ConversionKind.Implicit));
+		table.Add(new FreeConversion(PointerType.ReadOnlyVoidPtr, NativeSymbols.CStr, ConversionKind.Explicit));
 		
 		return table;
 		

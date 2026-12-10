@@ -40,35 +40,35 @@ handler: var fun[i32 -> i32] = double
 double: fun(value: i32) -> i32 => value * 2
 triple: fun(value: i32) -> i32 => value * 3
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
-reset: fun(mut target: Stats)
+reset: fun(target: ptr[Stats])
 {
-	target = Stats(0, 0)
+	*target = Stats(0, 0)
 }
 
-current: fun -> imm[Stats] => imm stats
+current: fun -> imm[Stats] => @stats
 
 main: fun -> i32
 {
 	stats.hits += 4
 	stats.bump()
-	addTen(mut stats.misses)
+	addTen(@stats.misses)
 	printf("%d %d %d\n", stats.hits, stats.misses, stats.total())
 
 	values[1] = 20
-	addTen(mut values[2])
+	addTen(@values[2])
 	val pointer = @values[0]
 	*pointer = 7
 	printf("%d %d %d\n", values[0], values[1], values[2])
 
-	match mut team
+	match team
 	{
 		red => {}
-		blue(val score) => score += 1
+		blue(@score) => *score += 1
 	}
 
 	if team is blue(val score)
@@ -83,10 +83,10 @@ main: fun -> i32
 
 	Registry.count += 2
 	Registry.last.hits = 9
-	addTen(mut Registry.count)
-	val view = current()
+	addTen(@Registry.count)
+	val view = *current()
 	val copy: i32 = view.hits
-	reset(mut stats)
+	reset(@stats)
 	printf("%d %d %d %d %d\n", Registry.count, Registry.last.hits, copy, stats.hits, current().misses)
 	ret 0
 }

@@ -1,42 +1,36 @@
-Error at constraint_requirements.ce:61:14
-60 │ {
-61 │     val p: Pair[Token, Token] = undef
-                     ╘═══╛ 'Pair' requires 'A: noref'
-                         | 'Token' holds borrows
+Error at constraint_requirements.ce:50:16
+49 │ {
+50 │     val c: Copier[Guard] = undef
+                       ╘═══╛ 'Copier' requires 'Element: copy'
+                           | 'Guard' can't be copied
 
-Error at constraint_requirements.ce:63:16
-62 │ val q: Pair[i32, Token] = undef
-63 │ val c: Copier[Guard] = undef
-                   ╘═══╛ 'Copier' requires 'Element: copy'
-                       | 'Guard' can't be copied
-
-Error at constraint_requirements.ce:64:17
-63 │ val c: Copier[Guard] = undef
-64 │ val d: Dropper[i32] = undef
+Error at constraint_requirements.ce:51:17
+50 │ val c: Copier[Guard] = undef
+51 │ val d: Dropper[i32] = undef
                     ╘═╛ 'Dropper' requires 'Element: drop'
                       | 'i32' has no destructor
 
-Error at constraint_requirements.ce:65:18
-64 │ val d: Dropper[i32] = undef
-65 │ val n: Nullable[i32] = undef
+Error at constraint_requirements.ce:52:18
+51 │ val d: Dropper[i32] = undef
+52 │ val n: Nullable[i32] = undef
                      ╘═╛ 'Nullable' requires 'Element: null'
                        | 'i32' has no null
 
-Error at constraint_requirements.ce:66:15
-65 │ val n: Nullable[i32] = undef
-66 │ val m = make[Point]()
+Error at constraint_requirements.ce:53:15
+52 │ val n: Nullable[i32] = undef
+53 │ val m = make[Point]()
                   ╘═══╛ 'make' requires 'T: new'
                       | 'Point' has no constructor without parameters
 
-Error at constraint_requirements.ce:67:16
-66 │ val m = make[Point]()
-67 │ val b = build[bool]()
+Error at constraint_requirements.ce:54:16
+53 │ val m = make[Point]()
+54 │ val b = build[bool]()
                    ╘══╛ 'build' requires 'T: new(i32)'
                       | 'bool' has no constructor taking 'i32'
 
-Error at constraint_requirements.ce:68:10
-67 │ val b = build[bool]()
-68 │ val s = smallest(Point(1), Point(2))
+Error at constraint_requirements.ce:55:10
+54 │ val b = build[bool]()
+55 │ val s = smallest(Point(1), Point(2))
              ╘══════╛ 'smallest' requires 'T: Ord'
                     | 'Point' doesn't implement 'Ord'
 

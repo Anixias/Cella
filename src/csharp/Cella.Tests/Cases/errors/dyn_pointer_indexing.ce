@@ -2,7 +2,7 @@ mod test
 
 Show: trait
 {
-	show: fun(imm self)
+	show: fun(self)
 }
 
 f: fun(p: ptr[dyn[Show]])

@@ -16,7 +16,7 @@ main: fun -> i32
 	{
 	}
 
-	for i in mut 0..3
+	for @i in 0..3
 	{
 	}
 

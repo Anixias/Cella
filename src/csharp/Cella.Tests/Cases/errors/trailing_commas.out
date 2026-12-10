@@ -13,10 +13,10 @@ Error at trailing_commas.ce:16:24
 16 │ add: fun(a: i32, b: i32,) -> i32 => a + b
                             ^ Cannot end lists with ','
 
-Error at trailing_commas.ce:22:19
+Error at trailing_commas.ce:22:15
 21 │ 
-22 │ get: fun(imm self,) -> i32 => self.x
-                      ^ Cannot end lists with ','
+22 │ get: fun(self,) -> i32 => self.x
+                  ^ Cannot end lists with ','
 
 Error at trailing_commas.ce:25:10
 24 │ 

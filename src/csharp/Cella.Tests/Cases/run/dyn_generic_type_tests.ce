@@ -7,7 +7,7 @@ ext
 
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 }
 
 Circle: rec impl Shape
@@ -24,27 +24,27 @@ Box[T]: rec
 
 Box[T: Shape]: impl Shape
 {
-	area: fun(imm self) -> f64 => self.value.area() * 10.0
+	area: fun(self) -> f64 => self.value.area() * 10.0
 }
 
-classify: fun(imm shape: dyn[Shape]) -> i32
+classify: fun(shape: imm[dyn[Shape]]) -> i32
 {
-	if shape is Box[Circle] wrapped
+	if *shape is Box[Circle] wrapped
 		ret i32(wrapped.value.radius) + 100
 
-	if shape is Box[Box[Circle]]
+	if *shape is Box[Box[Circle]]
 		ret 200
 
 	ret i32(shape.area())
 }
 
-forward: fun(imm shape: dyn[Shape]) -> i32 => classify(imm shape)
+forward: fun(shape: imm[dyn[Shape]]) -> i32 => classify(shape)
 
 main: fun -> i32
 {
 	val c = Circle(3.0)
 	val b = Box(c)
 	val bb = Box(b)
-	printf("%d %d %d %d\n", classify(imm c), classify(imm b), classify(imm bb), forward(imm b))
+	printf("%d %d %d %d\n", classify(@c), classify(@b), classify(@bb), forward(@b))
 	ret 0
 }

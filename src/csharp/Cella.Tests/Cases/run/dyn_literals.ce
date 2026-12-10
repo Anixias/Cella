@@ -7,7 +7,7 @@ ext
 
 Show: trait
 {
-	show: fun(imm self)
+	show: fun(self)
 }
 
 str: impl Show
@@ -20,13 +20,22 @@ i32: impl Show
 	show: fun(self) => printf("<%d>", self)
 }
 
-display: fun(imm value: dyn[Show]) => value.show()
+display: fun(value: imm[dyn[Show]]) => value.show()
 
 main: fun -> i32
 {
-	display(5)
-	display(2 + 3)
-	display("text")
+	{
+		val temporary1 = 5
+		display(@temporary1)
+	}
+	{
+		val temporary2 = 2 + 3
+		display(@temporary2)
+	}
+	{
+		val temporary3 = "text"
+		display(@temporary3)
+	}
 	dyn[Show](7).show()
 	printf("\n")
 	ret 0

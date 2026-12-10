@@ -267,10 +267,6 @@ public sealed class ExportSurface
 				ReachType(pointer.BaseType);
 				break;
 			
-			case BorrowType borrow:
-				ReachType(borrow.Target);
-				break;
-			
 			case ArrayType array:
 				ReachType(array.ElementType);
 				break;

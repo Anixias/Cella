@@ -29,14 +29,17 @@ Effect: own enum
 
 make: fun(id: i32) -> Buffer => Buffer(id)
 pair: fun(left: i32, right: i32) -> Pair => Pair(Buffer(left), Buffer(right))
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
 effect: fun(id: i32) -> Effect => Effect.owned(Buffer(id))
 buffers: fun -> array[Buffer, 2] => [Buffer(7), Buffer(8)]
 
 main: fun -> i32
 {
 	make(1)
-	printf("%d %d %d\n", show(make(2)), make(3).id, pair(4, 5).right.id)
+	{
+		val temporary1 = make(2)
+		printf("%d %d %d\n", show(@temporary1), make(3).id, pair(4, 5).right.id)
+	}
 	printf("%d\n", buffers()[1].id)
 
 	if make(6).id > 0 && effect(9) is owned(val b)

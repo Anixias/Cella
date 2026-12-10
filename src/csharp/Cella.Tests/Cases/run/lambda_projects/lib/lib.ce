@@ -1,6 +1,6 @@
 mod lib
 
-pass[T]: fun(imm f: fun[T -> T], x: T) -> T => f(x)
+pass[T]: fun(f: ref fun[T -> T], x: T) -> T => f(x)
 
 offset: fun(x: i32) -> i32 => x + 1000
 

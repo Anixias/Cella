@@ -7,42 +7,42 @@ ext
 
 Additive: trait
 {
-	+: op(imm left: Self, imm right: Self) -> Self
+	+: op(left: Self, right: Self) -> Self
 }
 
 Multiplicative: trait
 {
-	*: op(imm left: Self, imm right: Self) -> Self
+	*: op(left: Self, right: Self) -> Self
 }
 
-Number: trait req copy + noref + Additive + Multiplicative
+Number: trait req copy + Additive + Multiplicative
 {
 	zero: fun -> Self
 }
 
 Ring: trait req Number
 {
-	square: fun(self) -> Self => self * self
+	square: fun(own self) -> Self => self * self
 }
 
 Named: trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 }
 
 Labeled: trait req Named
 {
-	label: fun(imm self) -> i32 => self.name() * 10
+	label: fun(self) -> i32 => self.name() * 10
 }
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64 => 5
+	hash: fun(self) -> u64 => 5
 }
 
 Hashable: trait req Hash
 {
-	twice: fun(imm self) -> u64 => self.hash() * 2
+	twice: fun(self) -> u64 => self.hash() * 2
 }
 
 [T: copy]: impl Hashable
@@ -78,16 +78,16 @@ Tag: rec impl Labeled
 {
 	id: i32
 
-	name: fun(imm self) -> i32 => self.id
+	name: fun(self) -> i32 => self.id
 }
 
-sum[T: Additive]: fun(imm a: T, imm b: T) -> T => a + b
+sum[T: Additive]: fun(a: imm[T], b: imm[T]) -> T => *a + *b
 
 grow[T: Ring]: fun(value: T) -> T => (value + value).square() + T.zero()
 
-describe: fun(imm item: dyn[Named]) -> i32 => item.name()
+describe: fun(item: imm[dyn[Named]]) -> i32 => item.name()
 
-hashOf[T: Hash]: fun(imm value: T) -> u64 => value.hash()
+hashOf[T: Hash]: fun(value: imm[T]) -> u64 => value.hash()
 
 main: fun -> i32
 {
@@ -95,10 +95,11 @@ main: fun -> i32
 	val y = 4
 	val pair = Pair(2, 5)
 	val tag = Tag(7)
-	printf("%d %d\n", sum(imm x, imm y), grow(x))
-	printf("%d %d\n", grow(Money(300)).cents, sum(imm pair, imm pair).second)
+	printf("%d %d\n", sum(@x, @y), grow(x))
+	printf("%d %d\n", grow(Money(300)).cents, sum(@pair, @pair).second)
 	printf("%d %d\n", grow(pair).first, grow(pair).second)
-	printf("%d %d\n", tag.label(), describe(dyn[Labeled](tag)))
-	printf("%d %d\n", i32(tag.twice()), i32(hashOf(imm tag)))
+	val labeled: imm[dyn[Labeled]] = @tag
+	printf("%d %d\n", tag.label(), describe(labeled))
+	printf("%d %d\n", i32(tag.twice()), i32(hashOf(@tag)))
 	ret 0
 }

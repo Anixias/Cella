@@ -107,7 +107,7 @@ public sealed partial class Resolver
 			? expected[0]
 			: null;
 		
-		return VisitArgument(node, types, hint is BorrowType { IsMutable: false } borrow ? borrow.Target : hint);
+		return VisitArgument(node, types, hint);
 	}
 	
 	private EnumSymbol? FindOpenCaseEnum(IExpressionNode node, int index, IReadOnlyList<CallShape> shapes,
@@ -147,7 +147,7 @@ public sealed partial class Resolver
 	
 	private FunctionType? ExpectLocalLambda(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
 		IExpressionNode node) =>
-		(node is BorrowExpressionNode { IsMutable: false } borrow ? borrow.Value : node) is VarExpressionNode name &&
+		node is VarExpressionNode name &&
 		FindOpenLocal(name) is { Initializer: LambdaExpressionNode lambda }
 			? ExpectLambda(shape, values, index, ResolveAnnotations(lambda))
 			: null;
@@ -242,7 +242,6 @@ public sealed partial class Resolver
 			n.TypeArguments.Zip(c.TypeArguments, LiteralDistance).Aggregate(0, AddCosts),
 		(ArrayType n, ArrayType c) when n.Length == c.Length && n.LengthParameter == c.LengthParameter =>
 			LiteralDistance(n.ElementType, c.ElementType),
-		(BorrowType n, BorrowType c) when n.IsMutable == c.IsMutable => LiteralDistance(n.Target, c.Target),
 		_ => FindLiteralType(natural)?.MaterializationCost(chosen, MaterializationMode.Overload) ?? int.MaxValue
 	};
 	
@@ -281,8 +280,7 @@ public sealed partial class Resolver
 	private TypeSymbol? ExpectedAt(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? chosen = null)
 	{
-		if (index >= shape.Parameters.Count || shape.Modes[index] == ParameterMode.Mut ||
-		    shape.Parameters[index] is BorrowType { IsMutable: true })
+		if (index >= shape.Parameters.Count || shape.Modes[index] == ParameterMode.Mut)
 			return null;
 		
 		var parameter = shape.Parameters[index];
@@ -362,7 +360,6 @@ public sealed partial class Resolver
 	
 	private TypeSymbol GetExpectedFunction(TypeSymbol parameter, CallShape shape) => parameter switch
 	{
-		BorrowType { IsMutable: false } borrow => borrow.Target,
 		TypeParameterSymbol bounded when FindFunctionBound(bounded, shape) is { } bound =>
 			_typePool.GetRefFunctionType(bound),
 		_ => parameter
@@ -370,7 +367,7 @@ public sealed partial class Resolver
 	
 	private FunctionType? FindFunctionBound(TypeParameterSymbol parameter, CallShape shape) =>
 		_typePool.GetFunctionBounds(parameter) is [var bound]
-			? bound
+			? _typePool.Substitute(bound, shape.Outer) as FunctionType
 			: _typePool.GetParameterBounds(parameter)
 				.Select(trait => shape.Outer.GetValueOrDefault(trait))
 				.OfType<FunctionType>()
@@ -382,10 +379,6 @@ public sealed partial class Resolver
 		var context = CurrentResolutionContext;
 		var annotations = new LambdaAnnotations(
 			[..node.Parameters.Select(parameter => parameter.Type is { } type ? context.ResolveType(type) : null)],
-			[
-				..node.Parameters.Select(static parameter =>
-					parameter.Mode is { } mode ? SymbolCollector.GetMode(mode) : (ParameterMode?)null)
-			],
 			node.ReturnType is { } returnType ? context.ResolveReturnType(returnType) : null);
 		
 		Rollback(checkpoint);
@@ -415,8 +408,7 @@ public sealed partial class Resolver
 			if (annotations.Types[i] is not { } type || type is InvalidType)
 				continue;
 			
-			var mode = annotations.Modes[i] ?? parameter.ParameterModes[i];
-			yield return new(parameter.ParameterTypes[i], _typePool.GetPassedType(type, mode)) { IsExact = true };
+			yield return new(parameter.ParameterTypes[i], type) { IsExact = true };
 		}
 		
 		if (annotations.ReturnType is { } returnType and not InvalidType)
@@ -429,9 +421,7 @@ public sealed partial class Resolver
 		IReadOnlyCollection<TypeParameterSymbol> open) =>
 		type.ParameterTypes.Length == annotations.Types.Length &&
 		annotations.Types.Select((annotated, i) =>
-				(annotations.Modes[i] ?? type.ParameterModes[i]) == type.ParameterModes[i] &&
-				(annotated is null || !IsKnown(type.ParameterTypes[i], open) ||
-				 _typePool.GetPassedType(annotated, type.ParameterModes[i]) == type.ParameterTypes[i]))
+				annotated is null || !IsKnown(type.ParameterTypes[i], open) || annotated == type.ParameterTypes[i])
 			.All(static fits => fits) &&
 		(annotations.ReturnType is null || !IsKnown(type.ReturnType, open) ||
 		 annotations.ReturnType == type.ReturnType);
@@ -448,7 +438,6 @@ public sealed partial class Resolver
 	private bool IsDeferred(IExpressionNode node) => node switch
 	{
 		CallExpressionNode or ArrayExpressionNode or LambdaExpressionNode => true,
-		BorrowExpressionNode { IsMutable: false } borrow => IsDeferred(borrow.Value),
 		MatchExpressionNode match => match.Arms.Any(arm => arm.Value is { } value && IsDeferred(value)),
 		AccessExpressionNode => FindGenericCaseEnum(node) is not null,
 		VarExpressionNode name => CurrentResolutionContext.Resolve(name.Identifier.Text) is null ||
@@ -530,7 +519,7 @@ public sealed partial class Resolver
 		var map = TypePool.CreateMap(shape.Open, result.Arguments);
 		return args
 			.Select((arg, i) => MatchArg(arg, _typePool.Substitute(shape.Parameters[i], map), shape.Modes[i],
-				MaterializationMode.Overload, false).Cost)
+				MaterializationMode.Overload).Cost)
 			.All(static cost => cost != int.MaxValue);
 	}
 	

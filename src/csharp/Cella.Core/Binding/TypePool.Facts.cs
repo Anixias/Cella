@@ -47,8 +47,6 @@ public sealed partial class TypePool
 		_ => false
 	};
 	
-	public bool HoldsBorrows(TypeSymbol type) => HoldsBorrows(type, true);
-	
 	public bool OwnsConcretely(TypeSymbol type) => OwnsConcretely(type, []);
 	
 	private bool OwnsConcretely(TypeSymbol type, HashSet<TypeSymbol> path)
@@ -74,50 +72,6 @@ public sealed partial class TypePool
 		return owns;
 	}
 	
-	private bool HoldsBorrows(TypeSymbol type, bool countsParameters) => type switch
-	{
-		BorrowType or DynType or FStrType or FunctionType { IsRef: true } => true,
-		ClosureType closure => closure.CaptureTypes.Any(capture => HoldsBorrows(capture, countsParameters)),
-		TypeParameterSymbol parameter => countsParameters && !parameter.IsNoref,
-		StringType => type == NativeSymbols.Str,
-		NamedTypeSymbol { TypeArguments.IsEmpty: false } named => named.IsRef ||
-		                                                          PartsHoldBorrows(named, countsParameters),
-		NamedTypeSymbol named => named.IsRef,
-		ArrayType array => HoldsBorrows(array.ElementType, countsParameters),
-		_ => false
-	};
-	
-	public bool CanHoldClosures(TypeSymbol type) => type switch
-	{
-		FunctionType function => function.IsRef,
-		ClosureType closure => closure.CaptureTypes.Any(CanHoldClosures),
-		BorrowType borrow => CanHoldClosures(borrow.Target),
-		DynType => true,
-		ArrayType array => CanHoldClosures(array.ElementType),
-		NamedTypeSymbol named => HoldsBorrows(named) && PartsHoldClosures(named),
-		_ => false
-	};
-	
-	private bool PartsHoldClosures(NamedTypeSymbol type)
-	{
-		if (!_borrowChecks.Add(type))
-			return false;
-		
-		var holds = GetParts(type).Any(CanHoldClosures);
-		_borrowChecks.Remove(type);
-		return holds;
-	}
-	
-	private bool PartsHoldBorrows(NamedTypeSymbol type, bool countsParameters)
-	{
-		if (!_borrowChecks.Add(type))
-			return false;
-		
-		var holds = GetParts(type).Any(part => HoldsBorrows(part, countsParameters));
-		_borrowChecks.Remove(type);
-		return holds;
-	}
-	
 	public bool IsAtomic(TypeSymbol type) => type switch
 	{
 		InvalidType => true,
@@ -137,9 +91,6 @@ public sealed partial class TypePool
 	
 	public static bool PassesByPointer(FunctionInfo function, int index) =>
 		PassesByPointer(function.DeclaredSignature.GetMode(index));
-	
-	public bool IsViewRecord(TypeSymbol type) => type is RecordSymbol { IsRef: true } or EnumSymbol { IsRef: true } &&
-	                                             GetParts(type).All(IsCopy);
 	
 	public bool HasDestructor(TypeSymbol type) => HasDestructor(type, []);
 	
@@ -233,30 +184,41 @@ public sealed partial class TypePool
 	
 	public Witness? FindArgumentsWitness(TypeSymbol type) => FindRunWitness(type, NativeSymbols.Str);
 	
-	private FunctionSignature GetRunSignature(TypeSymbol type, TypeSymbol element) =>
-		new([GetPointerType(type), GetPointerType(element), NativeSymbols.UIntSize], NativeSymbols.Void, false,
-			[ParameterMode.Mut, ParameterMode.Value, ParameterMode.Value]);
+	private FunctionSignature GetRunSignature(TypeSymbol type, TypeSymbol element, bool isReadOnly = true) =>
+		new([GetPointerType(type), GetPointerType(element, isReadOnly), NativeSymbols.UIntSize], NativeSymbols.Void,
+			false, [ParameterMode.Mut, ParameterMode.Value, ParameterMode.Value]);
 	
 	public string? DescribeHiddenRun(TypeSymbol type, TypeSymbol? element = null) =>
 		type is RecordSymbol &&
 		GetMembers(type).OfType<FieldSymbol>().Select(GetTypeOfMember).ToList() is
-			[PointerType { BaseType: var found }, var count] &&
+			[PointerType { BaseType: var found } data, var count] &&
 		count == NativeSymbols.UIntSize && (element is null || found == element)
-			? DescribeHiddenFields(type, GetRunSignature(type, found))
+			? DescribeHiddenFields(type, GetRunSignature(type, found, data.IsReadOnly))
 			: null;
 	
 	public Witness? FindRunWitness(TypeSymbol type, TypeSymbol element)
 	{
-		var expected = GetRunSignature(type, element);
+		foreach (var isReadOnly in new[] { true, false })
+		{
+			var expected = GetRunSignature(type, element, isReadOnly);
+			if (type is TypeParameterSymbol)
+			{
+				var bounds = GetConstructors(type)
+					.Where(constructor => MatchesConstructor(constructor.Signature, expected, true))
+					.ToList();
+				
+				if (bounds is [var bound, ..])
+					return new FunctionWitness(bound.Symbol, bound);
+				
+				continue;
+			}
+			
+			var witness = FindConstructorWitness(type, expected);
+			if (witness is FunctionWitness or MemberwiseWitness)
+				return witness;
+		}
 		
-		if (type is TypeParameterSymbol)
-			return GetConstructors(type).FirstOrDefault(constructor =>
-				MatchesConstructor(constructor.Signature, expected, true)) is { } bound
-				? new FunctionWitness(bound.Symbol, bound)
-				: null;
-		
-		var witness = FindConstructorWitness(type, expected);
-		return witness is FunctionWitness or MemberwiseWitness ? witness : null;
+		return null;
 	}
 	
 	public TypeSymbol? FindVariadicElement(TypeSymbol type) => FindRunElements(type) is [var element] ? element : null;
@@ -446,7 +408,7 @@ public sealed partial class TypePool
 			},
 			ArrayType => Combine(false, GetParts(type)),
 			ClosureType => Combine(false, GetParts(type)) with { IsCopy = false, HasDefault = false },
-			FunctionType or BorrowType or FStrType => TypeFacts.Plain with { HasDefault = false },
+			FunctionType or FStrType => TypeFacts.Plain with { HasDefault = false },
 			TypeParameterSymbol parameter => new(!parameter.IsCopy, parameter.IsCopy, parameter.HasDefault),
 			DynType => new(true, false, false),
 			_ => TypeFacts.Plain
@@ -455,13 +417,6 @@ public sealed partial class TypePool
 		_facts[type] = facts;
 		return facts;
 	}
-	
-	public bool DropReadsBorrows(TypeSymbol type) => DropReadsBorrows(type, []);
-	
-	private bool DropReadsBorrows(TypeSymbol type, HashSet<TypeSymbol> visited) =>
-		NeedsDrop(type) && HoldsBorrows(type) && visited.Add(type) &&
-		(type is TypeParameterSymbol or RecordSymbol { HasDestructor: true } ||
-		 GetParts(type).Any(part => DropReadsBorrows(part, visited)));
 	
 	private IEnumerable<TypeSymbol> GetParts(TypeSymbol type) => type switch
 	{

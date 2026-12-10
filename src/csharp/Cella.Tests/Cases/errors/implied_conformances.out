@@ -38,7 +38,7 @@ Error at implied_conformances.ce:63:13
 
 Error at implied_conformances.ce:84:2
 83 │ {
-84 │     hash: fun(imm self) -> u64 => 2
+84 │     hash: fun(self) -> u64 => 2
          ╘══╛ 'hash' isn't a member of 'Hashable'
 
 [compilation failed]

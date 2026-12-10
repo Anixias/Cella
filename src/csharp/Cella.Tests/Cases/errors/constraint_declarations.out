@@ -10,13 +10,13 @@ Error at constraint_declarations.ce:8:17
 
 Error at constraint_declarations.ce:10:11
  9 │ 
-10 │ second[K: trait + noref]: fun -> i32 => 0
+10 │ second[K: trait + copy]: fun -> i32 => 0
                ╘═══╛ Cannot combine 'trait' with other constraints
 
 Error at constraint_declarations.ce:10:19
  9 │ 
-10 │ second[K: trait + noref]: fun -> i32 => 0
-                       ╘═══╛ Cannot combine 'trait' with other constraints
+10 │ second[K: trait + copy]: fun -> i32 => 0
+                       ╘══╛ Cannot combine 'trait' with other constraints
 
 Error at constraint_declarations.ce:12:10
 11 │ 

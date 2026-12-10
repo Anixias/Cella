@@ -6,8 +6,7 @@ ext
 }
 
 store: fun(f: fun[i32 -> i32]) { }
-call: fun(imm f: fun[-> i32]) -> i32 => f()
-keep[T: noref]: fun(value: T) { }
+call: fun(f: ref fun[-> i32]) -> i32 => f()
 
 main: fun -> i32
 {
@@ -23,6 +22,5 @@ main: fun -> i32
 
 	val closure = fun -> i32 => base
 	val plain: fun[-> i32] = closure
-	keep(closure)
 	ret 0
 }

@@ -1,58 +1,37 @@
-Hint at match_binding_duplicates.ce:40:1
-39 │ 
-40 │ uninitialized: fun -> i32
+Hint at match_binding_duplicates.ce:34:1
+33 │ 
+34 │ uninitialized: fun -> i32
      ╘═══════════╛ 'uninitialized' is never used
 
-Error at match_binding_duplicates.ce:43:12
-42 │ var r: Result[i32, i32]
-43 │ ret match r { ok(val v) => v, err(val e) => e }
+Error at match_binding_duplicates.ce:37:12
+36 │ var r: Result[i32, i32]
+37 │ ret match r { ok(val v) => v, err(val e) => e }
                ^ Cannot use uninitialized values
 
-Hint at match_binding_duplicates.ce:46:1
-45 │ 
-46 │ moved: fun
+Hint at match_binding_duplicates.ce:40:1
+39 │ 
+40 │ moved: fun
      ╘═══╛ 'moved' is never used
 
-Hint at match_binding_duplicates.ce:48:6
-47 │ {
-48 │     var e = Holder.hold(Buffer(1))
+Hint at match_binding_duplicates.ce:42:6
+41 │ {
+42 │     var e = Holder.hold(Buffer(1))
              ^ 'e' is never changed
 
-Error at match_binding_duplicates.ce:50:8
-49 │ val taken = e
-50 │ match e
+Error at match_binding_duplicates.ce:44:8
+43 │ val taken = e
+44 │ match e
            ^ Cannot use moved values
-           | Moved on line 49
+           | Moved on line 43
 
-Hint at match_binding_duplicates.ce:57:1
-56 │ 
-57 │ dangling: fun
-     ╘══════╛ 'dangling' is never used
-
-Hint at match_binding_duplicates.ce:59:6
-58 │ {
-59 │     var y = 0
-             ^ 'y' is never changed
-
-Hint at match_binding_duplicates.ce:62:7
-61 │ {
-62 │     var x = 5
-             ^ 'x' is never changed
-
-Error at match_binding_duplicates.ce:66:8
-65 │ 
-66 │ match n
-           ^ Cannot use borrows of dropped values
-           | Dropped on line 64
-
-Hint at match_binding_duplicates.ce:73:1
-72 │ 
-73 │ destructorField: fun
+Hint at match_binding_duplicates.ce:51:1
+50 │ 
+51 │ destructorField: fun
      ╘═════════════╛ 'destructorField' is never used
 
-Error at match_binding_duplicates.ce:75:8
-74 │ {
-75 │     match make().e
+Error at match_binding_duplicates.ce:53:8
+52 │ {
+53 │     match make().e
                ╘══════╛ Cannot move fields out of values with destructors
 
 [compilation failed]

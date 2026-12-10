@@ -34,7 +34,7 @@ Box[T]: own rec
 	}
 }
 
-Slots[T: noref]: rec
+Slots[T]: rec
 {
 	items: array[T, 4]
 	count: usize
@@ -46,7 +46,7 @@ Slots[T: noref]: rec
 	}
 }
 
-Stack[T: noref]: rec
+Stack[T]: rec
 {
 	slots: Slots[T]
 	pushes: i32
@@ -57,7 +57,7 @@ Stack[T: noref]: rec
 		self.pushes += 1
 	}
 
-	peek: fun(imm self) -> imm[T] => imm self.slots.items[self.slots.count - 1]
+	peek: fun(self) -> imm[T] => @self.slots.items[self.slots.count - 1]
 
 	scratch: fun(item: T) -> i32
 	{
@@ -66,19 +66,19 @@ Stack[T: noref]: rec
 	}
 }
 
-Mapper[T: noref]: rec
+Mapper[T]: rec
 {
 	value: T
-	change: fun[imm T -> T]
+	change: fun[imm[T] -> T]
 
 	apply: fun(mut self)
 	{
-		self.value = self.change(imm self.value)
+		self.value = self.change(@self.value)
 	}
 
 	wrap: fun(value: T) -> Pair[T, i32] => Pair[T, i32](value, 1)
 
-	score: fun(imm value: T) -> i32 => 7
+	score: fun(value: imm[T]) -> i32 => 7
 }
 
 Pair[A, B]: rec
@@ -87,21 +87,22 @@ Pair[A, B]: rec
 	second: B
 }
 
-double: fun(value: i32) -> i32 => value * 2
+double: fun(value: imm[i32]) -> i32 => *value * 2
 
 main: fun -> i32
 {
 	var numbers = Stack[i64]()
 	numbers.push(10)
 	numbers.push(20)
-	printf("%lld %d %zu | ", numbers.peek(), numbers.pushes, numbers.slots.count)
+	printf("%lld %d %zu | ", (*numbers.peek()), numbers.pushes, numbers.slots.count)
 	printf("%d | ", Stack[Token].scratch(Token(3)))
 	var doubler = Mapper[i32](5, double)
 	doubler.apply()
 	doubler.apply()
 	val make: fun[i32 -> Pair[i32, i32]] = Mapper[i32].wrap
-	val score: fun[imm i32 -> i32] = Mapper[i32].score
+	val score: fun[imm[i32] -> i32] = Mapper[i32].score
 	val both = make(4)
-	printf("%d %d %d %d\n", doubler.value, both.first, both.second, score(3))
+	val three = 3
+	printf("%d %d %d %d\n", doubler.value, both.first, both.second, score(@three))
 	ret 0
 }

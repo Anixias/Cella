@@ -49,18 +49,18 @@ Error at incomplete_declarations.ce:26:3
 26 │ y:
       ^ Expected a type
 
-Error at incomplete_declarations.ce:27:29
+Error at incomplete_declarations.ce:27:25
 26 │ y:
-27 │ scale: fun(imm self, factor) -> i32 => self.x
-                                ^ Expected ':' and a type
+27 │ scale: fun(self, factor) -> i32 => self.x
+                            ^ Expected ':' and a type
 
-Error at incomplete_declarations.ce:28:26
-27 │ scale: fun(imm self, factor) -> i32 => self.x
-28 │ shift: fun(imm self) -> i32
-                             ╘═╛ Expected '=>' or '{'
+Error at incomplete_declarations.ce:28:22
+27 │ scale: fun(self, factor) -> i32 => self.x
+28 │ shift: fun(self) -> i32
+                         ╘═╛ Expected '=>' or '{'
 
 Error at incomplete_declarations.ce:29:19
-28 │ shift: fun(imm self) -> i32
+28 │ shift: fun(self) -> i32
 29 │ new: op(x: i32, y)
                       ^ Expected ':' and a type
 
@@ -71,7 +71,7 @@ Error at incomplete_declarations.ce:38:14
 
 Error at incomplete_declarations.ce:41:10
 40 │ 
-41 │ first[T: ]: fun(imm a: T) -> i32 => 0
+41 │ first[T: ]: fun(a: T) -> i32 => 0
               ^ Expected a constraint
 
 Hint at incomplete_declarations.ce:43:1

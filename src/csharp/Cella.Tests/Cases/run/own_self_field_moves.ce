@@ -20,7 +20,7 @@ Pair: own rec
 	first: Token
 	second: Token
 
-	take: fun(self) -> Token
+	take: fun(own self) -> Token
 	{
 		printf("taking\n")
 		ret self.first

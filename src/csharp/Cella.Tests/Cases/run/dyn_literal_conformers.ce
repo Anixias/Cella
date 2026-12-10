@@ -7,25 +7,31 @@ ext
 
 Show: trait
 {
-	show: fun(imm self)
+	show: fun(self)
 }
 
 i64: impl Show
 {
-	show: fun(imm self) => printf("[%lld]", self)
+	show: fun(self) => printf("[%lld]", self)
 }
 
 cstr: impl Show
 {
-	show: fun(imm self) => printf("[%s]", self)
+	show: fun(self) => printf("[%s]", self)
 }
 
-display: fun(imm value: dyn[Show]) => value.show()
+display: fun(value: imm[dyn[Show]]) => value.show()
 
 main: fun -> i32
 {
-	display(5)
-	display("x")
+	{
+		val temporary1 = 5
+		display(@temporary1)
+	}
+	{
+		val temporary2 = "x"
+		display(@temporary2)
+	}
 	printf("\n")
 	ret 0
 }

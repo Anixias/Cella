@@ -1,3 +1,3 @@
-pick compute op = 7 | call with a mut argument
-pick reset op = 16 | right argument replaces the container
+pick op compute = 7 | call with a mut argument
+pick op reset = 16 | right argument replaces the container
 [exit code 0]

@@ -15,35 +15,36 @@ Texture: own rec
 	}
 }
 
-each: fun(values: array[i32, 3], imm visit: fun[i32])
+each: fun(values: array[i32, 3], visit: ref fun[i32])
 {
 	for value in values
 		visit(value)
 }
 
-apply: fun(imm f: fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
 
-infer[T]: fun(imm f: fun[imm T -> i32], imm x: T) -> i32 => f(imm x)
+infer[T]: fun(f: ref fun[T -> i32], x: T) -> i32 => f(x)
 
-look[T]: fun(imm value: T) -> i32 => 7
+look[T]: fun(value: imm[T]) -> i32 => 7
 
-size[T]: fun(imm value: T) -> usize => sizeOf(T)
+size[T]: fun(value: imm[T]) -> usize => sizeOf(T)
 
-keep[T: copy + noref]: fun(value: T) -> T
+keep[T: copy]: fun(value: T) -> T
 {
 	val get = own fun -> T => value
 	ret get()
 }
 
-bump: fun(mut count: i32) -> i32
+bump: fun(target: ptr[i32]) -> i32
 {
+	var count = *target
 	val next = own fun -> i32
 	{
 		count += 1
 		ret count
 	}
 
-	count = 100
+	*target = 100
 	ret next() + next()
 }
 
@@ -112,7 +113,7 @@ generics: fun
 	val other = 4
 	val add = own fun(x: i32) -> i32 => x + step + other
 	val borrowed: ref fun[i32 -> i32] = add
-	printf("generics %d %d %d %d %d %d\n", look(imm add), i32(size(imm add)), keep(5), i32(keep(2.5)), borrowed(1), step)
+	printf("generics %d %d %d %d %d %d\n", look(@add), i32(size(@add)), keep(5), i32(keep(2.5)), borrowed(1), step)
 }
 
 arguments: fun
@@ -128,7 +129,7 @@ arguments: fun
 parameters: fun
 {
 	var value = 5
-	val result = bump(mut value)
+	val result = bump(@value)
 	printf("parameters %d %d\n", result, value)
 }
 

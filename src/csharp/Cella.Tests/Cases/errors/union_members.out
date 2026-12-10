@@ -1,26 +1,21 @@
-Error at union_members.ce:20:8
-19 │ {
-20 │     text: View[u8]
-               ╘══════╛ Cannot store borrows in unions
+Error at union_members.ce:14:8
+13 │ {
+14 │     name: Name
+               ╘══╛ Cannot store values with destructors in unions
 
-Error at union_members.ce:21:8
-20 │ text: View[u8]
-21 │ name: Name
-           ╘══╛ Cannot store values with destructors in unions
-
-Error at union_members.ce:22:12
-21 │ name: Name
-22 │ callback: fun[i32]
+Error at union_members.ce:15:12
+14 │ name: Name
+15 │ callback: fun[i32]
                ╘══════╛ Cannot store values without defaults in unions
 
-Error at union_members.ce:23:2
-22 │ callback: fun[i32]
-23 │ count: req i32
+Error at union_members.ce:16:2
+15 │ callback: fun[i32]
+16 │ count: req i32
      ╘═══╛ Cannot declare required fields in unions
 
-Error at union_members.ce:26:2
-25 │ 
-26 │ drop: op
+Error at union_members.ce:19:2
+18 │ 
+19 │ drop: op
      ╘══╛ Cannot declare destructors in unions
 
 [compilation failed]

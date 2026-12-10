@@ -1,3 +1,8 @@
+Hint at match_mut_copy_bindings.ce:12:6
+11 │ {
+12 │     var e = E.hit(1)
+             ^ 'e' is never changed
+
 6
 1
 [exit code 0]

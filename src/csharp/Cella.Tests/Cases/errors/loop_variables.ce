@@ -10,16 +10,29 @@ Countdown: own rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 
 	drop: op
 	{
 	}
 }
 
-inc: fun(mut value: i32)
+inc: fun(value: ptr[i32])
 {
-	value += 1
+	*value += 1
+}
+
+increments: fun
+{
+	for i in 0..3
+		inc(@i)
+}
+
+temporaries: fun
+{
+	for @v in [1, 2]
+	{
+	}
 }
 
 main: fun -> i32
@@ -28,7 +41,6 @@ main: fun -> i32
 	{
 		i = 2
 		i += 1
-		inc(mut i)
 	}
 
 	var values = [1, 2]
@@ -36,23 +48,18 @@ main: fun -> i32
 		v = 5
 
 	val fixed = [1, 2]
-	for mut v in fixed
-	{
-	}
-
-	for mut v in [1, 2]
-	{
-	}
+	for @v in fixed
+		*v = 0
 
 	for x in Countdown(3)
 		x = 1
 
 	var c = Countdown(3)
-	for x in mut c
+	for x in c
 		x = 1
 
 	val frozen = Countdown(3)
-	for _ in mut frozen
+	for _ in @frozen
 	{
 	}
 

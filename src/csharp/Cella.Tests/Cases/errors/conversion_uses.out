@@ -1,8 +1,3 @@
-Error at conversion_uses.ce:70:33
-69 │ 
-70 │ as: op(self) -> imm[Sprite] => imm self.sprite
-                                    ╘═════════════╛ Cannot return borrows of by-value parameters
-
 Error at conversion_uses.ce:85:22
 84 │ val fixed = Fixed(1 << 16)
 85 │ val implicit: i32 = fixed
@@ -47,11 +42,6 @@ Error at conversion_uses.ce:98:20
 97 │ 
 98 │ val secret: i32 = Secret(3)
                        ╘═══════╛ Cannot convert type 'Secret' to 'i32'
-
-Error at conversion_uses.ce:101:7
-100 │ var handle = Handle(Sprite(4))
-101 │ heal(handle)
-           ╘════╛ Cannot mutably borrow arguments implicitly
 
 Error at conversion_uses.ce:102:18
 101 │ heal(handle)

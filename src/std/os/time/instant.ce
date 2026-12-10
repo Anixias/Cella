@@ -59,7 +59,7 @@ Instant: pub rec
 
 Instant: impl Ord
 {
-	compare: fun(left: Instant, right: Instant) -> Ordering
+	compare: fun(left: imm[Instant], right: imm[Instant]) -> Ordering
 	{
 		if left.nanoseconds == right.nanoseconds
 			ret equal

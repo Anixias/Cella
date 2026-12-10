@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -16,7 +16,7 @@ View[T]: ref rec
 		self.length = length
 	}
 
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
 }
 
 Totals: rec
@@ -45,7 +45,7 @@ Bag[T: copy]: rec
 Maker: trait
 {
 	new: op(...values: View[i32])
-	total: fun(imm self) -> i32
+	total: fun(self) -> i32
 }
 
 Totals: impl Maker

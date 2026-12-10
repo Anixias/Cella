@@ -22,7 +22,7 @@ Option[T]: enum
 	some(value: T)
 }
 
-Shelf[T: noref]: rec
+Shelf[T]: rec
 {
 	item: T
 

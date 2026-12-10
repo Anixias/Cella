@@ -1,0 +1,37 @@
+mod test
+
+Writable: rec
+{
+	data: ptr[i32]
+	length: usize
+
+	new: op(data: ptr[i32], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+}
+
+Readable: rec
+{
+	data: imm[i32]
+	length: usize
+
+	new: op(data: imm[i32], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+}
+
+Sized[T: new(ptr[i32], usize)]: rec
+{
+	make: fun(...values: T) -> T => values
+}
+
+Seen[T: new(imm[i32], usize)]: rec
+{
+	make: fun(...values: T) -> T => values
+}
+
+main: fun -> i32 => i32(Sized[Writable].make(1, 2, 3).length) * 10 + i32(Seen[Readable].make(1, 2).length)

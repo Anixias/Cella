@@ -1,16 +1,21 @@
-Error at deferred_val_restrictions.ce:18:2
-17 │ val pair: Pair
-18 │ pair.left = 1
+Hint at deferred_val_restrictions.ce:14:1
+13 │ 
+14 │ parts: fun
+     ╘═══╛ 'parts' is never used
+
+Error at deferred_val_restrictions.ce:17:2
+16 │ val pair: Pair
+17 │ pair.left = 1
      ╘═══════╛ Cannot assign parts of values
 
-Error at deferred_val_restrictions.ce:20:11
-19 │ later += 1
-20 │ bump(mut later)
-              ╘═══╛ Cannot mutably borrow values
+Error at deferred_val_restrictions.ce:24:7
+23 │ later += 1
+24 │ bump(@later)
+          ╘════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at deferred_val_restrictions.ce:21:12
-20 │ bump(mut later)
-21 │ bump(mut (later = 3))
-               ╘═══════╛ Cannot mutably borrow values
+Error at deferred_val_restrictions.ce:25:7
+24 │ bump(@later)
+25 │ bump(@(later = 3))
+          ╘══════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
 [compilation failed]

@@ -12,7 +12,7 @@ Source[T]: trait
 
 Counted[T]: trait req Source[T]
 {
-	count: fun(imm self) -> i32
+	count: fun(self) -> i32
 }
 
 Steps: rec impl Counted[i32]
@@ -30,46 +30,54 @@ Steps: rec impl Counted[i32]
 
 Compare[T]: trait
 {
-	compare: fun(imm self, imm other: T) -> i32
+	compare: fun(self, other: imm[T]) -> i32
 }
 
 Sortable: trait req Compare[Self]
 {
-	rank: fun(imm self) -> i32
+	rank: fun(self) -> i32
 }
 
 Card: rec impl Sortable
 {
 	value: i32
 
-	compare: fun(self, other: Card) -> i32 => self.value - other.value
+	compare: fun(self, other: imm[Card]) -> i32 => self.value - other.value
 	rank: fun(self) -> i32 => self.value * 10
 }
 
-take[T, S: Counted[T]]: fun(mut source: S) -> T => source.next()
+take[T, S: Counted[T]]: fun(source: ptr[S]) -> T => source.next()
 
-skip[S: Counted[i32]]: fun(mut source: S) -> i32
+skip[S: Counted[i32]]: fun(source: ptr[S]) -> i32
 {
 	source.next()
 	ret source.next() + source.count() * 100
 }
 
-pull: fun(mut source: dyn[Counted[i32]]) -> i32 => source.next() + source.count() * 100
+pull: fun(source: ptr[dyn[Counted[i32]]]) -> i32 => source.next() + source.count() * 100
 
-drain: fun(mut source: dyn[Source[i32]]) -> i32 => source.next()
+drain: fun(source: ptr[dyn[Source[i32]]]) -> i32 => source.next()
 
-order[T: Sortable]: fun(imm a: T, imm b: T) -> i32 => a.compare(imm b) + a.rank()
+order[T: Sortable]: fun(a: imm[T], b: imm[T]) -> i32 => a.compare(b) + a.rank()
 
-rankOf: fun(imm item: dyn[Sortable]) -> i32 => item.rank()
+rankOf: fun(item: imm[dyn[Sortable]]) -> i32 => item.rank()
 
 main: fun -> i32
 {
 	var s = Steps(0)
-	val first = take(mut s)
-	val second = skip(mut s)
-	val third = pull(mut s)
-	val fourth = drain(mut dyn[Counted[i32]](mut s))
+	val first = take(@s)
+	val second = skip(@s)
+	val third = pull(@s)
+	val counted: ptr[dyn[Counted[i32]]] = @s
+	val fourth = drain(counted)
 	printf("%d %d %d %d %d\n", first, second, third, fourth, s.at)
-	printf("%d %d %d\n", order(Card(5), Card(3)), order(Card(1), Card(4)), rankOf(Card(2)))
+	{
+		val temporary1 = Card(5)
+		val temporary2 = Card(3)
+		val temporary3 = Card(1)
+		val temporary4 = Card(4)
+		val temporary5 = Card(2)
+		printf("%d %d %d\n", order(@temporary1, @temporary2), order(@temporary3, @temporary4), rankOf(@temporary5))
+	}
 	ret 0
 }

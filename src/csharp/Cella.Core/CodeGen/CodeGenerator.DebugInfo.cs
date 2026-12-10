@@ -403,7 +403,6 @@ public sealed unsafe partial class CodeGenerator
 		_ when TypePool.IsFatPointer(type) => CreateStructType(type, scope,
 			[("data", NativeSymbols.VoidPtr), ("table", NativeSymbols.VoidPtr)]),
 		PointerType pointer => CreatePointerType(GetDebugType(pointer.BaseType)),
-		BorrowType borrow => CreateReferenceType(GetDebugType(borrow.Target)),
 		ArrayType array => CreateArrayType(array),
 		FunctionType { IsExternal: true } function => CreatePointerType(CreateSignatureType(function)),
 		FunctionType function => CreateStructType(type, scope,
@@ -461,7 +460,7 @@ public sealed unsafe partial class CodeGenerator
 		current.DebugFile,
 		[
 			GetDebugType(function.ReturnType),
-			..function.ParameterTypes.Select((_, i) => GetDebugType(function.GetDeclaredType(i)))
+			..function.ParameterTypes.Select(GetDebugType)
 		],
 		LLVMDIFlags.LLVMDIFlagZero);
 	

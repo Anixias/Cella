@@ -4,13 +4,18 @@ Counter: rec
 {
 	n: i32
 
-	*: op(imm self) -> i32 => self.n * 2
+	*: op(self) -> i32 => self.n * 2
 }
 
 main: fun -> i32
 {
 	var counter = Counter(1)
 	*counter = 5
-	val p = @(*counter)
 	ret 0
+}
+
+addresses: fun
+{
+	var counter = Counter(1)
+	val p = @(*counter)
 }

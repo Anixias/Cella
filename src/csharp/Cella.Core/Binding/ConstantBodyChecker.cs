@@ -250,7 +250,7 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 		VisitNode(node.Right);
 	}
 	
-	public void Visit(ResolvedBorrowExpressionNode node) => VisitNode(node.Place);
+	public void Visit(ResolvedImplicitAddressExpressionNode node) => VisitNode(node.Place);
 	
 	public void Visit(ResolvedBreakExpressionNode node)
 	{
@@ -423,21 +423,7 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	{
 	}
 	
-	public void Visit(ResolvedUnaryOpExpressionNode node)
-	{
-		switch (node.Operation?.Op)
-		{
-			case TokenType.OpAt:
-				Report(node.Syntax.SourceLocation, "Cannot take addresses in constant functions");
-				break;
-			
-			case TokenType.OpStar when node.Syntax is UnaryOpExpressionNode && node.Operand.Type is PointerType:
-				Report(node.Syntax.SourceLocation, "Cannot use pointers in constant functions");
-				break;
-		}
-		
-		VisitNode(node.Operand);
-	}
+	public void Visit(ResolvedUnaryOpExpressionNode node) => VisitNode(node.Operand);
 	
 	public void Visit(ResolvedUndefExpressionNode node) =>
 		Report(node.Syntax.SourceLocation, "Cannot use 'undef' in constant functions");

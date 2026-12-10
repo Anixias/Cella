@@ -1,6 +1,6 @@
 Error at pattern_mode_syntax.ce:12:5
 11 │ var e = Effect.hit(1)
-12 │ if mut e
-        ╘═══╛ Cannot convert type 'mut[Effect]' to 'bool'
+12 │ if @e
+        ╘╛ Cannot convert type 'ptr[Effect]' to 'bool'
 
 [compilation failed]

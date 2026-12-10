@@ -4,9 +4,9 @@ Grid: own rec
 {
 	cells: array[i32, 4]
 
-	[]: op(imm self, row: usize, column: usize) -> imm[i32] => imm self.cells[row * 2 + column]
+	[]: op(self, row: usize, column: usize) -> imm[i32] => @self.cells[row * 2 + column]
 
-	[]: pvt op(mut self, row: usize, column: usize) -> mut[i32] => mut self.cells[row * 2 + column]
+	[]: pvt op(mut self, row: usize, column: usize) -> ptr[i32] => @self.cells[row * 2 + column]
 
 	drop: op
 	{
@@ -19,14 +19,14 @@ Pair: rec
 
 	[]: op(self, i: usize) -> i32 => self.values[i]
 
-	[]: pvt op(mut self, i: usize) -> mut[i32] => mut self.values[i]
+	[]: pvt op(mut self, i: usize) -> ptr[i32] => @self.values[i]
 }
 
 Hidden: own rec
 {
 	cells: array[i32, 4]
 
-	[]: pvt op(imm self, i: usize) -> imm[i32] => imm self.cells[i]
+	[]: pvt op(self, i: usize) -> imm[i32] => @self.cells[i]
 
 	drop: op
 	{
@@ -47,18 +47,18 @@ Counters: own rec
 {
 	values: array[Counter, 2]
 
-	[]: op(imm self, i: usize) -> imm[Counter] => imm self.values[i]
+	[]: op(self, i: usize) -> imm[Counter] => @self.values[i]
 
-	[]: pvt op(mut self, i: usize) -> mut[Counter] => mut self.values[i]
+	[]: pvt op(mut self, i: usize) -> ptr[Counter] => @self.values[i]
 
 	drop: op
 	{
 	}
 }
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
 main: fun -> i32
@@ -66,8 +66,7 @@ main: fun -> i32
 	var grid = Grid([1, 2, 3, 4])
 	grid[0, 1] = 5
 	grid[1, 1] += 1
-	addTen(mut grid[1, 0])
-	val borrowed = mut grid[0, 0]
+	addTen(@grid[1, 0])
 	val count = grid[1]
 	val typed = grid["a", 0]
 	var duo = Pair([1, 2])

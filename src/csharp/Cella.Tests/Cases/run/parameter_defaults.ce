@@ -6,7 +6,7 @@ ext
 	strtol: fun(text: cstr, end: ptr[ptr[u8]] = null, base: i32 = 10) -> i64
 }
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -67,7 +67,7 @@ scaled: fun(scale: f64 = 1.5, flag: bool = true, name: str = "anon", raw: cstr =
 }
 
 effects: fun(effect: Effect = Effect.hit(7), pointer: ptr[i32] = null, values: array[i32, 3] = corners,
-	imm apply: fun[i32 -> i32] = double)
+	apply: ref fun[i32 -> i32] = double)
 {
 	if effect is hit(val n)
 		printf("hit %d %d %d %d\n", n, i32(pointer == null), values[2], apply(5))
@@ -107,7 +107,7 @@ Level: enum
 
 Logger: trait
 {
-	log: fun(imm self, level: Level)
+	log: fun(self, level: Level)
 }
 
 Console: rec impl Logger
@@ -120,7 +120,7 @@ Console: rec impl Logger
 	}
 }
 
-through[T: Logger]: fun(imm logger: T) => logger.log(info)
+through[T: Logger]: fun(logger: imm[T]) => logger.log(info)
 
 Counter: rec
 {
@@ -164,7 +164,7 @@ main: fun -> i32
 
 	val console = Console(1)
 	console.log()
-	through(imm console)
+	through(@console)
 
 	var counter = Counter()
 	counter.add()

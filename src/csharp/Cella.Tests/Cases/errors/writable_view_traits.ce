@@ -2,21 +2,21 @@ mod test
 
 Writable[T]: trait
 {
-	[]: op(imm self, i: usize) -> mut[T]
+	[]: op(self, i: usize) -> ptr[T]
 }
 
 Bag: rec impl Writable[i32]
 {
 	values: array[i32, 3]
 
-	[]: op(self, i: usize) -> mut[i32] => mut self.values[i]
+	[]: op(self, i: usize) -> ptr[i32] => @self.values[i]
 }
 
 Box: rec impl Writable[i32]
 {
 	values: array[i32, 3]
 
-	[]: op(mut self, i: usize) -> mut[i32] => mut self.values[i]
+	[]: op(mut self, i: usize) -> ptr[i32] => @self.values[i]
 }
 
 main: fun -> i32 => 0

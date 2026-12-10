@@ -1,17 +1,17 @@
 ﻿mod std.containers
 
-use std.[Cursor, EditCursor, Option, Shows, Span, View]
+use std.[Cursor, Option, Span, View]
 use std.cmp.Eq
 use std.mem.[Allocator, Heap, Layout, swap]
 
-List[T: noref, A: Allocator = Heap]: pub own rec
+List[T, A: Allocator = Heap]: pub own rec
 {
 	data: pvt req ptr[T]
 	count: pvt set usize
 	capacity: pvt set usize
 	alloc: pvt req A
 	
-	isEmpty: get(imm self) -> bool => self.count == 0
+	isEmpty: get(self) -> bool => self.count == 0
 	
 	new: op(alloc: A)
 	{
@@ -132,25 +132,25 @@ List[T: noref, A: Allocator = Heap]: pub own rec
 	{
 		val count = self.count
 		for i in 0..count / 2
-			swap(mut self[i], mut self[count - 1 - i])
+			swap(@self[i], @self[count - 1 - i])
 	}
 	
-	in: op(imm self) -> ListCursor[T] => ListCursor[T](self.data, self.count)
+	in: op(self) -> ListCursor[T] => ListCursor[T](self.data, self.count)
 	in: op(mut self) -> ListEditor[T] => ListEditor[T](self.data, self.count)
 	
-	as: op(imm self) -> View[T] => View[T](self.data, self.count)
+	as: op(self) -> View[T] => View[T](self.data, self.count)
 	as: op(mut self) -> Span[T] => Span[T](self.data, self.count)
 	
-	[]: op(mut self, index: usize) -> mut[T]
+	[]: op(mut self, index: usize) -> ptr[T]
 	{
 		if (index >= self.count)
 			panic "index out of bounds"
 		
-		ret mut self.data[index]
+		ret @self.data[index]
 	}
 }
 
-List[T: noref, A: Allocator + new]: impl
+List[T, A: Allocator + new]: impl
 {
 	new: op
 	{
@@ -158,7 +158,7 @@ List[T: noref, A: Allocator + new]: impl
 	}
 }
 
-List[T: noref + copy, A: Allocator]: impl
+List[T: copy, A: Allocator]: impl
 {
 	addAll: fun(mut self, values: View[T])
 	{
@@ -171,31 +171,30 @@ List[T: noref + copy, A: Allocator]: impl
 	}
 }
 
-List[T: noref + Shows[Q: Eq], A: Allocator]: impl
+List[T: Eq[Q], A: Allocator]: impl
 {
-	contains: fun(imm self, imm value: Q) -> bool => self.findShown(imm value) < self.count
+	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value) < self.count
 	
-	remove: fun(mut self, imm value: Q) -> Option[T]
+	remove: fun(mut self, value: imm[Q]) -> Option[T]
 	{
-		val index = self.findShown(imm value)
+		val index = self.findMatch(value)
 		if index == self.count
 			ret none
 		
 		ret self.removeAt(index)
 	}
 	
-	findShown: pvt fun(imm self, imm value: Q) -> usize
+	findMatch: pvt fun(self, value: imm[Q]) -> usize
 	{
-		val matches = fun(imm shown: Q) -> bool => shown == value
-		for item, i in self
-			if T.show(imm item, imm matches)
+		for @item, i in self
+			if *item == *value
 				ret i
 		
 		ret self.count
 	}
 }
 
-ListCursor[T: noref]: pub ref rec impl Cursor[imm[T]]
+ListCursor[T]: pub rec impl Cursor[imm[T]]
 {
 	data: pvt ptr[T]
 	length: pvt usize
@@ -214,10 +213,10 @@ ListCursor[T: noref]: pub ref rec impl Cursor[imm[T]]
 		ret self.position <= self.length
 	}
 	
-	*: op(self) -> imm[T] => imm self.data[self.position - 1]
+	*: op(self) -> imm[T] => @self.data[self.position - 1]
 }
 
-ListEditor[T: noref]: pub ref rec impl EditCursor[T]
+ListEditor[T]: pub rec impl Cursor[ptr[T]]
 {
 	data: pvt ptr[T]
 	length: pvt usize
@@ -236,6 +235,5 @@ ListEditor[T: noref]: pub ref rec impl EditCursor[T]
 		ret self.position <= self.length
 	}
 	
-	*: op(self) -> imm[T] => imm self.data[self.position - 1]
-	*: op(mut self) -> mut[T] => mut self.data[self.position - 1]
+	*: op(self) -> ptr[T] => @self.data[self.position - 1]
 }

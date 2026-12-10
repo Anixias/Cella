@@ -1,11 +1,11 @@
 Error at constraint_parameters.ce:47:2
-46 │ contains: fun(imm self, imm value: Q) -> bool => self.first.show(fun(imm item: Q) -> bool => item.matches(imm value))
-47 │ size: fun(imm self) -> i32 => 2
+46 │ contains: fun(self, value: imm[Q]) -> bool => self.first.show(fun(item: imm[Q]) -> bool => item.matches(value))
+47 │ size: fun(self) -> i32 => 2
      ╘══╛ 'size' has no parameter using 'Q'
 
 Error at constraint_parameters.ce:48:2
-47 │ size: fun(imm self) -> i32 => 2
-48 │ label: get(imm self) -> i32 => 0
+47 │ size: fun(self) -> i32 => 2
+48 │ label: get(self) -> i32 => 0
      ╘═══╛ 'label' has no parameter using 'Q'
 
 Error at constraint_parameters.ce:50:2
@@ -20,7 +20,7 @@ Error at constraint_parameters.ce:57:32
 
 Hint at constraint_parameters.ce:62:1
 61 │ 
-62 │ pick[T: Shows[S: Match]]: fun(imm value: T) -> i32 => 0
+62 │ pick[T: Shows[S: Match]]: fun(value: imm[T]) -> i32 => 0
      ╘══╛ 'pick' is never used
 
 Error at constraint_parameters.ce:74:18
@@ -70,18 +70,19 @@ Error at constraint_parameters.ce:109:16
 
 Hint at constraint_parameters.ce:114:1
 113 │ 
-114 │ choose[T: Shows[B]]: fun(imm value: T) -> i32 => 0
+114 │ choose[T: Shows[B]]: fun(value: imm[T]) -> i32 => 0
       ╘════╛ 'choose' is never used
 
-Error at constraint_parameters.ce:125:16
-124 │ val numbers = Pair(1, 2)
-125 │ val a = plain.contains(imm 1)
+Error at constraint_parameters.ce:127:16
+126 │ val half = 1.5
+127 │ val a = plain.contains(@one)
                     ╘══════╛ 'contains' requires 'T: Shows[Q]'
                            | 'Plain' doesn't implement 'Shows[Q]'
 
-Error at constraint_parameters.ce:126:27
-125 │ val a = plain.contains(imm 1)
-126 │ val b = numbers.contains(imm 1.5)
-                               ╘═════╛ Cannot convert type 'imm[f64]' to 'i32'
+Error at constraint_parameters.ce:128:10
+127 │ val a = plain.contains(@one)
+128 │ val b = numbers.contains(@half)
+              ╘══════════════╛ 'Pair' requires 'Q: Match'
+                             | 'f64' doesn't implement 'Match'
 
 [compilation failed]

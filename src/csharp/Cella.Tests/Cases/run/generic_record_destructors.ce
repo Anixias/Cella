@@ -36,13 +36,13 @@ Inventory: own rec
 	main: Guard[Token]
 	spare: Guard[i32]
 
-	combine: fun(imm self, imm other: Guard[Token]) -> i32 => self.main.value.id + other.value.id
+	combine: fun(self, other: imm[Guard[Token]]) -> i32 => self.main.value.id + other.value.id
 }
 
 main: fun -> i32
 {
 	val inventory = Inventory(Guard[Token](Token(1), Token(2)), Guard[i32](3, Token(4)))
 	val other = Guard[Token](Token(6), Token(7))
-	printf("%d %zu | ", inventory.combine(imm other), sizeOf(Guard[i64]))
+	printf("%d %zu | ", inventory.combine(@other), sizeOf(Guard[i64]))
 	ret 0
 }

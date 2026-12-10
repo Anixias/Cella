@@ -22,14 +22,14 @@ Boxed[K: trait]: own rec
 {
 	object: pvt ptr[dyn[K]]
 
-	of[T: K + noref]: fun(value: T) -> Boxed[K]
+	of[T: K]: fun(value: T) -> Boxed[K]
 	{
 		val memory = ptr[T](malloc(sizeOf(T)))
 		own *memory = value
 		ret Boxed[K](memory)
 	}
 
-	*: op(imm self) -> imm[dyn[K]] => imm *self.object
+	*: op(self) -> imm[dyn[K]] => @*self.object
 
 	drop: op
 	{
@@ -38,7 +38,7 @@ Boxed[K: trait]: own rec
 	}
 }
 
-each: fun(values: array[i32, 3], imm visit: fun[i32])
+each: fun(values: array[i32, 3], visit: ref fun[i32])
 {
 	for value in values
 		visit(value)
@@ -54,7 +54,7 @@ makeCounter: fun(start: i32) -> Boxed[fun[-> i32]]
 	})
 }
 
-makeBox[T: copy + noref]: fun(value: T) -> Boxed[fun[-> T]]
+makeBox[T: copy]: fun(value: T) -> Boxed[fun[-> T]]
 {
 	ret Boxed[fun[-> T]].of(own fun -> T => value)
 }
@@ -92,12 +92,12 @@ textures: fun
 modes: fun
 {
 	val step = 2
-	val bump = Boxed[fun[mut i32]].of(own fun(mut value: i32) { value += step })
+	val bump = Boxed[fun[ptr[i32]]].of(own fun(value: ptr[i32]) { *value += step })
 	var v = 1
-	bump(mut v)
-	bump(mut v)
-	val target: ref fun[mut i32] = *bump
-	target(mut v)
+	bump(@v)
+	bump(@v)
+	val target: ref fun[ptr[i32]] = *bump
+	target(@v)
 	printf("modes %d\n", v)
 }
 

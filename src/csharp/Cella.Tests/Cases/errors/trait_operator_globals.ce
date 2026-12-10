@@ -1,12 +1,12 @@
 mod test
 
-Flags: trait req copy + noref
+Flags: trait req copy
 {
 	new: op(bits: u32)
-	new: op(self) -> u32
+	new: op(own self) -> u32
 
 	|: op(a: Self, b: Self) -> Self => Self(u32(a) | u32(b))
-	has: fun(self, other: Self) -> bool => (u32(self) & u32(other)) == u32(other)
+	has: fun(own self, other: Self) -> bool => (u32(self) & u32(other)) == u32(other)
 }
 
 Access: ext enum(u32) impl Flags

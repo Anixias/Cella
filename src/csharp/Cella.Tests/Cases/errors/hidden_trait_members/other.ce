@@ -2,10 +2,10 @@ mod game
 
 Hidden: pvt trait
 {
-	spot: fun(imm self) -> i32
+	spot: fun(self) -> i32
 }
 
 Point: impl Hidden
 {
-	spot: fun(imm self) -> i32 => self.x
+	spot: fun(self) -> i32 => self.x
 }

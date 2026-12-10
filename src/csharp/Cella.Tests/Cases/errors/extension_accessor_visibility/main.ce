@@ -2,7 +2,7 @@ mod test
 
 use mathx
 
-poke: fun(mut p: game.Point)
+poke: fun(p: ptr[game.Point])
 {
 	p.px = 3
 }

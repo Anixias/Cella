@@ -16,9 +16,9 @@ Box[E: Holds[T], A]: rec
 {
 	value: i32
 
-	loose[B, H]: fun(imm other: Box[H, B]) -> i32 => 0
-	bound[B, H: Holds[V]]: fun(imm other: Box[H, B]) -> usize => sizeOf(V) + sizeOf(T)
-	fixed: fun(imm other: Box[Plain, A]) -> i32 => 0
+	loose[B, H]: fun(other: Box[H, B]) -> i32 => 0
+	bound[B, H: Holds[V]]: fun(other: Box[H, B]) -> usize => sizeOf(V) + sizeOf(T)
+	fixed: fun(other: Box[Plain, A]) -> i32 => 0
 }
 
 Box[Plain, A]: impl Holds[i32]

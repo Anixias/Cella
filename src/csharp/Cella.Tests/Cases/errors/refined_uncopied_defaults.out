@@ -1,6 +1,6 @@
-Error at refined_uncopied_defaults.ce:10:2
- 9 │ {
-10 │     abs: fun(x: Self) -> Self => x
-         ╘═╛ 'abs' doesn't match 'Number.abs'
+Error at refined_uncopied_defaults.ce:22:14
+21 │ 
+22 │ Handle: impl Signed
+                  ╘════╛ 'Handle' needs 'Number.abs'
 
 [compilation failed]

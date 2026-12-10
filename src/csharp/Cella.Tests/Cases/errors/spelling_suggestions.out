@@ -6,7 +6,7 @@ Error at spelling_suggestions.ce:8:17
 
 Hint at spelling_suggestions.ce:13:2
 12 │ 
-13 │ area: fun(imm self) -> i32 => 0
+13 │ area: fun(self) -> i32 => 0
      ╘══╛ 'area' is never used
 
 [compilation failed]

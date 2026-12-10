@@ -3,14 +3,4 @@ Error at ext_declaration_kinds.ce:3:12
 3 │ Point: ext rec
                ╘═╛ Cannot declare 'ext' records
 
-Error at ext_declaration_kinds.ce:8:11
-7 │ 
-8 │ Code: ext ref enum { a }
-              ╘═╛ Cannot combine 'ext' and 'ref'
-
-Error at ext_declaration_kinds.ce:10:13
- 9 │ 
-10 │ Second: ref ext enum { b }
-                 ╘═╛ Cannot combine 'ref' and 'ext'
-
 [compilation failed]

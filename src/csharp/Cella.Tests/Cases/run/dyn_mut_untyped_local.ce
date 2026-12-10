@@ -18,12 +18,12 @@ i32: impl Bump
 	}
 }
 
-grow: fun(mut value: dyn[Bump]) => value.bump()
+grow: fun(value: ptr[dyn[Bump]]) => value.bump()
 
 main: fun -> i32
 {
 	var n = 5
-	grow(mut n)
+	grow(@n)
 	printf("%d\n", n)
 	ret 0
 }

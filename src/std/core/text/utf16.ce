@@ -29,12 +29,12 @@ Utf16: pub rec impl Encoding[u16]
 		ret 2
 	}
 	
-	tryDecode: fun(source: View[u16], mut codePoint: char, mut read: usize) -> bool
+	tryDecode: fun(source: View[u16], codePoint: ptr[char], read: ptr[usize]) -> bool
 	{
 		if source.isEmpty
 		{
-			codePoint = char(0)
-			read = 0
+			*codePoint = char(0)
+			*read = 0
 			ret false
 		}
 		
@@ -43,8 +43,8 @@ Utf16: pub rec impl Encoding[u16]
 		// standalone BMP code point
 		if first < 0xD800 || first > 0xDFFF
 		{
-			codePoint = char(first)
-			read = 1
+			*codePoint = char(first)
+			*read = 1
 			ret true
 		}
 		
@@ -57,15 +57,15 @@ Utf16: pub rec impl Encoding[u16]
 				val high = u32(first - 0xD800)
 				val low = u32(second - 0xDC00)
 				
-				codePoint = char(((high << 10) | low) + 0x10000)
-				read = 2
+				*codePoint = char(((high << 10) | low) + 0x10000)
+				*read = 2
 				ret true
 			}
 		}
 		
 		const replacementChar = '\uFFFD'
-		codePoint = replacementChar
-		read = 1
+		*codePoint = replacementChar
+		*read = 1
 		ret false
 	}
 }

@@ -13,7 +13,7 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 	capacity: pvt set usize
 	alloc: pvt req A
 	
-	isEmpty: get(imm self) -> bool => self.length == 0
+	isEmpty: get(self) -> bool => self.length == 0
 	
 	new: op(allocator: A)
 	{
@@ -71,7 +71,7 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 		{
 			var codePoint: char
 			var count: usize
-			E.tryDecode(View[T](self.data + read, self.length - read), mut codePoint, mut count)
+			E.tryDecode(View[T](self.data + read, self.length - read), @codePoint, @count)
 			read += count
 		}
 		
@@ -91,10 +91,10 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 	
 	add: fun(mut self, text: fstr[Display])
 	{
-		writeTemplate(mut self, text, false)
+		writeTemplate(@self, text, false)
 	}
 	
-	terminated: mod fun(self) -> CString[E, A]
+	terminated: mod fun(own self) -> CString[E, A]
 	{
 		var data = own self.data
 		val length = own self.length
@@ -115,10 +115,10 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 		ret CString[E, A](data, length, alloc)
 	}
 	
-	as: op(imm self) -> Text[E] => Text[E](View[T](self.data, self.length))
-	as: op(imm self) -> View[T] => View[T](self.data, self.length)
+	as: op(self) -> Text[E] => Text[E](View[T](self.data, self.length))
+	as: op(self) -> View[T] => View[T](self.data, self.length)
 	
-	new: op(self) -> String[E, A]
+	new: op(own self) -> String[E, A]
 	{
 		var data = own self.data
 		val length = own self.length

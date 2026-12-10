@@ -2,23 +2,23 @@ mod lib
 
 Eq: pub trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Ord: pub trait req Eq
 {
-	<: op(imm a: Self, imm b: Self) -> bool
-	<=: op(imm a: Self, imm b: Self) -> bool => a < b || a == b
+	<: op(a: Self, b: Self) -> bool
+	<=: op(a: Self, b: Self) -> bool => a < b || a == b
 }
 
 Named: pub trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 }
 
 Shape: pub trait req Named
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 }
 
 Circle: pub rec impl Shape
@@ -32,8 +32,8 @@ Circle: pub rec impl Shape
 
 i32: impl Ord
 
-within[T: Ord]: pub fun(imm value: T, imm low: T, imm high: T) -> bool => low <= value && value <= high
+within[T: Ord]: pub fun(value: imm[T], low: imm[T], high: imm[T]) -> bool => *low <= *value && *value <= *high
 
-label: pub fun(imm item: dyn[Named]) -> i32 => item.name()
+label: pub fun(item: imm[dyn[Named]]) -> i32 => item.name()
 
-describe: pub fun(imm shape: dyn[Shape]) -> f64 => shape.area() + f64(shape.name() + label(imm shape))
+describe: pub fun(shape: imm[dyn[Shape]]) -> f64 => shape.area() + f64(shape.name() + label(shape))

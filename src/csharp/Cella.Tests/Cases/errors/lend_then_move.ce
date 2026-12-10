@@ -19,41 +19,41 @@ Holder: own rec
 	other: Item
 }
 
-view: fun(imm item: Item, owned: Item)
+view: fun(item: imm[Item], owned: Item)
 {
 }
 
-change: fun(mut item: Item, owned: Item)
+change: fun(item: ptr[Item], owned: Item)
 {
 }
 
-store: fun(mut holder: Holder, item: Item)
+store: fun(holder: ptr[Holder], item: Item)
 {
 }
 
-run: fun(imm f: fun[-> i32], owned: Item)
+run: fun(f: ref fun[-> i32], owned: Item)
 {
 }
 
 main: fun -> i32
 {
 	var item = Item(1)
-	view(imm item, item)
+	view(@item, item)
 
 	var changed = Item(2)
-	change(mut changed, changed)
+	change(@changed, changed)
 
 	var poked = Item(3)
 	poked.poke(poked)
 
 	var holder = Holder(Item(4), Item(5))
-	store(mut holder, holder.other)
+	store(@holder, holder.other)
 
 	val captured = Item(6)
 	run(fun -> i32 => captured.id, captured)
 
 	val first = Item(7)
 	val second = Item(8)
-	view(imm first, second)
+	view(@first, second)
 	ret 0
 }

@@ -10,7 +10,7 @@ E: enum { a, hit(n: i32) }
 main: fun -> i32
 {
 	var e = E.hit(1)
-	match mut e
+	match e
 	{
 		hit(var n) =>
 		{

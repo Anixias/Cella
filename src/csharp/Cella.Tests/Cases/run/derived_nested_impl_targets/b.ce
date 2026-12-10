@@ -7,7 +7,7 @@ Holds[T]: trait
 
 Checks[Q]: trait
 {
-	check[F: fun[imm Q -> bool]]: fun(imm value: Self, imm test: F) -> bool
+	check[F: fun[imm[Q] -> bool]]: fun(value: imm[Self], test: imm[F]) -> bool
 	label: fun -> usize
 }
 

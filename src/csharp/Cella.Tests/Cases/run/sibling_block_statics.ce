@@ -37,7 +37,7 @@ i32: impl Doubler
 
 f32: impl
 {
-	bits: pvt get(imm self) -> u32 => Bits(self).raw
+	bits: pvt get(self) -> u32 => Bits(self).raw
 	fromBits: pvt fun(bits: u32) -> f32 => Bits(bits).value
 }
 

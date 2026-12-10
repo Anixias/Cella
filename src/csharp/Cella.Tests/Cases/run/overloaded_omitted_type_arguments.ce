@@ -58,9 +58,9 @@ tagOf[E, A: Tagged = Heap]: fun(alloc: A) -> usize => A.tag() + sizeOf(E)
 forward[E: Encoding[T], A: Tagged = Heap]: fun(first: A, second: A) -> usize =>
 	readText[E](2, first) * 1000 + tagOf[T](second)
 
-apply[T: copy, U = T]: fun(value: T, imm f: fun[T -> U]) -> U => f(value)
+apply[T: copy, U = T]: fun(value: T, f: ref fun[T -> U]) -> U => f(value)
 
-twice[T: copy, U = T]: fun(value: T, imm f: fun[T -> T]) -> T => f(f(value))
+twice[T: copy, U = T]: fun(value: T, f: ref fun[T -> T]) -> T => f(f(value))
 twice[T: copy, U = T]: fun(value: T) -> T => value
 
 main: fun -> i32

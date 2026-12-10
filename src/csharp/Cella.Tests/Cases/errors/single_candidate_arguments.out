@@ -1,10 +1,10 @@
 Error at single_candidate_arguments.ce:15:8
 14 │ var v = 1
-15 │ apply(takeInt, mut v)
-           ╘═════╛ Cannot convert type 'fun[i32]' to 'ref fun[mut i32]'
+15 │ apply(takeInt, @v)
+           ╘═════╛ Cannot convert type 'fun[i32]' to 'ref fun[ptr[i32]]'
 
 Error at single_candidate_arguments.ce:16:7
-15 │ apply(takeInt, mut v)
+15 │ apply(takeInt, @v)
 16 │ take("hello")
           ╘═════╛ Cannot convert type 'string literal' to 'i32'
 

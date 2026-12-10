@@ -38,6 +38,6 @@ Error at lossy_size_conversions.ce:17:10
 Error at lossy_size_conversions.ce:18:10
 17 │ var g = length + wide
 18 │ var h = text.data + wide
-             ╘══════════════╛ No operation defined for '+' between 'ptr[u8]' and 'i64'
+             ╘══════════════╛ No operation defined for '+' between 'imm[u8]' and 'i64'
 
 [compilation failed]

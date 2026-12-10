@@ -2,7 +2,7 @@ mod test
 
 )
 
-Show: trait { show: fun(imm self) -> i32 }
+Show: trait { show: fun(self) -> i32 }
 
 Point: rec
 	impl Show

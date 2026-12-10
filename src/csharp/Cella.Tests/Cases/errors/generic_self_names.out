@@ -1,10 +1,10 @@
 Error at generic_self_names.ce:15:18
 14 │ val other: Buf[T] = self
-15 │ val c = Cur[T](imm self)
-                    ╘══════╛ Cannot convert type 'imm[Buf[T]]' to 'T'
+15 │ val c = Cur[T](@self)
+                    ╘═══╛ Cannot convert type 'imm[Buf[T]]' to 'T'
 
 Error at generic_self_names.ce:16:16
-15 │ val c = Cur[T](imm self)
+15 │ val c = Cur[T](@self)
 16 │ val x: i32 = other
                   ╘═══╛ Cannot convert type 'Buf[T]' to 'i32'
 

@@ -1,4 +1,4 @@
-read | write | write | write | read | write 
+read | write | write | write | write | write 
 write | read | write | read 
 value | write | write | write | write 
 write | write 

@@ -20,7 +20,7 @@ Choice: enum
 	none
 	some(value: i32)
 
-	?: op(self) -> i32 => match self
+	?: op(own self) -> i32 => match self
 	{
 		some(val value) => value
 		none => ret none

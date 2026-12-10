@@ -16,7 +16,8 @@ main: fun -> i32
 	show(warm)
 	val rounded = i32(warm)
 	val holder = lib.Holder[i32](7)
-	val inside: i32 = holder
+	val pointer: imm[i32] = holder
+	val inside: i32 = *pointer
 	printf("%d %d\n", rounded, inside)
 	ret 0
 }

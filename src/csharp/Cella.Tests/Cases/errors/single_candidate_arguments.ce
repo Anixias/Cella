@@ -1,7 +1,7 @@
 mod test
 
 takeInt: fun(x: i32) {}
-apply: fun(imm f: fun[mut i32], mut x: i32) => f(mut x)
+apply: fun(f: ref fun[ptr[i32]], x: ptr[i32]) => f(x)
 take: fun(x: i32) {}
 
 ext
@@ -12,7 +12,7 @@ ext
 main: fun -> i32
 {
 	var v = 1
-	apply(takeInt, mut v)
+	apply(takeInt, @v)
 	take("hello")
 	val s: str = "hello"
 	puts(s)

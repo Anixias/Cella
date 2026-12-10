@@ -1,6 +1,6 @@
 Hint at own_operator_arguments.ce:19:1
 18 │ 
-19 │ show: fun(imm key: Key) -> i32 => 0
+19 │ show: fun(key: imm[Key]) -> i32 => 0
      ╘══╛ 'show' is never used
 
 Hint at own_operator_arguments.ce:23:6
@@ -8,13 +8,8 @@ Hint at own_operator_arguments.ce:23:6
 23 │     var t = Table(1)
              ^ 't' is never changed
 
-Hint at own_operator_arguments.ce:24:6
-23 │ var t = Table(1)
-24 │ var k = Key(0)
-         ^ 'k' is never changed
-
 Hint at own_operator_arguments.ce:26:6
-25 │ val a = t[k]
+25 │ val a = t[@k]
 26 │ var k2 = Key(1)
          ╘╛ 'k2' is never changed
 

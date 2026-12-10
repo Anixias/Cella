@@ -20,8 +20,8 @@ Error at constructor_overloads.ce:22:2
 
 Error at constructor_overloads.ce:49:16
 48 │ {
-49 │     self.value = value
-                      ╘═══╛ Cannot move read-only parameters
+49 │     self.value = *value
+                      ╘════╛ Cannot move 'T' values implicitly
 
 Error at constructor_overloads.ce:60:2
 59 │ {

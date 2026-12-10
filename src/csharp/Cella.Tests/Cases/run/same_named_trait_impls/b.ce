@@ -2,7 +2,7 @@ mod beta
 
 Show: pub trait
 {
-	show: fun(imm self) -> i32
+	show: fun(self) -> i32
 }
 
-describe[T: Show]: pub fun(imm v: T) -> i32 => v.show()
+describe[T: Show]: pub fun(v: imm[T]) -> i32 => v.show()

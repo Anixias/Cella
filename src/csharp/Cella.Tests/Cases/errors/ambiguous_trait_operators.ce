@@ -7,25 +7,25 @@ ext
 
 Pointer: trait
 {
-	*: op(imm self) -> imm[i32]
+	*: op(self) -> imm[i32]
 }
 
 Other: trait
 {
-	*: op(imm self) -> imm[i32]
+	*: op(self) -> imm[i32]
 }
 
 Index: trait
 {
-	[]: op(imm self, i: usize) -> imm[i32]
+	[]: op(self, i: usize) -> imm[i32]
 }
 
 Lookup: trait
 {
-	[]: op(imm self, i: usize) -> imm[i32]
+	[]: op(self, i: usize) -> imm[i32]
 }
 
-Cursor: ref rec
+Cursor: rec
 {
 	value: i32
 	done: bool
@@ -37,17 +37,17 @@ Cursor: ref rec
 		ret more
 	}
 
-	*: op(self) -> imm[i32] => imm self.value
+	*: op(self) -> imm[i32] => @self.value
 }
 
 Walk: trait
 {
-	in: op(imm self) -> Cursor
+	in: op(self) -> Cursor
 }
 
 Stroll: trait
 {
-	in: op(imm self) -> Cursor
+	in: op(self) -> Cursor
 }
 
 Box: own rec
@@ -61,37 +61,37 @@ Box: own rec
 
 Box: impl Pointer
 {
-	*: op(imm self) -> imm[i32] => imm self.value
+	*: op(self) -> imm[i32] => @self.value
 }
 
 Box: impl Other
 {
-	*: op(imm self) -> imm[i32] => imm self.value
+	*: op(self) -> imm[i32] => @self.value
 }
 
 Box: impl Index
 {
-	[]: op(imm self, i: usize) -> imm[i32] => imm self.value
+	[]: op(self, i: usize) -> imm[i32] => @self.value
 }
 
 Box: impl Lookup
 {
-	[]: op(imm self, i: usize) -> imm[i32] => imm self.value
+	[]: op(self, i: usize) -> imm[i32] => @self.value
 }
 
 Box: impl Walk
 {
-	in: op(imm self) -> Cursor => Cursor(self.value, false)
+	in: op(self) -> Cursor => Cursor(self.value, false)
 }
 
 Box: impl Stroll
 {
-	in: op(imm self) -> Cursor => Cursor(self.value, false)
+	in: op(self) -> Cursor => Cursor(self.value, false)
 }
 
-deref[T: Other + Pointer]: fun(imm value: T) -> i32 => *value
+deref[T: Other + Pointer]: fun(value: imm[T]) -> i32 => **value
 
-index[T: Lookup + Index]: fun(imm value: T) -> i32 => value[0]
+index[T: Lookup + Index]: fun(value: imm[T]) -> i32 => (*value)[0]
 
 main: fun -> i32
 {

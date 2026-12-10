@@ -2,22 +2,22 @@ mod lib
 
 Match: pub trait
 {
-	matches: fun(imm self, imm other: Self) -> bool
+	matches: fun(self, other: imm[Self]) -> bool
 }
 
 i32: impl Match
 {
-	matches: fun(imm self, imm other: i32) -> bool => self == other
+	matches: fun(self, other: imm[i32]) -> bool => self == *other
 }
 
 Shows[Q]: pub trait
 {
-	show: fun(imm self, imm check: fun[imm Q -> bool]) -> bool
+	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool
 }
 
 [T]: impl Shows[T]
 {
-	show: fun(imm self, imm check: fun[imm T -> bool]) -> bool => check(imm self)
+	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self)
 }
 
 Pair[T]: pub rec
@@ -28,10 +28,10 @@ Pair[T]: pub rec
 
 Pair[T: Shows[Q: Match]]: impl
 {
-	contains: fun(imm self, imm value: Q) -> bool
+	contains: fun(self, value: imm[Q]) -> bool
 	{
-		val test = fun(imm item: Q) -> bool => item.matches(imm value)
-		ret self.first.show(imm test) || self.second.show(imm test)
+		val test = fun(item: imm[Q]) -> bool => item.matches(value)
+		ret self.first.show(test) || self.second.show(test)
 	}
 }
 
@@ -42,7 +42,11 @@ Holder[T]: pub rec
 
 Holder[T: Shows[Q]]: impl Shows[Q]
 {
-	show: fun(imm self, imm check: fun[imm Q -> bool]) -> bool => self.value.show(imm check)
+	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool => self.value.show(check)
 }
 
-hasSeven: pub fun -> bool => Pair(7, 8).contains(imm 7)
+hasSeven: pub fun -> bool
+{
+	val seven = 7
+	ret Pair(7, 8).contains(@seven)
+}

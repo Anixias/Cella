@@ -3,26 +3,15 @@ Hint at computed_indices.ce:21:1
 21 │ moves: fun(i: usize) -> i32
      ╘═══╛ 'moves' is never used
 
-Hint at computed_indices.ce:23:6
-22 │ {
-23 │     var items = [make(1), make(2), make(3)]
-             ╘═══╛ 'items' is never changed
-
-Error at computed_indices.ce:27:6
-26 │ val first = items[0]
-27 │ ret picked.id + shown + first.id + take(items[2])
-         ╘════╛ Cannot use borrows of moved values
-              | Moved on line 26
-
 Hint at computed_indices.ce:30:1
 29 │ 
-30 │ parameter: fun(mut items: array[Buffer, 2], i: usize) -> i32 => take(items[i])
+30 │ parameter: fun(items: array[Buffer, 2], i: usize) -> i32 => take(items[i])
      ╘═══════╛ 'parameter' is never used
 
-Error at computed_indices.ce:30:70
+Error at computed_indices.ce:30:66
 29 │ 
-30 │ parameter: fun(mut items: array[Buffer, 2], i: usize) -> i32 => take(items[i])
-                                                                          ╘══════╛ Cannot move array elements at computed indices
+30 │ parameter: fun(items: array[Buffer, 2], i: usize) -> i32 => take(items[i])
+                                                                      ╘══════╛ Cannot move array elements at computed indices
 
 Hint at computed_indices.ce:32:1
 31 │ 

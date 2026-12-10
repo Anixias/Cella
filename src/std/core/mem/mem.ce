@@ -30,22 +30,22 @@ fill[T: copy]: pub fun(dest: ptr[T], value: T, count: usize)
 equalBytes: pub fun(first: ptr, second: ptr, count: usize) -> bool =>
 	memcmp(first, second, count) == 0
 
-swap[T: noref]: pub fun(mut a: T, mut b: T)
+swap[T]: pub fun(a: ptr[T], b: ptr[T])
 {
-	val tmp = own a
-	a = own b
-	b = tmp
+	val tmp = own *a
+	*a = own *b
+	*b = tmp
 }
 
-replace[T: noref]: pub fun(mut place: T, value: T) -> T
+replace[T]: pub fun(place: ptr[T], value: T) -> T
 {
-	val old = own place
-	place = value
+	val old = own *place
+	*place = value
 	ret old
 }
 
-take[T: noref + default]: pub fun(mut place: T) -> T
+take[T: default]: pub fun(place: ptr[T]) -> T
 {
 	var empty: T
-	ret replace(mut place, empty)
+	ret replace(place, empty)
 }

@@ -15,23 +15,23 @@ Name: own rec
 	}
 }
 
-swap[T: noref]: fun(mut a: T, mut b: T)
+swap[T]: fun(a: ptr[T], b: ptr[T])
 {
-	val tmp = own a
-	a = own b
-	b = tmp
+	val tmp = own *a
+	*a = own *b
+	*b = tmp
 }
 
 array[T, const length: usize]: impl
 {
-	size: fun(imm self) -> usize => length
+	size: fun(self) -> usize => length
 }
 
 array[T: copy, const length: usize]: impl
 {
-	first: fun(imm self) -> T => self[0]
+	first: fun(self) -> T => self[0]
 
-	sum[U: copy]: fun(imm self, start: U, add: fun[U, T -> U]) -> U
+	sum[U: copy]: fun(self, start: U, add: fun[U, T -> U]) -> U
 	{
 		var total = start
 		for item in self
@@ -41,18 +41,18 @@ array[T: copy, const length: usize]: impl
 	}
 }
 
-array[T: noref, const length: usize]: impl
+array[T, const length: usize]: impl
 {
 	reverse: fun(mut self)
 	{
 		for i in 0..length / 2
-			swap(mut self[i], mut self[length - 1 - i])
+			swap(@self[i], @self[length - 1 - i])
 	}
 }
 
 array[i32, const length: usize]: impl
 {
-	pairSum: fun(imm self) -> i32 => self[0] + self[length - 1]
+	pairSum: fun(self) -> i32 => self[0] + self[length - 1]
 }
 
 main: fun -> i32

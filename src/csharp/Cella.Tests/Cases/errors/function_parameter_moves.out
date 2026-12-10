@@ -1,51 +1,46 @@
 Error at function_parameter_moves.ce:9:18
 8 │ {
 9 │     self.onClick = onClick
-                       ╘═════╛ Cannot move read-only parameters
+                       ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:41:19
 40 │ {
 41 │     button.onClick = onClick
-                          ╘═════╛ Cannot move read-only parameters
+                          ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:46:10
 45 │ {
 46 │     saved = onClick
-                 ╘═════╛ Cannot move read-only parameters
+                 ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:47:7
 46 │ saved = onClick
 47 │ keep(onClick)
-          ╘═════╛ Cannot move read-only parameters
+          ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:48:21
 47 │ keep(onClick)
 48 │ val local: fun[] = onClick
-                        ╘═════╛ Cannot move read-only parameters
+                        ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:51:43
 50 │ 
-51 │ back: fun(imm onClick: fun[]) -> fun[] => onClick
-                                               ╘═════╛ Cannot move read-only parameters
+51 │ back: fun(onClick: ref fun[]) -> fun[] => onClick
+                                               ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:53:49
 52 │ 
-53 │ wrap: fun(imm onClick: fun[]) -> Plain => Plain(onClick)
-                                                     ╘═════╛ Cannot move read-only parameters
+53 │ wrap: fun(onClick: ref fun[]) -> Plain => Plain(onClick)
+                                                     ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
 
 Error at function_parameter_moves.ce:57:2
 56 │ {
 57 │     visit(1, 2)
          ╘═══╛ 'visit' takes one argument
 
-Error at function_parameter_moves.ce:62:26
-61 │ {
-62 │     val lambda = fun(imm f: ref fun[i32]) { }
-                                 ╘══════════╛ Cannot use borrow types for parameters
-
-Error at function_parameter_moves.ce:64:24
-63 │ val base = 1
-64 │ keep(fun { val copy = base })
+Error at function_parameter_moves.ce:63:24
+62 │ val base = 1
+63 │ keep(fun { val copy = base })
                            ╘══╛ Cannot capture 'base' in 'fun[]'
 
 [compilation failed]

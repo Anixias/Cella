@@ -1,43 +1,31 @@
-Error at generic_function_inference.ce:21:10
-20 │ val count: i32 = 1
-21 │ val a = make()
+Error at generic_function_inference.ce:19:10
+18 │ val count: i32 = 1
+19 │ val a = make()
              ╘══╛ Cannot infer 'T' for 'make'
 
-Error at generic_function_inference.ce:22:10
-21 │ val a = make()
-22 │ val b = same(count, true)
+Error at generic_function_inference.ce:20:10
+19 │ val a = make()
+20 │ val b = same(count, true)
              ╘══╛ Cannot infer 'T' for 'same' from 'i32' and 'bool'
 
-Error at generic_function_inference.ce:23:10
-22 │ val b = same(count, true)
-23 │ val c = identity[i32, i64](1)
+Error at generic_function_inference.ce:21:10
+20 │ val b = same(count, true)
+21 │ val c = identity[i32, i64](1)
              ╘════════════════╛ 'identity' takes one generic argument
 
-Error at generic_function_inference.ce:24:10
-23 │ val c = identity[i32, i64](1)
-24 │ val d = plain[i32](1)
+Error at generic_function_inference.ce:22:10
+21 │ val c = identity[i32, i64](1)
+22 │ val d = plain[i32](1)
              ╘════════╛ 'plain' takes no generic arguments
 
-Error at generic_function_inference.ce:25:10
-24 │ val d = plain[i32](1)
-25 │ val e = keep(imm count)
-             ╘══╛ 'keep' requires 'T: noref'
-                | 'imm[i32]' holds borrows
-
-Error at generic_function_inference.ce:26:10
-25 │ val e = keep(imm count)
-26 │ val f = identity
+Error at generic_function_inference.ce:23:10
+22 │ val d = plain[i32](1)
+23 │ val f = identity
              ╘══════╛ Cannot infer 'T' for 'identity'
 
-Error at generic_function_inference.ce:27:10
-26 │ val f = identity
-27 │ val g = Box()
+Error at generic_function_inference.ce:24:10
+23 │ val f = identity
+24 │ val g = Box()
              ╘═╛ Cannot infer 'T' for 'Box'
-
-Error at generic_function_inference.ce:28:15
-27 │ val g = Box()
-28 │ val h = keep[imm[i32]](imm count)
-                  ╘══════╛ 'keep' requires 'T: noref'
-                         | 'imm[i32]' holds borrows
 
 [compilation failed]

@@ -86,8 +86,7 @@ public sealed partial class CodeGenerator
 		var target = current.Functions[function];
 		var actual = function.Signature;
 		var adapts = FunctionType.CanAdapt(actual.ReturnType, type.ReturnType) || actual.ParameterTypes
-			.Where((parameter, i) => FunctionType.CanAdapt(type.ParameterTypes[i], parameter) ||
-			                         PassesDifferently(type.ParameterModes[i], actual.GetMode(i)))
+			.Where((parameter, i) => FunctionType.CanAdapt(type.ParameterTypes[i], parameter))
 			.Any();
 		
 		var name = adapts
@@ -109,9 +108,8 @@ public sealed partial class CodeGenerator
 		thunk.Linkage = LLVMLinkage.LLVMInternalLinkage;
 		using var builder = CreateGeneratedBuilder(thunk, GetAdapterName(function), function.Symbol.Definition);
 		var args = parameterTypes
-			.Select((_, i) => LendCopy(type.ParameterModes[i], actual, i, AdaptFunction(type.ParameterTypes[i],
-				actual.ParameterTypes[i], ReceiveCopy(type.ParameterModes[i], actual, i, thunk.GetParam((uint)i + 1),
-					builder), builder), builder))
+			.Select((_, i) => AdaptFunction(type.ParameterTypes[i], actual.ParameterTypes[i],
+				thunk.GetParam((uint)i + 1), builder))
 			.ToList();
 		
 		var result = target.CSignature is { } signature
@@ -129,16 +127,6 @@ public sealed partial class CodeGenerator
 		Substitute(from) is FunctionType source && Substitute(to) is var target && FunctionType.CanAdapt(source, target)
 			? BuildFunctionValue(MapTypeSymbol(target), GetExternalCallThunk(source), value, builder)
 			: value;
-	
-	private LLVMValueRef ReceiveCopy(ParameterMode passed, FunctionSignature actual, int index, LLVMValueRef value,
-		LLVMBuilderRef builder) => TakesCopy(passed, actual.GetMode(index))
-		? LoadValue(builder, actual.ParameterTypes[index], value, "argument")
-		: value;
-	
-	private LLVMValueRef LendCopy(ParameterMode passed, FunctionSignature actual, int index, LLVMValueRef value,
-		LLVMBuilderRef builder) => TakesCopy(actual.GetMode(index), passed)
-		? SpillValue(builder, actual.ParameterTypes[index], value, "argument")
-		: value;
 	
 	private LLVMValueRef GetExternalThunk(FunctionInfo function)
 	{

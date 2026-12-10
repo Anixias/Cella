@@ -19,9 +19,6 @@ public sealed partial class Resolver
 		if (targetType is DynType dyn)
 			return VisitDynConversion(node, dyn);
 		
-		if (targetType is BorrowType)
-			return Error(node, "Cannot construct borrow types", targetType, node.Target);
-		
 		if (targetType is FStrType && node.Arguments is [var text])
 			return VisitNode(text, targetType);
 		
@@ -73,7 +70,7 @@ public sealed partial class Resolver
 		if (arg.Type == targetType && ConversionTable.ConstructsItself(targetType))
 			return arg;
 		
-		var value = targetType is BorrowType ? arg : Decay(arg);
+		var value = AsPlace(arg);
 		if (value.Type == targetType && ConversionTable.ConstructsItself(targetType))
 			return value;
 		
@@ -141,7 +138,7 @@ public sealed partial class Resolver
 				return new ResolvedInvalidExpressionNode(node, record);
 			
 			var matching = args is [var argument]
-				? fields.Where(field => GetMemberType(field) == Decay(argument).Type).ToArray()
+				? fields.Where(field => GetMemberType(field) == AsPlace(argument).Type).ToArray()
 				: [];
 			
 			return matching switch
@@ -382,9 +379,29 @@ public sealed partial class Resolver
 			ResolveCallable(candidates, values, MaterializationMode.Overload, targetType).HasResult;
 	}
 	
+	private IResolvedExpressionNode[] LendForWritableView(IResolvedExpressionNode[] args, ICallable[] ctorCandidates,
+		TypeSymbol targetType, TypeSymbol? target)
+	{
+		if (args is not [var only] || only is ResolvedMutArgumentExpressionNode || IsInvalid(only))
+			return args;
+		
+		var place = AsPlace(only);
+		if (!IsAddressable(place) || !IsWritablePlace(place) || !FindWritableViews(place.Type, targetType).Any() ||
+		    ResolveCallable([..ctorCandidates, ..FindConversionCallables(args, targetType)], args,
+			    MaterializationMode.Overload, target).HasResult)
+			return args;
+		
+		return
+		[
+			new ResolvedMutArgumentExpressionNode(MakeWritable(place), _typePool.GetPointerType(place.Type),
+				only.Syntax)
+		];
+	}
+	
 	private IResolvedExpressionNode ResolveConstructorCall(CallExpressionNode node, TypeSymbol targetType,
 		IResolvedExpressionNode[] args, ICallable[] ctorCandidates, TypeSymbol? target)
 	{
+		args = LendForWritableView(args, ctorCandidates, targetType, target);
 		ICallable[] candidates = [..ctorCandidates, ..FindConversionCallables(args, targetType)];
 		var resolutionSet = ResolveConstruction(candidates, args, target);
 		var recovery = target ?? CurrentTargetType;
@@ -406,8 +423,7 @@ public sealed partial class Resolver
 			if (FindUnmetConstructor(targetType, args, target) is { } violation)
 				return Error(node, violation, recovery, node.Target.SourceLocation);
 			
-			if (ReportArgumentModes(candidates, args, target) ||
-			    candidates.Any(static candidate => candidate.ParameterTypes.Any(static type => type is InvalidType)))
+			if (candidates.Any(static candidate => candidate.ParameterTypes.Any(static type => type is InvalidType)))
 				return new ResolvedInvalidExpressionNode(node, recovery);
 			
 			if (targetType is EnumSymbol { IsMatch: true } matchEnum && args is [var only] &&

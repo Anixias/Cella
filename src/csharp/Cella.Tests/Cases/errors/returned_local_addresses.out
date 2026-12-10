@@ -1,7 +1,7 @@
-Error at returned_local_addresses.ce:8:36
+Error at returned_local_addresses.ce:8:40
 7 │ 
-8 │ firstOf: fun(self) -> ptr[i32] => @self.first
-                                      ╘═════════╛ Cannot return addresses of locals
+8 │ firstOf: fun(own self) -> ptr[i32] => @self.first
+                                          ╘═════════╛ Cannot return addresses of locals
 
 Error at returned_local_addresses.ce:17:6
 16 │ var value = 1

@@ -8,29 +8,24 @@ Error at type_operator_pick_errors.ce:8:10
 8 │ val b = i32.+('a', 1)
             ╘═══╛ No overload of 'i32.+' accepts these arguments
 
-Error at type_operator_pick_errors.ce:9:17
+Error at type_operator_pick_errors.ce:9:2
 8 │ val b = i32.+('a', 1)
-9 │ char.+=(mut m, 'b')
-                   ╘═╛ Cannot convert type 'char' to 'i32'
+9 │ char.+=(@m, 'b')
+    ╘═════╛ 'char.+=' doesn't accept these arguments
 
-Error at type_operator_pick_errors.ce:10:13
- 9 │ char.+=(mut m, 'b')
-10 │ i32.+=(mut w, 1)
-                ^ Cannot mutably borrow 'i64' values as 'i32'
+Error at type_operator_pick_errors.ce:10:9
+ 9 │ char.+=(@m, 'b')
+10 │ i32.+=(@w, 1)
+            ╘╛ Cannot convert type 'ptr[i64]' to 'ptr[i32]'
 
-Error at type_operator_pick_errors.ce:11:9
-10 │ i32.+=(mut w, 1)
-11 │ i32.+=(w, 1)
-            ^ Cannot mutably borrow arguments implicitly
-
-Error at type_operator_pick_errors.ce:13:15
-12 │ val c = i32.+(1)
-13 │ val d = bool.+(true, false)
+Error at type_operator_pick_errors.ce:12:15
+11 │ val c = i32.+(1)
+12 │ val d = bool.+(true, false)
                   ^ Type 'bool' has no member '+'
 
-Error at type_operator_pick_errors.ce:14:10
-13 │ val d = bool.+(true, false)
-14 │ val e = i32.+(1, 2, 3)
+Error at type_operator_pick_errors.ce:13:10
+12 │ val d = bool.+(true, false)
+13 │ val e = i32.+(1, 2, 3)
              ╘═══╛ No overload of 'i32.+' accepts these arguments
 
 [compilation failed]

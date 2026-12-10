@@ -2,8 +2,8 @@
 
 pvt ext
 {
-	panicHook: ext("cellaStdPanic") fun(locData: ptr[u8], locLength: usize) -> never
-	panicMessageHook: ext("cellaStdPanicMsg") fun(msgData: ptr[u8], msgLength: usize, locData: ptr[u8],
+	panicHook: ext("cellaStdPanic") fun(locData: imm[u8], locLength: usize) -> never
+	panicMessageHook: ext("cellaStdPanicMsg") fun(msgData: imm[u8], msgLength: usize, locData: imm[u8],
 		locLength: usize) -> never
 }
 

@@ -15,9 +15,9 @@ Box: own rec
 		self.items[1] = 2
 		self.inner.amount = 3
 		self.inner.grow()
-		match mut self.shape
+		match self.shape
 		{
-			dot(val size) => size = 4
+			dot(@size) => *size = 4
 		}
 	}
 }

@@ -1,7 +1,0 @@
-Error at copy_borrows.ce:28:6
-27 │ 
-28 │ ret r.p.x
-         ╘═╛ Cannot use borrows of dropped values
-           | Dropped on line 26
-
-[compilation failed]

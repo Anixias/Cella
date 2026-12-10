@@ -258,7 +258,6 @@ public sealed partial class TypePool
 		InvalidType => true,
 		NamedTypeSymbol named => named.TypeArguments.Any(ContainsInvalid),
 		PointerType pointer => ContainsInvalid(pointer.BaseType),
-		BorrowType borrow => ContainsInvalid(borrow.Target),
 		ArrayType array => ContainsInvalid(array.ElementType),
 		FStrType fstr => ContainsInvalid(fstr.Value),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType).Any(ContainsInvalid),
@@ -275,7 +274,6 @@ public sealed partial class TypePool
 		FStrType fstr => FindTypeParameters(fstr.Value),
 		NamedTypeSymbol named => named.TypeArguments.SelectMany(FindTypeParameters),
 		PointerType pointer => FindTypeParameters(pointer.BaseType),
-		BorrowType borrow => FindTypeParameters(borrow.Target),
 		ArrayType { LengthParameter: { } length } array => FindTypeParameters(array.ElementType).Append(length),
 		ArrayType array => FindTypeParameters(array.ElementType),
 		FunctionType { Lambda: { } lambda } function => function.ParameterTypes.Append(function.ReturnType)
@@ -303,7 +301,6 @@ public sealed partial class TypePool
 		FStrType fstr => ContainsTypeParameters(fstr.Value),
 		NamedTypeSymbol named => named.TypeArguments.Any(ContainsTypeParameters),
 		PointerType pointer => ContainsTypeParameters(pointer.BaseType),
-		BorrowType borrow => ContainsTypeParameters(borrow.Target),
 		ArrayType array => array.LengthParameter is not null || ContainsTypeParameters(array.ElementType),
 		FunctionType { Lambda: { } lambda } function => function.ParameterTypes.Append(function.ReturnType)
 			.Concat(GetLambdaArguments(lambda))
@@ -339,8 +336,7 @@ public sealed partial class TypePool
 				},
 				NamedTypeSymbol named => Instantiate(named.Definition,
 					[..named.TypeArguments.Select(argument => Substitute(argument, map))]),
-				PointerType pointer => GetPointerType(Substitute(pointer.BaseType, map)),
-				BorrowType borrow => GetBorrowType(Substitute(borrow.Target, map), borrow.IsMutable),
+				PointerType pointer => GetPointerType(Substitute(pointer.BaseType, map), pointer.IsReadOnly),
 				ArrayType { LengthParameter: { } length } array =>
 					GetArrayType(Substitute(array.ElementType, map), SubstituteParameter(length, map)),
 				ArrayType array => GetArrayType(Substitute(array.ElementType, map), array.Length),
@@ -385,15 +381,13 @@ public sealed partial class TypePool
 		{
 			(NamedTypeSymbol a, NamedTypeSymbol b) => a.Definition == b.Definition &&
 			                                          TryUnify(a.TypeArguments, b.TypeArguments, variables, bindings),
-			(PointerType a, PointerType b) => TryUnify(a.BaseType, b.BaseType, variables, bindings),
-			(BorrowType a, BorrowType b) => a.IsMutable == b.IsMutable &&
-			                                TryUnify(a.Target, b.Target, variables, bindings),
+			(PointerType a, PointerType b) => a.IsReadOnly == b.IsReadOnly &&
+			                                  TryUnify(a.BaseType, b.BaseType, variables, bindings),
 			(ArrayType a, ArrayType b) => TryUnify(GetLengthArgument(a), GetLengthArgument(b), variables, bindings) &&
 			                              TryUnify(a.ElementType, b.ElementType, variables, bindings),
 			(FunctionType a, FunctionType b) => a.IsExternal == b.IsExternal && a.IsRef == b.IsRef &&
 			                                    a.IsVariadic == b.IsVariadic &&
 			                                    a.HasVariadicParameter == b.HasVariadicParameter &&
-			                                    a.ParameterModes.SequenceEqual(b.ParameterModes) &&
 			                                    TryUnify([..a.ParameterTypes, a.ReturnType],
 				                                    [..b.ParameterTypes, b.ReturnType], variables, bindings),
 			(TraitType a, TraitType b) => a.Trait == b.Trait && TryUnify(a.Arguments, b.Arguments, variables, bindings),
@@ -405,20 +399,17 @@ public sealed partial class TypePool
 	}
 	
 	public FunctionType GetPlainFunctionType(FunctionType function) =>
-		GetFunctionType(function.IsExternal, function.ParameterTypes, function.ParameterModes, function.ReturnType,
-			false, function.IsVariadic, function.HasVariadicParameter);
+		GetFunctionType(function.IsExternal, function.ParameterTypes, function.ReturnType, false,
+			function.IsVariadic, function.HasVariadicParameter);
 	
 	public FunctionType GetRefFunctionType(FunctionType function) =>
-		GetFunctionType(false, function.ParameterTypes, function.ParameterModes, function.ReturnType, true,
+		GetFunctionType(false, function.ParameterTypes, function.ReturnType, true,
 			function.IsVariadic, function.HasVariadicParameter);
 	
 	private FunctionType SubstituteFunctionType(FunctionType function,
-		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map)
-	{
-		var (types, modes) = SubstituteParameters(function.ParameterTypes, function.ParameterModes, map);
-		return GetFunctionType(function.IsExternal, types, modes, Substitute(function.ReturnType, map), function.IsRef,
-			function.IsVariadic, function.HasVariadicParameter);
-	}
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) => GetFunctionType(function.IsExternal,
+		function.ParameterTypes.Select(type => Substitute(type, map)), Substitute(function.ReturnType, map),
+		function.IsRef, function.IsVariadic, function.HasVariadicParameter);
 	
 	private (TypeSymbol[] Types, ParameterMode[] Modes) SubstituteParameters(ImmutableArray<TypeSymbol> types,
 		IReadOnlyList<ParameterMode> modes, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map)

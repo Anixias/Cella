@@ -80,10 +80,6 @@ public sealed partial class Resolver
 				RecordInstantiations(owner, parameters, pointer.BaseType, location);
 				break;
 			
-			case BorrowType borrow:
-				RecordInstantiations(owner, parameters, borrow.Target, location);
-				break;
-			
 			case ArrayType array:
 				RecordInstantiations(owner, parameters, array.ElementType, location);
 				break;
@@ -203,7 +199,6 @@ public sealed partial class Resolver
 		TypeParameterSymbol other => other == parameter,
 		NamedTypeSymbol named => named.TypeArguments.Any(argument => Mentions(argument, parameter)),
 		PointerType pointer => Mentions(pointer.BaseType, parameter),
-		BorrowType borrow => Mentions(borrow.Target, parameter),
 		ArrayType array => Mentions(array.ElementType, parameter),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType)
 			.Any(part => Mentions(part, parameter)),

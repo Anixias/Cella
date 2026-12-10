@@ -3,9 +3,9 @@ Error at for_ranges.ce:11:11
 11 │ for f in 0.0..1.5
               ╘══════╛ Cannot use 'f64' as a range bound
 
-Error at for_ranges.ce:19:11
+Error at for_ranges.ce:19:6
 18 │ 
-19 │ for i in mut 0..3
-              ╘═╛ Cannot iterate over ranges with 'mut'
+19 │ for @i in 0..3
+         ^ Cannot iterate over ranges with '@'
 
 [compilation failed]

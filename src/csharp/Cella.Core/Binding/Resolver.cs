@@ -389,7 +389,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	
 	private readonly record struct CallableCost
 	(
-		int ModeCost,
 		int ResultRank,
 		int ConversionCost,
 		int Distance,
@@ -400,10 +399,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	{
 		public int CompareTo(CallableCost other)
 		{
-			var modeComparison = ModeCost.CompareTo(other.ModeCost);
-			if (modeComparison != 0)
-				return modeComparison;
-			
 			var voidComparison = (ResultRank == VoidResultRank).CompareTo(other.ResultRank == VoidResultRank);
 			if (voidComparison != 0)
 				return voidComparison;
@@ -471,7 +466,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private sealed record LambdaAnnotations
 	(
 		ImmutableArray<TypeSymbol?> Types,
-		ImmutableArray<ParameterMode?> Modes,
 		TypeSymbol? ReturnType
 	);
 	
@@ -582,8 +576,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public bool IsVariadic => Type.IsVariadic;
 		public bool HasVariadicParameter => Type.HasVariadicParameter;
 		
-		public ParameterMode GetMode(int index) =>
-			Type.ParameterModes[Form is null ? index : Math.Min(index, Type.ParameterModes.Length - 1)];
+		public ParameterMode GetMode(int index) => ParameterMode.Value;
 	}
 	
 	private sealed class ConversionCallable(FunctionInfo info, TypeSymbol target) : ICallable

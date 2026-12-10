@@ -1,6 +1,6 @@
-Error at ref_record_write_loops.ce:37:15
-36 │ val v = View[i32](@four, 4)
-37 │ for mut x in v
-                  ^ Cannot iterate over 'View[i32]' with 'mut'
+Error at ref_record_write_loops.ce:38:3
+37 │ for @x in v
+38 │     *x = 0
+         ╘╛ Cannot write through read-only pointers
 
 [compilation failed]

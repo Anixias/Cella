@@ -23,7 +23,7 @@ Node: rec
 	next: ptr[Node]
 }
 
-Unit: ref rec
+Unit: rec
 {
 	position: Point
 	effect: Effect
@@ -34,9 +34,9 @@ Unit: ref rec
 
 triple: fun(n: i32) -> i32 => n * 3
 
-damage: fun(mut hp: i32, amount: i32)
+damage: fun(hp: ptr[i32], amount: i32)
 {
-	hp -= amount
+	*hp -= amount
 }
 
 shift: fun(p: ptr[Point], dx: i32)
@@ -46,7 +46,7 @@ shift: fun(p: ptr[Point], dx: i32)
 
 pick: fun(p: ptr[Point]) -> ptr[Point] => p
 
-lift: fun(mut cursor: ptr[Point])
+lift: fun(cursor: ptr[Point])
 {
 	cursor.y = 77
 }
@@ -63,14 +63,14 @@ main: fun -> i32
 	p.x = 10
 	p.y += 5
 	shift(p, 3)
-	damage(mut p.x, 1)
+	damage(@p.x, 1)
 	printf("%d %d\n", point.x, point.y)
 
 	val field = @p.y
 	*field = 40
 	pick(p).x = 99
-	var cursor = p
-	lift(mut cursor)
+	val cursor = p
+	lift(cursor)
 	printf("%d %d %d\n", point.x, point.y, pick(p).y)
 
 	var unit = Unit(Point(5, 6), Effect.hit(8), triple, [7, 8, 9], "hello")
@@ -79,9 +79,9 @@ main: fun -> i32
 	printf("%zu %zu %s\n", u.scores.length, u.name.byteLength, nameOf(u.position))
 	printf("%zu %zu\n", sizeOf(u.position), sizeOf(u.position.x))
 
-	match mut u.effect
+	match u.effect
 	{
-		hit(val n) => n += 100
+		hit(@n) => *n += 100
 		else => {}
 	}
 	if u.effect is hit(val n)

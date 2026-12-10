@@ -132,7 +132,6 @@ public sealed partial class LanguageServerTests
 	[InlineData("Sorted: trait req Ord + ‸Eq", "Sorted: trait req Ord", "Remove redundant 'Eq'")]
 	[InlineData("texture: ‸req Texture", "texture: Texture", "Remove redundant 'req'")]
 	[InlineData("within[T: ‸Eq + Ord]", "within[T: Ord]", "Remove redundant 'Eq'")]
-	[InlineData("val same = ‸imm texture", "val same = texture", "Remove redundant 'imm'")]
 	[InlineData("val double = ‸own fun", "val double = fun", "Remove redundant 'own'")]
 	public async Task RemovesRedundantMarkers(string marked, string replacement, string title)
 	{
@@ -189,7 +188,7 @@ public sealed partial class LanguageServerTests
 		
 		const string source =
 			"mod test\n\nuse test.util.[helper, Meters]\n\n// A point.\nPoint: rec\n{\n\tx: Meters\n}\n\n" +
-			"Measured: trait\n{\n\tmeasure: fun(imm self) -> Meters\n}\n\n" +
+			"Measured: trait\n{\n\tmeasure: fun(self) -> Meters\n}\n\n" +
 			"main: fun -> i32 => helper()\n";
 		
 		var moved = await MoveAsync(source.Replace("Point: rec", "Po‸int: rec"), "Move to 'point.ce'");
@@ -200,9 +199,9 @@ public sealed partial class LanguageServerTests
 		
 		moved = await MoveAsync(source.Replace("Measured: trait", "Measured‸: trait"), "Move to 'measured.ce'");
 		Assert.Equal("mod test\n\nuse test.util.[helper, Meters]\n\ntwice: fun -> i32 => helper() * 2\n\n" +
-		             "Measured: trait\n{\n\tmeasure: fun(imm self) -> Meters\n}\n", moved["measured.ce"]);
+		             "Measured: trait\n{\n\tmeasure: fun(self) -> Meters\n}\n", moved["measured.ce"]);
 		
-		Assert.Equal(source.Replace("Measured: trait\n{\n\tmeasure: fun(imm self) -> Meters\n}\n\n", ""),
+		Assert.Equal(source.Replace("Measured: trait\n{\n\tmeasure: fun(self) -> Meters\n}\n\n", ""),
 			moved["main.ce"]);
 		
 		const string single = "mod test\n\nuse test.util.[helper, Meters]\nuse test.util.other\n\n" +
@@ -318,10 +317,10 @@ public sealed partial class LanguageServerTests
 	public async Task ConvertsBetweenIfChainsAndMatches()
 	{
 		const string guards =
-			"mod test\n\nencode: fun(code: u32, mut out: u32) -> usize\n{\n\tif code <= 0x7F\n\t{\n\t\tout = code\n\t\tret 1\n\t}\n\t\n\tif code <= 0x7FF\n\t\tret 2\n\t\n\t// three bytes\n\tif 0x800 <= code && code < 0x10000\n\t\tret 3\n\t\n\tpanic \"invalid\"\n}\n";
+			"mod test\n\nencode: fun(code: u32, out: ptr[u32]) -> usize\n{\n\tif code <= 0x7F\n\t{\n\t\t*out = code\n\t\tret 1\n\t}\n\t\n\tif code <= 0x7FF\n\t\tret 2\n\t\n\t// three bytes\n\tif 0x800 <= code && code < 0x10000\n\t\tret 3\n\t\n\tpanic \"invalid\"\n}\n";
 		
 		const string guardMatch =
-			"mod test\n\nencode: fun(code: u32, mut out: u32) -> usize\n{\n\tmatch code\n\t{\n\t\t<= 0x7F =>\n\t\t{\n\t\t\tout = code\n\t\t\tret 1\n\t\t}\n\t\t<= 0x7FF => ret 2\n\t\t// three bytes\n\t\t0x800..0x10000 => ret 3\n\t\telse => panic \"invalid\"\n\t}\n}\n";
+			"mod test\n\nencode: fun(code: u32, out: ptr[u32]) -> usize\n{\n\tmatch code\n\t{\n\t\t<= 0x7F =>\n\t\t{\n\t\t\t*out = code\n\t\t\tret 1\n\t\t}\n\t\t<= 0x7FF => ret 2\n\t\t// three bytes\n\t\t0x800..0x10000 => ret 3\n\t\telse => panic \"invalid\"\n\t}\n}\n";
 		
 		Assert.Equal(guardMatch, await FixAsync(guards.Replace("\tif code <= 0x7FF", "\ti‸f code <= 0x7FF"),
 			"Convert to 'match'"));
@@ -329,10 +328,10 @@ public sealed partial class LanguageServerTests
 		Assert.Equal(guards, await FixAsync(guardMatch.Replace("match code", "mat‸ch code"), "Convert to 'if'"));
 		
 		const string encode =
-			"mod test\n\nencode: fun(codePoint: char, mut destination: array[u8, 4]) -> usize\n{\n\tval code = u32(codePoint)\n\tif code <= 0x7F\n\t{\n\t\tdestination[0] = u8(codePoint)\n\t\tret 1\n\t}\n\t\n\tif code <= 0x7FF\n\t{\n\t\tdestination[0] = u8(0xC0 | (code >> 6))\n\t\tdestination[1] = u8(0x80 | (code & 0x3F))\n\t\tret 2\n\t}\n\t\n\tif code <= 0xFFFF\n\t{\n\t\tdestination[0] = u8(0xE0 | (code >> 12))\n\t\tdestination[1] = u8(0x80 | ((code >> 6) & 0x3F))\n\t\tdestination[2] = u8(0x80 | (code & 0x3F))\n\t\tret 3\n\t}\n\t\n\tpanic \"invalid Unicode code point\"\n}\n";
+			"mod test\n\nencode: fun(codePoint: char, destination: ptr[array[u8, 4]]) -> usize\n{\n\tval code = u32(codePoint)\n\tif code <= 0x7F\n\t{\n\t\t(*destination)[0] = u8(codePoint)\n\t\tret 1\n\t}\n\t\n\tif code <= 0x7FF\n\t{\n\t\t(*destination)[0] = u8(0xC0 | (code >> 6))\n\t\t(*destination)[1] = u8(0x80 | (code & 0x3F))\n\t\tret 2\n\t}\n\t\n\tif code <= 0xFFFF\n\t{\n\t\t(*destination)[0] = u8(0xE0 | (code >> 12))\n\t\t(*destination)[1] = u8(0x80 | ((code >> 6) & 0x3F))\n\t\t(*destination)[2] = u8(0x80 | (code & 0x3F))\n\t\tret 3\n\t}\n\t\n\tpanic \"invalid Unicode code point\"\n}\n";
 		
 		const string encodeMatch =
-			"mod test\n\nencode: fun(codePoint: char, mut destination: array[u8, 4]) -> usize\n{\n\tval code = u32(codePoint)\n\tmatch code\n\t{\n\t\t<= 0x7F =>\n\t\t{\n\t\t\tdestination[0] = u8(codePoint)\n\t\t\tret 1\n\t\t}\n\t\t<= 0x7FF =>\n\t\t{\n\t\t\tdestination[0] = u8(0xC0 | (code >> 6))\n\t\t\tdestination[1] = u8(0x80 | (code & 0x3F))\n\t\t\tret 2\n\t\t}\n\t\t<= 0xFFFF =>\n\t\t{\n\t\t\tdestination[0] = u8(0xE0 | (code >> 12))\n\t\t\tdestination[1] = u8(0x80 | ((code >> 6) & 0x3F))\n\t\t\tdestination[2] = u8(0x80 | (code & 0x3F))\n\t\t\tret 3\n\t\t}\n\t\telse => panic \"invalid Unicode code point\"\n\t}\n}\n";
+			"mod test\n\nencode: fun(codePoint: char, destination: ptr[array[u8, 4]]) -> usize\n{\n\tval code = u32(codePoint)\n\tmatch code\n\t{\n\t\t<= 0x7F =>\n\t\t{\n\t\t\t(*destination)[0] = u8(codePoint)\n\t\t\tret 1\n\t\t}\n\t\t<= 0x7FF =>\n\t\t{\n\t\t\t(*destination)[0] = u8(0xC0 | (code >> 6))\n\t\t\t(*destination)[1] = u8(0x80 | (code & 0x3F))\n\t\t\tret 2\n\t\t}\n\t\t<= 0xFFFF =>\n\t\t{\n\t\t\t(*destination)[0] = u8(0xE0 | (code >> 12))\n\t\t\t(*destination)[1] = u8(0x80 | ((code >> 6) & 0x3F))\n\t\t\t(*destination)[2] = u8(0x80 | (code & 0x3F))\n\t\t\tret 3\n\t\t}\n\t\telse => panic \"invalid Unicode code point\"\n\t}\n}\n";
 		
 		Assert.Equal(encodeMatch, await FixAsync(encode.Replace("if code <= 0xFFFF", "‸if code <= 0xFFFF"),
 			"Convert to 'match'"));
@@ -420,30 +419,30 @@ public sealed partial class LanguageServerTests
 	[Fact]
 	public async Task ImplementsMissingMembers()
 	{
-		const string start = "mod test\n\nShape: trait\n{\n\tarea: fun(imm self) -> f64\n" +
-		                     "\tscaled: fun(imm self, factor: f64) -> Self\n}\n\nSquare: rec\n{\n\tside: f64\n}\n\n";
+		const string start = "mod test\n\nShape: trait\n{\n\tarea: fun(self) -> f64\n" +
+		                     "\tscaled: fun(self, factor: f64) -> Self\n}\n\nSquare: rec\n{\n\tside: f64\n}\n\n";
 		
-		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(imm self) -> f64 => panic\n\t\n" +
-		             "\tscaled: fun(imm self, factor: f64) -> Square => panic\n}\n",
+		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(self) -> f64 => panic\n\t\n" +
+		             "\tscaled: fun(self, factor: f64) -> Square => panic\n}\n",
 			await FixAsync(start + "Square: impl ‸Shape\n{\n}\n", "Implement missing members"));
 		
-		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(imm self) -> f64 => self.side * self.side\n\t\n" +
-		             "\tscaled: fun(imm self, factor: f64) -> Square => panic\n}\n",
-			await FixAsync(start + "Square: impl ‸Shape\n{\n\tarea: fun(imm self) -> f64 => self.side * self.side\n}\n",
+		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(self) -> f64 => self.side * self.side\n\t\n" +
+		             "\tscaled: fun(self, factor: f64) -> Square => panic\n}\n",
+			await FixAsync(start + "Square: impl ‸Shape\n{\n\tarea: fun(self) -> f64 => self.side * self.side\n}\n",
 				"Implement missing members"));
 		
-		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(imm self) -> f64 => panic\n\t\n" +
-		             "\tscaled: fun(imm self, factor: f64) -> Square => panic\n}\n",
+		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(self) -> f64 => panic\n\t\n" +
+		             "\tscaled: fun(self, factor: f64) -> Square => panic\n}\n",
 			await FixAsync(start + "Square: impl ‸Shape\n", "Implement missing members"));
 		
-		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(imm self) -> f64 => panic\n\t\n" +
-		             "\tscaled: fun(imm self, factor: f64) -> Square => panic\n}\n",
+		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(self) -> f64 => panic\n\t\n" +
+		             "\tscaled: fun(self, factor: f64) -> Square => panic\n}\n",
 			await FixAsync(start + "Square: impl ‸Shape\n{\n\t\n}\n", "Implement missing members"));
 		
-		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(imm self) -> f64 => self.side * self.side\n\t\n" +
-		             "\tscaled: fun(imm self, factor: f64) -> Square => panic\n}\n",
+		Assert.Equal(start + "Square: impl Shape\n{\n\tarea: fun(self) -> f64 => self.side * self.side\n\t\n" +
+		             "\tscaled: fun(self, factor: f64) -> Square => panic\n}\n",
 			await FixAsync(
-				start + "Square: impl ‸Shape\n{\n\tarea: fun(imm self) -> f64 => self.side * self.side\n\t\n\n}\n",
+				start + "Square: impl ‸Shape\n{\n\tarea: fun(self) -> f64 => self.side * self.side\n\t\n\n}\n",
 				"Implement missing members"));
 		
 		Assert.Equal(0, await ShutDownAsync());
@@ -459,18 +458,18 @@ public sealed partial class LanguageServerTests
 		             "\tlevel: const fun -> i32 => panic\n}\n",
 			await FixAsync(scored + "i32: impl const ‸Score\n{\n}\n", "Implement missing members"));
 		
-		const string sized = "mod test\n\nSized: trait\n{\n\twidth: get(imm self) -> u32\n}\n\n";
-		Assert.Equal(sized + "i32: impl const Sized\n{\n\twidth: const get(imm self) -> u32 => panic\n}\n",
+		const string sized = "mod test\n\nSized: trait\n{\n\twidth: get(self) -> u32\n}\n\n";
+		Assert.Equal(sized + "i32: impl const Sized\n{\n\twidth: const get(self) -> u32 => panic\n}\n",
 			await FixAsync(sized + "i32: impl const ‸Sized\n{\n}\n", "Implement missing members"));
 		
-		const string levels = "mod test\n\nLevels: trait\n{\n\tlevel: prop u32\n\t{\n\t\tconst get(imm self)\n" +
+		const string levels = "mod test\n\nLevels: trait\n{\n\tlevel: prop u32\n\t{\n\t\tconst get(self)\n" +
 		                      "\t\tset(mut self, value)\n\t}\n}\n\n";
 		
-		Assert.Equal(levels + "i32: impl Levels\n{\n\tlevel: prop u32\n\t{\n\t\tconst get(imm self) => panic\n" +
+		Assert.Equal(levels + "i32: impl Levels\n{\n\tlevel: prop u32\n\t{\n\t\tconst get(self) => panic\n" +
 		             "\t\tset(mut self, value) => panic\n\t}\n}\n",
 			await FixAsync(levels + "i32: impl ‸Levels\n{\n}\n", "Implement missing members"));
 		
-		Assert.Equal(levels + "i32: impl const Levels\n{\n\tlevel: const prop u32\n\t{\n\t\tget(imm self) => panic\n" +
+		Assert.Equal(levels + "i32: impl const Levels\n{\n\tlevel: const prop u32\n\t{\n\t\tget(self) => panic\n" +
 		             "\t\tset(mut self, value) => panic\n\t}\n}\n",
 			await FixAsync(levels + "i32: impl const ‸Levels\n{\n}\n", "Implement missing members"));
 	}
@@ -486,11 +485,11 @@ public sealed partial class LanguageServerTests
 			await FixAsync(bounded + "i32: impl ‸Bounded\n{\n}\n", "Implement missing members"));
 		
 		const string numeric = "mod test\n\nOrdered: trait req copy\n{\n" +
-		                       "\torder: fun(imm left: Self, imm right: Self) -> i32\n}\n\n" +
+		                       "\torder: fun(left: Self, right: Self) -> i32\n}\n\n" +
 		                       "Numeric: trait req Ordered\n{\n\tzero: const Self\n}\n\n";
 		
 		Assert.Equal(numeric + "i32: impl Numeric\n{\n\tzero: const i32 = 0\n\t\n" +
-		             "\torder: fun(imm left: i32, imm right: i32) -> i32 => panic\n}\n",
+		             "\torder: fun(left: i32, right: i32) -> i32 => panic\n}\n",
 			await FixAsync(numeric + "i32: impl ‸Numeric\n{\n\tzero: const i32 = 0\n}\n",
 				"Implement missing members"));
 		
@@ -507,12 +506,12 @@ public sealed partial class LanguageServerTests
 	[Fact]
 	public async Task ImplementsMembersOfRequiredTraitsTogether()
 	{
-		const string traits = "mod test\n\nSame: trait\n{\n\tsame: fun(imm self, imm other: Self) -> bool\n}\n\n" +
-		                      "Ranked: trait req Same\n{\n\trank: fun(imm self) -> i32\n}\n\n" +
+		const string traits = "mod test\n\nSame: trait\n{\n\tsame: fun(self, other: Self) -> bool\n}\n\n" +
+		                      "Ranked: trait req Same\n{\n\trank: fun(self) -> i32\n}\n\n" +
 		                      "Square: rec\n{\n\tside: i32\n}\n\n";
 		
-		Assert.Equal(traits + "Square: impl Ranked\n{\n\trank: fun(imm self) -> i32 => panic\n\t\n" +
-		             "\tsame: fun(imm self, imm other: Square) -> bool => panic\n}\n",
+		Assert.Equal(traits + "Square: impl Ranked\n{\n\trank: fun(self) -> i32 => panic\n\t\n" +
+		             "\tsame: fun(self, other: Square) -> bool => panic\n}\n",
 			await FixAsync(traits + "Square: impl ‸Ranked\n{\n}\n", "Implement missing members"));
 		
 		Assert.Equal(0, await ShutDownAsync());
@@ -523,12 +522,12 @@ public sealed partial class LanguageServerTests
 	{
 		await File.WriteAllTextAsync(Path.Combine(_directory, "util.ce"),
 			"mod test.util\n\nSizer: pub rec\n{\n\tunit: i32\n}\n\nHolder: pub trait\n{\n}\n\n" +
-			"Measure: pub trait\n{\n\tmeasure: fun(imm self, imm sizer: Sizer) -> i32\n" +
-			"\tfit[H: Holder]: fun(imm self, mut holder: H)\n}\n", Token);
+			"Measure: pub trait\n{\n\tmeasure: fun(self, sizer: Sizer) -> i32\n" +
+			"\tfit[H: Holder]: fun(self, holder: ptr[H])\n}\n", Token);
 		
 		Assert.Equal("mod test\n\nuse test.util.[Holder, Measure, Sizer]\n\nSquare: rec\n{\n\tside: i32\n}\n\n" +
-		             "Square: impl Measure\n{\n\tmeasure: fun(imm self, imm sizer: Sizer) -> i32 => panic\n\t\n" +
-		             "\tfit[H: Holder]: fun(imm self, mut holder: H) => panic\n}\n",
+		             "Square: impl Measure\n{\n\tmeasure: fun(self, sizer: Sizer) -> i32 => panic\n\t\n" +
+		             "\tfit[H: Holder]: fun(self, holder: ptr[H]) => panic\n}\n",
 			await FixAsync("mod test\n\nuse test.util.Measure\n\nSquare: rec\n{\n\tside: i32\n}\n\n" +
 			               "Square: impl ‸Measure\n{\n}\n", "Implement missing members"));
 		
@@ -563,18 +562,6 @@ public sealed partial class LanguageServerTests
 		Assert.Equal("mod test\n\nuse test.util.Span\n\ndecode: fun(source: Span[u16])\n",
 			await FixAsync("mod test\n\ndecode: fun(source: Sp‸an[u16])\n", "Import 'test.util.Span'"));
 		
-		Assert.Equal(0, await ShutDownAsync());
-	}
-	
-	[Fact]
-	public async Task FixesArgumentModes()
-	{
-		const string bump = "mod test\n\nbump: fun(mut x: i32) => x += 1\n\nmain: fun -> i32\n{\n\tvar n = 1\n";
-		Assert.Equal(bump + "\tbump(mut n)\n\tret n\n}\n",
-			await FixAsync(bump + "\tbump(‸n)\n\tret n\n}\n", "Add 'mut'"));
-		
-		const string show = "mod test\n\nshow: fun(x: i32) -> i32 => x\n\nmain: fun -> i32\n{\n\tvar n = 1\n\tn = 2\n";
-		Assert.Equal(show + "\tret show(n)\n}\n", await FixAsync(show + "\tret show(‸mut n)\n}\n", "Remove 'mut'"));
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
@@ -725,9 +712,9 @@ public sealed partial class LanguageServerTests
 		"2:0:6 struct declaration|7:37:4 property")]
 	[InlineData("mod test\n\nmain: fun -> i32 +\n{\n\tval count = 1\n\tret count\n}\n",
 		"4:5:5 variable declaration readonly|5:5:5 variable readonly")]
-	[InlineData("mod test\n\nOrd: trait req copy\n{\n\tcompare\n\t<: op(imm left: Self, imm right: Self) -> bool\n" +
+	[InlineData("mod test\n\nOrd: trait req copy\n{\n\tcompare\n\t<: op(left: Self, right: Self) -> bool\n" +
 	            "\t[]: op(self, index: usize) -> bool\n}\n",
-		"5:11:4 parameter declaration|6:14:5 parameter declaration")]
+		"5:7:4 parameter declaration|6:14:5 parameter declaration")]
 	[InlineData("mod test\n\nShape: enum\n{\n\tcircle\n}\n\nmatching: fun(shape: Shape)\n{\n\tmatch shape\n}\n",
 		"9:7:5 parameter")]
 	public async Task ClassifiesNamesInUnfinishedCode(string source, string expected)

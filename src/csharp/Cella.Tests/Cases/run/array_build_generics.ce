@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-fill[T: copy + noref, const N: usize]: fun(value: T) -> array[T, N] => array[T, N](fun(i) => value)
+fill[T: copy, const N: usize]: fun(value: T) -> array[T, N] => array[T, N](fun(i) => value)
 
 indices[const N: usize]: fun -> array[usize, N] => array[usize, N](fun(i) => i)
 

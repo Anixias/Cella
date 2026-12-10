@@ -2,7 +2,7 @@ mod test
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Eq
@@ -46,7 +46,7 @@ Pair[K, V = K]: rec
 
 Pair[K: Eq, V = K]: impl
 {
-	same: fun(imm self) -> bool => true
+	same: fun(self) -> bool => true
 }
 
 Required[T, U]: rec
@@ -64,7 +64,7 @@ i32: impl Combine
 	combine: fun(self, other: i64) -> i32 => self
 }
 
-holder: fun(imm value: dyn[Combine]) -> i32 => 0
+holder: fun(value: imm[dyn[Combine]]) -> i32 => 0
 
 first[T]: fun(x: T) -> i32 => 1
 first[T, U = i32]: fun(x: T) -> i32 => 2
@@ -79,12 +79,12 @@ Text[A = i32]: rec
 
 Shown[Unit = i32]: trait
 {
-	unit: fun(imm self) -> Unit
+	unit: fun(self) -> Unit
 }
 
 i32: impl Shown[]
 {
-	unit: fun(imm self) -> i32 => self
+	unit: fun(self) -> i32 => self
 }
 
 show[T: Shown[]]: fun(value: T) -> i32 => value.unit()

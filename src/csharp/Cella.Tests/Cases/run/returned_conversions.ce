@@ -8,7 +8,7 @@ V: own rec
 	{
 	}
 
-	as: op(self) -> W => W(self.id)
+	as: op(own self) -> W => W(self.id)
 }
 
 W: rec

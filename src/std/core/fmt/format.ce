@@ -5,30 +5,30 @@ use std.io.IoError
 use std.mem.[Allocator, Heap]
 use std.text.[String, StringBuffer, Utf8]
 
-format: pub fun(mut out: dyn[TextWrite], text: fstr[Display]) -> Result[IoError] => writeTemplate(mut out, text, true)
+format: pub fun(out: ptr[dyn[TextWrite]], text: fstr[Display]) -> Result[IoError] => writeTemplate(out, text, true)
 
 format: pub fun(text: fstr[Display]) -> String => format(text, Heap())
 
-format[A: Allocator + noref]: pub fun(text: fstr[Display], alloc: A) -> String[Utf8, A]
+format[A: Allocator]: pub fun(text: fstr[Display], alloc: A) -> String[Utf8, A]
 {
 	var buffer = StringBuffer[Utf8, A](alloc)
 	buffer.add(text)
 	ret String[Utf8, A](buffer)
 }
 
-format[T: Display]: pub fun(imm value: T, spec: str = "") -> String => format(imm value, spec, Heap())
+format[T: Display]: pub fun(value: imm[T], spec: str = "") -> String => format(value, spec, Heap())
 
-format[T: Display + copy]: pub fun(value: T, spec: str = "") -> String => format(imm value, spec, Heap())
+format[T: Display + copy]: pub fun(value: T, spec: str = "") -> String => format(value, spec, Heap())
 
-format[T: Display, A: Allocator + noref]: pub fun(imm value: T, spec: str, alloc: A) -> String[Utf8, A]
+format[T: Display, A: Allocator]: pub fun(value: imm[T], spec: str, alloc: A) -> String[Utf8, A]
 {
 	var buffer = StringBuffer[Utf8, A](alloc)
-	writeValue(mut buffer, imm value, spec)
+	writeValue(@buffer, value, spec)
 	ret String[Utf8, A](buffer)
 }
 
-format[T: Display + copy, A: Allocator + noref]: pub fun(value: T, spec: str, alloc: A) -> String[Utf8, A] =>
-	format(imm value, spec, alloc)
+format[T: Display + copy, A: Allocator]: pub fun(value: T, spec: str, alloc: A) -> String[Utf8, A] =>
+	format(@value, spec, alloc)
 
 CharCounter: pvt rec impl TextWrite
 {
@@ -49,27 +49,27 @@ CharCounter: pvt rec impl TextWrite
 	}
 }
 
-writeValue: pvt fun(mut out: dyn[TextWrite], imm value: dyn[Display], text: str) -> Result[IoError]
+writeValue: pvt fun(out: ptr[dyn[TextWrite]], value: imm[dyn[Display]], text: str) -> Result[IoError]
 {
 	val spec = Spec(text)
 	if !spec.width.hasValue
 	{
-		var formatter = Formatter(mut out, spec)
-		ret value.display(mut formatter)
+		var formatter = Formatter(out, spec)
+		ret value.display(@formatter)
 	}
 	
 	val width = spec.width.unwrap()
 	
 	var counter = CharCounter(0)
 	{
-		var measuring = Formatter(mut counter, spec)
-		value.display(mut measuring)?
+		var measuring = Formatter(@counter, spec)
+		value.display(@measuring)?
 	}
 	
 	if counter.count >= width
 	{
-		var formatter = Formatter(mut out, spec)
-		ret value.display(mut formatter)
+		var formatter = Formatter(out, spec)
+		ret value.display(@formatter)
 	}
 	
 	val padding = width - counter.count
@@ -80,18 +80,18 @@ writeValue: pvt fun(mut out: dyn[TextWrite], imm value: dyn[Display], text: str)
 		center => padding / 2
 	}
 	
-	writeFill(mut out, spec.fill, before)?
-	var formatter = Formatter(mut out, spec)
-	value.display(mut formatter)?
-	ret writeFill(mut out, spec.fill, padding - before)
+	writeFill(out, spec.fill, before)?
+	var formatter = Formatter(out, spec)
+	value.display(@formatter)?
+	ret writeFill(out, spec.fill, padding - before)
 }
 
-writeTemplate: fun(mut out: dyn[TextWrite], text: fstr[Display], stopsAtFailures: bool) -> Result[IoError]
+writeTemplate: fun(out: ptr[dyn[TextWrite]], text: fstr[Display], stopsAtFailures: bool) -> Result[IoError]
 {
 	for i in 0..text.holes
 	{
 		out.write(text.piece(i))?
-		val written = writeValue(mut out, text.value(i), text.spec(i))
+		val written = writeValue(out, text.value(i), text.spec(i))
 		if stopsAtFailures
 			written?
 	}
@@ -99,7 +99,7 @@ writeTemplate: fun(mut out: dyn[TextWrite], text: fstr[Display], stopsAtFailures
 	ret out.write(text.piece(text.holes))
 }
 
-writeFill: pvt fun(mut out: dyn[TextWrite], fill: char, count: usize) -> Result[IoError]
+writeFill: pvt fun(out: ptr[dyn[TextWrite]], fill: char, count: usize) -> Result[IoError]
 {
 	for _ in 0..count
 		out.write(fill)?

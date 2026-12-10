@@ -251,7 +251,7 @@ class CellaParameterInfoHandler : ParameterInfoHandler<PsiElement, SignatureInfo
 }
 
 private val completionKeywords =
-	setOf("ret", "if", "while", "match", "in", "is", "panic", "drop", "imm", "mut", "own", "break", "cont", "impl",
+	setOf("ret", "if", "while", "match", "in", "is", "panic", "drop", "own", "break", "cont", "impl",
 		"req")
 
 private const val OperatorCharacters = ".=+-*/%&|^<>!"

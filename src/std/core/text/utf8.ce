@@ -49,23 +49,23 @@ Utf8: pub rec impl Encoding[u8]
 		}
 	}
 	
-	tryDecode: fun(source: View[u8], mut codePoint: char, mut read: usize) -> bool
+	tryDecode: fun(source: View[u8], codePoint: ptr[char], read: ptr[usize]) -> bool
 	{
 		if source.isEmpty
 		{
-			codePoint = char(0)
-			read = 0
+			*codePoint = char(0)
+			*read = 0
 			ret false
 		}
 		
 		const replacementChar = '\uFFFD'
-		codePoint = replacementChar
-		read = 1
+		*codePoint = replacementChar
+		*read = 1
 		
 		val first = source[0]
 		if first <= 0x7F
 		{
-			codePoint = char(first)
+			*codePoint = char(first)
 			ret true
 		}
 		
@@ -125,12 +125,12 @@ Utf8: pub rec impl Encoding[u8]
 				ret false
 			
 			code = (code << 6) | u32(next & 0x3F)
-			read = i + 1
+			*read = i + 1
 			lowest = 0x80
 			highest = 0xBF
 		}
 		
-		codePoint = char(code)
+		*codePoint = char(code)
 		ret true
 	}
 }

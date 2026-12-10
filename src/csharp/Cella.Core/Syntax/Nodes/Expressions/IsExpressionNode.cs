@@ -5,13 +5,11 @@ namespace Cella.Core.Syntax.Nodes;
 
 public sealed class IsExpressionNode
 (
-	Token? mode,
 	IExpressionNode value,
 	PatternNode pattern,
 	SourceLocation sourceLocation
 ) : IExpressionNode
 {
-	public Token? Mode { get; } = mode;
 	public IExpressionNode Value { get; } = value;
 	public PatternNode Pattern { get; } = pattern;
 	public SourceLocation SourceLocation { get; } = sourceLocation;

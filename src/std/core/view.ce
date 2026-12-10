@@ -1,13 +1,13 @@
 ﻿mod std
 
-View[T]: pub ref rec
+View[T]: pub rec
 {
-	data: pvt set ptr[T]
+	data: pvt set imm[T]
 	length: pvt set usize
 	
 	isEmpty: get(self) -> bool => self.length == 0
 	
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
@@ -22,26 +22,24 @@ View[T]: pub ref rec
 		ret View[T](self.data + start, end - start)
 	}
 	
-	as[const count: usize]: op(imm values: array[T, count]) -> View[T] => View[T](@values, count)
-	
 	[]: op(self, index: usize) -> imm[T]
 	{
 		if index >= self.length
 			panic "index out of bounds"
 		
-		ret imm self.data[index]
+		ret @self.data[index]
 	}
 	
 	in: op(self) -> ViewCursor[T] => ViewCursor[T](self.data, self.length)
 }
 
-ViewCursor[T]: pub ref rec
+ViewCursor[T]: pub rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt usize
 	position: pvt usize
 	
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
@@ -54,5 +52,5 @@ ViewCursor[T]: pub ref rec
 		ret self.position <= self.length
 	}
 	
-	*: op(self) -> imm[T] => imm self.data[self.position - 1]
+	*: op(self) -> imm[T] => @self.data[self.position - 1]
 }

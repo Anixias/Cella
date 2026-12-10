@@ -83,28 +83,22 @@ Error at match_enum_declarations.ce:76:9
 76 │ high = else
             ╘══╛ Cannot use 'else' outside 'enum match'
 
-Error at match_enum_declarations.ce:79:22
-78 │ 
-79 │ Borrowed: enum match imm[i32]
-                          ╘══════╛ Cannot store borrows in enums that aren't 'ref'
-                                 | Did you mean 'Borrowed: ref enum match'?
-
-Error at match_enum_declarations.ce:93:18
-92 │ {
-93 │     value: Nullable[T]
+Error at match_enum_declarations.ce:87:18
+86 │ {
+87 │     value: Nullable[T]
                          ^ 'Nullable' requires 'T: null'
                          | 'T' has no null
 
-Error at match_enum_declarations.ce:98:37
-97 │ 
-98 │ first[T]: fun(value: T) -> Nullable[T] => some(value)
+Error at match_enum_declarations.ce:92:37
+91 │ 
+92 │ first[T]: fun(value: T) -> Nullable[T] => some(value)
                                          ^ 'Nullable' requires 'T: null'
                                          | 'T' has no null
 
-Error at match_enum_declarations.ce:100:30
- 99 │ 
-100 │ count: fun(numbers: Nullable[i32]) -> i32 => 0
-                                   ╘═╛ 'Nullable' requires 'T: null'
-                                     | 'i32' has no null
+Error at match_enum_declarations.ce:94:30
+93 │ 
+94 │ count: fun(numbers: Nullable[i32]) -> i32 => 0
+                                  ╘═╛ 'Nullable' requires 'T: null'
+                                    | 'i32' has no null
 
 [compilation failed]

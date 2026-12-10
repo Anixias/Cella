@@ -3,13 +3,13 @@ Error at type_operator_calls.ce:13:10
 13 │ val a = i8.+(300, 1)
              ╘══╛ No overload of 'i8.+' accepts these arguments
 
-Error at type_operator_calls.ce:14:13
+Error at type_operator_calls.ce:14:9
 13 │ val a = i8.+(300, 1)
-14 │ i32.+=(mut w, 1)
-                ^ Cannot mutably borrow 'i64' values as 'i32'
+14 │ i32.+=(w, 1)
+            ^ Cannot convert type 'i64' to 'ptr[i32]'
 
 Error at type_operator_calls.ce:15:10
-14 │ i32.+=(mut w, 1)
+14 │ i32.+=(w, 1)
 15 │ val c = i32.+(1, 2, 3)
              ╘═══╛ No overload of 'i32.+' accepts these arguments
 

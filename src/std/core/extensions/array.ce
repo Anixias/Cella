@@ -1,12 +1,16 @@
 ﻿mod std.extensions
 
+use std.[Span, View]
 use std.mem.swap
 
-array[T: noref, const length: usize]: pub impl
+array[T, const length: usize]: pub impl
 {
+	as: op(self) -> View[T] => View[T](@self, length)
+	as: op(mut self) -> Span[T] => Span[T](@self, length)
+	
 	reverse: fun(mut self)
 	{
 		for i in 0..length / 2
-			swap(mut self[i], mut self[length - 1 - i])
+			swap(@self[i], @self[length - 1 - i])
 	}
 }

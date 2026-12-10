@@ -2,26 +2,25 @@ mod test
 
 use game.*
 
-addOne: fun(mut value: i32)
+addOne: fun(value: ptr[i32])
 {
-	value += 1
+	*value += 1
 }
 
-pointers: fun(mut handle: Handle)
+pointers: fun(handle: Handle)
 {
 	handle.value = 1
 	*handle = Target(2)
 }
 
-grids: fun(mut grid: Grid)
+grids: fun(grid: Grid)
 {
 	grid[0, 1] = 1
 	grid[1, 0] += 1
-	addOne(mut grid[1, 1])
-	val view = mut grid[0, 0]
+	addOne(@grid[1, 1])
 }
 
-boards: fun(mut board: Board)
+boards: fun(board: Board)
 {
 	board[1] = 2
 }

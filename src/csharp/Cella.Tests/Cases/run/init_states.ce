@@ -165,12 +165,12 @@ early: fun(flag: bool) -> i32
 	ret take(b) + a.id
 }
 
-matched: fun(imm effect: Effect) -> i32
+matched: fun(effect: imm[Effect]) -> i32
 {
 	val spare = make(7)
-	match effect
+	match *effect
 	{
-		hold(val buffer) => ret buffer.id
+		hold(@buffer) => ret buffer.id
 		count(val n) => ret n + take(spare)
 		else => {}
 	}
@@ -178,7 +178,7 @@ matched: fun(imm effect: Effect) -> i32
 	ret spare.id
 }
 
-swapIn: fun(mut pair: Pair, id: i32) -> i32
+swapIn: fun(pair: ptr[Pair], id: i32) -> i32
 {
 	val old = own pair.left
 	pair.left = make(id)
@@ -213,10 +213,15 @@ main: fun -> i32
 	printf("%d %d %d\n", nested(), elements(), slots())
 	printf("%d %d %d\n", cycle(5), cycle(2), rounds())
 	printf("%d %d\n", early(true), early(false))
-	printf("%d %d %d\n", matched(Effect.hold(make(3))), matched(Effect.count(4)), matched(Effect.none))
+	{
+		val temporary1 = Effect.hold(make(3))
+		val temporary2 = Effect.count(4)
+		val temporary3 = Effect.none
+		printf("%d %d %d\n", matched(@temporary1), matched(@temporary2), matched(@temporary3))
+	}
 
 	var pair = Pair(make(1), make(2))
-	val old = swapIn(mut pair, 5)
+	val old = swapIn(@pair, 5)
 	printf("%d %d\n", old, pair.left.id)
 	printf("%d %d %d\n", reowned(make(6)), choose(true), choose(false))
 	ret 0

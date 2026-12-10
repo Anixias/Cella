@@ -7,7 +7,7 @@ use std.io.IoError
 
 pvt ext
 {
-	writeDescriptor: ext("write") fun(descriptor: i32, data: ptr, count: usize) -> isize
+	writeDescriptor: ext("write") fun(descriptor: i32, data: imm, count: usize) -> isize
 	readDescriptor: ext("read") fun(descriptor: i32, data: ptr, count: usize) -> isize
 	errorLocation: ext("__errno_location") fun -> ptr[i32]
 }

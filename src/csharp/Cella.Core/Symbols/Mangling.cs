@@ -76,9 +76,8 @@ public static class Mangling
 		NamedTypeSymbol { IsGenericInstance: true } instance =>
 			$"{MangleType(instance.Definition, modules)}[{string.Join(';',
 				instance.TypeArguments.Select(argument => MangleType(argument, modules)))}]",
-		PointerType { BaseType: var baseType } when baseType != NativeSymbols.Void =>
-			$"ptr[{MangleType(baseType, modules)}]",
-		BorrowType borrow => $"{(borrow.IsMutable ? "mut" : "imm")}[{MangleType(borrow.Target, modules)}]",
+		PointerType { BaseType: var baseType } pointer when baseType != NativeSymbols.Void =>
+			$"{(pointer.IsReadOnly ? "imm" : "ptr")}[{MangleType(baseType, modules)}]",
 		DynType { Instance: { } trait } => $"dyn[{MangleTrait(trait, modules)}]",
 		DynType { Function: { } function } => $"dyn[{MangleFunctionType(function, modules)}]",
 		FStrType { Value.Instance: { } trait } => $"fstr[{MangleTrait(trait, modules)}]",
@@ -112,13 +111,7 @@ public static class Mangling
 	
 	private static string MangleFunctionType(FunctionType function, ModuleIndex? modules)
 	{
-		var parameters = string.Join(';', function.ParameterTypes.Select((type, i) => function.ParameterModes[i] switch
-		{
-			ParameterMode.Mut => $"mut {MangleType(function.GetDeclaredType(i), modules)}",
-			ParameterMode.Imm => $"imm {MangleType(type, modules)}",
-			_ => MangleType(type, modules)
-		}));
-		
+		var parameters = string.Join(';', function.ParameterTypes.Select(type => MangleType(type, modules)));
 		var returnType = MangleType(function.ReturnType, modules);
 		var signature = function.ReturnType == NativeSymbols.Void ? parameters
 			: parameters.Length == 0 ? $"-> {returnType}"

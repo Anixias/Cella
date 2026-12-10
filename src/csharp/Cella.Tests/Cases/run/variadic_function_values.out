@@ -1,11 +1,11 @@
-Hint at variadic_function_values.ce:19:11
-18 │ 
-19 │ as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
-              ^ 'N' doesn't match {camelCase}
+Hint at variadic_function_values.ce:22:16
+21 │ 
+22 │ array[T, const N: usize]: impl
+                    ^ 'N' doesn't match {camelCase}
 
-Hint at variadic_function_values.ce:85:6
-84 │ 
-85 │ var offset = 100
+Hint at variadic_function_values.ce:88:6
+87 │ 
+88 │ var offset = 100
          ╘════╛ 'offset' is never changed
 
 5 x 1.5

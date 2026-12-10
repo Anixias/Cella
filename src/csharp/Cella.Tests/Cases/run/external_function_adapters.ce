@@ -8,15 +8,15 @@ ext
 
 Runner: trait
 {
-	run: fun(imm self, f: ext fun[i32 -> i32]) -> i32
-	make: fun(imm self) -> fun[i32 -> i32]
+	run: fun(self, f: ext fun[i32 -> i32]) -> i32
+	make: fun(self) -> fun[i32 -> i32]
 }
 
 Plain: rec impl Runner
 {
 	base: i32
 
-	run: fun(self, imm f: fun[i32 -> i32]) -> i32 => f(self.base)
+	run: fun(self, f: ref fun[i32 -> i32]) -> i32 => f(self.base)
 	make: fun(self) -> ext fun[i32 -> i32] => abs
 }
 
@@ -29,7 +29,7 @@ Wrapper: rec
 {
 	value: i32
 
-	new: op(imm f: fun[i32 -> i32])
+	new: op(f: ref fun[i32 -> i32])
 	{
 		self.value = f(-12)
 	}
@@ -37,13 +37,13 @@ Wrapper: rec
 
 pick: fun -> ext fun[i32 -> i32] => abs
 
-takesFun: fun(imm f: fun[i32 -> i32]) -> i32 => f(-5)
+takesFun: fun(f: ref fun[i32 -> i32]) -> i32 => f(-5)
 
-consume: fun(imm maker: fun[-> fun[i32 -> i32]]) -> i32 => maker()(-6)
+consume: fun(maker: ref fun[-> fun[i32 -> i32]]) -> i32 => maker()(-6)
 
-viaTrait[T: Runner]: fun(imm value: T) -> i32 => value.run(pick()) + value.make()(-1)
+viaTrait[T: Runner]: fun(value: imm[T]) -> i32 => value.run(pick()) + value.make()(-1)
 
-viaDyn: fun(imm value: dyn[Runner]) -> i32 => value.run(pick())
+viaDyn: fun(value: imm[dyn[Runner]]) -> i32 => value.run(pick())
 
 build[T: new(ext fun[i32 -> i32])]: fun -> T => T(pick())
 
@@ -53,7 +53,7 @@ main: fun -> i32
 	val adapter: fun[ext fun[i32 -> i32] -> i32] = takesFun
 	printf("functions %d %d %d\n", maker()(-4), adapter(pick()), consume(pick))
 	val plain = Plain(-7)
-	printf("traits %d %d\n", viaTrait(imm plain), viaDyn(imm plain))
+	printf("traits %d %d\n", viaTrait(@plain), viaDyn(@plain))
 	printf("constructors %d %d\n", build[Holder]().f(-11), build[Wrapper]().value)
 	ret 0
 }

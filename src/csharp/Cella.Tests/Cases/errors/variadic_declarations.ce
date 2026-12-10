@@ -1,6 +1,6 @@
 mod test
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -34,7 +34,7 @@ ext
 
 Sink: trait
 {
-	put: fun(imm self, ...values: View[i32]) -> usize
+	put: fun(self, ...values: View[i32]) -> usize
 }
 
 Box: rec impl Sink
@@ -47,7 +47,6 @@ Box: rec impl Sink
 plain: fun(...values: i32) {}
 after: fun(...values: View[i32], last: i32) {}
 both: fun(...first: View[i32], ...second: View[i32]) {}
-writes: fun(mut ...values: View[i32]) {}
 owns: fun(own ...values: View[i32]) {}
 bytes: fun(...values: Bytes) {}
 compare: ext fun(...values: View[i32]) -> i32 => 0

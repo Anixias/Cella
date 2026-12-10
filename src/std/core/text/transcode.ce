@@ -25,7 +25,7 @@ transcode[From: Encoding[S], To: Encoding[D]]: pub fun(src: View[S], dest: Span[
 	{
 		var codePoint: char
 		var count: usize
-		if !From.tryDecode(src.slice(read, src.length), mut codePoint, mut count)
+		if !From.tryDecode(src.slice(read, src.length), @codePoint, @count)
 		{
 			if !isFinal && read + count == src.length
 				break
@@ -54,7 +54,7 @@ measure[From: Encoding[S], To: Encoding[D]]: pub fun(src: View[S]) -> usize
 	{
 		var codePoint: char
 		var count: usize
-		From.tryDecode(src.slice(read, src.length), mut codePoint, mut count)
+		From.tryDecode(src.slice(read, src.length), @codePoint, @count)
 		total += To.lengthOf(codePoint)
 		read += count
 	}
@@ -79,7 +79,7 @@ findMalformed[E: Encoding[T]]: pub fun(src: View[T]) -> Option[usize]
 	{
 		var codePoint: char
 		var count: usize
-		if !E.tryDecode(src.slice(read, src.length), mut codePoint, mut count)
+		if !E.tryDecode(src.slice(read, src.length), @codePoint, @count)
 			ret some(read)
 		
 		read += count

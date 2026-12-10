@@ -10,13 +10,13 @@ Error at own_self_field_moves.ce:26:34
 
 Hint at own_self_field_moves.ce:28:2
 27 │ 
-28 │ deep: fun(self) -> Token => self.inner.token
+28 │ deep: fun(own self) -> Token => self.inner.token
      ╘══╛ 'deep' is never used
 
-Error at own_self_field_moves.ce:28:30
+Error at own_self_field_moves.ce:28:34
 27 │ 
-28 │ deep: fun(self) -> Token => self.inner.token
-                                 ╘══════════════╛ Cannot move fields out of values with destructors
+28 │ deep: fun(own self) -> Token => self.inner.token
+                                     ╘══════════════╛ Cannot move fields out of values with destructors
 
 Hint at own_self_field_moves.ce:35:1
 34 │ 

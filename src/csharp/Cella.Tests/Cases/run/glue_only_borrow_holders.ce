@@ -15,7 +15,7 @@ Buffer: own rec
 	}
 }
 
-Holder: own ref rec
+Holder: own rec
 {
 	view: imm[Buffer]
 	owned: Buffer
@@ -24,10 +24,10 @@ Holder: own ref rec
 main: fun -> i32
 {
 	val outer = Buffer(0)
-	var h = Holder(outer, Buffer(1))
+	var h = Holder(@outer, Buffer(1))
 	{
 		val a = Buffer(5)
-		h.view = a
+		h.view = @a
 	}
 
 	printf("%d\n", h.owned.id)

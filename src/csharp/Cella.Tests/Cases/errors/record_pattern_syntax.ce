@@ -2,14 +2,14 @@ mod test
 
 Shape: trait
 {
-	area: fun(imm self) -> f32
+	area: fun(self) -> f32
 }
 
 Circle: rec impl Shape
 {
 	radius: f32
 
-	area: fun(imm self) -> f32 => self.radius
+	area: fun(self) -> f32 => self.radius
 }
 
 Holder: rec
@@ -32,7 +32,7 @@ bound: fun -> i32 => match 5
 	else => 0
 }
 
-typedWithVal: fun(imm shape: dyn[Shape]) -> f32 => match shape
+typedWithVal: fun(shape: imm[dyn[Shape]]) -> f32 => match *shape
 {
 	Circle val c => c.radius
 	else => 0.0

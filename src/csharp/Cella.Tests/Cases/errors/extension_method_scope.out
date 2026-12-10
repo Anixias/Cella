@@ -21,13 +21,13 @@ Hint at main.ce:9:1
     ╘═══════╛ 'duplicate' is never used
 
 Hint at mathx.ce:7:2
-6 │ twice: fun(imm self) -> i32 => self * 2
-7 │ secret: pvt fun(imm self) -> i32 => 1
+6 │ twice: fun(self) -> i32 => self * 2
+7 │ secret: pvt fun(self) -> i32 => 1
     ╘════╛ 'secret' is never used
 
 Hint at mathx.ce:8:2
-7 │ secret: pvt fun(imm self) -> i32 => 1
-8 │ inner: mod fun(imm self) -> i32 => 2
+7 │ secret: pvt fun(self) -> i32 => 1
+8 │ inner: mod fun(self) -> i32 => 2
     ╘═══╛ 'inner' is never used
 
 Error at other.ce:3:38

@@ -10,7 +10,7 @@ open[T: rec
 	value: T
 }
 
-Constrained[T: noref + 3]: rec
+Constrained[T: 3]: rec
 {
 	value: T
 }

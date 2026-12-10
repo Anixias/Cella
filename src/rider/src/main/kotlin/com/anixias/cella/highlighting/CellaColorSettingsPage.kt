@@ -36,7 +36,6 @@ class CellaColorSettingsPage : ColorSettingsPage {
 		AttributesDescriptor("Bad character", CellaColors.BAD_CHARACTER),
 		AttributesDescriptor("Types//Own record", CellaColors.OWN_RECORD),
 		AttributesDescriptor("Types//Record", CellaColors.RECORD),
-		AttributesDescriptor("Types//Ref record", CellaColors.REF_RECORD),
 		AttributesDescriptor("Types//Enum", CellaColors.ENUM),
 		AttributesDescriptor("Types//Own enum", CellaColors.OWN_ENUM),
 		AttributesDescriptor("Types//Trait", CellaColors.TRAIT),
@@ -57,7 +56,6 @@ class CellaColorSettingsPage : ColorSettingsPage {
 	private val tags = mapOf(
 		"own" to CellaColors.OWN_RECORD,
 		"record" to CellaColors.RECORD,
-		"ref" to CellaColors.REF_RECORD,
 		"enum" to CellaColors.ENUM,
 		"ownEnum" to CellaColors.OWN_ENUM,
 		"trait" to CellaColors.TRAIT,
@@ -100,12 +98,12 @@ class CellaColorSettingsPage : ColorSettingsPage {
 		{
 			<field>x</field>: i32
 
-			<method>length</method>: fun(imm self) -> f64 => 1.5e3
+			<method>length</method>: fun(self) -> f64 => 1.5e3
 
-			<property>doubled</property>: get(imm self) -> i32 => self.<field>x</field> * 2
+			<property>doubled</property>: get(self) -> i32 => self.<field>x</field> * 2
 		}
 
-		<ref>View</ref>: ref <declaration>rec</declaration>
+		<record>View</record>: <declaration>rec</declaration>
 		{
 			<field>point</field>: imm[<record>Point</record>]
 		}
@@ -125,13 +123,13 @@ class CellaColorSettingsPage : ColorSettingsPage {
 
 		<trait>Sized</trait>: <declaration>trait</declaration>
 		{
-			<method>size</method>: fun(imm self) -> usize
+			<method>size</method>: fun(self) -> usize
 		}
 
 		<global>count</global>: var i32 = 0
 
 		// Scales a point
-		<function>scale</function>[<typeParameter>T</typeParameter>: <modifier>copy</modifier> + <modifier>noref</modifier>]: <modifier>pub</modifier> fun(mut <parameter>target</parameter>: <record>Point</record>, <parameter>factor</parameter>: i32) -> bool
+		<function>scale</function>[<typeParameter>T</typeParameter>: <modifier>copy</modifier> + <modifier>ext</modifier>]: <modifier>pub</modifier> fun(<parameter>target</parameter>: ptr[<record>Point</record>], <parameter>factor</parameter>: i32) -> bool
 		{
 			val <val>label</val> = "x = {<parameter>target</parameter>.<field>x</field>:4}\n"
 			val <val>bad</val> = "\q"

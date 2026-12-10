@@ -15,22 +15,22 @@ Error at unnamed_impl_targets.ce:9:1
 
 Error at unnamed_impl_targets.ce:10:1
  9 │ dyn[Hash]: impl Hash
-10 │ mut[i32]: impl Hash
-     ╘══════╛ Cannot implement traits for 'mut[i32]'
+10 │ imm[i32, i32]: impl Hash
+     ╘═╛ 'imm' takes one generic argument
 
-Error at unnamed_impl_targets.ce:11:1
-10 │ mut[i32]: impl Hash
-11 │ imm[i32]: impl Hash
-     ╘══════╛ Cannot implement traits for 'imm[i32]'
+Error at unnamed_impl_targets.ce:11:11
+10 │ imm[i32, i32]: impl Hash
+11 │ imm[i32]: rec
+               ╘═╛ Expected 'impl'
 
-Error at unnamed_impl_targets.ce:12:1
-11 │ imm[i32]: impl Hash
-12 │ ext fun[i32 -> i32]: impl Hash
+Error at unnamed_impl_targets.ce:15:1
+14 │ 
+15 │ ext fun[i32 -> i32]: impl Hash
      ╘═════════════════╛ Cannot implement traits for 'ext fun[i32 -> i32]'
 
-Error at unnamed_impl_targets.ce:16:21
-15 │ 
-16 │ main: fun -> i32 => missing
+Error at unnamed_impl_targets.ce:19:21
+18 │ 
+19 │ main: fun -> i32 => missing
                          ╘═════╛ Symbol 'missing' not found in this scope
 
 [compilation failed]

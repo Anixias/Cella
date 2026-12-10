@@ -21,7 +21,7 @@ Point: rec
 	/=: op(mut self) { }
 	%=: op(mut self, other: Point) -> Point => other
 	&=: op(mut self, mut other: Point) { }
-	*: op(self, other: Point) -> imm[i32] => self.x
+	*: op(self, other: Point) -> imm[i32] => @self.x
 }
 
 Mode: enum

@@ -55,11 +55,11 @@
 		"declarations": {
 			"patterns": [
 				{
-					"match": "^\\s*([A-Za-z_]\\w*)(?=\\s*(?:\\[.*?\\])?\\s*:\\s*(?:(?:pub|pvt|mod|ext(?:\\(\"[^\"]*\"\\))?|req|const|ref|own|dyn)\\s+)*(?:fun\\b(?!\\s*\\[)|(?:get|set|prop)\\b))",
+					"match": "^\\s*([A-Za-z_]\\w*)(?=\\s*(?:\\[.*?\\])?\\s*:\\s*(?:(?:pub|pvt|mod|ext(?:\\(\"[^\"]*\"\\))?|req|const)\\s+)*(?:fun\\b(?!\\s*\\[)|(?:get|set|prop)\\b))",
 					"captures": { "1": { "name": "entity.name.function.cella" } }
 				},
 				{
-					"match": "^\\s*([A-Za-z_]\\w*)(?=\\s*(?:\\[.*?\\])?\\s*:\\s*(?:(?:pub|pvt|mod|ext|ref|own|copy|noref)\\s+)*(?:rec|enum|union|trait|impl)\\b)",
+					"match": "^\\s*([A-Za-z_]\\w*)(?=\\s*(?:\\[.*?\\])?\\s*:\\s*(?:(?:pub|pvt|mod|ext|own|copy)\\s+)*(?:rec|enum|union|trait|impl)\\b)",
 					"captures": { "1": { "name": "entity.name.type.cella" } }
 				},
 				{
@@ -146,14 +146,14 @@
 				{
 					"begin": "\\(",
 					"beginCaptures": { "0": { "name": "punctuation.section.parens.begin.cella" } },
-					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|ref|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
+					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
 					"endCaptures": { "0": { "name": "punctuation.section.parens.end.cella" } },
 					"patterns": [{ "include": "#nested-groups" }, { "include": "$self" }]
 				},
 				{
 					"begin": "\\[",
 					"beginCaptures": { "0": { "name": "punctuation.section.brackets.begin.cella" } },
-					"end": "\\]|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|ref|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
+					"end": "\\]|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
 					"endCaptures": { "0": { "name": "punctuation.section.brackets.end.cella" } },
 					"patterns": [{ "include": "#nested-groups" }, { "include": "$self" }]
 				},
@@ -197,7 +197,7 @@
 					"captures": { "1": { "name": "variable.other.member.cella" } }
 				},
 				{
-					"match": "\\b(val|var|const)\\s+([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:mut|own|imm|ref|dyn|ext)\\s+)*)(?!(?:fun|op)\\b)([A-Za-z_]\\w*)",
+					"match": "\\b(val|var|const)\\s+([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:ref|dyn|ext)\\s+)*)(?!(?:fun|op)\\b)([A-Za-z_]\\w*)",
 					"captures": {
 						"1": { "name": "storage.type.cella" },
 						"2": { "name": "variable.other.cella" },
@@ -207,7 +207,7 @@
 					}
 				},
 				{
-					"match": "^\\s*([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:pub|pvt|mod|val|var|const|mut|own|imm|ref|dyn)\\s+)*)(?!(?:fun|op|get|set|prop|rec|enum|union|trait|impl|val|var|const|ext|req|for|while|loop|do)\\b)([A-Za-z_]\\w*)(?=\\s*(?:\\[|=|$|//|/\\*))",
+					"match": "^\\s*([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:pub|pvt|mod|val|var|const|ref|dyn)\\s+)*)(?!(?:fun|op|get|set|prop|rec|enum|union|trait|impl|val|var|const|ext|req|for|while|loop|do)\\b)([A-Za-z_]\\w*)(?=\\s*(?:\\[|=|$|//|/\\*))",
 					"captures": {
 						"1": { "name": "variable.other.member.cella" },
 						"2": { "name": "punctuation.separator.colon.cella" },
@@ -221,17 +221,16 @@
 						"1": { "patterns": [{ "include": "#keywords" }] },
 						"2": { "name": "punctuation.section.parameters.begin.cella" }
 					},
-					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|ref|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
+					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
 					"endCaptures": { "0": { "name": "punctuation.section.parameters.end.cella" } },
 					"patterns": [
 						{
-							"match": "(?:\\b(mut|own|imm|ref)\\s+)?([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:mut|own|imm|ref|dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)?",
+							"match": "([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:ref|dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)?",
 							"captures": {
-								"1": { "name": "storage.modifier.cella" },
-								"2": { "name": "variable.parameter.cella" },
-								"3": { "name": "punctuation.separator.colon.cella" },
-								"4": { "patterns": [{ "include": "#keywords" }] },
-								"5": { "patterns": [{ "include": "#keywords" }, { "include": "#types" }, { "match": ".+", "name": "entity.name.type.cella" }] }
+								"1": { "name": "variable.parameter.cella" },
+								"2": { "name": "punctuation.separator.colon.cella" },
+								"3": { "patterns": [{ "include": "#keywords" }] },
+								"4": { "patterns": [{ "include": "#keywords" }, { "include": "#types" }, { "match": ".+", "name": "entity.name.type.cella" }] }
 							}
 						},
 						{ "include": "#nested-groups" },
@@ -239,7 +238,7 @@
 					]
 				},
 				{
-					"match": "(->)\\s*((?:(?:mut|own|imm|ref|dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)",
+					"match": "(->)\\s*((?:(?:ref|dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)",
 					"captures": {
 						"1": { "name": "keyword.operator.arrow.cella" },
 						"2": { "patterns": [{ "include": "#keywords" }] },
@@ -284,11 +283,11 @@
 				},
 				{
 					"name": "storage.modifier.cella",
-					"match": "\\b(?:mut|own|imm|ref|dyn)\\b"
+					"match": "\\b(?:mut|own|ref|dyn)\\b"
 				},
 				{
 					"name": "storage.modifier.cella",
-					"match": "(?<![.\\w])(?:pub|pvt|mod|ext|req|noref|copy)\\b"
+					"match": "(?<![.\\w])(?:pub|pvt|mod|ext|req|copy)\\b"
 				},
 				{
 					"name": "keyword.other.use.cella",
@@ -316,7 +315,7 @@
 				},
 				{
 					"name": "keyword.type.cella",
-					"match": "(?<![.\\w])(?:i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64|char|bool|str|cstr|fstr|ptr|array|never)\\b"
+					"match": "(?<![.\\w])(?:i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64|char|bool|str|cstr|fstr|ptr|imm|array|never)\\b"
 				}
 			]
 		},

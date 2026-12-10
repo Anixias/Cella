@@ -198,7 +198,7 @@ public sealed partial class SignatureCollector
 	
 	private bool HaveSameConstraints(TypeParameterSymbol first, TypeParameterSymbol second,
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) =>
-		first.IsNoref == second.IsNoref && first.HasNull == second.HasNull && first.IsCopy == second.IsCopy &&
+		first.HasNull == second.HasNull && first.IsCopy == second.IsCopy &&
 		first.IsAtomic == second.IsAtomic && first.HasDrop == second.HasDrop && first.HasNew == second.HasNew &&
 		first.IsExt == second.IsExt &&
 		first.IsTrait == second.IsTrait && first.IsValue == second.IsValue &&
@@ -238,80 +238,34 @@ public sealed partial class SignatureCollector
 		});
 	
 	private string? DescribeConflict(FunctionSymbol function, FunctionSignature signature,
-		IEnumerable<FunctionSignature> others) =>
-		DescribeConflict(function.Name, signature, others, CountFixedModes(function, signature));
+		IEnumerable<FunctionSignature> others) => DescribeConflict(function.Name, signature, others,
+		function.Syntax is FunctionNode { Identifier.Type: TokenType.Identifier, Receiver: not null });
 	
 	private string? DescribeConflict(string name, FunctionSignature signature, IEnumerable<FunctionSignature> others,
-		int fixedModes)
+		bool allowsReceiverPairs)
 	{
-		var overloads = others.ToList();
+		var overloads = others
+			.Where(other => !allowsReceiverPairs || !IsReceiverPair(signature.GetMode(0), other.GetMode(0)) ||
+			                !HasSameParameters(other, signature))
+			.ToList();
+		
 		var sameParameters = overloads.Where(other => HasSameParameters(other, signature)).ToList();
 		if (sameParameters.Count == 0)
 			return overloads.Any(other => AcceptsSameArguments(signature, other))
 				? $"'{name}' overloads cannot accept the same arguments"
 				: null;
 		
-		var overlaps = sameParameters
-			.Select(other => (Other: other, Overlap: CompareModes(signature, other, fixedModes)))
-			.ToList();
+		var sameReceiver = sameParameters.Where(other => other.GetMode(0) == signature.GetMode(0)).ToList();
+		if (sameReceiver.Count == 0)
+			return $"'{name}' overloads cannot differ only in receivers";
 		
-		var sameModes = overlaps.Where(static pair => pair.Overlap == ModeOverlap.Same).ToList();
-		if (sameModes.Count > 0)
-			return sameModes.Any(pair => pair.Other.ReturnType == signature.ReturnType)
-				? $"'{name}' is declared more than once with the same signature"
-				: $"'{name}' overloads cannot differ only in return type";
-		
-		var fixedOverlaps = overlaps.Where(static pair => pair.Overlap == ModeOverlap.Fixed).ToList();
-		if (fixedOverlaps.Count > 0)
-			return fixedOverlaps.Any(pair => pair.Other.ReturnType == signature.ReturnType)
-				? $"'{name}' overloads cannot differ only in parameter modes"
-				: $"'{name}' overloads cannot differ only in parameter modes and return type";
-		
-		return overlaps.Any(static pair => pair.Overlap == ModeOverlap.Tie)
-			? $"'{name}' overloads cannot accept the same arguments"
-			: null;
+		return sameReceiver.Any(other => other.ReturnType == signature.ReturnType)
+			? $"'{name}' is declared more than once with the same signature"
+			: $"'{name}' overloads cannot differ only in return type";
 	}
 	
-	private enum ModeOverlap
-	{
-		Same,
-		Fixed,
-		Tie,
-		Distinct
-	}
-	
-	private static ModeOverlap CompareModes(FunctionSignature first, FunctionSignature second, int fixedModes)
-	{
-		var differs = false;
-		var firstTakesValue = false;
-		var secondTakesValue = false;
-		var separates = false;
-		for (var i = 0; i < first.ParameterTypes.Length; i++)
-		{
-			var (a, b) = (first.GetMode(i), second.GetMode(i));
-			if (a == b)
-				continue;
-			
-			if (i < fixedModes)
-				return ModeOverlap.Fixed;
-			
-			differs = true;
-			separates |= a == ParameterMode.Mut || b == ParameterMode.Mut;
-			firstTakesValue |= a == ParameterMode.Value;
-			secondTakesValue |= b == ParameterMode.Value;
-		}
-		
-		return !differs ? ModeOverlap.Same
-			: !separates && firstTakesValue && secondTakesValue ? ModeOverlap.Tie
-			: ModeOverlap.Distinct;
-	}
-	
-	private static int CountFixedModes(FunctionSymbol function, FunctionSignature signature) => function.Syntax switch
-	{
-		FunctionNode { Identifier.Type: not TokenType.Identifier } => signature.ParameterTypes.Length,
-		FunctionNode { Receiver: not null } => 1,
-		_ => 0
-	};
+	private static bool IsReceiverPair(ParameterMode first, ParameterMode second) => (first, second) is
+		(ParameterMode.Imm, ParameterMode.Mut) or (ParameterMode.Mut, ParameterMode.Imm);
 	
 	private void ReportModuleConflicts()
 	{

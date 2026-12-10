@@ -2,5 +2,5 @@ mod lib
 
 Hash: pub trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }

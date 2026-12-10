@@ -276,7 +276,7 @@ public static class MatchConversions
 				
 				break;
 			
-			case IsExpressionNode { Mode: null } test when IsStable(test.Value):
+			case IsExpressionNode test when IsStable(test.Value):
 				yield return test.Value;
 				break;
 		}
@@ -324,7 +324,7 @@ public static class MatchConversions
 	{
 		switch (condition)
 		{
-			case IsExpressionNode { Mode: null } test when Normalize(test.Value) == subject:
+			case IsExpressionNode test when Normalize(test.Value) == subject:
 				return Text(test.Pattern.SourceLocation);
 			
 			case BinaryOpExpressionNode when Bound(condition, subject) is var (op, value):
@@ -555,7 +555,7 @@ public static class MatchConversions
 	
 	private static DiagnosticFix? ToIf(MatchStatementNode match, bool endsBlock, SourceLocation scope)
 	{
-		if (match.Mode is not null || match.Arms.IsEmpty)
+		if (match.Arms.IsEmpty)
 			return null;
 		
 		var source = match.SourceLocation.Source;
@@ -629,7 +629,7 @@ public static class MatchConversions
 	private static DiagnosticFix? ToIf(ExpressionStatementNode returned, MatchExpressionNode match,
 		SourceLocation scope)
 	{
-		if (match.Mode is not null || match.Arms.IsEmpty)
+		if (match.Arms.IsEmpty)
 			return null;
 		
 		var source = match.SourceLocation.Source;

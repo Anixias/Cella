@@ -9,14 +9,14 @@ Pick: rec
 {
 	p: Pair
 
-	*: op(imm a: Pick, imm b: Pick) -> imm[Pair] => imm a.p
+	*: op(a: Pick, b: Pick) -> imm[Pair] => @a.p
 }
 
 Cell: rec
 {
 	p: Pair
 
-	*: op(imm self) -> imm[Pair] => imm self.p
+	*: op(self) -> imm[Pair] => @self.p
 }
 
 main: fun -> i32

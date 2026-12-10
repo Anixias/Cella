@@ -19,7 +19,7 @@ Holder[T: Integer]: rec
 {
 	x: i32
 
-	get: fun(imm self) -> u32 => T.bits
+	get: fun(self) -> u32 => T.bits
 }
 
 outer[T: Integer]: fun -> u32 => inner[T]()

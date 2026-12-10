@@ -35,9 +35,8 @@ public static class SemanticTokens
 		Readonly = 2,
 		Static = 4,
 		Own = 8,
-		Ref = 16,
-		DefaultLibrary = 32,
-		Accessor = 64
+		DefaultLibrary = 16,
+		Accessor = 32
 	}
 	
 	private readonly record struct Classified(SourceLocation Location, Kind Kind, Modifiers Modifiers, bool IsKeyword);
@@ -193,7 +192,7 @@ public static class SemanticTokens
 		TraitSymbol or TraitType => (Kind.Interface, Modifiers.None),
 		TypeParameterSymbol => (Kind.TypeParameter, Modifiers.None),
 		TypeSymbol { OriginalDefinition: RecordSymbol record } => (Kind.Struct,
-			(record.IsOwn ? Modifiers.Own : Modifiers.None) | (record.IsRef ? Modifiers.Ref : Modifiers.None)),
+			record.IsOwn ? Modifiers.Own : Modifiers.None),
 		TypeSymbol { OriginalDefinition: EnumSymbol enumType } => (Kind.Enum,
 			enumType.IsOwn ? Modifiers.Own : Modifiers.None),
 		NamedTypeSymbol => (Kind.Type, Modifiers.None),

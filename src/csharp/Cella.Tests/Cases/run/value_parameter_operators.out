@@ -1,26 +1,26 @@
-Hint at value_parameter_operators.ce:19:11
-18 │ 
-19 │ as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
-              ^ 'N' doesn't match {camelCase}
+Hint at value_parameter_operators.ce:22:16
+21 │ 
+22 │ array[T, const N: usize]: impl
+                    ^ 'N' doesn't match {camelCase}
 
-Hint at value_parameter_operators.ce:28:10
-27 │ 
-28 │ +[const N: usize]: op(a: Total, values: array[i32, N]) -> Total
+Hint at value_parameter_operators.ce:31:10
+30 │ 
+31 │ +[const N: usize]: op(a: Total, values: array[i32, N]) -> Total
              ^ 'N' doesn't match {camelCase}
 
-Hint at value_parameter_operators.ce:37:11
-36 │ 
-37 │ +=[const N: usize]: op(mut self, values: array[i32, N])
+Hint at value_parameter_operators.ce:40:11
+39 │ 
+40 │ +=[const N: usize]: op(mut self, values: array[i32, N])
               ^ 'N' doesn't match {camelCase}
 
-Hint at value_parameter_operators.ce:48:11
-47 │ 
-48 │ [][const N: usize]: op(imm self, at: array[usize, N]) -> imm[i32] => imm self.cells[at[0] * 3 + at[N - 1]]
+Hint at value_parameter_operators.ce:51:11
+50 │ 
+51 │ [][const N: usize]: op(self, at: array[usize, N]) -> imm[i32] => @self.cells[at[0] * 3 + at[N - 1]]
               ^ 'N' doesn't match {camelCase}
 
-Hint at value_parameter_operators.ce:49:11
-48 │ [][const N: usize]: op(imm self, at: array[usize, N]) -> imm[i32] => imm self.cells[at[0] * 3 + at[N - 1]]
-49 │ [][const N: usize]: op(mut self, at: array[usize, N]) -> mut[i32] => mut self.cells[at[0] * 3 + at[N - 1]]
+Hint at value_parameter_operators.ce:52:11
+51 │ [][const N: usize]: op(self, at: array[usize, N]) -> imm[i32] => @self.cells[at[0] * 3 + at[N - 1]]
+52 │ [][const N: usize]: op(mut self, at: array[usize, N]) -> ptr[i32] => @self.cells[at[0] * 3 + at[N - 1]]
               ^ 'N' doesn't match {camelCase}
 
 views 6 15

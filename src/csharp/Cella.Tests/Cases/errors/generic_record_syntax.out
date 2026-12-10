@@ -9,10 +9,10 @@ Error at generic_record_syntax.ce:9:1
     ^ Expected ',' or ']'
     | To match the '[' on line 8
 
-Error at generic_record_syntax.ce:13:24
+Error at generic_record_syntax.ce:13:16
 12 │ 
-13 │ Constrained[T: noref + 3]: rec
-                            ^ Expected a constraint
+13 │ Constrained[T: 3]: rec
+                    ^ Expected a constraint
 
 Error at generic_record_syntax.ce:18:7
 17 │ 

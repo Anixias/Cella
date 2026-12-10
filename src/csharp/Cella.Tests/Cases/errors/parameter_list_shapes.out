@@ -8,25 +8,20 @@ Error at parameter_list_shapes.ce:5:21
 5 │ trailing: fun(x: i32,) -> i32 => x
                         ^ Cannot end lists with ','
 
-Hint at parameter_list_shapes.ce:7:1
+Error at parameter_list_shapes.ce:7:19
 6 │ 
-7 │ modes: fun(mut x: i32) {}
-    ╘═══╛ 'modes' is never used
-
-Error at parameter_list_shapes.ce:9:19
-8 │ 
-9 │ comma: fun(a: i32 b: i32) -> i32 => a
+7 │ comma: fun(a: i32 b: i32) -> i32 => a
                       ^ Expected ',' or ')'
-                      | To match the '(' on line 9
+                      | To match the '(' on line 7
 
-Error at parameter_list_shapes.ce:11:31
-10 │ 
-11 │ variadic: ext fun(f: cstr, ...) -> i32 = 5
-                                   ^ Expected a parameter name
+Error at parameter_list_shapes.ce:9:31
+8 │ 
+9 │ variadic: ext fun(f: cstr, ...) -> i32 = 5
+                                  ^ Expected a parameter name
 
-Error at parameter_list_shapes.ce:16:15
-15 │ n: i32
-16 │ get: fun(self: P) -> i32 => 1
+Error at parameter_list_shapes.ce:14:15
+13 │ n: i32
+14 │ get: fun(self: P) -> i32 => 1
                   ^ Cannot declare a type for 'self'
 
 [compilation failed]

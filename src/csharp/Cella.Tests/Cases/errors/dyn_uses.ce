@@ -2,14 +2,14 @@ mod test
 
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 	scale: fun(mut self, factor: f64)
 	label: fun -> i32
-	same: fun(imm self, imm other: Self) -> bool
-	map[T]: fun(imm self, value: T) -> T
-	take: fun(self) -> i32
-	twin: get(imm self) -> Self
-	mix: pvt fun(imm self) -> i32 => 1
+	same: fun(self, other: imm[Self]) -> bool
+	map[T]: fun(self, value: T) -> T
+	take: fun(own self) -> i32
+	twin: get(self) -> Self
+	mix: pvt fun(self) -> i32 => 1
 }
 
 Circle: rec impl Shape
@@ -23,9 +23,9 @@ Circle: rec impl Shape
 	}
 
 	label: fun -> i32 => 1
-	same: fun(self, other: Circle) -> bool => true
+	same: fun(self, other: imm[Circle]) -> bool => true
 	map[T]: fun(self, value: T) -> T => value
-	take: fun(self) -> i32 => 1
+	take: fun(own self) -> i32 => 1
 	twin: get(self) -> Circle => self
 }
 
@@ -39,9 +39,7 @@ Box[T]: rec
 	value: T
 }
 
-grow: fun(mut shape: dyn[Shape]) => shape.scale(2.0)
-
-describe: fun(imm shape: dyn[Shape]) -> f64
+describe: fun(shape: imm[dyn[Shape]]) -> f64
 {
 	shape.label()
 	shape.same(shape)
@@ -51,13 +49,13 @@ describe: fun(imm shape: dyn[Shape]) -> f64
 	shape.mix()
 	shape.scale(2.0)
 	shape.missing()
-	val copy: dyn[Shape] = shape
+	val copy: dyn[Shape] = *shape
 	val n = sizeOf(dyn[Shape])
-	val items = [shape]
-	if shape is Plain p
+	val items = [*shape]
+	if *shape is Plain p
 		ret 1.0
 
-	if shape is dyn[Shape] d
+	if *shape is dyn[Shape] d
 		ret 2.0
 
 	ret 0.0
@@ -66,10 +64,9 @@ describe: fun(imm shape: dyn[Shape]) -> f64
 main: fun -> i32
 {
 	val p = Plain(1)
-	describe(p)
-	describe(dyn[Shape](p))
+	describe(@p)
+	dyn[Shape](p).area()
 	val c = Circle(1.0)
-	grow(c)
 	val m = match dyn[Shape](c)
 	{
 		Circle => 1

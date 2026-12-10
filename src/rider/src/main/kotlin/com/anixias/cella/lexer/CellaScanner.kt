@@ -13,12 +13,13 @@ class CellaScanner {
 				put(word, CellaToken.DECLARATION_KEYWORD)
 			for (word in listOf("if", "else", "for", "in", "loop", "while", "do", "break", "cont", "ret", "match", "is", "when", "panic", "defer"))
 				put(word, CellaToken.CONTROL_KEYWORD)
-			for (word in listOf("val", "var", "const", "mut", "imm", "own", "ref", "pub", "pvt", "req", "dyn", "atomic", "copy", "noref"))
+			for (word in listOf("val", "var", "const", "mut", "own", "ref", "pub", "pvt", "req", "dyn", "atomic", "copy"))
 				put(word, CellaToken.MODIFIER_KEYWORD)
 			for (word in listOf("true", "false", "null", "undef", "default", "self"))
 				put(word, CellaToken.VALUE_KEYWORD)
 			for (word in listOf("new", "drop", "sizeOf", "alignOf", "nameOf", "as"))
 				put(word, CellaToken.OPERATOR_KEYWORD)
+			put("imm", CellaToken.BUILTIN_TYPE)
 		}
 		
 		val reservedWords = setOf(

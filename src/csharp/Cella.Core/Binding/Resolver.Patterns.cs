@@ -14,17 +14,7 @@ public sealed partial class Resolver
 {
 	private (IResolvedExpressionNode Value, EnumSymbol? Type) ResolveMatchedValue(IExpressionNode node)
 	{
-		var value = VisitNode(node, null);
-		if (value is ResolvedOwnExpressionNode { Type: BorrowType } owned)
-		{
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, "Cannot move borrowed values"));
-			value = owned.Value;
-		}
-		
-		if (value is ResolvedBorrowExpressionNode { IsMutable: false, Syntax: BorrowExpressionNode } borrow)
-			value = borrow.Place;
-		
-		value = Decay(value);
+		var value = AsPlace(VisitNode(node, null));
 		if (!IsInvalid(value) && value.Type is UntypedType)
 			value = MaterializeAsDefault(value);
 		
@@ -43,7 +33,7 @@ public sealed partial class Resolver
 		if (isMut)
 			return MakeWritable(value);
 		
-		return syntax is BorrowExpressionNode || !IsDestructurable(value.Type) || !IsOwnedOutright(value) ||
+		return !IsDestructurable(value.Type) || !IsOwnedOutright(value) ||
 		       !patterns.Any(pattern => MovesPayload(pattern, value.Type))
 			? value
 			: new ResolvedOwnExpressionNode(value, syntax);
@@ -109,6 +99,8 @@ public sealed partial class Resolver
 		if (FindCase(enumType, pattern.CaseName) is not { } enumCase)
 			return null;
 		
+		isMut &= !enumType.IsMatch;
+		
 		var payloadTypes = _typePool.GetPayloadTypes(enumType, enumCase);
 		if (pattern.Elements.Length != payloadTypes.Length || pattern.HasParentheses == payloadTypes.IsEmpty)
 		{
@@ -135,13 +127,6 @@ public sealed partial class Resolver
 			{ Elements = [..elements], EnumType = enumType, Syntax = pattern };
 		
 		ReportRepeatedBindings(resolved.AllBindings);
-		if (enumType.IsMatch)
-		{
-			foreach (var binding in bindings.OfType<LocalVariableSymbol>().Where(static b => b.IsMutBinding))
-				Diagnostics.Add(new(DiagnosticSeverity.Error, binding.Identifier.SourceLocation,
-					$"Cannot mutably borrow '{enumType.Name}' payloads"));
-		}
-		
 		return resolved;
 	}
 	
@@ -177,7 +162,7 @@ public sealed partial class Resolver
 		binding = CreateBinding(trailing.CaseName, trailing.Mode, type, isMut,
 			ownsValue || movesFields && MovesValue(trailing, type));
 		
-		if (binding is { IsBorrowBinding: false } && _typePool.NeedsDrop(type) && nested.HasBindings)
+		if (binding is { IsAlias: false } && _typePool.NeedsDrop(type) && nested.HasBindings)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, binding.Identifier.SourceLocation,
 				$"Cannot move '{binding.Name}' and bind its parts"));
 		
@@ -270,7 +255,7 @@ public sealed partial class Resolver
 		{
 			IsSynthesized = true,
 			IsPatternBinding = true,
-			IsBorrowBinding = !isCopy && !IsInvalid(subjectType)
+			IsAlias = !isCopy && !IsInvalid(subjectType)
 		};
 		
 		var checkpoint = OpenCheckpoint();
@@ -421,7 +406,7 @@ public sealed partial class Resolver
 				continue;
 			}
 			
-			if (ownsValue && binding is { IsBorrowBinding: false } && _typePool.NeedsDrop(fieldType) &&
+			if (ownsValue && binding is { IsAlias: false } && _typePool.NeedsDrop(fieldType) &&
 			    type is RecordSymbol { HasDestructor: true })
 				Diagnostics.Add(new(DiagnosticSeverity.Error, binding.Identifier.SourceLocation,
 					"Cannot move fields out of values with destructors"));
@@ -502,7 +487,7 @@ public sealed partial class Resolver
 			return null;
 		}
 		
-		if (trailing?.Mode is { } mode)
+		if (trailing?.Mode is { Type: not TokenType.OpAt } mode)
 			Diagnostics.Add(
 				new(DiagnosticSeverity.Error, mode.SourceLocation, $"Cannot use '{mode.Text}' after a type"));
 		
@@ -510,12 +495,17 @@ public sealed partial class Resolver
 			RejectBuiltInName(named);
 		
 		var binding = trailing?.CaseName is { Text: not "_" } token
-			? new LocalVariableSymbol(token, _typePool.GetPointerType(type), false)
-			{
-				IsPatternBinding = true,
-				IsBorrowBinding = true,
-				IsMutBinding = isMut
-			}
+			? trailing.Mode?.Type == TokenType.OpAt
+				? new LocalVariableSymbol(token, _typePool.GetPointerType(type, !isMut), false)
+				{
+					IsPatternBinding = true,
+					IsPointerBinding = true
+				}
+				: new LocalVariableSymbol(token, _typePool.GetPointerType(type), false)
+				{
+					IsPatternBinding = true,
+					IsAlias = true
+				}
 			: null;
 		
 		if (!pattern.IsDestructuring)
@@ -544,27 +534,27 @@ public sealed partial class Resolver
 			return null;
 		}
 		
-		var modeType = mode?.Type;
-		var isCopy = _typePool.IsCopy(type);
-		var copies = modeType == TokenType.KeywordVar && isCopy;
-		if (modeType == TokenType.KeywordMut && ownsValue)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, token.SourceLocation,
-				"Cannot mutably borrow unstored values"));
-		else if (modeType == TokenType.KeywordVar && isMut && !copies)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, token.SourceLocation,
-				"Cannot move mutably borrowed payloads"));
-		
-		var isMutBinding = !ownsValue && !copies && (isMut || modeType == TokenType.KeywordMut);
-		var isBorrowBinding = !ownsValue && !copies && (isMutBinding || !isCopy);
-		var bindingType = isBorrowBinding && type is not InvalidType ? _typePool.GetPointerType(type) : type;
 		RejectBuiltInName(token);
-		return new LocalVariableSymbol(token, bindingType, modeType == TokenType.KeywordVar && !isBorrowBinding)
+		if (mode?.Type == TokenType.OpAt)
 		{
-			IsPatternBinding = true,
-			IsBorrowBinding = isBorrowBinding,
-			IsMutBinding = isMutBinding
-		};
+			return new LocalVariableSymbol(token,
+				type is InvalidType ? type : _typePool.GetPointerType(type, !isMut), false)
+			{
+				IsPatternBinding = true,
+				IsPointerBinding = true
+			};
+		}
+		
+		if (!ownsValue && type is not InvalidType && !_typePool.IsCopy(type))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, token.SourceLocation, $"Cannot copy '{type.Name}'"));
+		
+		return new LocalVariableSymbol(token, type, mode?.Type == TokenType.KeywordVar) { IsPatternBinding = true };
 	}
+	
+	private static bool BindsPointers(PatternNode? pattern) => pattern is not null &&
+	                                                           (pattern.Mode?.Type == TokenType.OpAt ||
+	                                                            BindsPointers(pattern.Binding) ||
+	                                                            pattern.Elements.Any(BindsPointers));
 	
 	private bool IsEnumName(ImmutableArray<Token> typePath, EnumSymbol enumType)
 	{

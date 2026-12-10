@@ -448,27 +448,14 @@ public sealed partial class SignatureCollector
 	private FunctionInfo CollectConstructorBound(ConstructorConstraintNode node, TypeParameterSymbol parameter,
 		ResolutionContext context)
 	{
-		var modes = node.Modes.Select(SymbolCollector.GetMode).ToArray();
 		var types = new List<TypeSymbol> { _typePool.GetPointerType(parameter) };
 		var parameters = new List<ParameterSymbol> { new("self", node.SourceLocation) { Mode = ParameterMode.Mut } };
 		for (var i = 0; i < node.Types.Length; i++)
 		{
 			var typeNode = node.Types[i];
-			if (typeNode is BorrowTypeNode borrow)
-			{
-				Diagnostics.Add(DiagnosticReporter.ReportBorrowParameter(borrow, null, node.Modes[i] is not null,
-					false));
-				
-				modes[i] = borrow.IsMutable ? ParameterMode.Mut : ParameterMode.Imm;
-				typeNode = borrow.Target;
-			}
-			else if (typeNode is FunctionTypeNode { IsRef: true } function)
-				Diagnostics.Add(DiagnosticReporter.ReportRefFunctionParameter(function, null, node.Modes[i] is not null,
-					false));
-			
-			var type = RejectValueDyn(typeNode, context.ResolveType(typeNode), modes[i]);
-			types.Add(_typePool.GetPassedType(type, modes[i]));
-			parameters.Add(new($"${i + 1}", typeNode.SourceLocation) { Mode = modes[i], IsNamed = false });
+			var type = RejectValueDyn(typeNode, context.ResolveType(typeNode));
+			types.Add(type);
+			parameters.Add(new($"${i + 1}", typeNode.SourceLocation) { IsNamed = false });
 		}
 		
 		var symbol = new FunctionSymbol($"{parameter.Name}.new", node, Visibility.Public, null, parameters,
@@ -481,7 +468,7 @@ public sealed partial class SignatureCollector
 			]
 		};
 		
-		var signature = new FunctionSignature(types, NativeSymbols.Void, false, [ParameterMode.Mut, ..modes]);
+		var signature = new FunctionSignature(types, NativeSymbols.Void, false, [ParameterMode.Mut]);
 		return new FunctionInfo(null, symbol, signature, null, null, context.File);
 	}
 	
@@ -491,18 +478,9 @@ public sealed partial class SignatureCollector
 		for (var i = 0; i < nodes.Length; i++)
 		{
 			var signature = constructors[i].Signature;
-			var same = constructors
-				.Where((other, j) => j != i && HasSameParameters(other.Signature, signature))
-				.ToList();
-			
-			if (same.Count == 0)
-				continue;
-			
-			var message = same.Any(other => other.Signature.ParameterModes.SequenceEqual(signature.ParameterModes))
-				? $"'{TypePool.DescribeConstructorConstraint(TypePool.DescribeParameters(signature))}' is required more than once"
-				: "'new' constraints cannot differ only in parameter modes";
-			
-			Diagnostics.Add(new(DiagnosticSeverity.Error, nodes[i].SourceLocation, message));
+			if (constructors.Where((other, j) => j != i && HasSameParameters(other.Signature, signature)).Any())
+				Diagnostics.Add(new(DiagnosticSeverity.Error, nodes[i].SourceLocation,
+					$"'{TypePool.DescribeConstructorConstraint(TypePool.DescribeParameters(signature))}' is required more than once"));
 		}
 	}
 	

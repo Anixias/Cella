@@ -1,6 +1,6 @@
 Error at valueless_question_operator.ce:20:2
 19 │ 
-20 │ ?: op(self) -> i32
+20 │ ?: op(own self) -> i32
      ^ '?' operators must have an expression body
 
 Error at valueless_question_operator.ce:30:15

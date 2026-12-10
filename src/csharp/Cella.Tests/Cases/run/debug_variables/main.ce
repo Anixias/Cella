@@ -258,7 +258,7 @@ Code: enum match u16
 
 Show: trait
 {
-	show: fun(imm self)
+	show: fun(self)
 }
 
 i32: impl Show
@@ -266,7 +266,7 @@ i32: impl Show
 	show: fun(self) => printf("%d\n", self)
 }
 
-Pair[T: copy + noref]: rec
+Pair[T: copy]: rec
 {
 	left: T
 	right: T
@@ -293,7 +293,7 @@ Name: own rec
 	}
 }
 
-inspect: fun(mut total: i32, pair: Pair[i32], imm name: Name, big: array[i64, 8]) -> i32
+inspect: fun(total: ptr[i32], pair: Pair[i32], name: imm[Name], big: array[i64, 8]) -> i32
 {
 	val x = 1
 	if x > 0
@@ -301,10 +301,10 @@ inspect: fun(mut total: i32, pair: Pair[i32], imm name: Name, big: array[i64, 8]
 		val x = 2
 		printf("inspect\n")
 		listLocals()
-		total += x + pair.right + name.id + i32(big[7])
+		*total += x + pair.right + name.id + i32(big[7])
 	}
 
-	ret total
+	ret *total
 }
 
 main: fun -> i32
@@ -318,7 +318,7 @@ main: fun -> i32
 	var node = Node(7, null)
 	val text = "hello"
 	val numbers = [1, 2, 3]
-	val first = imm numbers[0]
+	val first = @numbers[0]
 	var total = 10
 	val scale = 3
 	val bump = fun(y: i32) -> i32
@@ -329,12 +329,12 @@ main: fun -> i32
 	}
 
 	val owned = own fun(z: i32) -> i32 => z * scale
-	val shown: imm[dyn[Show]] = imm scale
+	val shown: imm[dyn[Show]] = @scale
 	val name = Name(4)
 	printf("main\n")
 	listLocals()
-	val result = inspect(mut total, Pair[i32](1, 2), imm name, [1, 2, 3, 4, 5, 6, 7, 8])
-	printf("%d %d %d %d\n", result, bump(2), first, owned(1))
+	val result = inspect(@total, Pair[i32](1, 2), @name, [1, 2, 3, 4, 5, 6, 7, 8])
+	printf("%d %d %d %d\n", result, bump(2), (*first), owned(1))
 	shown.show()
 	ret 0
 }

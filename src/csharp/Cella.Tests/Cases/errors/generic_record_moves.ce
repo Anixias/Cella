@@ -4,16 +4,11 @@ Box[T]: rec
 {
 	value: T
 
-	copy: fun(self) -> T
+	copy: fun(own self) -> T
 	{
 		val first = self.value
 		val second = first
 		ret first
-	}
-
-	store: fun(mut self, value: T)
-	{
-		self.value = value
 	}
 }
 

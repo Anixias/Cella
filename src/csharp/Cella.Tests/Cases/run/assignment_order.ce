@@ -31,10 +31,10 @@ Bag: own rec
 {
 	tokens: array[Token, 2]
 
-	[]: op(mut self, i: usize) -> mut[Token]
+	[]: op(mut self, i: usize) -> ptr[Token]
 	{
 		printf("bag[] ")
-		ret mut self.tokens[i]
+		ret @self.tokens[i]
 	}
 }
 
@@ -42,10 +42,10 @@ Row: rec
 {
 	values: array[i32, 3]
 
-	[]: op(mut self, i: usize) -> mut[i32]
+	[]: op(mut self, i: usize) -> ptr[i32]
 	{
 		printf("row[] ")
-		ret mut self.values[i]
+		ret @self.values[i]
 	}
 }
 
@@ -53,10 +53,10 @@ Grid: rec
 {
 	rows: array[Row, 2]
 
-	[]: op(mut self, i: usize) -> mut[Row]
+	[]: op(mut self, i: usize) -> ptr[Row]
 	{
 		printf("grid[] ")
-		ret mut self.rows[i]
+		ret @self.rows[i]
 	}
 }
 
@@ -64,10 +64,10 @@ Holder: rec
 {
 	data: ptr[i32]
 
-	*: op(mut self) -> mut[i32]
+	*: op(mut self) -> ptr[i32]
 	{
 		printf("holder* ")
-		ret mut *self.data
+		ret @*self.data
 	}
 }
 
@@ -95,10 +95,10 @@ Gauges: rec
 {
 	items: array[Gauge, 2]
 
-	[]: op(mut self, i: usize) -> mut[Gauge]
+	[]: op(mut self, i: usize) -> ptr[Gauge]
 	{
 		printf("gauges[] ")
-		ret mut self.items[i]
+		ret @self.items[i]
 	}
 }
 
@@ -147,10 +147,10 @@ where: fun -> ptr[i32]
 	ret @target
 }
 
-reset: fun(mut grid: Grid) -> i32
+reset: fun(grid: ptr[Grid]) -> i32
 {
 	printf("reset ")
-	grid = Grid([Row([7, 7, 7]), Row([7, 7, 7])])
+	*grid = Grid([Row([7, 7, 7]), Row([7, 7, 7])])
 	ret 9
 }
 
@@ -177,9 +177,9 @@ main: fun -> i32
 	grid[pick()][match effect() { hit(val n) => usize(n), none => 0 }] = compute()
 	printf("| nested [] with a branching index\n")
 	printf("%d | as a value\n", grid[pick()][second()] = compute())
-	grid[0][0] = reset(mut grid)
+	grid[0][0] = reset(@grid)
 	printf("= %d %d | right side replaces the container\n", grid.rows[0].values[0], grid.rows[0].values[1])
-	grid[0][1] += reset(mut grid)
+	grid[0][1] += reset(@grid)
 	printf("= %d %d | += with the right side replacing the container\n", grid.rows[0].values[0],
 		grid.rows[0].values[1])
 
@@ -217,14 +217,14 @@ when windows
 {
 	ext
 	{
-		write: ext("_write") fun(fd: i32, data: ptr, count: u32) -> i32
+		write: ext("_write") fun(fd: i32, data: imm, count: u32) -> i32
 	}
 }
 else
 {
 	ext
 	{
-		write: fun(fd: i32, data: ptr, count: u32) -> i32
+		write: fun(fd: i32, data: imm, count: u32) -> i32
 	}
 }
 

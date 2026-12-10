@@ -2,7 +2,7 @@ mod test
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 }
 
 Box[T: new(i32)]: rec
@@ -12,7 +12,7 @@ Box[T: new(i32)]: rec
 
 Box[T: new(i32)]: impl
 {
-	same: fun(imm self) -> i32 => 0
+	same: fun(self) -> i32 => 0
 }
 
 first[T: new(i32) + new(i32)]: fun -> i32 => 0
@@ -28,10 +28,6 @@ fifth[T: new(U) + new(V), U, V]: fun -> i32 => 0
 sixth[T: new(Missing) + new(Other)]: fun -> i32 => 0
 
 seventh[K: trait + new(i32)]: fun -> i32 => 0
-
-eighth[T: new(imm[i32])]: fun -> i32 => 0
-
-ninth[T: new(mut[i32])]: fun -> i32 => 0
 
 tenth[T: new(dyn[Shape])]: fun -> i32 => 0
 

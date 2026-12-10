@@ -5,7 +5,7 @@ Cursor: own rec
 	left: i32
 
 	for: op(mut self) -> bool => false
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 
 	drop: op
 	{
@@ -28,7 +28,6 @@ Repeats: own rec
 {
 	x: i32
 
-	in: op(imm self) -> imm[i32] => imm self.x
 	in: op(mut self) -> Cursor => Cursor(0)
 	in: op(mut self) -> Cursor => Cursor(1)
 

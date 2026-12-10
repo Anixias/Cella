@@ -1,7 +1,7 @@
-Error at new_constraint_uses.ce:51:51
+Error at new_constraint_uses.ce:51:52
 50 │ 
-51 │ duplicate[T: new(T)]: fun(imm value: T) -> T => T(value)
-                                                       ╘═══╛ Cannot move read-only parameters
+51 │ duplicate[T: new(T)]: fun(value: imm[T]) -> T => T(*value)
+                                                        ╘════╛ Cannot move 'T' values implicitly
 
 Error at new_constraint_uses.ce:55:30
 54 │ 
@@ -24,55 +24,50 @@ Error at new_constraint_uses.ce:61:42
 61 │ lost[T: new(i32)]: fun(value: T) -> T => T(value)
                                               ╘══════╛ No constructor for 'T' accepts argument of type 'T'
 
-Error at new_constraint_uses.ce:66:8
+Error at new_constraint_uses.ce:66:6
 65 │ var n = 1
 66 │ ret T(n)
-           ^ Cannot mutably borrow arguments implicitly
+         ╘══╛ No constructor for 'T' accepts argument of type 'i32'
 
-Error at new_constraint_uses.ce:72:8
-71 │ var n = 1
-72 │ ret T(mut n)
-           ╘═╛ Only an argument to a 'mut' parameter can be marked 'mut'
-
-Error at new_constraint_uses.ce:77:7
-76 │ {
-77 │     make[Point]()
+Error at new_constraint_uses.ce:71:7
+70 │ {
+71 │     make[Point]()
               ╘═══╛ 'make' requires 'T: new(i32)'
                   | 'Point' has no constructor taking 'i32'
 
-Error at new_constraint_uses.ce:78:7
-77 │ make[Point]()
-78 │ make[Secret]()
+Error at new_constraint_uses.ce:72:7
+71 │ make[Point]()
+72 │ make[Secret]()
           ╘════╛ 'make' requires 'T: new(i32)'
                | 'Secret(i32)' is private to its type
 
-Error at new_constraint_uses.ce:79:7
-78 │ make[Secret]()
-79 │ make[Wide]()
+Error at new_constraint_uses.ce:73:7
+72 │ make[Secret]()
+73 │ make[Wide]()
           ╘══╛ 'make' requires 'T: new(i32)'
              | 'Wide' has no constructor taking 'i32'
 
-Error at new_constraint_uses.ce:81:2
-80 │ make[Owned]()
-81 │ duplicate(Point(1, 2))
+Error at new_constraint_uses.ce:76:2
+75 │ val point = Point(1, 2)
+76 │ duplicate(@point)
      ╘═══════╛ 'duplicate' requires 'T: new(Point)'
              | 'Point' has no constructor taking 'Point'
 
-Error at new_constraint_uses.ce:82:9
-81 │ duplicate(Point(1, 2))
-82 │ taking[Point]()
-            ╘═══╛ 'taking' requires 'T: new(str, mut i32)'
-                | 'Point' has no constructor taking 'str, mut i32'
+Error at new_constraint_uses.ce:77:9
+76 │ duplicate(@point)
+77 │ taking[Point]()
+            ╘═══╛ 'taking' requires 'T: new(str, ptr[i32])'
+                | 'Point' has no constructor taking 'str, ptr[i32]'
 
-Error at new_constraint_uses.ce:83:7
-82 │ taking[Point]()
-83 │ make[str]()
+Error at new_constraint_uses.ce:78:7
+77 │ taking[Point]()
+78 │ make[str]()
           ╘═╛ 'make' requires 'T: new(i32)'
             | 'str' has no constructor taking 'i32'
 
-Error at new_constraint_uses.ce:84:27
-83 │ make[str]()
-84 │ Pair[Point](Point(1, 2)).fresh()
+Error at new_constraint_uses.ce:79:27
+78 │ make[str]()
+79 │ Pair[Point](Point(1, 2)).fresh()
                               ╘═══╛ 'fresh' requires 'T: new(i32)'
                                   | 'Point' has no constructor taking 'i32'
 

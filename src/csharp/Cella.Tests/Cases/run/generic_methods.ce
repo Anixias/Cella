@@ -25,7 +25,7 @@ Cell[T]: rec
 		self.value = value
 	}
 
-	map[U]: fun(self, imm change: fun[T -> U]) -> Cell[U] => Cell(change(self.value))
+	map[U]: fun(own self, change: ref fun[T -> U]) -> Cell[U] => Cell(change(self.value))
 
 	combine[U]: fun(first: T, second: U) -> Pair[T, U] => Pair(first, second)
 }

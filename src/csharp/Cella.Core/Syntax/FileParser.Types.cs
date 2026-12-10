@@ -7,8 +7,8 @@ namespace Cella.Core.Syntax;
 
 public sealed partial class FileParser
 {
-	private RecordNode? ParseRecord(ref int index, Token identifier, DeclarationModifiers modifiers, bool isRef,
-		bool isOwn, bool isUnion, List<TypeParameterNode> typeParameters)
+	private RecordNode? ParseRecord(ref int index, Token identifier, DeclarationModifiers modifiers, bool isOwn,
+		bool isUnion, List<TypeParameterNode> typeParameters)
 	{
 		// When this is called, the identifier and rec keyword are already consumed
 		// Caller is expected to resync in case of errors
@@ -31,7 +31,7 @@ public sealed partial class FileParser
 		if (hasBody && !ParseMembers(ref index, openBrace, null, members))
 			return null;
 		
-		return new(identifier, modifiers.Tokens, isRef, members)
+		return new(identifier, modifiers.Tokens, members)
 		{
 			Extent = Span(identifier, Tokens[index - 1]),
 			Body = hasBody ? Span(openBrace, Tokens[index - 1]) : null,
@@ -335,7 +335,7 @@ public sealed partial class FileParser
 	}
 	
 	private EnumNode? ParseEnum(ref int index, Token identifier, DeclarationModifiers modifiers, bool isExternal,
-		bool isRef, bool isOwn, List<TypeParameterNode> typeParameters)
+		bool isOwn, List<TypeParameterNode> typeParameters)
 	{
 		ITypeNode? tagType = null;
 		ITypeNode? matchedType = null;
@@ -375,7 +375,7 @@ public sealed partial class FileParser
 		}
 		
 		if (!Match(ref index, out var openBrace, TokenType.OpOpenBrace))
-			return new(identifier, modifiers.Tokens, isExternal, isRef, tagType, [], [])
+			return new(identifier, modifiers.Tokens, isExternal, tagType, [], [])
 			{
 				Extent = Span(identifier, Tokens[index - 1]),
 				Visibility = modifiers.Visibility,
@@ -391,7 +391,7 @@ public sealed partial class FileParser
 		if (!ParseEnumBody(ref index, openBrace, null, matchedType, cases, members))
 			return null;
 		
-		return new(identifier, modifiers.Tokens, isExternal, isRef, tagType, cases, members)
+		return new(identifier, modifiers.Tokens, isExternal, tagType, cases, members)
 		{
 			Extent = Span(identifier, Tokens[index - 1]),
 			Visibility = modifiers.Visibility,

@@ -322,9 +322,6 @@ public sealed class TypeInference(TypePool typePool)
 		
 		public void AddLiteral(TypeSymbol parameter, TypeSymbol defaultType, UntypedType literal)
 		{
-			if (parameter is BorrowType { IsMutable: false } borrow)
-				parameter = borrow.Target;
-			
 			if (IndexOf(parameter) is var index and >= 0)
 				Literals[index].Add((defaultType, literal));
 		}
@@ -342,14 +339,6 @@ public sealed class TypeInference(TypePool typePool)
 			
 			switch (parameter, argument)
 			{
-				case (BorrowType p, BorrowType a):
-					Unify(p.Target, a.Target, true);
-					break;
-				
-				case (BorrowType { IsMutable: false } p, _):
-					Unify(p.Target, argument, exact);
-					break;
-				
 				case (PointerType p, PointerType a):
 					Unify(p.BaseType, a.BaseType, true);
 					break;
@@ -400,21 +389,16 @@ public sealed class TypeInference(TypePool typePool)
 				
 				case (FunctionType p, FunctionType a) when p.ParameterTypes.Length == a.ParameterTypes.Length:
 					for (var i = 0; i < p.ParameterTypes.Length; i++)
-						Unify(p.ParameterTypes[i], GetParameterArgument(p, i, a.ParameterTypes[i]), true);
+						Unify(p.ParameterTypes[i], GetParameterArgument(p.ParameterTypes[i], a.ParameterTypes[i]),
+							true);
 					
 					Unify(p.ReturnType, a.ReturnType, true);
-					break;
-				
-				case (_, BorrowType a):
-					Unify(parameter, a.Target, exact);
 					break;
 			}
 		}
 		
-		private TypeSymbol GetParameterArgument(FunctionType parameter, int index, TypeSymbol argument) =>
-			parameter.ParameterModes[index].IsReadOnly() &&
-			parameter.ParameterTypes[index] is TypeParameterSymbol &&
-			argument is FunctionType { IsRef: true, IsExternal: false } function
+		private TypeSymbol GetParameterArgument(TypeSymbol parameter, TypeSymbol argument) =>
+			parameter is TypeParameterSymbol && argument is FunctionType { IsRef: true, IsExternal: false } function
 				? typePool.GetPlainFunctionType(function)
 				: argument;
 		
@@ -431,7 +415,6 @@ public sealed class TypeInference(TypePool typePool)
 			FStrType fstr => Mentions(fstr.Value),
 			NamedTypeSymbol named => named.TypeArguments.Any(Mentions),
 			PointerType pointer => Mentions(pointer.BaseType),
-			BorrowType borrow => Mentions(borrow.Target),
 			ArrayType array => array.LengthParameter is { } length && parameters.Contains(length) ||
 			                   Mentions(array.ElementType),
 			FunctionType function => function.ParameterTypes.Append(function.ReturnType).Any(Mentions),

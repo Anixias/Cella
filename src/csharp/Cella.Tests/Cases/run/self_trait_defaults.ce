@@ -7,19 +7,19 @@ ext
 
 Combine[Rhs = Self]: trait
 {
-	combine: fun(self, other: Rhs) -> Self
+	combine: fun(own self, other: Rhs) -> Self
 }
 
 i32: impl Combine
 {
-	combine: fun(self, other: i32) -> i32 => self + other
+	combine: fun(own self, other: i32) -> i32 => self + other
 }
 
 Meters: rec impl Combine
 {
 	value: i32
 
-	combine: fun(self, other: Meters) -> Meters => Meters(self.value + other.value)
+	combine: fun(own self, other: Meters) -> Meters => Meters(self.value + other.value)
 }
 
 Scaled[T]: rec
@@ -29,34 +29,34 @@ Scaled[T]: rec
 
 Scaled[T: Combine + copy]: impl Combine
 {
-	combine: fun(self, other: Scaled[T]) -> Scaled[T] => Scaled(self.value.combine(other.value))
+	combine: fun(own self, other: Scaled[T]) -> Scaled[T] => Scaled(self.value.combine(other.value))
 }
 
 Grows: trait req Combine
 {
-	grow: fun(self) -> Self
+	grow: fun(own self) -> Self
 }
 
 i32: impl Grows
 {
-	grow: fun(self) -> i32 => self.combine(self)
+	grow: fun(own self) -> i32 => self.combine(self)
 }
 
 Offset: rec impl Combine[i32]
 {
 	value: i32
 
-	combine: fun(self, other: i32) -> Offset => Offset(self.value + other)
+	combine: fun(own self, other: i32) -> Offset => Offset(self.value + other)
 }
 
 Paired[Other = Self]: trait
 {
-	pair: fun(self, other: Other) -> i32
+	pair: fun(own self, other: Other) -> i32
 }
 
 [T: copy]: impl Paired
 {
-	pair: fun(self, other: T) -> i32 => 1
+	pair: fun(own self, other: T) -> i32 => 1
 }
 
 sum[T: Combine + copy]: fun(a: T, b: T) -> T => a.combine(b)

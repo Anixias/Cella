@@ -5,7 +5,7 @@ Nullable[T: null]: pub enum match T
 	none = null
 	some(value) = else
 
-	isSome: get(imm self) -> bool => self is some(_)
+	isSome: get(self) -> bool => self is some(_)
 }
 
 Socket: pub enum match i32

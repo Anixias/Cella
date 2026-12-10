@@ -7,8 +7,11 @@ Hash: trait
 fun[i32 -> i32]: impl Hash
 ref fun[i32 -> i32]: impl Hash
 dyn[Hash]: impl Hash
-mut[i32]: impl Hash
-imm[i32]: impl Hash
+imm[i32, i32]: impl Hash
+imm[i32]: rec
+{
+}
+
 ext fun[i32 -> i32]: impl Hash
 {
 }

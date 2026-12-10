@@ -7,7 +7,7 @@ Box[Words]: impl
 
 Box[Words]: impl Counts
 {
-	count: fun(self) -> i32 => self.inner.get() + 1
+	count: fun(own self) -> i32 => self.inner.get() + 1
 }
 
 Box[Pair[Words]]: impl

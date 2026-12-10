@@ -1,6 +1,23 @@
 mod test
 
-View[T]: ref rec
+View[T]: rec
+{
+	data: pvt imm[T]
+	length: pvt set usize
+
+	new: op(data: imm[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+}
+
+array[T, const length: usize]: impl
+{
+	as: op(self) -> View[T] => View[T](@self, length)
+}
+
+Span[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -11,24 +28,10 @@ View[T]: ref rec
 		self.length = length
 	}
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
+	as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](values, N)
 }
 
-Span[T]: ref rec
-{
-	data: pvt ptr[T]
-	length: pvt set usize
-
-	new: op(data: ptr[T], length: usize)
-	{
-		self.data = data
-		self.length = length
-	}
-
-	as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](@values, N)
-}
-
-Triple: ref rec
+Triple: rec
 {
 	data: pvt ptr[u8]
 
@@ -37,7 +40,7 @@ Triple: ref rec
 		self.data = data
 	}
 
-	as: op(mut values: array[u8, 3]) -> Triple => Triple(@values)
+	as: op(values: ptr[array[u8, 3]]) -> Triple => Triple(values)
 }
 
 wide: fun(values: View[u16]) {}
@@ -52,7 +55,7 @@ main: fun -> i32
 {
 	var four: array[i32, 4] = [1, 2, 3, 4]
 	val t: Span[i32] = four
-	var u: Span[i32] = mut four
+	var u: Span[i32] = @four
 	u = four
 
 	val words = [1, 2]
@@ -60,7 +63,7 @@ main: fun -> i32
 	narrow(words)
 
 	var bytes = [1, 2]
-	take(mut bytes)
+	take(@bytes)
 
 	val n = count(5)
 	ret 0

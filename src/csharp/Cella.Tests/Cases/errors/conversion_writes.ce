@@ -9,20 +9,20 @@ Handle: rec
 {
 	sprite: Sprite
 
-	as: op(self) -> imm[Sprite] => imm self.sprite
-	as: op(mut self) -> mut[Sprite] => mut self.sprite
+	as: op(self) -> imm[Sprite] => @self.sprite
+	as: op(mut self) -> ptr[Sprite] => @self.sprite
 }
 
-heal: fun(mut sprite: Sprite) {}
+heal: fun(sprite: ptr[Sprite]) {}
 
 read: fun(handle: Handle)
 {
-	heal(mut handle)
+	heal(handle)
 }
 
 main: fun -> i32
 {
 	val handle = Handle(Sprite(1))
-	heal(mut handle)
+	heal(handle)
 	ret 0
 }

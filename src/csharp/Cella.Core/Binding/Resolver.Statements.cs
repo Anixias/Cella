@@ -233,17 +233,7 @@ public sealed partial class Resolver
 				}, [value]);
 			
 			initializer = MaterializeAsDefault(value);
-			if (initializer.Type is BorrowType { Target: var target } && _typePool.IsCopy(target))
-				initializer = Decay(initializer);
 		}
-		
-		if (type is null && initializer is not null && BorrowsWhenDeclared(initializer))
-			initializer = new ResolvedBorrowExpressionNode(initializer,
-				_typePool.GetBorrowType(initializer.Type, false), true, initializer.Syntax);
-		else if (type is null && initializer is ResolvedBorrowExpressionNode { IsImplicit: false } borrow &&
-		         borrow.Syntax is BorrowExpressionNode { IsMutable: false } syntax &&
-		         BorrowsWhenDeclared(borrow.Place))
-			Diagnostics.Add(DiagnosticFix.Redundant(syntax.Keyword.SourceLocation));
 		
 		if (type is null && initializer is null)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Identifier.SourceLocation,
@@ -314,9 +304,6 @@ public sealed partial class Resolver
 			Diagnostics.Add(new(DiagnosticSeverity.Error, initializer.Syntax.SourceLocation,
 				$"The initial value of '{name.Text}' must be a constant"));
 	}
-	
-	private bool BorrowsWhenDeclared(IResolvedExpressionNode value) =>
-		value.Type is DynType || !_typePool.IsCopy(value.Type) && IsStored(value) && !IsOwnedOutright(value);
 	
 	public IResolvedStatementNode Visit(WhileStatementNode node)
 	{

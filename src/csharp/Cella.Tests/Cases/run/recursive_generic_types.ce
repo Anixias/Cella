@@ -32,7 +32,7 @@ Box[T]: own rec
 {
 	value: T
 
-	wrap: fun(imm self) -> Box[ptr[T]] => Box[ptr[T]](null)
+	wrap: fun(self) -> Box[ptr[T]] => Box[ptr[T]](null)
 
 	drop: op
 	{

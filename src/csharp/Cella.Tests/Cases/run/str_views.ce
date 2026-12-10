@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 	malloc: fun(size: usize) -> ptr[u8]
 	free: fun(memory: ptr[u8])
-	memcpy: fun(target: ptr[u8], source: ptr[u8], size: usize) -> ptr[u8]
+	memcpy: fun(target: ptr[u8], source: imm[u8], size: usize) -> ptr[u8]
 	strlen: fun(text: cstr) -> usize
 }
 
@@ -21,7 +21,7 @@ String: own rec
 		memcpy(self.data, text.data, text.byteLength)
 	}
 
-	asStr: fun(imm self) -> str => str(self.data, self.length)
+	asStr: fun(self) -> str => str(self.data, self.length)
 
 	drop: op
 	{
@@ -29,7 +29,7 @@ String: own rec
 	}
 }
 
-Line: ref rec
+Line: rec
 {
 	text: str
 }

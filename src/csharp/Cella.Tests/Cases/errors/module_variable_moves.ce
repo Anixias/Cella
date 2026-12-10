@@ -42,7 +42,7 @@ main: fun -> i32
 	take(current)
 	val c: Buffer = holder.buffer
 	val d = own buffers[1]
-	match slot
+	match own slot
 	{
 		empty => {}
 		full(val buffer) => take(buffer)

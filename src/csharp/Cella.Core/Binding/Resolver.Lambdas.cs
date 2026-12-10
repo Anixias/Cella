@@ -16,9 +16,8 @@ public sealed partial class Resolver
 		IReadOnlyCollection<TypeParameterSymbol>? open = null)
 	{
 		var outer = CurrentResolutionContext;
-		var unwrapped = expected is BorrowType { IsMutable: false } borrow ? borrow.Target : expected;
-		var target = unwrapped as FunctionType;
-		var hasInvalidTarget = unwrapped is InvalidType;
+		var target = expected as FunctionType;
+		var hasInvalidTarget = expected is InvalidType;
 		if (target is not null && target.ParameterTypes.Length != node.Parameters.Length)
 			return Error(node, $"'{(isArgument ? target.PlainName : target.Name)}' takes " +
 			                   DescribeParameterCount(target.ParameterTypes.Length), expected);
@@ -33,26 +32,14 @@ public sealed partial class Resolver
 				Fixes = [DiagnosticFix.RemoveExactly("Remove redundant '()'", parentheses)]
 			});
 		
-		var modes = new ParameterMode[node.Parameters.Length];
 		var types = new TypeSymbol[node.Parameters.Length];
 		for (var i = 0; i < node.Parameters.Length; i++)
 		{
 			var parameter = node.Parameters[i];
-			modes[i] = parameter.Mode is null && target is not null
-				? target.ParameterModes[i]
-				: SymbolCollector.GetMode(parameter.Mode);
-			
-			if (parameter.Type is BorrowTypeNode borrowType)
-				Diagnostics.Add(DiagnosticReporter.ReportBorrowParameter(borrowType, parameter.Identifier.Text,
-					parameter.Mode is not null, false));
-			else if (parameter.Type is FunctionTypeNode { IsRef: true } refType)
-				Diagnostics.Add(DiagnosticReporter.ReportRefFunctionParameter(refType, parameter.Identifier.Text,
-					parameter.Mode is not null, false));
-			
 			if (parameter.Type is { } typeNode)
-				types[i] = _typePool.GetPassedType(outer.ResolveType(typeNode), modes[i]);
+				types[i] = outer.ResolveType(typeNode);
 			else if (target is not null && IsKnown(target.ParameterTypes[i], open))
-				types[i] = GetExpectedParameterType(target, i, modes[i]);
+				types[i] = target.ParameterTypes[i];
 			else if (hasInvalidTarget)
 				types[i] = NativeSymbols.Invalid;
 			else
@@ -64,9 +51,8 @@ public sealed partial class Resolver
 			}
 		}
 		
-		var agrees = target is not null && types.Select((type, i) => modes[i] == target.ParameterModes[i] &&
-		                                                             (type == target.ParameterTypes[i] ||
-		                                                              !IsKnown(target.ParameterTypes[i], open)))
+		var agrees = target is not null && types.Select((type, i) => type == target.ParameterTypes[i] ||
+		                                                             !IsKnown(target.ParameterTypes[i], open))
 			.All(static agrees => agrees);
 		
 		var takesVariadic = target is { HasVariadicParameter: true } && types[^1] == target.ParameterTypes[^1];
@@ -86,14 +72,14 @@ public sealed partial class Resolver
 				return Error(node, "Cannot infer the return type", null);
 			
 			var checkpoint = OpenCheckpoint();
-			EnterLambda(outer, CreateLambdaInfo(node, outer, modes, types, NativeSymbols.Void, takesVariadic), target);
-			var value = Decay(MaterializeAsDefault(VisitNode(probe, null)));
+			EnterLambda(outer, CreateLambdaInfo(node, outer, types, NativeSymbols.Void, takesVariadic), target);
+			var value = AsPlace(MaterializeAsDefault(VisitNode(probe, null)));
 			ExitLambda();
 			Rollback(checkpoint);
 			returnType = value.Type;
 		}
 		
-		var info = CreateLambdaInfo(node, outer, modes, types, returnType, takesVariadic);
+		var info = CreateLambdaInfo(node, outer, types, returnType, takesVariadic);
 		var isInvalid = returnType is InvalidType || types.Any(static type => type is InvalidType);
 		if (!resolveBody)
 			return isInvalid ? new ResolvedInvalidExpressionNode(node, expected) : CreateLambdaGroup(info, node);
@@ -126,7 +112,7 @@ public sealed partial class Resolver
 		
 		info.Symbol.Captures = [..captures.Select(static capture => capture.Binding)];
 		info.Symbol.OwnsCaptures = node.Own is not null;
-		var signature = _typePool.GetFunctionType(false, types, modes, returnType, node.Own is null, false,
+		var signature = _typePool.GetFunctionType(false, types, returnType, node.Own is null, false,
 			takesVariadic);
 		
 		var type = node.Own is null
@@ -149,17 +135,6 @@ public sealed partial class Resolver
 	
 	private ResolvedFunctionGroupExpressionNode CreateLambdaGroup(FunctionInfo info, LambdaExpressionNode node) =>
 		new(new FunctionGroupType("fun", [info], GetNaturalType(info).Name), node);
-	
-	private TypeSymbol GetExpectedParameterType(FunctionType target, int index, ParameterMode mode)
-	{
-		var type = target.ParameterTypes[index];
-		if (mode == target.ParameterModes[index])
-			return type;
-		
-		return _typePool.GetPassedType(target.ParameterModes[index] == ParameterMode.Mut && type is PointerType pointer
-			? pointer.BaseType
-			: type, mode);
-	}
 	
 	private bool ReportSingleMismatch(CallExpressionNode node, string name, ICallable original, ICallable? callable,
 		IResolvedExpressionNode[] args, SourceLocation location)
@@ -193,7 +168,7 @@ public sealed partial class Resolver
 		for (var i = 0; i < Math.Min(args.Length, callable.ParameterTypes.Length); i++)
 		{
 			var parameterType = callable.ParameterTypes[i];
-			if (MatchArg(args[i], parameterType, callable.GetMode(i), MaterializationMode.Overload, false).Cost !=
+			if (MatchArg(args[i], parameterType, callable.GetMode(i), MaterializationMode.Overload).Cost !=
 			    int.MaxValue)
 				continue;
 			
@@ -226,13 +201,13 @@ public sealed partial class Resolver
 		open is null || !TypePool.FindTypeParameters(type).Any(open.Contains);
 	
 	private FunctionInfo CreateLambdaInfo(LambdaExpressionNode node, ResolutionContext outer,
-		IReadOnlyList<ParameterMode> modes, IReadOnlyList<TypeSymbol> types, TypeSymbol returnType, bool takesVariadic)
+		IReadOnlyList<TypeSymbol> types, TypeSymbol returnType, bool takesVariadic)
 	{
 		foreach (var parameter in node.Parameters)
 			RejectBuiltInName(parameter.Identifier);
 		
 		var parameters = node.Parameters
-			.Select((parameter, i) => new ParameterSymbol(parameter.Identifier) { Mode = modes[i] })
+			.Select(static parameter => new ParameterSymbol(parameter.Identifier))
 			.ToList();
 		
 		var symbol = new FunctionSymbol($"lambda{++lambdaCount}", new LambdaDeclarationNode(node), Visibility.Private,
@@ -246,7 +221,7 @@ public sealed partial class Resolver
 		foreach (var parameter in parameters)
 			scope.Define(parameter);
 		
-		var signature = new FunctionSignature(types, returnType, false, modes, takesVariadic);
+		var signature = new FunctionSignature(types, returnType, hasVariadicParameter: takesVariadic);
 		symbol.QualifiedName = outer.Qualify(symbol);
 		var (mangledName, mangledBase) = outer.Mangle(symbol, signature);
 		var info = new FunctionInfo(mangledName, symbol, signature, scope, null, outer.File)
@@ -331,7 +306,7 @@ public sealed partial class Resolver
 		
 		var binding = new LocalVariableSymbol(node.Identifier, _typePool.GetPointerType(GetValueType(captured)!), false)
 		{
-			IsBorrowBinding = true,
+			IsAlias = true,
 			IsMutBinding = IsWritable(captured),
 			Captured = captured
 		};
@@ -349,9 +324,9 @@ public sealed partial class Resolver
 	
 	private static bool IsWritable(VariableSymbol variable) => variable switch
 	{
-		LocalVariableSymbol { IsBorrowBinding: true } binding => binding.IsMutBinding,
+		LocalVariableSymbol { IsAlias: true } binding => binding.IsMutBinding,
 		LocalVariableSymbol local => local.IsMutable,
-		ParameterSymbol parameter => !parameter.Mode.IsReadOnly(),
+		ParameterSymbol parameter => parameter.Mode != ParameterMode.Imm,
 		_ => false
 	};
 }

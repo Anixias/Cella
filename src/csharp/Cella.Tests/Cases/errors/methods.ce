@@ -43,7 +43,5 @@ main: fun -> i32
 	val method = other.restore
 	val function = other.make
 	other.restore()
-	var amount = 2
-	other.restore(mut amount)
 	ret 0
 }

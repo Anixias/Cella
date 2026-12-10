@@ -7,7 +7,7 @@ ext
 
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 	scale: fun(mut self, factor: f64)
 }
 
@@ -22,7 +22,7 @@ Circle: rec impl Shape
 	}
 }
 
-Scene: ref rec
+Scene: rec
 {
 	focus: imm[dyn[Shape]]
 }
@@ -31,7 +31,7 @@ Big: own rec impl Shape
 {
 	r: f64
 
-	area: fun(imm self) -> f64 => self.r
+	area: fun(self) -> f64 => self.r
 	scale: fun(mut self, factor: f64)
 	{
 		self.r *= factor
@@ -42,20 +42,23 @@ Big: own rec impl Shape
 	}
 }
 
-pick: fun(imm a: Big, imm b: Big) -> imm[dyn[Shape]] => a
+pick: fun(a: imm[Big], b: imm[Big]) -> imm[dyn[Shape]] => a
 
 main: fun -> i32
 {
 	var c = Circle(2.0)
 	val d = Circle(5.0)
-	val b: imm[dyn[Shape]] = c
+	val b: imm[dyn[Shape]] = @c
 	printf("%.1f\n", b.area())
-	val scene = Scene(d)
+	val scene = Scene(@d)
 	printf("%.1f\n", scene.focus.area())
-	val m: mut[dyn[Shape]] = mut c
+	val m: ptr[dyn[Shape]] = @c
 	m.scale(3.0)
 	val big = Big(7.0)
-	printf("%.1f %.1f\n", c.radius, pick(imm big, Big(1.0)).area())
+	{
+		val temporary1 = Big(1.0)
+		printf("%.1f %.1f\n", c.radius, pick(@big, @temporary1).area())
+	}
 	val p: ptr[dyn[Shape]] = @c
 	p.scale(2.0)
 	printf("%.1f %.1f\n", c.radius, p.area())

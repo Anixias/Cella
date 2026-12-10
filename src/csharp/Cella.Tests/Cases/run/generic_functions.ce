@@ -15,11 +15,11 @@ Token: own rec
 	}
 }
 
-swap[T: noref]: fun(mut a: T, mut b: T)
+swap[T]: fun(a: ptr[T], b: ptr[T])
 {
-	val first = own a
-	a = b
-	b = first
+	val first = own *a
+	*a = own *b
+	*b = first
 }
 
 identity[T]: fun(value: T) -> T => value
@@ -34,7 +34,7 @@ pick[T]: fun(useFirst: bool, a: T, b: T) -> T
 
 describe: fun(value: i32) -> i32 => 1
 
-describe[T]: fun(imm value: T) -> i32 => 2
+describe[T]: fun(value: imm[T]) -> i32 => 2
 
 consume[T]: fun(value: T)
 {
@@ -55,7 +55,7 @@ main: fun -> i32
 {
 	var x = 1
 	var y = 2
-	swap(mut x, mut y)
+	swap(@x, @y)
 	val small: i32 = 3
 	val large: i64 = 4000000000
 	val widened = pick(false, small, large)
@@ -65,7 +65,10 @@ main: fun -> i32
 	val mixed = pick(true, large, 8)
 	val floats = pick(false, 1, 2.5)
 	printf("%d %d %lld %d %lld %d %lld %.1f | ", x, y, widened, literal, targeted, explicit, mixed, floats)
-	printf("%d %d %d | ", describe(5), describe(imm large), describe(true))
+	{
+		val temporary1 = true
+		printf("%d %d %d | ", describe(5), describe(@large), describe(@temporary1))
+	}
 	consume(Token(1))
 	printf("| %d | ", countdown(Token(2), 3))
 	printf("%zu %zu\n", size[i64](), size[Token]())

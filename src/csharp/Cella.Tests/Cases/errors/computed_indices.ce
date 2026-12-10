@@ -16,18 +16,18 @@ Holder: own rec
 
 make: fun(id: i32) -> Buffer => Buffer(id)
 take: fun(buffer: Buffer) -> i32 => buffer.id
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
 
 moves: fun(i: usize) -> i32
 {
 	var items = [make(1), make(2), make(3)]
-	val picked = items[i]
-	val shown = show(imm items[i])
+	val picked = @items[i]
+	val shown = show(@items[i])
 	val first = items[0]
 	ret picked.id + shown + first.id + take(items[2])
 }
 
-parameter: fun(mut items: array[Buffer, 2], i: usize) -> i32 => take(items[i])
+parameter: fun(items: array[Buffer, 2], i: usize) -> i32 => take(items[i])
 
 large: fun -> i32
 {

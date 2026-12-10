@@ -14,19 +14,19 @@ Handle: own rec
 {
 	sprite: Sprite
 
-	as: op(imm self) -> imm[Sprite] => imm self.sprite
+	as: op(self) -> imm[Sprite] => @self.sprite
 
 	drop: op
 	{
 	}
 }
 
-get: fun(imm h: Handle) -> imm[Sprite] => h
+get: fun(h: imm[Handle]) -> imm[Sprite] => *h
 
 main: fun -> i32
 {
 	val h = Handle(Sprite(4))
 	val s: imm[Sprite] = h
-	printf("%d %d\n", s.hp, get(imm h).hp)
+	printf("%d %d\n", s.hp, get(@h).hp)
 	ret 0
 }

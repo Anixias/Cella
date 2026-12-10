@@ -72,7 +72,7 @@ public sealed class EventLinearizer
 					UndefValue => DefineKind.Undef,
 					DefaultValue => DefineKind.Default,
 					_ => DefineKind.Value
-				}, i.SourceLocation, i.Initializer));
+				}, i.SourceLocation));
 				
 				break;
 			
@@ -109,14 +109,16 @@ public sealed class EventLinearizer
 					AddValue(v.Right);
 					AddOperands(v.Left);
 					if (FindPlace(v.Left) is { } target)
-						events.Add(new WriteEvent(target, v.Left.SourceLocation, v.Right));
-					else if (IsPlace(v.Left))
-						events.Add(new IndirectWriteEvent(v.Left, v.Right, v.Left.SourceLocation));
+						events.Add(new WriteEvent(target, v.Left.SourceLocation));
 					
 					break;
 				
 				case UnaryOpValue { Op: UnaryOperation.AddressOf } v:
-					AddAccess(v.Operand, v.IsRaw ? AccessKind.Address : AccessKind.Borrow);
+					AddAccess(v.Operand,
+						v is { IsRaw: true, Type: PointerType { IsReadOnly: false } }
+							? AccessKind.Address
+							: AccessKind.ReadAddress);
+					
 					break;
 				
 				case AccessValue { Member: not FieldSymbol } v:
@@ -139,26 +141,22 @@ public sealed class EventLinearizer
 				} v:
 					AddArguments([..v.Arguments.Skip(1)]);
 					AddOperands(self);
-					AddLending(v.Arguments, v.Function.DeclaredSignature.ParameterModes, 1);
 					if (FindPlace(self) is { } constructed)
-						events.Add(new WriteEvent(constructed, self.SourceLocation, v));
+						events.Add(new WriteEvent(constructed, self.SourceLocation));
 					
 					break;
 				
 				case CallValue v:
 					AddArguments(v.Arguments);
-					AddLending(v.Arguments, v.Function.DeclaredSignature.ParameterModes, 0);
 					break;
 				
 				case IndirectCallValue v:
 					AddValue(v.Target);
 					AddArguments(v.Arguments);
-					AddLending(v.Arguments, v.FunctionType.ParameterModes, 0);
 					break;
 				
 				case ClosureValue v:
 					AddValues(v.Captures);
-					events.Add(new ClosureEvent(v));
 					break;
 				
 				case OwnClosureValue v:
@@ -225,18 +223,7 @@ public sealed class EventLinearizer
 		foreach (var lent in arguments.SkipLast(1).SelectMany(FindLent))
 		{
 			if (FindPlace(lent) is { } place)
-				events.Add(new AccessEvent(place, AccessKind.Read, lent.SourceLocation, lent.Type));
-		}
-	}
-	
-	private void AddLending(IReadOnlyList<Value> arguments, IReadOnlyList<ParameterMode> modes, int first)
-	{
-		for (var i = first; i < arguments.Count && i < modes.Count; i++)
-		{
-			if (modes[i] == ParameterMode.Mut &&
-			    arguments[i] is UnaryOpValue { Op: UnaryOperation.AddressOf, IsRaw: false, Operand: var lent } &&
-			    FindPlace(lent) is { } place)
-				events.Add(new LendEvent(place, arguments[i].SourceLocation));
+				events.Add(new AccessEvent(place, AccessKind.Read, lent.SourceLocation));
 		}
 	}
 	
@@ -261,7 +248,7 @@ public sealed class EventLinearizer
 	{
 		AddOperands(place);
 		if (FindPlace(place) is { } target)
-			events.Add(new AccessEvent(target, kind, place.SourceLocation, place.Type));
+			events.Add(new AccessEvent(target, kind, place.SourceLocation));
 	}
 	
 	private void AddOperands(Value place)
@@ -318,11 +305,16 @@ public sealed class EventLinearizer
 	{
 		VariableValue v => new(v.Variable.Symbol, []),
 		GlobalValue v => new(v.Global.Symbol, []),
-		UnaryOpValue { Op: UnaryOperation.Dereference, Operand: VariableValue { Variable.Symbol: var symbol } } =>
+		UnaryOpValue
+			{
+				Op: UnaryOperation.Dereference, Operand: VariableValue { Variable.Symbol: var symbol } operand
+			} =>
 			symbol switch
 			{
 				ParameterSymbol { Mode: ParameterMode.Mut } => new(symbol, []),
-				LocalVariableSymbol { IsBorrowBinding: true } => new(symbol, [new DerefProjection()]),
+				LocalVariableSymbol { IsAlias: true } => new(symbol, [new DerefProjection()]),
+				ParameterSymbol { Mode: ParameterMode.Value } or LocalVariableSymbol { Captured: null }
+					when operand.Type is PointerType => new(symbol, [new DerefProjection()]),
 				_ => null
 			},
 		AccessValue { Target.Type: RecordSymbol { IsUnion: true } } v => GetPlace(v.Target, resolve),

@@ -34,7 +34,7 @@ Duration: pub rec
 
 Duration: impl Ord
 {
-	compare: fun(left: Duration, right: Duration) -> Ordering
+	compare: fun(left: imm[Duration], right: imm[Duration]) -> Ordering
 	{
 		if left.nanoseconds == right.nanoseconds
 			ret equal

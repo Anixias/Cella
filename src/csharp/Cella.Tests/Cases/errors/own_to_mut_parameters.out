@@ -1,11 +1,11 @@
 Error at own_to_mut_parameters.ce:19:9
 18 │ var hp = 10
 19 │ damage(hp, 3)
-            ╘╛ Cannot mutably borrow arguments implicitly
+            ╘╛ Cannot convert type 'i32' to 'ptr[i32]'
 
 Error at own_to_mut_parameters.ce:21:7
 20 │ var b = B(3)
 21 │ poke(b)
-          ^ Cannot mutably borrow arguments implicitly
+          ^ Cannot convert type 'B' to 'ptr[B]'
 
 [compilation failed]

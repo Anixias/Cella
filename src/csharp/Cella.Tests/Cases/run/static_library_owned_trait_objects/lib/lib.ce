@@ -18,7 +18,7 @@ Boxed[K: trait]: pub own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(imm self) -> imm[dyn[K]] => imm *self.object
+	*: op(self) -> imm[dyn[K]] => @*self.object
 
 	drop: op
 	{
@@ -30,14 +30,14 @@ Boxed[K: trait]: pub own rec
 
 Shape: pub trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 }
 
 Circle: pub own rec impl Shape
 {
 	radius: f64
 
-	area: fun(imm self) -> f64 => self.radius * 2.0
+	area: fun(self) -> f64 => self.radius * 2.0
 	drop: op
 	{
 		printf("circle gone\n")

@@ -7,7 +7,7 @@ ext
 
 Display: trait
 {
-	print: fun(imm self, spec: str)
+	print: fun(self, spec: str)
 }
 
 str: impl Display
@@ -69,10 +69,10 @@ Point: rec impl Display
 
 title: val str = "Cella"
 
-next: fun(mut counter: i32) -> i32
+next: fun(counter: ptr[i32]) -> i32
 {
-	counter += 1
-	ret counter
+	*counter += 1
+	ret *counter
 }
 
 main: fun -> i32
@@ -84,7 +84,7 @@ main: fun -> i32
 	say("\n")
 	say("{255:x} {255} {"text"} {title}\n")
 	var counter = 0
-	say("{next(mut counter)} {next(mut counter)} {counter}\n")
+	say("{next(@counter)} {next(@counter)} {counter}\n")
 	dump("a{1}b{2:x}c{3:>8}d")
 	dump("{1:a:b} \{ } {(counter + 1):}")
 	dump("plain")

@@ -2,7 +2,7 @@ mod test
 
 Show: trait
 {
-	show: fun(imm self) -> i32
+	show: fun(self) -> i32
 }
 
 Make: trait
@@ -23,12 +23,12 @@ Box[T]: rec impl Make
 
 Box[T]: impl Show
 {
-	show: fun(imm self) -> i32 => 1
+	show: fun(self) -> i32 => 1
 }
 
 Box[U]: impl Show
 {
-	show: fun(imm self) -> i32 => 2
+	show: fun(self) -> i32 => 2
 }
 
 main: fun -> i32 => 0

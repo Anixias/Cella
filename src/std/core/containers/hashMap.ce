@@ -1,10 +1,10 @@
 ﻿mod std.containers
 
-use std.[Cursor, DefHashBuilder, EditCursor, Hash, HashBuilder, Option, Shows]
+use std.[Cursor, DefHashBuilder, Hash, HashBuilder, Option]
 use std.cmp.Eq
 use std.mem.[Allocator, fillBytes, Heap, Layout]
 
-MapSlot[K: noref + Hash + Eq, V: noref]: mod enum
+MapSlot[K: Hash + Eq, V]: mod enum
 {
 	empty
 	deleted
@@ -18,7 +18,7 @@ SlotSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
-HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy = DefHashBuilder, A: Allocator = Heap]: pub own rec
+HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder, A: Allocator = Heap]: pub own rec
 {
 	data: pvt ptr[MapSlot[K, V]]
 	count: pvt set usize
@@ -27,7 +27,7 @@ HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy = DefHashBuilder, 
 	hashBuilder: pvt H
 	alloc: pvt A
 	
-	isEmpty: get(imm self) -> bool => self.count == 0
+	isEmpty: get(self) -> bool => self.count == 0
 	
 	new: op(hashBuilder: H, alloc: A)
 	{
@@ -53,7 +53,7 @@ HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy = DefHashBuilder, 
 		if (self.used + 1) * 4 > self.capacity * 3
 			self.grow()
 		
-		val search = self.findSlot(imm key)
+		val search = self.findSlot(@key)
 		if search.found
 		{
 			val old = own self.data[search.index]
@@ -73,17 +73,17 @@ HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy = DefHashBuilder, 
 		ret none
 	}
 	
-	hashOf: pvt fun(imm self, imm key: K) -> u64
+	hashOf: pvt fun(self, key: imm[K]) -> u64
 	{
 		var builder = self.hashBuilder
-		key.hash(mut builder)
+		key.hash(@builder)
 		ret builder.getHash()
 	}
 	
-	findSlot: pvt fun(imm self, imm key: K) -> SlotSearch
+	findSlot: pvt fun(self, key: imm[K]) -> SlotSearch
 	{
 		val mask = self.capacity - 1
-		var index = usize(self.hashOf(imm key) & u64(mask))
+		var index = usize(self.hashOf(key) & u64(mask))
 		var reusable = self.capacity
 		loop
 		{
@@ -95,9 +95,9 @@ HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy = DefHashBuilder, 
 					if reusable == self.capacity
 						reusable = index
 				}
-				full(val stored, _) =>
+				full(@stored, _) =>
 				{
-					if stored == key
+					if *stored == *key
 						ret SlotSearch(index, true)
 				}
 			}
@@ -137,21 +137,21 @@ HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy = DefHashBuilder, 
 	place: pvt fun(mut self, key: K, value: V)
 	{
 		val mask = self.capacity - 1
-		var index = usize(self.hashOf(imm key) & u64(mask))
+		var index = usize(self.hashOf(@key) & u64(mask))
 		while !(self.data[index] is empty)
 			index = (index + 1) & mask
 		
 		own self.data[index] = full(key, value)
 	}
 	
-	in: op(imm self) -> HashMapCursor[K, V] => HashMapCursor[K, V](self.data, self.capacity)
-	keys: fun(imm self) -> HashMapKeys[K, V] => HashMapKeys[K, V](self.data, self.capacity)
-	values: fun(imm self) -> HashMapValues[K, V] => HashMapValues[K, V](self.data, self.capacity)
+	in: op(self) -> HashMapCursor[K, V] => HashMapCursor[K, V](self.data, self.capacity)
+	keys: fun(self) -> HashMapKeys[K, V] => HashMapKeys[K, V](self.data, self.capacity)
+	values: fun(self) -> HashMapValues[K, V] => HashMapValues[K, V](self.data, self.capacity)
 	editEntries: fun(mut self) -> HashMapEntryEditor[K, V] => HashMapEntryEditor[K, V](self.data, self.capacity)
 	editValues: fun(mut self) -> HashMapValueEditor[K, V] => HashMapValueEditor[K, V](self.data, self.capacity)
 }
 
-HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy + new, A: Allocator + new]: impl
+HashMap[K: Hash + Eq, V, H: HashBuilder + copy + new, A: Allocator + new]: impl
 {
 	new: op
 	{
@@ -159,26 +159,26 @@ HashMap[K: noref + Hash + Eq, V: noref, H: HashBuilder + copy + new, A: Allocato
 	}
 }
 
-HashMap[K: noref + Hash + Eq + Shows[Q: Hash + Eq], V: noref, H: HashBuilder + copy, A: Allocator]: impl
+HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy, A: Allocator]: impl
 {
-	get: fun(imm self, imm key: Q) -> Option[imm[V]]
+	get: fun(self, key: imm[Q]) -> Option[imm[V]]
 	{
-		val search = self.findShown(imm key)
+		val search = self.findMatch(key)
 		if !search.found
 			ret none
 		
 		ret match self.data[search.index]
 		{
-			full(_, val value) => some(imm value)
+			full(_, @value) => some(value)
 			else => none
 		}
 	}
 	
-	contains: fun(imm self, imm key: Q) -> bool => self.findShown(imm key).found
+	contains: fun(self, key: imm[Q]) -> bool => self.findMatch(key).found
 	
-	remove: fun(mut self, imm key: Q) -> Option[V]
+	remove: fun(mut self, key: imm[Q]) -> Option[V]
 	{
-		val search = self.findShown(imm key)
+		val search = self.findMatch(key)
 		if !search.found
 			ret none
 		
@@ -192,24 +192,23 @@ HashMap[K: noref + Hash + Eq + Shows[Q: Hash + Eq], V: noref, H: HashBuilder + c
 		}
 	}
 	
-	findShown: pvt fun(imm self, imm key: Q) -> SlotSearch
+	findMatch: pvt fun(self, key: imm[Q]) -> SlotSearch
 	{
 		if self.capacity == 0
 			ret SlotSearch(0, false)
 		
 		var builder = self.hashBuilder
-		key.hash(mut builder)
+		key.hash(@builder)
 		val mask = self.capacity - 1
 		var index = usize(builder.getHash() & u64(mask))
-		val matches = fun(imm shown: Q) -> bool => shown == key
 		loop
 		{
 			match self.data[index]
 			{
 				empty => ret SlotSearch(index, false)
-				full(val stored, _) =>
+				full(@stored, _) =>
 				{
-					if K.show(imm stored, imm matches)
+					if *stored == *key
 						ret SlotSearch(index, true)
 				}
 				else => { }
@@ -220,19 +219,19 @@ HashMap[K: noref + Hash + Eq + Shows[Q: Hash + Eq], V: noref, H: HashBuilder + c
 	}
 }
 
-KeyValue[K, V]: pub ref rec
+KeyValue[K, V]: pub rec
 {
 	key: imm[K]
 	value: imm[V]
 }
 
-EditableKeyValue[K, V]: pub ref rec
+EditableKeyValue[K, V]: pub rec
 {
 	key: imm[K]
-	value: mut[V]
+	value: ptr[V]
 }
 
-nextFull[K: noref + Hash + Eq, V: noref]: pvt fun(data: ptr[MapSlot[K, V]], length: usize, position: usize) -> usize
+nextFull[K: Hash + Eq, V]: pvt fun(data: ptr[MapSlot[K, V]], length: usize, position: usize) -> usize
 {
 	var next = position + 1
 	while next <= length && !(data[next - 1] is full(_, _))
@@ -241,7 +240,7 @@ nextFull[K: noref + Hash + Eq, V: noref]: pvt fun(data: ptr[MapSlot[K, V]], leng
 	ret next
 }
 
-HashMapCursor[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[KeyValue[K, V]]
+HashMapCursor[K: Hash + Eq, V]: pub rec impl Cursor[KeyValue[K, V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -262,12 +261,12 @@ HashMapCursor[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[KeyValue[
 	
 	*: op(self) -> KeyValue[K, V] => match self.data[self.position - 1]
 	{
-		full(val key, val value) => KeyValue[K, V](imm key, imm value)
+		full(@key, @value) => KeyValue[K, V](key, value)
 		else => panic "cursor is not on an entry"
 	}
 }
 
-HashMapKeys[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[imm[K]]
+HashMapKeys[K: Hash + Eq, V]: pub rec impl Cursor[imm[K]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -288,12 +287,12 @@ HashMapKeys[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[imm[K]]
 	
 	*: op(self) -> imm[K] => match self.data[self.position - 1]
 	{
-		full(val key, _) => imm key
+		full(@key, _) => key
 		else => panic "cursor is not on an entry"
 	}
 }
 
-HashMapValues[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[imm[V]]
+HashMapValues[K: Hash + Eq, V]: pub rec impl Cursor[imm[V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -314,12 +313,12 @@ HashMapValues[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[imm[V]]
 	
 	*: op(self) -> imm[V] => match self.data[self.position - 1]
 	{
-		full(_, val value) => imm value
+		full(_, @value) => value
 		else => panic "cursor is not on an entry"
 	}
 }
 
-HashMapEntryEditor[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[EditableKeyValue[K, V]]
+HashMapEntryEditor[K: Hash + Eq, V]: pub rec impl Cursor[EditableKeyValue[K, V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -338,14 +337,14 @@ HashMapEntryEditor[K: noref + Hash + Eq, V: noref]: pub ref rec impl Cursor[Edit
 		ret self.position <= self.length
 	}
 	
-	*: op(self) -> EditableKeyValue[K, V] => match mut self.data[self.position - 1]
+	*: op(self) -> EditableKeyValue[K, V] => match self.data[self.position - 1]
 	{
-		full(val key, mut value) => EditableKeyValue[K, V](imm key, mut value)
+		full(@key, @value) => EditableKeyValue[K, V](key, value)
 		else => panic "cursor is not on an entry"
 	}
 }
 
-HashMapValueEditor[K: noref + Hash + Eq, V: noref]: pub ref rec impl EditCursor[V]
+HashMapValueEditor[K: Hash + Eq, V]: pub rec impl Cursor[ptr[V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -364,15 +363,9 @@ HashMapValueEditor[K: noref + Hash + Eq, V: noref]: pub ref rec impl EditCursor[
 		ret self.position <= self.length
 	}
 	
-	*: op(self) -> imm[V] => match self.data[self.position - 1]
+	*: op(self) -> ptr[V] => match self.data[self.position - 1]
 	{
-		full(_, val value) => imm value
-		else => panic "cursor is not on an entry"
-	}
-	
-	*: op(mut self) -> mut[V] => match mut self.data[self.position - 1]
-	{
-		full(_, mut value) => mut value
+		full(_, @value) => value
 		else => panic "cursor is not on an entry"
 	}
 }

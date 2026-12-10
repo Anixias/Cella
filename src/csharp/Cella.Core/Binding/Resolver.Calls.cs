@@ -120,11 +120,37 @@ public sealed partial class Resolver
 	private IResolvedExpressionNode ResolveCall(CallExpressionNode node, string functionName, ICallable[] candidates,
 		IResolvedExpressionNode? receiver, TypeArgumentList? typeArguments = null, ICallable[]? hidden = null)
 	{
+		if (receiver is not null)
+			candidates = ChooseReceivers(candidates, receiver);
+		
 		var result = ResolveCandidates(node, functionName, candidates, receiver, typeArguments, hidden);
 		if (result is ResolvedInvalidExpressionNode)
 			RecordCallees(node.Target, candidates);
 		
 		return result;
+	}
+	
+	private ICallable[] ChooseReceivers(ICallable[] candidates, IResolvedExpressionNode receiver)
+	{
+		var rejected = IsAddressable(receiver) && IsWritablePlace(receiver) ? ParameterMode.Imm : ParameterMode.Mut;
+		var chosen = rejected == ParameterMode.Imm ? ParameterMode.Mut : ParameterMode.Imm;
+		return
+		[
+			..candidates.Where(candidate => GetInfo(candidate) is not { } info ||
+			                                info.Signature.GetMode(0) != rejected ||
+			                                !candidates.Any(other => GetInfo(other) is { } pair &&
+			                                                         pair.Signature.GetMode(0) == chosen &&
+			                                                         TakeSameArguments(info, pair)))
+		];
+	}
+	
+	private bool TakeSameArguments(FunctionInfo first, FunctionInfo second)
+	{
+		var (mine, theirs) = (first.Symbol.DeclaredTypeParameters, second.Symbol.DeclaredTypeParameters);
+		return mine.Length == theirs.Length &&
+		       _typePool.SubstituteSignature(second.Signature, TypePool.CreateMap(theirs, mine)) is var signature &&
+		       first.Signature.HasVariadicParameter == signature.HasVariadicParameter &&
+		       first.Signature.ParameterTypes.Skip(1).SequenceEqual(signature.ParameterTypes.Skip(1));
 	}
 	
 	private ResolvedInvalidExpressionNode RejectCall(CallExpressionNode node, ICallable[] candidates)
@@ -195,9 +221,6 @@ public sealed partial class Resolver
 				                   hidden.OfType<FunctionCallable>()
 					                   .Max(static h => ModuleIndex.GetVisibility(h.Info.Symbol)),
 				                   false), CurrentTargetType);
-		
-		if (!resolutionSet.HasResult && ReportArgumentModes(specialized, args, CurrentTargetType))
-			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		if (!resolutionSet.HasResult &&
 		    candidates.Any(static candidate => candidate.ParameterTypes.Any(static type => type is InvalidType)))

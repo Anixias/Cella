@@ -10,7 +10,7 @@ Effect: enum
 		self = Effect.none
 	}
 
-	peek: fun(self)
+	peek: fun(own self)
 	{
 		self.bump()
 	}

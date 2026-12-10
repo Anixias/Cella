@@ -7,19 +7,19 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Counted: trait
 {
-	count: fun(imm self) -> usize
+	count: fun(self) -> usize
 }
 
 i32: impl Eq
 
 array[T: Eq, const N: usize]: impl Eq
 {
-	==: op(imm a: array[T, N], imm b: array[T, N]) -> bool
+	==: op(a: array[T, N], b: array[T, N]) -> bool
 	{
 		for i in 0..N
 		{
@@ -33,28 +33,39 @@ array[T: Eq, const N: usize]: impl Eq
 
 array[T, const N: usize]: impl Counted
 {
-	count: fun(imm self) -> usize => N
+	count: fun(self) -> usize => N
 }
 
 Short: trait
 {
-	doubled: fun(imm self) -> u8
+	doubled: fun(self) -> u8
 }
 
 array[T, const N: u8]: impl Short
 {
-	doubled: fun(imm self) -> u8 => N * 2
+	doubled: fun(self) -> u8 => N * 2
 }
 
-same[T: Eq]: fun(imm a: T, imm b: T) -> bool => a == b
+same[T: Eq]: fun(a: imm[T], b: imm[T]) -> bool => *a == *b
 
-counted[T: Counted]: fun(imm item: T) -> usize => item.count()
+counted[T: Counted]: fun(item: imm[T]) -> usize => item.count()
 
 main: fun -> i32
 {
-	printf("%d %d %d\n", i32(same([1, 2], [1, 2])), i32(same([1, 2, 3], [1, 2, 4])),
-		i32(same([[1, 2], [3, 4]], [[1, 2], [3, 4]])))
+	{
+		val temporary1 = [1, 2]
+		val temporary2 = [1, 2]
+		val temporary3 = [1, 2, 3]
+		val temporary4 = [1, 2, 4]
+		val temporary5 = [[1, 2], [3, 4]]
+		val temporary6 = [[1, 2], [3, 4]]
+		printf("%d %d %d\n", i32(same(@temporary1, @temporary2)), i32(same(@temporary3, @temporary4)),
+			i32(same(@temporary5, @temporary6)))
+	}
 
-	printf("%d %d %d\n", i32(counted([7, 8, 9])), i32([1, 2, 3, 4].count()), i32([5, 6].doubled()))
+	{
+		val temporary7 = [7, 8, 9]
+		printf("%d %d %d\n", i32(counted(@temporary7)), i32([1, 2, 3, 4].count()), i32([5, 6].doubled()))
+	}
 	ret 0
 }

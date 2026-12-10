@@ -11,7 +11,7 @@ public sealed partial class Resolver
 {
 	private TypeSymbol? GetDereferenceTarget(TypeSymbol type) => FindDereferences(type)
 		.Select(dereference => GetFunctionInfo(dereference, type).Signature.ReturnType)
-		.Select(static result => result is BorrowType borrow ? borrow.Target : result)
+		.Select(static result => result is PointerType pointer ? pointer.BaseType : result)
 		.FirstOrDefault();
 	
 	private IEnumerable<MethodSymbol> FindDereferences(TypeSymbol type) => FindPlaceOperators(type, "*");
@@ -78,7 +78,7 @@ public sealed partial class Resolver
 			} when FindReader(call) is { } reader:
 				return WriteThrough(place, call, reader);
 			
-			case ResolvedFunctionCallExpressionNode { Type: not BorrowType } call when FindReader(call) is { } reader:
+			case ResolvedFunctionCallExpressionNode call when FindReader(call) is { } reader:
 				return WriteThrough(place, call, reader);
 			
 			default:
@@ -104,7 +104,7 @@ public sealed partial class Resolver
 			
 			var info = InstantiateLike(GetFunctionInfo(writer, receiver.Type), call.Function);
 			TrackFunctionUse(info, call.Syntax);
-			return Decay(new ResolvedFunctionCallExpressionNode(info,
+			return AsPlace(new ResolvedFunctionCallExpressionNode(info,
 				[CreateReceiver(receiver, info, op), ..call.Arguments.Skip(1)], call.Syntax) { PlaceOperator = op });
 		}
 		
@@ -121,7 +121,7 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode ResolveIndexing(IndexerExpressionNode node, IResolvedExpressionNode target)
 	{
-		target = Decay(target);
+		target = AsPlace(target);
 		if (!IsInvalid(target) && target.Type is UntypedType)
 			target = MaterializeAsDefault(target);
 		
@@ -229,7 +229,7 @@ public sealed partial class Resolver
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		TrackFunctionUse(info, node);
-		return Decay(new ResolvedFunctionCallExpressionNode(info,
+		return AsPlace(new ResolvedFunctionCallExpressionNode(info,
 				[CreateReceiver(target, info, PlaceOperator.Indexer), ..indices], node)
 			{ PlaceOperator = PlaceOperator.Indexer });
 	}

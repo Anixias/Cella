@@ -14,16 +14,26 @@ Cell: rec
 
 Cell: impl lib.Shows[i32]
 {
-	show: fun(imm self, imm check: fun[imm i32 -> bool]) -> bool => check(imm self.value)
+	show: fun(self, check: ref fun[imm[i32] -> bool]) -> bool => check(@self.value)
 }
 
 main: fun -> i32
 {
 	val cells = lib.Pair(Cell(2), Cell(3))
 	val numbers = lib.Pair(4, 5)
-	printf("%d %d %d %d %d\n", cells.contains(imm 3), cells.contains(imm 4), numbers.contains(imm 5),
-		numbers.contains(imm 6), lib.hasSeven())
+	{
+		val temporary1 = 3
+		val temporary2 = 4
+		val temporary3 = 5
+		val temporary4 = 6
+		printf("%d %d %d %d %d\n", cells.contains(@temporary1), cells.contains(@temporary2), numbers.contains(@temporary3),
+			numbers.contains(@temporary4), lib.hasSeven())
+	}
 	val held = lib.Pair(lib.Holder(lib.Holder(Cell(6))), lib.Holder(lib.Holder(Cell(7))))
-	printf("%d %d\n", held.contains(imm 7), held.contains(imm 8))
+	{
+		val temporary5 = 7
+		val temporary6 = 8
+		printf("%d %d\n", held.contains(@temporary5), held.contains(@temporary6))
+	}
 	ret 0
 }

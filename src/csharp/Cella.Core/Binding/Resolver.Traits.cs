@@ -3,6 +3,7 @@ using Cella.Core.Binding.Conversions;
 using Cella.Core.Binding.Nodes;
 using Cella.Core.Symbols;
 using Cella.Core.Syntax.Nodes;
+using Cella.Core.Text;
 
 namespace Cella.Core.Binding;
 
@@ -17,25 +18,12 @@ public sealed partial class Resolver
 		if (IsInvalid(argument))
 			return new ResolvedInvalidExpressionNode(node, dyn);
 		
-		if (argument is ResolvedMutArgumentExpressionNode mutArgument)
-		{
-			var place = Decay(mutArgument.Place);
-			if (place.Type == dyn)
-				return place;
-			
-			if (CanErase(place.Type, dyn))
-				return Decay(Erase(new ResolvedBorrowExpressionNode(place, _typePool.GetBorrowType(place.Type, true),
-					false, mutArgument.Syntax), _typePool.GetBorrowType(dyn, true)));
-			
-			return Error(node, $"'{place.Type.Name}' doesn't implement '{dyn.TraitName}'", dyn, node.Arguments[0]);
-		}
-		
 		return ConvertToDyn(argument, dyn) ?? Error(node,
-			$"'{Decay(argument).Type.Name}' doesn't implement '{dyn.TraitName}'", dyn, node.Arguments[0]);
+			$"'{AsPlace(argument).Type.Name}' doesn't implement '{dyn.TraitName}'", dyn, node.Arguments[0]);
 	}
 	
 	private static bool IsDynTarget(TypeSymbol type) =>
-		type is DynType or BorrowType { Target: DynType } or PointerType { BaseType: DynType };
+		type is DynType or PointerType { BaseType: DynType };
 	
 	private bool CanErase(TypeSymbol type, DynType dyn) => type switch
 	{
@@ -47,19 +35,10 @@ public sealed partial class Resolver
 	
 	private bool CanConvertToDyn(TypeSymbol source, TypeSymbol target) => target switch
 	{
-		DynType dyn => source == dyn || source switch
-		{
-			BorrowType { Target: var objectType } => objectType == dyn || CanErase(objectType, dyn),
-			var type => CanErase(type, dyn)
-		},
-		BorrowType { Target: DynType dyn, IsMutable: var isMutable } => source switch
-		{
-			BorrowType { Target: var objectType } borrow => (borrow.IsMutable || !isMutable) &&
-			                                                (objectType == dyn || CanErase(objectType, dyn)),
-			var type => !isMutable && (type == dyn || CanErase(type, dyn))
-		},
-		PointerType { BaseType: DynType dyn } => source is PointerType { BaseType: var baseType } &&
-		                                         CanErase(baseType, dyn),
+		DynType dyn => source == dyn || CanErase(source, dyn),
+		PointerType { BaseType: DynType dyn } pointer => source is PointerType { BaseType: var baseType } origin &&
+		                                                 (pointer.IsReadOnly || !origin.IsReadOnly) &&
+		                                                 (baseType == dyn || CanErase(baseType, dyn)),
 		_ => false
 	};
 	
@@ -68,7 +47,7 @@ public sealed partial class Resolver
 		if (source.Type is UntypedType && CanConvertToDyn(GetDefaultType(source), target))
 			source = MaterializeAsDefault(source);
 		else if (source is ResolvedLiteralExpressionNode { Type: UntypedType } literal &&
-		         (target is BorrowType { Target: DynType inner } ? inner : target) is DynType dyn &&
+		         target is DynType dyn &&
 		         FindLiteralConformer(literal, dyn) is { } conformer)
 			source = MaterializeExpression(literal, conformer);
 		
@@ -81,48 +60,32 @@ public sealed partial class Resolver
 			case DynType dyn when source.Type == dyn:
 				return source;
 			
-			case DynType dyn when source.Type is BorrowType { Target: var objectType, IsMutable: var isMutable }:
-				return Decay(objectType == dyn ? source : Erase(source, _typePool.GetBorrowType(dyn, isMutable)));
+			case PointerType { BaseType: DynType dyn } when source.Type is PointerType { BaseType: var baseType } &&
+			                                                baseType == dyn &&
+			                                                _conversionTable.FindImplicit(source.Type, target) is
+				                                                { } readOnly:
+				return new ResolvedConversionExpressionNode(source, readOnly, syntax);
 			
 			case DynType dyn:
-				var borrow = _typePool.GetBorrowType(source.Type, false);
-				var borrowed = new ResolvedBorrowExpressionNode(source, borrow, true, syntax);
-				return Decay(Erase(borrowed, _typePool.GetBorrowType(dyn, false)));
-			
-			case BorrowType { Target: DynType dyn } borrowTarget when source.Type is BorrowType { Target: var t }:
-				return t == dyn
-					? new ResolvedConversionExpressionNode(source,
-						_conversionTable.FindImplicit(source.Type, borrowTarget)!, syntax)
-					: Erase(source, borrowTarget);
-			
-			case BorrowType { Target: DynType dyn } borrowTarget when source.Type == dyn:
-				return new ResolvedBorrowExpressionNode(source, borrowTarget, true, syntax);
-			
-			case BorrowType borrowTarget:
-				return Erase(new ResolvedBorrowExpressionNode(source, _typePool.GetBorrowType(source.Type, false), true,
-					syntax), borrowTarget);
+				return ReadThrough(Erase(TakeImplicitAddress(source), _typePool.GetPointerType(dyn, true)));
 			
 			default:
 				return Erase(source, target);
 		}
 	}
 	
+	private IResolvedExpressionNode TakeErasedAddress(IResolvedExpressionNode value) =>
+		value is ResolvedUnaryOpExpressionNode
+		{
+			Operation.Op: TokenType.OpStar, Operand: ResolvedConversionExpressionNode erased
+		}
+			? erased
+			: TakeImplicitAddress(value);
+	
 	private IResolvedExpressionNode Erase(IResolvedExpressionNode pointer, TypeSymbol target)
 	{
-		var objectType = pointer.Type switch
-		{
-			BorrowType borrow => borrow.Target,
-			PointerType p => p.BaseType,
-			_ => throw new InvalidOperationException()
-		};
-		
-		var dyn = target switch
-		{
-			BorrowType { Target: DynType d } => d,
-			PointerType { BaseType: DynType d } => d,
-			_ => throw new InvalidOperationException()
-		};
-		
+		var objectType = ((PointerType)pointer.Type).BaseType;
+		var dyn = (DynType)((PointerType)target).BaseType;
 		if (objectType is DynType)
 			return new ResolvedConversionExpressionNode(pointer, new DynUpcastConversion(pointer.Type, target),
 				pointer.Syntax);
@@ -221,9 +184,6 @@ public sealed partial class Resolver
 		if (trait is null)
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
-		if (argument is BorrowExpressionNode borrow)
-			return RejectPickBorrow(node, borrow);
-		
 		var name = access.Member.Text;
 		var member = access.Member.SourceLocation;
 		IResolvedExpressionNode? receiver = null;
@@ -232,7 +192,7 @@ public sealed partial class Resolver
 			self = RequireTypeArguments(type, argument);
 		else
 		{
-			receiver = Decay(VisitNode(argument, null));
+			receiver = AsPlace(VisitNode(argument, null));
 			self = receiver.Type;
 		}
 		
@@ -277,21 +237,11 @@ public sealed partial class Resolver
 			: RejectCall(node, candidates);
 	}
 	
-	private ResolvedInvalidExpressionNode RejectPickBorrow(IExpressionNode node, BorrowExpressionNode borrow)
-	{
-		VisitNode(borrow.Value, null);
-		return Error(node, $"Cannot use '{borrow.Keyword.Text}' in trait picks", CurrentTargetType,
-			borrow.Keyword.SourceLocation);
-	}
-	
 	private IResolvedExpressionNode VisitTraitMember(AccessExpressionNode node, TraitType? trait,
 		IExpressionNode argument)
 	{
 		if (trait is null)
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
-		
-		if (argument is BorrowExpressionNode borrow)
-			return RejectPickBorrow(node, borrow);
 		
 		var name = node.Member.Text;
 		var member = node.Member.SourceLocation;
@@ -301,7 +251,7 @@ public sealed partial class Resolver
 			self = RequireTypeArguments(type, argument);
 		else
 		{
-			receiver = Decay(VisitNode(argument, null));
+			receiver = AsPlace(VisitNode(argument, null));
 			self = receiver.Type;
 		}
 		

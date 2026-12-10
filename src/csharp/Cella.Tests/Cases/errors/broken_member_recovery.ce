@@ -5,7 +5,7 @@ A: own rec
 	x: i32
 	y: i32
 	
-	+: op(imm a: A, imm b: A) -> A = a
+	+: op(a: A, b: A) -> A = a
 	
 	drop: op {}
 }

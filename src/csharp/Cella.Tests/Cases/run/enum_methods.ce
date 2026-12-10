@@ -33,7 +33,7 @@ Effect: enum
 
 	weak: fun -> Effect => Effect.mend(1)
 
-	applyTo: fun(self, mut target: Unit)
+	applyTo: fun(self, target: ptr[Unit])
 	{
 		match self
 		{
@@ -93,18 +93,18 @@ Slot: own enum
 	held(buffer: Buffer)
 	count(value: i32)
 
-	id: fun(imm self) -> i32 => match self
+	id: fun(self) -> i32 => match self
 	{
-		held(val buffer) => buffer.id
+		held(@buffer) => buffer.id
 		count(val value) => value
 		empty => 0
 	}
 
 	bump: fun(mut self)
 	{
-		match mut self
+		match self
 		{
-			count(val value) => value += 1
+			count(@value) => *value += 1
 			else => {}
 		}
 	}
@@ -114,9 +114,9 @@ main: fun -> i32
 {
 	var unit = Unit(20, 20)
 	val effect = Effect.strong(3)
-	effect.applyTo(mut unit)
+	effect.applyTo(@unit)
 	printf("%d ", unit.hp)
-	Effect.weak().applyTo(mut unit)
+	Effect.weak().applyTo(@unit)
 	printf("%d ", unit.hp)
 
 	var growing = Effect.hit(5)

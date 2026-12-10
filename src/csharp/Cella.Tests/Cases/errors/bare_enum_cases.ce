@@ -7,7 +7,7 @@ Option[T]: enum
 }
 
 pick: fun(o: Option[i32]) -> i32 => 0
-both[T]: fun(imm o: Option[T]) -> i32 => 0
+both[T]: fun(o: Option[T]) -> i32 => 0
 
 shapes: fun
 {

@@ -199,7 +199,7 @@ public sealed partial class FileParser
 	{
 		if (Match(ref index, _memberContextualKeywords, TokenType.KeywordProp))
 			return !IsOnSameLine(index) || Tokens[index].Type is TokenType.Identifier or TokenType.KeywordFun
-				or TokenType.KeywordRef or TokenType.KeywordImm or TokenType.KeywordMut or TokenType.OpOpenBrace;
+				or TokenType.KeywordRef or TokenType.KeywordImm or TokenType.OpOpenBrace;
 		
 		return Match(ref index, _memberContextualKeywords, _accessorKeywords) && IsOnSameLine(index) &&
 		       Tokens[index].Type is TokenType.OpOpenParen or TokenType.OpArrow or TokenType.OpFatArrow
@@ -367,7 +367,6 @@ public sealed partial class FileParser
 		
 		do
 		{
-			Token? mode = Match(ref index, out var keyword, TokenSets.ParameterModes) ? keyword : null;
 			if (!IsOnSameLine(index))
 			{
 				ReportMissing(index, "a parameter name");
@@ -386,13 +385,13 @@ public sealed partial class FileParser
 			
 			var errors = Diagnostics.ErrorCount;
 			if (Match(ref index, TokenType.OpColon))
-				parameters.Add(new(mode, name, ParseRecoveredType(ref index), null));
+				parameters.Add(new(name, ParseRecoveredType(ref index), null));
 			else if (propertyType is not null)
-				parameters.Add(new(mode, name, propertyType, null));
+				parameters.Add(new(name, propertyType, null));
 			else
 			{
 				ReportMissing(index, "':' and a type");
-				parameters.Add(new(mode, name, MissingType(index), null));
+				parameters.Add(new(name, MissingType(index), null));
 			}
 			
 			SkipBrokenParameter(ref index, errors);
@@ -613,7 +612,7 @@ public sealed partial class FileParser
 		    !Match(ref index, TokenType.OpOpenParen))
 			return false;
 		
-		Match(ref index, TokenSets.ParameterModes);
+		Match(ref index, TokenSets.ReceiverModes);
 		return Peek(index, TokenType.KeywordSelf);
 	}
 	

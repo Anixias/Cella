@@ -14,17 +14,17 @@ Ordering: pub enum
 
 Ord: pub trait
 {
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	{
-		if left < right
+		if *left < *right
 			ret Ordering.less
-		if right < left
+		if *right < *left
 			ret Ordering.greater
 		ret Ordering.equal
 	}
 
-	<: op(imm left: Self, imm right: Self) -> bool => Self.compare(imm left, imm right) == Ordering.less
-	>: op(imm left: Self, imm right: Self) -> bool => Self.compare(imm left, imm right) == Ordering.greater
+	<: op(left: Self, right: Self) -> bool => Self.compare(@left, @right) == Ordering.less
+	>: op(left: Self, right: Self) -> bool => Self.compare(@left, @right) == Ordering.greater
 }
 
 i32: impl Ord
@@ -39,14 +39,14 @@ Version: rec impl Ord
 {
 	major: i32
 
-	compare: fun(imm left: Version, imm right: Version) -> Ordering => i32.compare(imm left.major, imm right.major)
+	compare: fun(left: imm[Version], right: imm[Version]) -> Ordering => i32.compare(@left.major, @right.major)
 }
 
 Score: rec impl Ord
 {
 	points: i32
 
-	<: op(imm left: Score, imm right: Score) -> bool => left.points < right.points
+	<: op(left: Score, right: Score) -> bool => left.points < right.points
 }
 
 smaller[T: Ord]: fun(a: T, b: T) -> T
@@ -58,9 +58,21 @@ smaller[T: Ord]: fun(a: T, b: T) -> T
 
 main: fun -> i32
 {
-	printf("i32 %d %d %d\n", i32(i32.compare(imm 2, imm 5)), smaller(7, 3), i32(9 > 4))
-	printf("u8 %d\n", i32(u8.compare(imm 200u8, imm 100u8)))
+	{
+		val temporary1 = 2
+		val temporary2 = 5
+		printf("i32 %d %d %d\n", i32(i32.compare(@temporary1, @temporary2)), smaller(7, 3), i32(9 > 4))
+	}
+	{
+		val temporary3 = 200u8
+		val temporary4 = 100u8
+		printf("u8 %d\n", i32(u8.compare(@temporary3, @temporary4)))
+	}
 	printf("version %d %d\n", i32(Version(1) < Version(2)), smaller(Version(4), Version(3)).major)
-	printf("score %d %d\n", i32(Score.compare(imm Score(5), imm Score(5))), i32(Score(8) > Score(2)))
+	{
+		val temporary5 = Score(5)
+		val temporary6 = Score(5)
+		printf("score %d %d\n", i32(Score.compare(@temporary5, @temporary6)), i32(Score(8) > Score(2)))
+	}
 	ret 0
 }

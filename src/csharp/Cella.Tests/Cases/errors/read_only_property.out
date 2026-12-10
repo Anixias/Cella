@@ -13,19 +13,19 @@ Error at read_only_property.ce:9:2
 9 │ text.byteLength = 1
     ╘═════════════╛ Cannot reassign read-only properties
 
-Error at read_only_property.ce:10:17
- 9 │ text.byteLength = 1
-10 │ var address = @values.length
-                    ╘═══════════╛ Cannot take the address of unstored values
-
-Error at read_only_property.ce:12:2
-11 │ val pointer = @values
-12 │ pointer.length = 3
+Error at read_only_property.ce:11:2
+10 │ val pointer = @values
+11 │ pointer.length = 3
      ╘════════════╛ Cannot reassign read-only properties
 
-Error at read_only_property.ce:14:2
-13 │ val view = @text
-14 │ view.byteLength = 2
+Error at read_only_property.ce:13:2
+12 │ val view = @text
+13 │ view.byteLength = 2
      ╘═════════════╛ Cannot reassign read-only properties
+
+Error at read_only_property.ce:20:17
+19 │ var values: array[i32, 4]
+20 │ var address = @values.length
+                    ╘═══════════╛ Cannot take the address of unstored values
 
 [compilation failed]

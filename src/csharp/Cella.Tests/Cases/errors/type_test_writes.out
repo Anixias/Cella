@@ -1,0 +1,21 @@
+Hint at type_test_writes.ce:22:1
+21 │ 
+22 │ bad: fun(shape: imm[dyn[Shape]], other: ptr[dyn[Shape]])
+     ╘═╛ 'bad' is never used
+
+Error at type_test_writes.ce:25:3
+24 │ if *shape is Circle @circle
+25 │     circle.radius = 1.0
+         ╘═══════════╛ Cannot write through read-only pointers
+
+Error at type_test_writes.ce:28:3
+27 │ if *other is Circle plain
+28 │     plain.radius = 1.0
+         ╘══════════╛ Cannot reassign read-only pattern bindings
+
+Error at type_test_writes.ce:32:21
+31 │ {
+32 │     Square @square => square.side = 2.0
+                           ╘═════════╛ Cannot write through read-only pointers
+
+[compilation failed]

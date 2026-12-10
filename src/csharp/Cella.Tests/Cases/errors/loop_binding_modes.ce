@@ -17,7 +17,7 @@ Countdown: rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 }
 
 Slots: rec
@@ -40,40 +40,40 @@ SlotCursor: rec
 		ret self.current < 3
 	}
 
-	*: op(mut self) -> mut[i32] => mut self.data[self.current]
+	*: op(mut self) -> ptr[i32] => @self.data[self.current]
 }
 
 main: fun -> i32
 {
 	var counts = [1, 2, 3]
 	val names = [Name(1)]
-	for n in names
+	for @n in names
 	{
 	}
 
-	for c in mut counts
+	for @c in counts
 	{
 	}
 
-	for n in names
+	for @n in names
 	{
 	}
 
-	for mut i in 0..3
+	for @i in 0..3
 	{
 	}
 
 	var down = Countdown(3)
-	for mut x in down
+	for @x in @down
 	{
 	}
 
-	for x in down
+	for x in @down
 	{
 	}
 
 	var slots = Slots([1, 2, 3])
-	for mut s in mut slots
+	for @s in slots
 	{
 	}
 

@@ -9,7 +9,7 @@ Value: own rec
 {
 	x: i32
 
-	<: op(imm a: Value, imm b: Value) -> bool => a.x < b.x
+	<: op(a: Value, b: Value) -> bool => a.x < b.x
 
 	drop: op
 	{
@@ -21,7 +21,7 @@ Owned: own rec
 {
 	n: i32
 
-	as: op(self) -> Value => Value(self.n)
+	as: op(own self) -> Value => Value(self.n)
 
 	drop: op
 	{
@@ -33,7 +33,7 @@ Lent: own rec
 {
 	n: i32
 
-	as: op(imm self) -> Value => Value(self.n)
+	as: op(self) -> Value => Value(self.n)
 
 	drop: op
 	{

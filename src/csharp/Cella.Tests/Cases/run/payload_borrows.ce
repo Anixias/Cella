@@ -32,27 +32,27 @@ Holder: own rec
 	outer: Outer
 }
 
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
 
-describe: fun(imm effect: Effect) -> i32
+describe: fun(effect: imm[Effect]) -> i32
 {
-	match effect
+	match *effect
 	{
-		hold(val buffer) => ret show(imm buffer) + buffer.id
+		hold(@buffer) => ret show(buffer) + buffer.id
 		count(val n) => ret n
 		else => ret 0
 	}
 }
 
-unwrap: fun(imm outer: Outer) -> i32
+unwrap: fun(outer: imm[Outer]) -> i32
 {
-	match outer
+	match *outer
 	{
-		nested(val inner) =>
+		nested(@inner) =>
 		{
-			match inner
+			match *inner
 			{
-				hold(val buffer) => ret 100 + buffer.id
+				hold(@buffer) => ret 100 + buffer.id
 				else => ret -1
 			}
 		}
@@ -64,9 +64,9 @@ aliased: fun -> i32
 {
 	var effect = Effect.hold(Buffer(1))
 	val pointer = @effect
-	match imm effect
+	match effect
 	{
-		hold(val buffer) =>
+		hold(@buffer) =>
 		{
 			*pointer = Effect.hold(Buffer(2))
 			ret buffer.id
@@ -94,10 +94,14 @@ main: fun -> i32
 {
 	val holder = Holder(Outer.nested(Effect.hold(Buffer(7))))
 	var total = 0
-	if imm holder.outer is nested(val inner)
-		total = describe(imm inner)
+	if holder.outer is nested(@inner)
+		total = describe(inner)
 
-	printf("%d %d %d %d\n", describe(Effect.hold(Buffer(3))), unwrap(imm holder.outer), total, describe(Effect.count(4)))
+	{
+		val temporary1 = Effect.hold(Buffer(3))
+		val temporary2 = Effect.count(4)
+		printf("%d %d %d %d\n", describe(@temporary1), unwrap(@holder.outer), total, describe(@temporary2))
+	}
 	printf("%d %d\n", aliased(), copied())
 	ret 0
 }

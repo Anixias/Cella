@@ -5,7 +5,7 @@ Hint at parametric_defaults.ce:14:13
 
 Hint at parametric_defaults.ce:16:17
 15 │ 
-16 │ layout[T, const N: usize]: fun(imm x: T, extra: usize = N * sizeOf(T) + alignOf(T)) -> usize => extra
+16 │ layout[T, const N: usize]: fun(x: T, extra: usize = N * sizeOf(T) + alignOf(T)) -> usize => extra
                      ^ 'N' doesn't match {camelCase}
 
 Hint at parametric_defaults.ce:20:13

@@ -42,7 +42,6 @@ object CellaColors {
 	
 	val OWN_RECORD = key("OWN_RECORD", Rider.CLASS)
 	val RECORD = key("RECORD", Rider.STRUCT)
-	val REF_RECORD = key("REF_RECORD", Rider.STRUCT)
 	val ENUM = key("ENUM", Rider.ENUM)
 	val OWN_ENUM = key("OWN_ENUM", Rider.CLASS)
 	val TRAIT = key("TRAIT", Rider.INTERFACE)

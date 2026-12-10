@@ -69,12 +69,7 @@ stop: const fun -> never
 	}
 }
 
-pointers: const fun(p: ptr[i32]) -> i32
-{
-	var x = 1
-	val address = @x
-	ret *p + *address
-}
+pointers: const fun(p: ptr[i32]) -> i32 => *(p + 1) + p[2]
 
 functions: const fun(f: fun[i32 -> i32]) -> i32
 {
@@ -113,7 +108,7 @@ say: ext const fun(text: cstr) -> i32 => 0
 
 Score: trait
 {
-	value: const fun(self) -> i32
+	value: const fun(own self) -> i32
 	+: const op(a: Self, b: Self) -> Self
 }
 
@@ -121,7 +116,7 @@ Points: rec impl Score
 {
 	amount: i32
 
-	value: fun(self) -> i32 => self.amount
+	value: fun(own self) -> i32 => self.amount
 	+: const op(a: Points, b: Points) -> Points => Points(a.amount + b.amount)
 }
 

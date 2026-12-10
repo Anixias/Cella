@@ -22,10 +22,10 @@ stop: fun(a: i32, b: i32) -> never
 
 sum: fun(a: i32, b: i32) -> Big => Big(a, b, 0, 0)
 
-pick: fun(imm f: fun[i32, i32 -> Big]) -> i32 => 1
-pick: fun(imm f: fun[i32, i32 -> never]) -> i32 => 2
+pick: fun(f: ref fun[i32, i32 -> Big]) -> i32 => 1
+pick: fun(f: ref fun[i32, i32 -> never]) -> i32 => 2
 
-borrow: fun(imm handler: fun[i32, i32 -> Big]) -> i64 => handler(1, 2).b
+borrow: fun(handler: ref fun[i32, i32 -> Big]) -> i64 => handler(1, 2).b
 keep: fun(handler: fun[i32, i32 -> Big]) -> i64 => handler(8, 9).a
 code: fun(handler: fun[i32 -> i32]) -> i32 => handler(30)
 

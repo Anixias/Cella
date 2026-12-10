@@ -1,11 +1,11 @@
 Error at mut_value_borrows.ce:11:25
 10 │ {
-11 │     ret Opt[mut[i32]].some(v)
-                                ^ Cannot mutably borrow values implicitly
+11 │     ret Opt[ptr[i32]].some(*v)
+                                ╘╛ Cannot convert type 'i32' to 'ptr[i32]'
 
 Error at mut_value_borrows.ce:17:20
 16 │ var x = 1
-17 │ val m: mut[i32] = x
-                       ^ Cannot mutably borrow values implicitly
+17 │ val m: ptr[i32] = x
+                       ^ Cannot convert type 'i32' to 'ptr[i32]'
 
 [compilation failed]

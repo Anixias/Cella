@@ -6,12 +6,12 @@ B: own rec
 	drop: op {}
 }
 
-damage: fun(mut hp: i32, amount: i32)
+damage: fun(hp: ptr[i32], amount: i32)
 {
-	hp -= amount
+	*hp -= amount
 }
 
-poke: fun(mut b: B) {}
+poke: fun(b: ptr[B]) {}
 
 main: fun -> i32
 {

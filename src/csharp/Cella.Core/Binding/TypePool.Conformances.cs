@@ -25,7 +25,6 @@ public sealed partial class TypePool
 		conformanceCache?.Clear();
 		memberBlockCache?.Clear();
 		_conformanceInstances.Clear();
-		_forwardedConformances.Clear();
 		ConformanceVersion++;
 	}
 	
@@ -62,50 +61,6 @@ public sealed partial class TypePool
 		else
 			_conformancesByTarget.GetOrAdd(conformance.Target).Add(conformance);
 	}
-	
-	public void SetBorrowForwarding(TraitSymbol trait, BorrowForwarding forwarding)
-	{
-		InvalidateConformanceCache();
-		_borrowForwarding[trait] = forwarding;
-	}
-	
-	private IReadOnlyList<Conformance> GetForwardedConformances(BorrowType borrow)
-	{
-		if (_forwardedConformances.TryGetValue(borrow, out var cached))
-			return cached;
-		
-		List<TraitType> traits = borrow.Target is TypeParameterSymbol parameter
-			? [..GetBounds(parameter).Distinct()]
-			:
-			[
-				..FindConformances(borrow.Target)
-					.Select(conformance => GetConformanceTrait(conformance, borrow.Target))
-					.Distinct()
-			];
-		
-		IReadOnlyList<Conformance> forwarded =
-		[
-			..traits.Where(trait => Forwards(trait, borrow, traits)).Select(trait =>
-				new Conformance(trait.Trait, trait.Arguments, borrow, [], null, SourceLocation.None)
-					{ IsForwarded = true })
-		];
-		
-		if (IsSettled)
-			_forwardedConformances[borrow] = forwarded;
-		
-		return forwarded;
-	}
-	
-	private bool Forwards(TraitType trait, BorrowType borrow, List<TraitType> traits) =>
-		_borrowForwarding.TryGetValue(trait.Trait, out var forwarding) &&
-		(borrow.IsMutable ? forwarding.ThroughMut : forwarding.ThroughImm) &&
-		(!forwarding.CopiesSelf || IsCopy(borrow.Target)) && FindSelfViolation(trait, borrow) is null &&
-		GetRequiredTraits(trait, borrow.Target).All(required => traits.Contains(required) &&
-		                                                        Forwards(required, borrow, traits));
-	
-	private Conformance? FindForwardedConformance(BorrowType borrow, TraitType trait) =>
-		GetForwardedConformances(borrow).FirstOrDefault(conformance =>
-			conformance.Trait == trait.Trait && conformance.Arguments.SequenceEqual(trait.Arguments));
 	
 	private IEnumerable<Conformance> GetConformanceCandidates(TypeSymbol type) =>
 		type is TypeParameterSymbol ? [] : GetExplicitCandidates(type).Concat(GetBlanketCandidates(type));
@@ -183,9 +138,7 @@ public sealed partial class TypePool
 	
 	private IEnumerable<Conformance> ComputeConformances(TypeSymbol type)
 	{
-		var explicitOnes = type is BorrowType borrow
-			? [..GetForwardedConformances(borrow)]
-			: GetExplicitCandidates(type).Where(conformance => Matches(conformance, type)).ToList();
+		var explicitOnes = GetExplicitCandidates(type).Where(conformance => Matches(conformance, type)).ToList();
 		
 		var blankets = GetBlanketCandidates(type).Where(blanket => Matches(blanket, type)).ToList();
 		return explicitOnes.Concat(blankets.Where(blanket =>
@@ -313,9 +266,7 @@ public sealed partial class TypePool
 	public bool IsCallableAs(TypeSymbol type, FunctionType function) => type is InvalidType ||
 	                                                                    GetCallableSignatures(type).Any(signature =>
 		                                                                    FunctionType.SignatureStandsIn(signature,
-			                                                                    function) ||
-		                                                                    type is FunctionType or ClosureType &&
-		                                                                    CopiesForImm(signature, function));
+			                                                                    function));
 	
 	public ImmutableArray<TypeParameterSymbol> GetParameterBounds(TypeParameterSymbol parameter) =>
 		_parameterBounds.GetValueOrDefault(parameter, []);
@@ -441,9 +392,6 @@ public sealed partial class TypePool
 		if (type is TypeParameterSymbol)
 			return null;
 		
-		if (type is BorrowType borrow && FindForwardedConformance(borrow, trait) is { } forwarded)
-			return forwarded;
-		
 		if (GetExplicitCandidates(type).FirstOrDefault(conformance => Provides(conformance, type, trait)) is { } found)
 			return found;
 		
@@ -468,8 +416,7 @@ public sealed partial class TypePool
 			                                      Satisfies(blanket.Parameters, [parameter]) &&
 			                                      GetConformanceArguments(blanket, parameter)
 				                                      .SequenceEqual(trait.Arguments))
-			: type is BorrowType borrow && FindForwardedConformance(borrow, trait) is not null ||
-			  GetConformanceCandidates(type).Any(conformance => conformance != except &&
+			: GetConformanceCandidates(type).Any(conformance => conformance != except &&
 			                                                    Provides(conformance, type, trait));
 	
 	private bool Provides(Conformance conformance, TypeSymbol type, TraitType trait) =>
@@ -506,11 +453,14 @@ public sealed partial class TypePool
 		                                                                    ]));
 	
 	private static bool HasShape(TypeSymbol target, TypeSymbol type) =>
-		target is ArrayType ? type is ArrayType
-		: IsTypedPointer(target) ? IsTypedPointer(type)
-		: target == type.OriginalDefinition;
+		target is ArrayType
+			? type is ArrayType
+			: IsTypedPointer(target)
+				? IsTypedPointer(type) && ((PointerType)target).IsReadOnly == ((PointerType)type).IsReadOnly
+				: target == type.OriginalDefinition;
 	
-	private static bool IsTypedPointer(TypeSymbol type) => type is PointerType && type != NativeSymbols.VoidPtr;
+	private static bool IsTypedPointer(TypeSymbol type) =>
+		type is PointerType && type != NativeSymbols.VoidPtr && type != NativeSymbols.ReadOnlyVoidPtr;
 	
 	public ImmutableArray<TypeSymbol>? BindBlock(ImplSymbol impl, ImmutableArray<TypeSymbol> arguments)
 	{
@@ -923,24 +873,6 @@ public sealed partial class TypePool
 		TypeSymbol expectedType) =>
 		mode == ParameterMode.Value && expectedMode == ParameterMode.Imm &&
 		(type == expectedType || type == GetPassedType(expectedType, mode)) && IsCopy(type);
-	
-	public bool CopiesForImm(FunctionType source, FunctionType target) => !target.IsExternal &&
-	                                                                      source.IsVariadic == target.IsVariadic &&
-	                                                                      source.HasVariadicParameter ==
-	                                                                      target.HasVariadicParameter &&
-	                                                                      FunctionType.ReturnStandsIn(source, target) &&
-	                                                                      source.ParameterTypes.Length ==
-	                                                                      target.ParameterTypes.Length &&
-	                                                                      Enumerable.Range(0,
-		                                                                      source.ParameterTypes.Length).All(i =>
-		                                                                      source.ParameterModes[i]
-			                                                                      .CanStandIn(source.ParameterTypes[i],
-				                                                                      target.ParameterModes[i],
-				                                                                      target.ParameterTypes[i]) ||
-		                                                                      CopiesForImm(source.ParameterModes[i],
-			                                                                      source.ParameterTypes[i],
-			                                                                      target.ParameterModes[i],
-			                                                                      target.ParameterTypes[i]));
 	
 	public static string DescribeConstructorConstraint(string parameters) =>
 		parameters.Length == 0 ? "new" : $"new({parameters})";

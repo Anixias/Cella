@@ -1,17 +1,17 @@
-Error at derived_own_argument_errors.ce:19:30
+Error at derived_own_argument_errors.ce:19:26
 18 │ 
-19 │ loose[B, H]: fun(imm other: Box[H, B]) -> i32 => 0
-                                 ╘═══════╛ Cannot infer 'T' for 'Box'
+19 │ loose[B, H]: fun(other: Box[H, B]) -> i32 => 0
+                             ╘═══════╛ Cannot infer 'T' for 'Box'
 
 Hint at derived_own_argument_errors.ce:20:2
-19 │ loose[B, H]: fun(imm other: Box[H, B]) -> i32 => 0
-20 │ bound[B, H: Holds[V]]: fun(imm other: Box[H, B]) -> usize => sizeOf(V) + sizeOf(T)
+19 │ loose[B, H]: fun(other: Box[H, B]) -> i32 => 0
+20 │ bound[B, H: Holds[V]]: fun(other: Box[H, B]) -> usize => sizeOf(V) + sizeOf(T)
      ╘═══╛ 'bound' is never used
 
-Error at derived_own_argument_errors.ce:21:24
-20 │ bound[B, H: Holds[V]]: fun(imm other: Box[H, B]) -> usize => sizeOf(V) + sizeOf(T)
-21 │ fixed: fun(imm other: Box[Plain, A]) -> i32 => 0
-                           ╘═══════════╛ Cannot infer 'T' for 'Box'
+Error at derived_own_argument_errors.ce:21:20
+20 │ bound[B, H: Holds[V]]: fun(other: Box[H, B]) -> usize => sizeOf(V) + sizeOf(T)
+21 │ fixed: fun(other: Box[Plain, A]) -> i32 => 0
+                       ╘═══════════╛ Cannot infer 'T' for 'Box'
 
 Error at derived_own_argument_errors.ce:24:1
 23 │ 

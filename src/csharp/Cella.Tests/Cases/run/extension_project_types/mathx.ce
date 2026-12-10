@@ -7,7 +7,7 @@ Point: rec
 
 i32: impl
 {
-	offset: fun(imm self, imm p: Point) -> i32 => self + p.x
+	offset: fun(self, p: Point) -> i32 => self + p.x
 }
 
-helper: fun(imm p: Point) -> i32 => p.x
+helper: fun(p: Point) -> i32 => p.x

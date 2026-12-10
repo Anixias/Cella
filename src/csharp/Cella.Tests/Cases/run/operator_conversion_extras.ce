@@ -7,7 +7,7 @@ ext
 
 Display: trait
 {
-	print: fun(imm self, spec: str)
+	print: fun(self, spec: str)
 }
 
 str: impl Display
@@ -29,8 +29,8 @@ Slot: own rec
 {
 	value: Sprite
 
-	as: op(imm self) -> imm[Sprite] => imm self.value
-	as: op(mut self) -> mut[Sprite] => mut self.value
+	as: op(self) -> imm[Sprite] => @self.value
+	as: op(mut self) -> ptr[Sprite] => @self.value
 
 	drop: op
 	{
@@ -42,7 +42,7 @@ Holder: own rec
 	slot: Slot
 }
 
-heal: fun(mut s: Sprite)
+heal: fun(s: ptr[Sprite])
 {
 	s.hp += 10
 }
@@ -64,10 +64,10 @@ say: fun(text: fstr[Display])
 main: fun -> i32
 {
 	var slot = Slot(Sprite(1))
-	val m = mut slot
-	heal(mut m)
+	val m = @slot
+	heal(*m)
 	var holder = Holder(Slot(Sprite(5)))
-	heal(mut holder.slot)
+	heal(holder.slot)
 	printf("%d %d\n", slot.value.hp, holder.slot.value.hp)
 
 	val count = 3

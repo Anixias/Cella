@@ -2,7 +2,7 @@ mod test
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 show: fun(text: fstr[Display])
@@ -12,8 +12,6 @@ show: fun(text: fstr[Display])
 	val b = text.piece
 	val c = text.value(0, 1)
 	val d = text.spec()
-	var j: usize = 0
-	val e = text.piece(mut j)
 	val f = text.missing(0)
 }
 

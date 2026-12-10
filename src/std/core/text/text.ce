@@ -3,9 +3,9 @@
 use std.[Hash, HashBuilder, View]
 use std.cmp.Eq
 
-Text[E: Encoding[T]]: pub ref rec
+Text[E: Encoding[T]]: pub rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt set usize
 	
 	isEmpty: get(self) -> bool => self.length == 0
@@ -23,7 +23,7 @@ Text[E: Encoding[T]]: pub ref rec
 
 Text[E: Encoding[T: Eq]]: impl Eq
 {
-	==: op(imm left: Text[E], imm right: Text[E]) -> bool
+	==: op(left: Text[E], right: Text[E]) -> bool
 	{
 		if left.length != right.length
 			ret false
@@ -37,13 +37,13 @@ Text[E: Encoding[T: Eq]]: impl Eq
 		ret true
 	}
 	
-	!=: op(imm left: Text[E], imm right: Text[E]) -> bool => !(left == right)
+	!=: op(left: Text[E], right: Text[E]) -> bool => !(left == right)
 }
 
 Text[E: Encoding[T]]: impl Hash
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H) =>
-		hashBuilder.writeBytes(...View[u8](ptr[u8](self.data), self.length * sizeOf(T)))
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) =>
+		hashBuilder.writeBytes(...View[u8](imm[u8](self.data), self.length * sizeOf(T)))
 }
 
 Text[Utf8]: impl

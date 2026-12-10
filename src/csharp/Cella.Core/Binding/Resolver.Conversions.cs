@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using Cella.Core.Collections;
 using System.Numerics;
 using Cella.Core.Binding.Constants;
 using Cella.Core.Binding.Conversions;
@@ -25,31 +26,24 @@ public sealed partial class Resolver
 		if (IsInvalid(source) || IsInvalid(target))
 			return new ResolvedConversionExpressionNode(source, new IdentityConversion(target), source.Syntax);
 		
-		if (target is BorrowType { IsMutable: false } borrow && source.Type == borrow.Target)
-			return new ResolvedBorrowExpressionNode(source, borrow, true, source.Syntax);
-		
-		if (target is FStrType fstr && Decay(source).Type == NativeSymbols.Str)
-			return CreateTextTemplate(Decay(source), fstr);
+		if (target is FStrType fstr && AsPlace(source).Type == NativeSymbols.Str)
+			return CreateTextTemplate(AsPlace(source), fstr);
 		
 		if (IsDynTarget(target) && ConvertToDyn(source, target) is { } dynValue)
 			return dynValue;
 		
-		if (source is ResolvedBorrowExpressionNode { IsMutable: true, IsImplicit: false } borrowed &&
-		    FindLendingConversion(borrowed.Place, target) is { } lending)
-			return ApplyUserConversion(new ResolvedMutArgumentExpressionNode(borrowed.Place,
-				_typePool.GetPointerType(borrowed.Place.Type), source.Syntax), lending);
-		
-		if (target is not BorrowType && Decay(source) is var decayed && decayed != source)
-			return ApplyImplicitConversion(decayed, target);
+		if (AsPlace(source) is var place && place != source)
+			return ApplyImplicitConversion(place, target);
 		
 		if (_conversionTable.FindImplicit(source.Type, target) is { } conversion)
 			return new ResolvedConversionExpressionNode(source, conversion, source.Syntax);
 		
 		if (FindUserConversion(source, target) is { } userConversion)
-			return ApplyUserConversion(source, userConversion, null, target);
+			return ApplyUserConversion(source, userConversion);
 		
-		if (FindLendingConversion(source, target) is not null)
-			return Retain(source, Error(source.Syntax, "Cannot mutably borrow arguments implicitly", target));
+		if (IsStored(source) && IsWritablePlace(source) && FindLendingConversion(source, target) is { } lending)
+			return ApplyUserConversion(new ResolvedMutArgumentExpressionNode(MakeWritable(source),
+				_typePool.GetPointerType(source.Type), source.Syntax), lending);
 		
 		if (IsDynTarget(target) && ConvertToDyn(source, target) is { } erased)
 			return erased;
@@ -57,17 +51,11 @@ public sealed partial class Resolver
 		if (source is ResolvedFunctionGroupExpressionNode group)
 			return ReportFunctionMismatch(group, target);
 		
-		if (IsMovedFunctionParameter(source, target))
-			return Retain(source, Error(source.Syntax, "Cannot move read-only parameters", target));
-		
 		if (HoldsDistinctClosures([source.Type, target]))
 			return Retain(source, Error(source.Syntax, "Cannot convert between 'own fun' closures", target));
 		
 		if (TypePool.ContainsInvalid(source.Type) || TypePool.ContainsInvalid(target))
 			return new ResolvedInvalidExpressionNode(source.Syntax, target);
-		
-		if (target is BorrowType { IsMutable: true } mutTarget && source.Type == mutTarget.Target)
-			return Retain(source, Error(source.Syntax, "Cannot mutably borrow values implicitly", target));
 		
 		if (source is ResolvedLiteralExpressionNode { Type: UntypedIntegerType untyped, Value: BigInteger value } &&
 		    target is IntegerType { IsSigned: var isSigned } && !(untyped.IsUnsigned && isSigned))
@@ -183,12 +171,6 @@ public sealed partial class Resolver
 		if (AnyInvalid(a, b))
 			return NativeSymbols.Invalid;
 		
-		if (a is BorrowType { Target: var aTarget } && aTarget == b)
-			return b;
-		
-		if (b is BorrowType { Target: var bTarget } && bTarget == a)
-			return a;
-		
 		if (_conversionTable.FindImplicit(a, b) is not null)
 			return b;
 		
@@ -205,27 +187,30 @@ public sealed partial class Resolver
 			return MaterializeExpression(node, target);
 		
 		if (node?.Type is UntypedType)
-			node = MaterializeExpression(node,
-				target is BorrowType { IsMutable: false } borrow ? borrow.Target : target);
+			node = MaterializeExpression(node, target);
 		
 		return ApplyImplicitConversion(node, target);
 	}
 	
-	private static IResolvedExpressionNode Decay(IResolvedExpressionNode node) =>
-		node is not ResolvedBorrowExpressionNode { IsImplicit: false } && node.Type is BorrowType borrow
-			? new ResolvedUnaryOpExpressionNode(node, new NativeImpl(TokenType.OpStar, borrow.Target), node.Syntax)
+	private static IResolvedExpressionNode AsPlace(IResolvedExpressionNode node) =>
+		node is ResolvedFunctionCallExpressionNode { PlaceOperator: not null, Type: PointerType }
+			? ReadThrough(node)
 			: node;
 	
-	private IResolvedExpressionNode ApplyArgumentConversion(IResolvedExpressionNode arg, FunctionConversion conversion,
-		TypeSymbol target)
+	private static ResolvedUnaryOpExpressionNode ReadThrough(IResolvedExpressionNode pointer) =>
+		new(pointer, new NativeImpl(TokenType.OpStar, ((PointerType)pointer.Type).BaseType), pointer.Syntax);
+	
+	private ResolvedImplicitAddressExpressionNode TakeImplicitAddress(IResolvedExpressionNode place) =>
+		new(place, _typePool.GetPointerType(place.Type, true), place.Syntax);
+	
+	private IResolvedExpressionNode ApplyArgumentConversion(IResolvedExpressionNode arg, FunctionConversion conversion)
 	{
-		var converted = ApplyUserConversion(arg, conversion);
-		return arg is ResolvedMutArgumentExpressionNode argument &&
-		       conversion.Function.Symbol.Kind != FunctionKind.Free &&
-		       conversion.Function.Signature.ReturnType is BorrowType && !IsInvalid(converted)
-			? ApplyMutArgument(new ResolvedMutArgumentExpressionNode(converted,
-				_typePool.GetPointerType(converted.Type), argument.Syntax), target)
-			: converted;
+		if (arg is not ResolvedMutArgumentExpressionNode && conversion.Function.Symbol.Kind != FunctionKind.Free &&
+		    conversion.Function.Signature.GetMode(0) == ParameterMode.Mut && IsStored(arg) && IsWritablePlace(arg))
+			arg = new ResolvedMutArgumentExpressionNode(MakeWritable(arg), _typePool.GetPointerType(arg.Type),
+				arg.Syntax);
+		
+		return ApplyUserConversion(arg, conversion);
 	}
 	
 	private FunctionConversion? FindUserConversion(IResolvedExpressionNode source, TypeSymbol target,
@@ -233,9 +218,9 @@ public sealed partial class Resolver
 	{
 		var (value, use) = source switch
 		{
-			ResolvedMutArgumentExpressionNode argument => (Decay(argument.Place), ParameterMode.Mut),
-			ResolvedOwnExpressionNode owned => (Decay(owned.Value), ParameterMode.Value),
-			_ => (Decay(source), ParameterMode.Value)
+			ResolvedMutArgumentExpressionNode argument => (AsPlace(argument.Place), ParameterMode.Mut),
+			ResolvedOwnExpressionNode owned => (AsPlace(owned.Value), ParameterMode.Value),
+			_ => (AsPlace(source), ParameterMode.Value)
 		};
 		
 		return IsInvalid(value)
@@ -259,7 +244,7 @@ public sealed partial class Resolver
 					.Select(info => InferConversion(info, type, literal))
 					.OfType<FunctionInfo>()
 					.Select(info => (Info: info,
-						Cost: MatchConversionSource(type, literal, info.Signature.ParameterTypes[0])))
+						Cost: MatchConversionSource(type, literal, info)))
 					.Where(static candidate => candidate.Cost < int.MaxValue)
 		];
 		
@@ -275,10 +260,20 @@ public sealed partial class Resolver
 		};
 	}
 	
-	private int MatchConversionSource(TypeSymbol type, ResolvedLiteralExpressionNode? literal, TypeSymbol parameter)
+	private TypeSymbol ToConversionSource(FunctionInfo info, TypeSymbol type) =>
+		type is PointerType { IsReadOnly: false } pointer &&
+		info.Signature.GetDeclaredType(0) is PointerType { IsReadOnly: true }
+			? _typePool.GetPointerType(pointer.BaseType, true)
+			: type;
+	
+	private int MatchConversionSource(TypeSymbol type, ResolvedLiteralExpressionNode? literal, FunctionInfo info)
 	{
+		var parameter = info.Signature.ParameterTypes[0];
 		if (type == parameter)
 			return 0;
+		
+		if (ToConversionSource(info, type) == parameter)
+			return 1;
 		
 		return type is UntypedType untyped && (literal is null || LiteralFits(literal, parameter))
 			? untyped.MaterializationCost(parameter, MaterializationMode.Overload)
@@ -287,14 +282,14 @@ public sealed partial class Resolver
 	
 	private List<FunctionInfo> FindOutwardConversions(TypeSymbol type, ParameterMode use, TypeSymbol target,
 		bool isExplicit) => FindOutwardConversions(type, use, isExplicit,
-		result => Produces(result, target, use == ParameterMode.Mut));
-
+		result => result == target);
+	
 	private List<FunctionInfo> FindOutwardConversions(TypeSymbol type, ParameterMode use, bool isExplicit,
 		Func<TypeSymbol, bool> produces)
 	{
 		if (type is UntypedType)
 			return [];
-
+		
 		var matching = GetMethods(type, "as")
 			.Concat(isExplicit ? GetMethods(type, "new") : [])
 			.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Method } &&
@@ -312,12 +307,32 @@ public sealed partial class Resolver
 			.FirstOrDefault(static infos => infos.Count > 0) ?? [];
 	}
 	
-	private static bool Produces(TypeSymbol result, TypeSymbol target, bool isMutable) => isMutable
-		? result is BorrowType { IsMutable: true } borrow && borrow.Target == target
-		: result == target || result is BorrowType { IsMutable: false } view && view.Target == target;
+	private IEnumerable<ArrayType> FindConvertibleArrays(TypeSymbol target, BigInteger length)
+	{
+		var conversions = _typePool.MemberBlocks
+			.Where(block => block.Target is ArrayType && IsActive(block.Impl))
+			.SelectMany(static block => block.Impl.Functions.Select(method => (block.Impl, Method: method)))
+			.Where(static entry => entry.Method is
+				{ Name: "as", Function: { IsConversion: true, Kind: FunctionKind.Method } });
+		
+		foreach (var (impl, method) in conversions)
+		{
+			var signature = _signatures.GetFunctionInfo(method.Function).Signature;
+			var variables = new OrderedSet<TypeParameterSymbol>(impl.TypeParameters);
+			var bindings = new Dictionary<TypeParameterSymbol, TypeSymbol>();
+			if (_typePool.TryUnify(signature.ReturnType, target, variables, bindings) &&
+			    _typePool.Substitute(signature.GetDeclaredType(0), bindings) is ArrayType source &&
+			    (source.LengthParameter is not null || source.Length == length) &&
+			    !TypePool.FindTypeParameters(source.ElementType).Intersect(variables).Any() &&
+			    _typePool.GetArrayType(source.ElementType, length) is var array &&
+			    (FindOutwardConversions(array, ParameterMode.Value, target, false).Count > 0 ||
+			     FindWritableViews(array, target).Any()))
+				yield return array;
+		}
+	}
 	
 	private IEnumerable<FunctionInfo> GetInwardConversions(TypeSymbol target) =>
-		target is BorrowType or UntypedType or NamedTypeSymbol { IsGenericDefinition: true }
+		target is UntypedType or NamedTypeSymbol { IsGenericDefinition: true }
 			? []
 			: GetMethods(target, "as")
 				.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Free } &&
@@ -347,29 +362,30 @@ public sealed partial class Resolver
 	{
 		if (args is not [var arg] || IsInvalid(arg) || IsInvalid(target))
 			return [];
-
+		
 		if (target is NamedTypeSymbol { IsGenericDefinition: true } definition)
 			return arg is ResolvedMutArgumentExpressionNode
 				? []
 				:
 				[
-					..FindOutwardConversions(Decay(arg is ResolvedOwnExpressionNode own ? own.Value : arg).Type,
+					..FindOutwardConversions(AsPlace(arg is ResolvedOwnExpressionNode own ? own.Value : arg).Type,
 							ParameterMode.Value, true,
 							result => result != definition && result.OriginalDefinition == definition)
 						.Select(static info => new ConversionCallable(info, info.Signature.ReturnType))
 				];
-
+		
 		if (arg is ResolvedMutArgumentExpressionNode argument)
 			return
 			[
 				..GetInwardConversions(target)
 					.Where(static info => info.Signature.GetMode(0) == ParameterMode.Mut)
-					.Select(info => InferConversion(info, Decay(argument.Place).Type, null))
+					.Select(info => InferConversion(info, AsPlace(argument.Place).Type, null))
 					.OfType<FunctionInfo>()
+					.Concat(FindWritableViews(AsPlace(argument.Place).Type, target))
 					.Select(info => new ConversionCallable(info, target))
 			];
 		
-		var value = Decay(arg is ResolvedOwnExpressionNode owned ? owned.Value : arg);
+		var value = AsPlace(arg is ResolvedOwnExpressionNode owned ? owned.Value : arg);
 		
 		return
 		[
@@ -382,14 +398,14 @@ public sealed partial class Resolver
 	}
 	
 	private IResolvedExpressionNode ApplyUserConversion(IResolvedExpressionNode source, FunctionConversion conversion,
-		IExpressionNode? syntax = null, TypeSymbol? target = null)
+		IExpressionNode? syntax = null)
 	{
 		if (!conversion.IsAmbiguous)
-			return CallConversion(conversion.Function, source, syntax ?? source.Syntax, target);
+			return CallConversion(conversion.Function, source, syntax ?? source.Syntax);
 		
-		var from = Decay(source is ResolvedMutArgumentExpressionNode argument ? argument.Place : source).Type;
-		var to = conversion.To is BorrowType borrow ? borrow.Target : conversion.To;
-		return Error(syntax ?? source.Syntax, $"Conversion from '{from.Name}' to '{to.Name}' is ambiguous", to);
+		var from = AsPlace(source is ResolvedMutArgumentExpressionNode argument ? argument.Place : source).Type;
+		return Error(syntax ?? source.Syntax, $"Conversion from '{from.Name}' to '{conversion.To.Name}' is ambiguous",
+			conversion.To);
 	}
 	
 	private static bool PassesOwnParameter(IResolvedExpressionNode source, FunctionInfo info) => source switch
@@ -401,7 +417,7 @@ public sealed partial class Resolver
 	};
 	
 	private IResolvedExpressionNode CallConversion(FunctionInfo info, IResolvedExpressionNode source,
-		IExpressionNode syntax, TypeSymbol? target = null)
+		IExpressionNode syntax)
 	{
 		if (CurrentResolutionContext.ContainingFunction?.Symbol == info.Symbol && PassesOwnParameter(source, info))
 			Diagnostics.Add(new(DiagnosticSeverity.Warning, syntax.SourceLocation,
@@ -416,7 +432,8 @@ public sealed partial class Resolver
 				ResolvedMutArgumentExpressionNode argument =>
 					ApplyMutArgument(argument, info.Signature.ParameterTypes[0]),
 				ResolvedOwnExpressionNode => source,
-				_ => Decay(source)
+				{ Type: PointerType } => ApplyImplicitConversion(source, info.Signature.ParameterTypes[0]),
+				_ => AsPlace(source)
 			};
 			
 			return new ResolvedFunctionCallExpressionNode(info, [value], syntax) { IsConversion = true };
@@ -424,9 +441,9 @@ public sealed partial class Resolver
 		
 		var receiver = source switch
 		{
-			ResolvedMutArgumentExpressionNode argument => Decay(argument.Place),
+			ResolvedMutArgumentExpressionNode argument => AsPlace(argument.Place),
 			ResolvedOwnExpressionNode => source,
-			_ => Decay(source)
+			_ => AsPlace(source)
 		};
 		
 		var call = new ResolvedFunctionCallExpressionNode(info, [CreateReceiver(receiver, info)], syntax)
@@ -434,6 +451,6 @@ public sealed partial class Resolver
 			IsConversion = true
 		};
 		
-		return target is BorrowType && call.Type == target ? call : Decay(call);
+		return call;
 	}
 }

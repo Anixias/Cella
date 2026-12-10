@@ -3,19 +3,14 @@ Error at growing_destructors.ce:9:14
 9 │     val next = Box[ptr[T]](null)
                    ╘═════════╛ Instantiating 'Box' never ends
 
-Error at growing_destructors.ce:19:21
-18 │ {
-19 │     val next = deeper(self)
-                           ╘══╛ Cannot borrow arguments implicitly
-
-Error at growing_destructors.ce:23:35
+Error at growing_destructors.ce:23:36
 22 │ 
-23 │ deeper[T]: fun(imm c: Cell[T]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
-                                       ╘══════════╛ Instantiating 'Cell' never ends
+23 │ deeper[T]: fun(c: imm[Cell[T]]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
+                                        ╘══════════╛ Instantiating 'Cell' never ends
 
-Error at growing_destructors.ce:23:51
+Error at growing_destructors.ce:23:52
 22 │ 
-23 │ deeper[T]: fun(imm c: Cell[T]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
-                                                       ╘══════════╛ Instantiating 'Cell' never ends
+23 │ deeper[T]: fun(c: imm[Cell[T]]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
+                                                        ╘══════════╛ Instantiating 'Cell' never ends
 
 [compilation failed]

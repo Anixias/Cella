@@ -1,0 +1,11 @@
+drop 2
+take 2
+drop 1
+drop 0
+take 0
+drop 10
+full 10
+empty
+drop 11
+full 11
+[exit code 0]

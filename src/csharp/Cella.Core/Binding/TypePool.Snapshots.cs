@@ -32,7 +32,6 @@ public sealed partial class TypePool
 		snapshot.Save(_parametricArrayTypes);
 		snapshot.Save(_valueArguments);
 		snapshot.Save(_pointerTypes);
-		snapshot.Save(_borrowTypes);
 		snapshot.Save(_dynTypes);
 		snapshot.Save(_parameterDynTypes);
 		snapshot.SaveNested(_traitTypes);
@@ -58,7 +57,6 @@ public sealed partial class TypePool
 		snapshot.Save(_matchValues);
 		snapshot.SaveNested(_instances);
 		snapshot.Save(_completedInstances);
-		snapshot.Save(_borrowChecks);
 		snapshot.SaveNested(_functionInstances);
 		snapshot.Save(_genericFunctions);
 		snapshot.Save(_genericGlobals);
@@ -72,8 +70,6 @@ public sealed partial class TypePool
 		snapshot.Save(_blanketBoundsInProgress);
 		snapshot.Save(_blanketLookupsInProgress);
 		snapshot.Save(_instancesInProgress);
-		snapshot.Save(_borrowForwarding);
-		snapshot.Save(_forwardedConformances);
 		snapshot.Save(_conformanceInstances);
 		snapshot.Save(_bounds);
 		snapshot.Save(_parameterBounds);

@@ -17,7 +17,7 @@ Effect: own enum
 
 make: fun(id: i32) -> Effect => Effect.hold(Buffer(id))
 take: fun(buffer: Buffer) -> i32 => buffer.id
-touch: fun(mut buffer: Buffer)
+touch: fun(buffer: ptr[Buffer])
 {
 }
 
@@ -37,11 +37,11 @@ used: fun -> i32
 	}
 }
 
-parameter: fun(imm effect: Effect) -> i32
+parameter: fun(effect: imm[Effect]) -> i32
 {
-	match effect
+	match *effect
 	{
-		hold(val buffer) => ret take(buffer)
+		hold(@buffer) => ret take(*buffer)
 		else => ret 0
 	}
 }

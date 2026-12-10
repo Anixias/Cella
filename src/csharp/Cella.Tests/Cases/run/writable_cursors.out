@@ -1,6 +1,6 @@
 Hint at writable_cursors.ce:25:11
 24 │ 
-25 │ as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](ptr[T](ptr(@values)), N)
+25 │ as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](ptr[T](ptr(values)), N)
               ^ 'N' doesn't match {camelCase}
 
 3 5 7

@@ -24,7 +24,7 @@ public sealed partial class Resolver
 		if (operand.Type is NeverType)
 			return operand;
 		
-		operand = Decay(operand);
+		operand = AsPlace(operand);
 		var declared = GetMethods(operand.Type, QuestionName).Where(static method => method.HasReceiver).ToList();
 		if (declared.Count == 0)
 			return Error(node, $"Cannot use '?' on '{operand.Type.Name}'", CurrentTargetType);

@@ -99,12 +99,7 @@ public sealed partial class CodeGenerator
 		return glue;
 	}
 	
-	private static DynType GetDynTarget(TypeSymbol type) => type switch
-	{
-		BorrowType { Target: DynType target } => target,
-		PointerType { BaseType: DynType target } => target,
-		_ => throw new InvalidOperationException()
-	};
+	private static DynType GetDynTarget(TypeSymbol type) => (DynType)((PointerType)type).BaseType;
 	
 	private LLVMValueRef GetDynTable(DynConversion conversion)
 	{
@@ -146,7 +141,6 @@ public sealed partial class CodeGenerator
 	
 	private LLVMValueRef GetDynCallEntry(FunctionType function, TypeSymbol objectType) => objectType switch
 	{
-		ClosureType closure when TakesCopies(closure.Signature, function) => GetClosureCallThunk(function, closure),
 		ClosureType closure => GetFunctionValue(closure.Function),
 		FunctionType stored => GetStoredCallThunk(function, stored),
 		_ => throw new InvalidOperationException()

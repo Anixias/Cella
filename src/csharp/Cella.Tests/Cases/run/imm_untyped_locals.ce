@@ -8,11 +8,11 @@ ext
 main: fun -> i32
 {
 	var a = 1
-	val reader = imm a
+	val reader = @a
 	a = 5
 	var total = 2.5
-	val view = imm total
+	val view = @total
 	total += 1.0
-	printf("%d %.1f\n", reader, view)
+	printf("%d %.1f\n", (*reader), (*view))
 	ret 0
 }

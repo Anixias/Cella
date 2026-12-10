@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-Chars: ref rec
+Chars: rec
 {
 	text: str
 	offset: usize
@@ -21,16 +21,16 @@ Chars: ref rec
 		ret true
 	}
 
-	*: op(imm self) -> char => self.current
+	*: op(self) -> char => self.current
 }
 
-Entry: ref rec
+Entry: rec
 {
 	key: imm[i32]
-	value: mut[i32]
+	value: ptr[i32]
 }
 
-Pairs: ref rec
+Pairs: rec
 {
 	keys: ptr[i32]
 	values: ptr[i32]
@@ -47,14 +47,14 @@ Pairs: ref rec
 		ret self.index < self.count
 	}
 
-	*: op(imm self) -> Entry => Entry(imm self.keys[self.index], mut self.values[self.index])
+	*: op(self) -> Entry => Entry(@self.keys[self.index], @self.values[self.index])
 }
 
 Counter: rec
 {
 	n: i32
 
-	*: op(imm self) -> i32 => self.n * 2
+	*: op(self) -> i32 => self.n * 2
 }
 
 main: fun -> i32
@@ -66,7 +66,7 @@ main: fun -> i32
 	var keys = [1, 2, 3]
 	var values = [10, 20, 30]
 	for entry in Pairs(@keys[0], @values[0], 3, 0, false)
-		entry.value += entry.key
+		*entry.value += *entry.key
 
 	val counter = Counter(21)
 	printf("%d %d %d %d %d\n", sum, values[0], values[2], *counter, counter.n)

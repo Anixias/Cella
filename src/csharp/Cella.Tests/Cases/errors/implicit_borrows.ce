@@ -8,7 +8,7 @@ Token: own rec
 	{
 	}
 
-	peek: fun(imm self) -> i32 => self.id
+	peek: fun(self) -> i32 => self.id
 }
 
 Pair: own rec
@@ -16,7 +16,7 @@ Pair: own rec
 	token: Token
 }
 
-read: fun(imm token: Token) -> i32 => token.id
+read: fun(token: imm[Token]) -> i32 => token.id
 
 main: fun -> i32
 {
@@ -24,8 +24,9 @@ main: fun -> i32
 	val pair = Pair(Token(2))
 	val tokens = [Token(3), Token(4)]
 	val pointer = @token
-	val get: fun[imm Token -> i32] = read
+	val get: fun[imm[Token] -> i32] = read
 	val sum = read(token) + read(pair.token) + read(tokens[0]) + read(*pointer) + get(token)
-	val fine = read(imm token) + read(Token(5)) + token.peek() + get(imm pair.token)
+	val temporary = Token(5)
+	val fine = read(@token) + read(@temporary) + token.peek() + get(@pair.token)
 	ret 0
 }

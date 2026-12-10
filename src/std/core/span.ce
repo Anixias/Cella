@@ -1,6 +1,6 @@
 ﻿mod std
 
-Span[T]: pub ref rec
+Span[T]: pub rec
 {
 	data: pvt set ptr[T]
 	length: pvt set usize
@@ -23,20 +23,19 @@ Span[T]: pub ref rec
 	}
 	
 	as: op(self) -> View[T] => View[T](self.data, self.length)
-	as[const count: usize]: op(mut values: array[T, count]) -> Span[T] => Span[T](@values, count)
 	
-	[]: op(self, index: usize) -> mut[T]
+	[]: op(self, index: usize) -> ptr[T]
 	{
 		if index >= self.length
 			panic "index out of bounds"
 		
-		ret mut self.data[index]
+		ret @self.data[index]
 	}
 	
 	in: op(self) -> SpanCursor[T] => SpanCursor[T](self.data, self.length)
 }
 
-SpanCursor[T]: pub ref rec
+SpanCursor[T]: pub rec
 {
 	data: pvt ptr[T]
 	length: pvt usize
@@ -55,5 +54,5 @@ SpanCursor[T]: pub ref rec
 		ret self.position <= self.length
 	}
 	
-	*: op(self) -> mut[T] => mut self.data[self.position - 1]
+	*: op(self) -> ptr[T] => @self.data[self.position - 1]
 }

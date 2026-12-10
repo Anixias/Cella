@@ -58,8 +58,8 @@ public sealed partial class TypePool
 		if (_lambdaTypes.TryGetValue((shared, lambda), out var existing))
 			return existing;
 		
-		var type = new FunctionType(shared.IsExternal, shared.IsRef, shared.ParameterTypes, shared.ParameterModes,
-			shared.ReturnType, shared.IsVariadic, shared.HasVariadicParameter)
+		var type = new FunctionType(shared.IsExternal, shared.IsRef, shared.ParameterTypes, shared.ReturnType,
+			shared.IsVariadic, shared.HasVariadicParameter)
 		{
 			Lambda = lambda,
 			Shared = shared,
@@ -71,24 +71,21 @@ public sealed partial class TypePool
 		return type;
 	}
 	
-	public FunctionType GetFunctionType(bool isExternal, IEnumerable<TypeSymbol> parameterTypes,
-		IEnumerable<ParameterMode> parameterModes, TypeSymbol returnType, bool isRef = false, bool isVariadic = false,
-		bool hasVariadicParameter = false)
+	public FunctionType GetFunctionType(bool isExternal, IEnumerable<TypeSymbol> parameterTypes, TypeSymbol returnType,
+		bool isRef = false, bool isVariadic = false, bool hasVariadicParameter = false)
 	{
 		var parameters = parameterTypes.ToImmutableArray();
-		var modes = parameterModes.ToImmutableArray();
 		var existing = _functionTypes.Find(type => type.IsExternal == isExternal && type.IsRef == isRef &&
 		                                           type.IsVariadic == isVariadic &&
 		                                           type.HasVariadicParameter == hasVariadicParameter &&
 		                                           type.ReturnType == returnType &&
-		                                           type.ParameterTypes.SequenceEqual(parameters) &&
-		                                           type.ParameterModes.SequenceEqual(modes));
+		                                           type.ParameterTypes.SequenceEqual(parameters));
 		
 		if (existing is not null)
 			return existing;
 		
-		var functionType = new FunctionType(isExternal, isRef, parameters, modes, returnType, isVariadic,
-			hasVariadicParameter);
+		var functionType =
+			new FunctionType(isExternal, isRef, parameters, returnType, isVariadic, hasVariadicParameter);
 		
 		_functionTypes.Add(functionType);
 		var size = isExternal ? StorageSize.Ptr : (ISize)StorageSize.Sum(StorageSize.Ptr, StorageSize.Ptr);
@@ -102,7 +99,7 @@ public sealed partial class TypePool
 		
 		if (isRef)
 			ConversionTable.Add(new FreeConversion(
-				GetFunctionType(false, parameters, modes, returnType, false, isVariadic, hasVariadicParameter),
+				GetFunctionType(false, parameters, returnType, false, isVariadic, hasVariadicParameter),
 				functionType,
 				ConversionKind.Implicit));
 		
@@ -117,25 +114,41 @@ public sealed partial class TypePool
 		_ => type
 	};
 	
-	public PointerType GetPointerType(TypeSymbol baseType)
+	public PointerType GetPointerType(TypeSymbol baseType, bool isReadOnly = false)
 	{
-		if (_pointerTypes.TryGetValue(baseType, out var existing))
+		if (baseType == NativeSymbols.Void)
+			return isReadOnly ? PointerType.ReadOnlyVoidPtr : PointerType.VoidPtr;
+		
+		if (_pointerTypes.TryGetValue((baseType, isReadOnly), out var existing))
 			return existing;
 		
-		var ptrType = new PointerType(baseType);
-		_pointerTypes[baseType] = ptrType;
+		var ptrType = new PointerType(baseType, isReadOnly);
+		_pointerTypes[(baseType, isReadOnly)] = ptrType;
+		var voidPtr = isReadOnly ? PointerType.ReadOnlyVoidPtr : PointerType.VoidPtr;
+		if (isReadOnly)
+		{
+			var writable = GetPointerType(baseType);
+			ConversionTable.Add(new FreeConversion(writable, ptrType, ConversionKind.Implicit));
+			ConversionTable.Add(new FreeConversion(ptrType, writable, ConversionKind.Explicit));
+		}
+		
 		if (baseType is DynType)
 		{
 			SizeTable.Register(ptrType, FatPointerSize);
-			ConversionTable.Add(new DynCastConversion(ptrType, PointerType.VoidPtr, ConversionKind.Implicit, 1));
+			ConversionTable.Add(new DynCastConversion(ptrType, voidPtr, ConversionKind.Implicit, 1));
+			if (!isReadOnly)
+				ConversionTable.Add(new DynCastConversion(ptrType, PointerType.ReadOnlyVoidPtr,
+					ConversionKind.Implicit, 1));
+			
 			return ptrType;
 		}
 		
 		SizeTable.Register(ptrType, StorageSize.Ptr);
 		
-		// All pointers can be implicitly converted to ptr / explicitly converted from ptr
-		ConversionTable.Add(new NativeConversion(ptrType, PointerType.VoidPtr, ConversionKind.Implicit, 1));
-		ConversionTable.Add(new NativeConversion(PointerType.VoidPtr, ptrType, ConversionKind.Explicit, 0));
+		ConversionTable.Add(new NativeConversion(ptrType, voidPtr, ConversionKind.Implicit, 1));
+		ConversionTable.Add(new NativeConversion(voidPtr, ptrType, ConversionKind.Explicit, 0));
+		if (!isReadOnly)
+			ConversionTable.Add(new NativeConversion(ptrType, PointerType.ReadOnlyVoidPtr, ConversionKind.Implicit, 1));
 		
 		// All pointers can be explicitly converted to/from usize and isize
 		ConversionTable.Add(new NativeConversion(ptrType, NativeSymbols.UIntSize, ConversionKind.Explicit, 0));
@@ -149,24 +162,10 @@ public sealed partial class TypePool
 		return ptrType;
 	}
 	
-	public BorrowType GetBorrowType(TypeSymbol target, bool isMutable)
-	{
-		if (_borrowTypes.TryGetValue((target, isMutable), out var existing))
-			return existing;
-		
-		var borrowType = new BorrowType(target, isMutable);
-		_borrowTypes[(target, isMutable)] = borrowType;
-		SizeTable.Register(borrowType, target is DynType ? FatPointerSize : StorageSize.Ptr);
-		if (isMutable)
-			ConversionTable.Add(new FreeConversion(borrowType, GetBorrowType(target, false), ConversionKind.Implicit));
-		
-		return borrowType;
-	}
-	
 	private static ISize FatPointerSize => StorageSize.Sum(StorageSize.Ptr, StorageSize.Ptr);
 	
 	public static bool IsFatPointer(TypeSymbol type) =>
-		type is PointerType { BaseType: DynType } or BorrowType { Target: DynType };
+		type is PointerType { BaseType: DynType };
 	
 	public DynType GetDynType(TraitType trait)
 	{
@@ -216,7 +215,7 @@ public sealed partial class TypePool
 		[
 			CreateFStrPart(fstrType, "piece", FStrPart.Piece, NativeSymbols.Str),
 			CreateFStrPart(fstrType, "spec", FStrPart.Spec, NativeSymbols.Str),
-			CreateFStrPart(fstrType, "value", FStrPart.Value, GetBorrowType(value, false))
+			CreateFStrPart(fstrType, "value", FStrPart.Value, GetPointerType(value, true))
 		];
 		
 		return fstrType;
@@ -277,7 +276,6 @@ public sealed partial class TypePool
 		DynType dyn => dyn,
 		ArrayType array => FindValueDyn(array.ElementType),
 		FunctionType function => FindValueDyn(function.ReturnType) ?? function.ParameterTypes
-			.Where((_, i) => function.ParameterModes[i] == ParameterMode.Value)
 			.Select(FindValueDyn)
 			.FirstOrDefault(static dyn => dyn is not null),
 		_ => null
@@ -295,11 +293,7 @@ public sealed partial class TypePool
 		SizeTable.Register(arrayType,
 			() => GetPartSizes([elementType]) is [var size] ? StorageSize.Product(size, length) : null);
 		
-		// To pointer
-		var arrayPtrType = GetPointerType(arrayType);
-		var elementPtrType = GetPointerType(elementType);
-		ConversionTable.Add(new NativeConversion(arrayPtrType, elementPtrType, ConversionKind.Implicit, 1));
-		
+		AddArrayPointerConversions(arrayType, elementType);
 		return arrayType;
 	}
 	
@@ -318,10 +312,20 @@ public sealed partial class TypePool
 		var arrayType = new ArrayType(elementType, BigInteger.MinusOne, length);
 		_parametricArrayTypes[(elementType, length)] = arrayType;
 		CreateArrayMembers(arrayType);
+		AddArrayPointerConversions(arrayType, elementType);
+		return arrayType;
+	}
+	
+	private void AddArrayPointerConversions(ArrayType arrayType, TypeSymbol elementType)
+	{
 		ConversionTable.Add(new NativeConversion(GetPointerType(arrayType), GetPointerType(elementType),
 			ConversionKind.Implicit, 1));
 		
-		return arrayType;
+		ConversionTable.Add(new NativeConversion(GetPointerType(arrayType), GetPointerType(elementType, true),
+			ConversionKind.Implicit, 1));
+		
+		ConversionTable.Add(new NativeConversion(GetPointerType(arrayType, true), GetPointerType(elementType, true),
+			ConversionKind.Implicit, 1));
 	}
 	
 	public ValueArgumentType GetValueArgument(BigInteger value)

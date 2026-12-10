@@ -9,10 +9,10 @@ Buf[T]: rec
 {
 	n: T
 
-	make: fun(imm self) -> i32
+	make: fun(self) -> i32
 	{
 		val other: Buf[T] = self
-		val c = Cur[T](imm self)
+		val c = Cur[T](@self)
 		val x: i32 = other
 		ret x
 	}

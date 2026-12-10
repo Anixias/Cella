@@ -37,7 +37,7 @@ public sealed partial class Resolver
 		if (operand.Type is NeverType && op.Type != TokenType.OpAt)
 			return operand;
 		
-		operand = Decay(operand);
+		operand = AsPlace(operand);
 		switch (op.Type)
 		{
 			// Special unary operators that aren't stored in the registry
@@ -101,19 +101,102 @@ public sealed partial class Resolver
 		var type when (FindDereference(type, ParameterMode.Value) ?? FindDereference(type, ParameterMode.Mut)) is
 			{ } dereference => IsAmbiguousOperator(type, dereference)
 				? Error(node, DescribeAmbiguousOperator("*", type), CurrentTargetType)
-				: Decay(CallOperator(operand, dereference, node, PlaceOperator.Dereference)),
+				: AsPlace(CallOperator(operand, dereference, node, PlaceOperator.Dereference)),
 		var type when GetMethods(type, "*").Where(static method => method.HasReceiver).ToList() is
 			{ Count: > 0 } hidden => Error(node, ReportHiddenMember(node.SourceLocation, "*",
 			hidden.Select(static method => method.Function)), CurrentTargetType),
 		_ => Error(node, $"Cannot dereference type '{operand.Type.Name}'", CurrentTargetType)
 	};
 	
-	private ResolvedUnaryOpExpressionNode ResolveAddressOf(TokenType opType, IResolvedExpressionNode operand,
+	private IResolvedExpressionNode ResolveAddressOf(TokenType opType, IResolvedExpressionNode operand,
 		UnaryOpExpressionNode node)
 	{
-		var ptrType = _typePool.GetPointerType(operand.Type);
-		return new(operand, new NativeImpl(opType, ptrType), node);
+		if (!IsInvalid(operand) && !IsAddressable(operand))
+			return Error(node.Operand, $"Cannot take the address of {TypeChecker.DescribeUnstored(operand)}",
+				CurrentTargetType);
+		
+		if (TypeChecker.IsConstantPlace(operand))
+			return Error(node.Operand, "Cannot take the address of constants", CurrentTargetType);
+		
+		var isWritable = IsWritablePlace(operand);
+		if (isWritable)
+			operand = MakeWritable(operand);
+		
+		var ptrType = _typePool.GetPointerType(operand.Type, !isWritable);
+		return new ResolvedUnaryOpExpressionNode(operand, new NativeImpl(opType, ptrType), node);
 	}
+	
+	private bool IsWritablePlace(IResolvedExpressionNode place) => place switch
+	{
+		ResolvedVarExpressionNode { Symbol: var variable } => IsWritable(variable),
+		ResolvedGlobalExpressionNode { Symbol: var global } => global.IsMutable &&
+		                                                       (global.ContainingType is not { } owner ||
+		                                                        CanAccess(owner, global.WriteVisibility)),
+		ResolvedAccessExpressionNode { Member: FieldSymbol field, Target: var target } =>
+			CanAccess(target.Type is PointerType pointer ? pointer.BaseType : target.Type, field.WriteVisibility) &&
+			(target.Type is PointerType through ? !through.IsReadOnly : IsWritablePlace(target)),
+		ResolvedIndexerExpressionNode { Target: { Type: ArrayType } target } => IsWritablePlace(target),
+		ResolvedIndexerExpressionNode { Target.Type: PointerType pointer } => !pointer.IsReadOnly,
+		ResolvedIndexerExpressionNode { Target.Type: StringType } => false,
+		ResolvedUnaryOpExpressionNode
+		{
+			Operation.Op: TokenType.OpStar,
+			Operand: ResolvedFunctionCallExpressionNode { Type: PointerType { IsReadOnly: false } }
+		} => true,
+		ResolvedUnaryOpExpressionNode
+			{
+				Operation.Op: TokenType.OpStar, Operand: ResolvedFunctionCallExpressionNode call
+			}
+			when FindReader(call) is { } reader => CanWriteThrough(call, reader),
+		ResolvedFunctionCallExpressionNode call when FindReader(call) is { } reader =>
+			CanWriteThrough(call, reader),
+		ResolvedUnaryOpExpressionNode
+		{
+			Operation.Op: TokenType.OpStar,
+			Operand: ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsAlias: true } binding }
+		} => binding.IsMutBinding,
+		ResolvedAssignmentExpressionNode assignment => IsWritablePlace(assignment.Left),
+		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar, Operand.Type: var pointer } =>
+			pointer is PointerType { IsReadOnly: false },
+		_ => true
+	};
+	
+	private bool IsAddressable(IResolvedExpressionNode place) => place switch
+	{
+		ResolvedVarExpressionNode or ResolvedGlobalExpressionNode => true,
+		ResolvedAccessExpressionNode { Member: FieldSymbol } e => e.Target.Type is PointerType ||
+		                                                          IsAddressable(e.Target),
+		ResolvedIndexerExpressionNode { Target.Type: StringType or PointerType } => true,
+		ResolvedIndexerExpressionNode e => IsAddressable(e.Target),
+		ResolvedUnaryOpExpressionNode
+		{
+			Operation.Op: TokenType.OpStar,
+			Operand: ResolvedConversionExpressionNode
+			{
+				Source: ResolvedImplicitAddressExpressionNode { Place: var erased }
+			}
+		} => IsAddressable(erased),
+		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar } => true,
+		ResolvedFunctionCallExpressionNode call when FindReader(call) is { } reader =>
+			FindPlaceOperator(call.Arguments[0].Type, reader.GetName(), ParameterMode.Mut) is not null &&
+			IsAddressableReceiver(call),
+		ResolvedAssignmentExpressionNode e => IsAddressable(e.Left),
+		ResolvedConversionExpressionNode { Source.Type: FunctionType { Shared: { } shared } } e when
+			e.Type == shared => IsAddressable(e.Source),
+		_ => false
+	};
+	
+	private bool IsAddressableReceiver(ResolvedFunctionCallExpressionNode call) => call.Arguments switch
+	{
+		[ResolvedMutArgumentExpressionNode argument, ..] => IsAddressable(argument.Place),
+		[{ Type: PointerType }, ..] => true,
+		[var receiver, ..] => IsAddressable(receiver),
+		_ => false
+	};
+	
+	private bool CanWriteThrough(ResolvedFunctionCallExpressionNode call, PlaceOperator reader) =>
+		FindPlaceOperator(call.Arguments[0].Type, reader.GetName(), ParameterMode.Mut) is not null &&
+		IsWritablePlace(call.Arguments[0]);
 	
 	private static bool IsAssignment(TokenType op) => op is TokenType.OpEqual or TokenType.OpPlusEqual
 		or TokenType.OpMinusEqual or TokenType.OpStarEqual or TokenType.OpSlashEqual or TokenType.OpPercentEqual
@@ -151,10 +234,7 @@ public sealed partial class Resolver
 			}
 			
 			if (op.Type != TokenType.OpEqual)
-				return ResolveCompoundAssignment(node, Decay(MaterializeAsDefault(left)), isOwnStore);
-			
-			if (left.Type is BorrowType borrow)
-				return ResolveBorrowAssignment(node, left, borrow, isOwnStore);
+				return ResolveCompoundAssignment(node, AsPlace(MaterializeAsDefault(left)), isOwnStore);
 			
 			var right = VisitNode(node.Right, left.Type);
 			return new ResolvedAssignmentExpressionNode(left.Type, left, op, right, null, node, isOwnStore);
@@ -165,18 +245,18 @@ public sealed partial class Resolver
 			var isConjunction = op.Type == TokenType.OpAmpersandAmpersand;
 			IResolvedExpressionNode left, right;
 			var leftTrial = OpenCheckpoint();
-			left = Decay(VisitOperand(node.Left, candidates, 0));
+			left = AsPlace(VisitOperand(node.Left, candidates, 0));
 			if (!isConjunction && left is ResolvedInvalidExpressionNode { NeedsTargetType: true })
 			{
 				Rollback(leftTrial);
-				right = Decay(VisitOperand(node.Right, candidates, 1));
-				left = Decay(VisitPeerOperand(node.Left, () => VisitOperand(node.Left, candidates, 0), right.Type));
+				right = AsPlace(VisitOperand(node.Right, candidates, 1));
+				left = AsPlace(VisitPeerOperand(node.Left, () => VisitOperand(node.Left, candidates, 0), right.Type));
 			}
 			else
 			{
 				Commit(leftTrial);
 				right = isConjunction
-					? Decay(VisitInScope(node.Right, GetTrueBindings(left)))
+					? AsPlace(VisitInScope(node.Right, GetTrueBindings(left)))
 					: VisitRightOperand(node.Right, op, left);
 			}
 			
@@ -189,14 +269,14 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode PreferSymbol(IResolvedExpressionNode operand) =>
 		operand is ResolvedCaseNameExpressionNode { Symbol: not null } caseName
-			? Decay(GetFallback(caseName))
+			? AsPlace(GetFallback(caseName))
 			: operand;
 	
 	private IResolvedExpressionNode VisitRightOperand(IExpressionNode syntax, Token op, IResolvedExpressionNode left)
 	{
 		var leftType = left.Type;
 		var operators = _operatorRegistry.GetBinaryCandidates(op.Type);
-		return Decay(VisitPeerOperand(syntax,
+		return AsPlace(VisitPeerOperand(syntax,
 			() => VisitOperand(syntax, [..operators, ..FindOperatorCallables(leftType, op.Text)], 1, leftType),
 			leftType));
 	}
@@ -445,13 +525,13 @@ public sealed partial class Resolver
 	{
 		// We push null to allow sub-expressions to resolve naturally; then, we attempt to implicit cast to actual type
 		for (var i = 0; i < operands.Length; i++)
-			visited[i] ??= IsCaseNameSyntax(operands[i]) ? null : Decay(VisitNode(operands[i], null));
+			visited[i] ??= IsCaseNameSyntax(operands[i]) ? null : AsPlace(VisitNode(operands[i], null));
 		
 		var peers = visited.OfType<IResolvedExpressionNode>().Select(static operand => operand.Type).ToList();
 		return
 		[
 			..operands.Select((operand, i) =>
-				visited[i] ?? VisitCaseName(operand, peers) ?? Decay(VisitNode(operand, null)))
+				visited[i] ?? VisitCaseName(operand, peers) ?? AsPlace(VisitNode(operand, null)))
 		];
 	}
 	
@@ -569,17 +649,6 @@ public sealed partial class Resolver
 		
 		return null;
 	}
-	
-	private static bool IsBorrowedFunctionParameter(IResolvedExpressionNode node) =>
-		node is ResolvedVarExpressionNode { Symbol: ParameterSymbol { Mode: ParameterMode.Imm } } &&
-		node.Type is FunctionType { IsRef: true, IsExternal: false };
-	
-	private bool IsMovedFunctionParameter(IResolvedExpressionNode node, TypeSymbol target) =>
-		IsBorrowedFunctionParameter(node) && node.Type is FunctionType function &&
-		_typePool.GetPlainFunctionType(function) == target;
-	
-	private static string GetDisplayName(IResolvedExpressionNode node) =>
-		IsBorrowedFunctionParameter(node) && node.Type is FunctionType function ? function.PlainName : node.Type.Name;
 	
 	private static TypeSymbol? FindNullableOperand(IResolvedExpressionNode left, IResolvedExpressionNode right) =>
 		(left.Type, right.Type) switch

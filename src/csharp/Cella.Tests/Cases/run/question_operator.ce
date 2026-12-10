@@ -20,7 +20,7 @@ Result[T, E]: enum
 	ok(value: T)
 	err(error: E)
 
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		ok(val value) => value
 		err(val error) => ret Result.err(error)
@@ -32,7 +32,7 @@ Option[T]: enum
 	none
 	some(value: T)
 
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		some(val value) => value
 		none => ret Option.none
@@ -43,7 +43,7 @@ Wrap[T]: enum
 {
 	held(inner: Option[T])
 
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		held(val inner) => inner?
 	}
@@ -53,14 +53,14 @@ Probe: own rec
 {
 	texture: Texture
 
-	?: op(self) -> i32 => self.texture.id
+	?: op(own self) -> i32 => self.texture.id
 }
 
 Sized[T]: enum
 {
 	held(value: T)
 
-	?: op(self) -> usize => sizeOf(T)
+	?: op(own self) -> usize => sizeOf(T)
 }
 
 parse: fun(n: i32) -> Result[i32, i32]

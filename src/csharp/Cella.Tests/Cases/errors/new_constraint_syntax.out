@@ -19,10 +19,10 @@ Error at new_constraint_syntax.ce:9:18
                      ^ Expected ',' or ')'
                      | To match the '(' on line 9
 
-Error at new_constraint_syntax.ce:11:17
+Error at new_constraint_syntax.ce:11:14
 10 │ 
 11 │ fifth[T: new(mut)]: fun -> i32 = 0
-                     ^ Expected a type
+                  ╘═╛ Expected a type
 
 Error at new_constraint_syntax.ce:13:18
 12 │ 

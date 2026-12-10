@@ -56,10 +56,6 @@ public sealed partial class SignatureCollector
 			{
 				_typePool.RegisterPayloadField(enumCase.Fields[i], types[i]);
 				ReportHiddenType(enumCase.Fields[i].Node!.Type, types[i], enumType.Visibility, enumType.Name);
-				if (!node.IsRef && !TypePool.ContainsTypeParameters(types[i]) && _typePool.HoldsBorrows(types[i]))
-					Diagnostics.Add(ReportStoredBorrow(enumCase.Fields[i].Node!.Type, node.Identifier, node.Modifiers,
-						"enums", "enum"));
-				
 				if (!node.IsOwn && !node.IsExternal && _typePool.OwnsConcretely(types[i]))
 					Diagnostics.Add(new(DiagnosticSeverity.Error, enumCase.Fields[i].Node!.Type.SourceLocation,
 						"Cannot store owning values in enums that aren't 'own'"));
@@ -152,10 +148,6 @@ public sealed partial class SignatureCollector
 		}
 		
 		ReportHiddenType(node, type, enumType.Visibility, enumType.Name);
-		if (!enumType.IsRef && !TypePool.ContainsTypeParameters(type) && _typePool.HoldsBorrows(type))
-			Diagnostics.Add(ReportStoredBorrow(node, enumType.Node.Identifier, enumType.Node.Modifiers, "enums",
-				"enum match"));
-		
 		return type;
 	}
 	

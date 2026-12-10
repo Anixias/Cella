@@ -275,7 +275,7 @@ public sealed partial class Lowerer
 		private void DeclareSubject(LocalVariableSymbol subject, Value value)
 		{
 			var location = subject.Identifier.SourceLocation;
-			var initializer = subject is { IsBorrowBinding: true, Type: PointerType pointer }
+			var initializer = subject is { IsAlias: true, Type: PointerType pointer }
 				? new UnaryOpValue(pointer, value, UnaryOperation.AddressOf, location)
 				: value;
 			
@@ -378,7 +378,7 @@ public sealed partial class Lowerer
 		private static bool IsSimpleTest(ResolvedPattern pattern) =>
 			!pattern.HasBindings && !pattern.IsConditional;
 		
-		private void BindPattern(Value subject, ResolvedPattern pattern, bool ownsValue, bool holdsBorrowed = false)
+		private void BindPattern(Value subject, ResolvedPattern pattern, bool ownsValue, bool holdsRecords = false)
 		{
 			if (pattern.TestedType is not null)
 			{
@@ -403,14 +403,14 @@ public sealed partial class Lowerer
 			{
 				var payload = new EnumPayloadValue(payloadTypes[i], subject, enumCase, i, subject.SourceLocation);
 				var element = pattern.Elements.Length > i ? pattern.Elements[i] : null;
-				if (holdsBorrowed && pattern.Bindings[i] is null && IsBorrowedRecord(element))
+				if (holdsRecords && pattern.Bindings[i] is null && IsHeldRecord(element))
 				{
 					_heldSlots.Add(element!);
 					BindPattern(StoreTemporary(new MoveValue(payload), "held"), element!, false);
 				}
 				else if (element is { Case: not null } && pattern.Bindings[i] is null)
 				{
-					BindPattern(payload, element, ownsValue, holdsBorrowed);
+					BindPattern(payload, element, ownsValue, holdsRecords);
 				}
 				else
 				{
@@ -419,7 +419,7 @@ public sealed partial class Lowerer
 			}
 		}
 		
-		private bool IsBorrowedRecord(ResolvedPattern? element) =>
+		private bool IsHeldRecord(ResolvedPattern? element) =>
 			element is { Record: not null, TestedType: null, HasBindings: true } && !MovesParts(element);
 		
 		private void BindFields(Value record, ResolvedPattern pattern, bool ownsValue)
@@ -440,7 +440,7 @@ public sealed partial class Lowerer
 				return;
 			
 			var location = binding.Identifier.SourceLocation;
-			if (binding is { IsBorrowBinding: true, Type: PointerType pointer })
+			if (binding is { Type: PointerType pointer } && (binding.IsAlias || binding.IsPointerBinding))
 				GetOrMakeBlock().Instructions.Add(new LocalVarInstruction(binding,
 					new UnaryOpValue(pointer, slot, UnaryOperation.AddressOf, location), location, CurrentScopeId));
 			else if (_typePool.NeedsDrop(slot.Type))
@@ -452,7 +452,7 @@ public sealed partial class Lowerer
 		
 		private void ReleaseScrutinee(Value scrutinee, ResolvedPattern? pattern, bool isGuarded)
 		{
-			if (isGuarded && pattern is not null && pattern.AllBindings.Any(static binding => binding.IsBorrowBinding))
+			if (isGuarded && pattern is not null && pattern.AllBindings.Any(static binding => binding.IsAlias))
 				return;
 			
 			if (pattern is { Case: not null })
@@ -516,6 +516,6 @@ public sealed partial class Lowerer
 		}
 		
 		private bool MovesParts(ResolvedPattern pattern) =>
-			pattern.AllBindings.Any(binding => !binding.IsBorrowBinding && _typePool.NeedsDrop(binding.Type));
+			pattern.AllBindings.Any(binding => !binding.IsAlias && _typePool.NeedsDrop(binding.Type));
 	}
 }

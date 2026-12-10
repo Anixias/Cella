@@ -16,24 +16,19 @@ Hint at redundant_markers.ce:42:11
 
 Hint at redundant_markers.ce:53:1
 52 │ 
-53 │ within[T: Eq + Ord]: fun(imm value: T, imm low: T) -> bool => low < value || value == low
+53 │ within[T: Eq + Ord]: fun(value: imm[T], low: imm[T]) -> bool => *low < *value || *value == *low
      ╘════╛ 'within' is never used
 
 Hint at redundant_markers.ce:53:11
 52 │ 
-53 │ within[T: Eq + Ord]: fun(imm value: T, imm low: T) -> bool => low < value || value == low
+53 │ within[T: Eq + Ord]: fun(value: imm[T], low: imm[T]) -> bool => *low < *value || *value == *low
                ╘╛ Redundant 'Eq'
                 | Required by 'Ord'
 
 Hint at redundant_markers.ce:55:1
 54 │ 
-55 │ look: fun(imm texture: Texture) -> i32
+55 │ look: fun(texture: imm[Texture]) -> i32
      ╘══╛ 'look' is never used
-
-Hint at redundant_markers.ce:57:13
-56 │ {
-57 │     val same = imm texture
-                    ╘═╛ Redundant 'imm'
 
 Hint at redundant_markers.ce:61:1
 60 │ 

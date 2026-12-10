@@ -272,12 +272,12 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	                                        	y: i32
 	                                        }
 	                                        
-	                                        sum: fun(imm point: Point) -> i32 => point.x + point.y
+	                                        sum: fun(point: Point) -> i32 => point.x + point.y
 	                                        
 	                                        main: fun -> i32
 	                                        {
 	                                        	val origin = Point(1, 2)
-	                                        	ret sum(imm origin)
+	                                        	ret sum(origin)
 	                                        }
 	                                        
 	                                        """;
@@ -309,10 +309,10 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		await File.WriteAllTextAsync(SourcePath, NavigationSource, Token);
 		await InitializeAsync();
 		
-		Assert.Equal(Code("sum: fun(imm point: Point) -> i32"), await HoverAsync(13, 6));
-		Assert.Equal(Code("val origin: Point"), await HoverAsync(13, 14));
-		Assert.Equal(Code("x: i32"), await HoverAsync(8, 43));
-		Assert.Equal(Code("Point: rec"), await HoverAsync(8, 21));
+		Assert.Equal(Code("sum: fun(point: Point) -> i32"), await HoverAsync(13, 6));
+		Assert.Equal(Code("val origin: Point"), await HoverAsync(13, 10));
+		Assert.Equal(Code("x: i32"), await HoverAsync(8, 39));
+		Assert.Equal(Code("Point: rec"), await HoverAsync(8, 17));
 		Assert.Equal(Code("Point: rec"), await HoverAsync(12, 15));
 		
 		var function = await DefinitionAsync(13, 6);
@@ -323,11 +323,11 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		var type = await DefinitionAsync(12, 15);
 		Assert.Equal(2, (int)type!["range"]!["start"]!["line"]!);
 		
-		var field = await DefinitionAsync(8, 43);
+		var field = await DefinitionAsync(8, 39);
 		Assert.Equal(4, (int)field!["range"]!["start"]!["line"]!);
 		Assert.Equal(1, (int)field["range"]!["start"]!["character"]!);
 		
-		Assert.Null(await DefinitionAsync(8, 30));
+		Assert.Null(await DefinitionAsync(8, 26));
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
@@ -388,7 +388,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                         
 		                                         Holder[Box[Inner]]: impl
 		                                         {
-		                                         	size: fun(imm self) -> usize => sizeOf(Inner)
+		                                         	size: fun(self) -> usize => sizeOf(Inner)
 		                                         }
 		                                         
 		                                         main: fun -> i32 => 0
@@ -396,8 +396,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                         """, Token);
 		
 		await InitializeAsync();
-		Assert.Equal(Code("Inner"), await HoverAsync(8, 40));
-		var definition = await DefinitionAsync(8, 40);
+		Assert.Equal(Code("Inner"), await HoverAsync(8, 36));
+		var definition = await DefinitionAsync(8, 36);
 		Assert.Equal(6, (int)definition!["range"]!["start"]!["line"]!);
 		Assert.Equal(11, (int)definition["range"]!["start"]!["character"]!);
 		Assert.Equal(0, await ShutDownAsync());
@@ -411,14 +411,14 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                         
 		                                         Shows[Q]: trait
 		                                         {
-		                                         	show: fun(imm self) -> i32
+		                                         	show: fun(self) -> i32
 		                                         }
 		                                         
 		                                         Pair[T]: rec { first: T }
 		                                         
 		                                         Pair[T: Shows[Item: copy]]: impl
 		                                         {
-		                                         	take: fun(imm self, value: Item) -> i32 => 0
+		                                         	take: fun(self, value: Item) -> i32 => 0
 		                                         }
 		                                         
 		                                         main: fun -> i32 => 0
@@ -426,8 +426,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                         """, Token);
 		
 		await InitializeAsync();
-		Assert.Equal(Code("Item"), await HoverAsync(11, 29));
-		var definition = await DefinitionAsync(11, 29);
+		Assert.Equal(Code("Item"), await HoverAsync(11, 25));
+		var definition = await DefinitionAsync(11, 25);
 		Assert.Equal(9, (int)definition!["range"]!["start"]!["line"]!);
 		Assert.Equal(14, (int)definition["range"]!["start"]!["character"]!);
 		Assert.Equal(0, await ShutDownAsync());
@@ -441,14 +441,14 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                         
 		                                         Shows[Q]: trait
 		                                         {
-		                                         	show: fun(imm self) -> i32
+		                                         	show: fun(self) -> i32
 		                                         }
 		                                         
 		                                         Pair[T]: rec { first: T }
 		                                         
 		                                         Pair[T: Shows[Item]]: impl
 		                                         {
-		                                         	take: fun(imm self, value: Item) -> i32 => 0
+		                                         	take: fun(self, value: Item) -> i32 => 0
 		                                         }
 		                                         
 		                                         main: fun -> i32 => 0
@@ -456,8 +456,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                         """, Token);
 		
 		await InitializeAsync();
-		Assert.Equal(Code("Item"), await HoverAsync(11, 29));
-		var definition = await DefinitionAsync(11, 29);
+		Assert.Equal(Code("Item"), await HoverAsync(11, 25));
+		var definition = await DefinitionAsync(11, 25);
 		Assert.Equal(9, (int)definition!["range"]!["start"]!["line"]!);
 		Assert.Equal(14, (int)definition["range"]!["start"]!["character"]!);
 		Assert.Equal(0, await ShutDownAsync());
@@ -541,7 +541,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                                     {
 		                                                     	t: T
 		                                                     
-		                                                     	?: op(self) -> T => self.t
+		                                                     	?: op(own self) -> T => self.t
 		                                                     }
 		                                                     
 		                                                     main: fun -> i32
@@ -551,7 +551,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                                     }
 		                                                     """));
 		
-		Assert.Equal(Code("?: op(self) -> i32"), await HoverAsync(12, 6));
+		Assert.Equal(Code("?: op(own self) -> i32"), await HoverAsync(12, 6));
 		var declaration = await DefinitionAsync(12, 6);
 		Assert.Equal(6, (int)declaration!["range"]!["start"]!["line"]!);
 		Assert.Equal(1, (int)declaration["range"]!["start"]!["character"]!);
@@ -597,10 +597,10 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		await File.WriteAllTextAsync(SourcePath, NavigationSource, Token);
 		await InitializeAsync();
 		
-		Assert.Equal(["8:20", "12:14"], await UsagesAsync(2, 2, false));
-		Assert.Equal(["2:0", "8:20", "12:14"], await UsagesAsync(12, 16, true));
-		Assert.Equal(["8:37", "8:47"], await UsagesAsync(8, 14, false));
-		Assert.Equal(["8:43"], await UsagesAsync(4, 1, false));
+		Assert.Equal(["8:16", "12:14"], await UsagesAsync(2, 2, false));
+		Assert.Equal(["2:0", "8:16", "12:14"], await UsagesAsync(12, 16, true));
+		Assert.Equal(["8:33", "8:43"], await UsagesAsync(8, 10, false));
+		Assert.Equal(["8:39"], await UsagesAsync(4, 1, false));
 		Assert.Equal(["13:5"], await UsagesAsync(8, 0, false));
 		Assert.Equal(0, await ShutDownAsync());
 	}
@@ -659,19 +659,19 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 			"5:1:1 property declaration",
 			"5:4:3 keyword defaultLibrary",
 			"8:0:5 function declaration",
-			"8:15:5 parameter declaration",
-			"8:22:5 struct",
-			"8:32:3 keyword defaultLibrary",
-			"8:39:5 parameter",
-			"8:45:1 property",
-			"8:49:5 parameter",
-			"8:55:1 property",
+			"8:11:5 parameter declaration",
+			"8:18:5 struct",
+			"8:28:3 keyword defaultLibrary",
+			"8:35:5 parameter",
+			"8:41:1 property",
+			"8:45:5 parameter",
+			"8:51:1 property",
 			"10:0:4 function declaration",
 			"10:13:3 keyword defaultLibrary",
 			"12:5:6 variable declaration readonly",
 			"12:14:5 struct",
 			"13:5:5 function",
-			"13:15:6 variable readonly"
+			"13:11:6 variable readonly"
 		], await ClassifyAsync(NavigationSource.Replace("sum", "total")));
 		
 		Assert.Equal(0, await ShutDownAsync());
@@ -748,7 +748,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 {
 		                                 	x: i32
 		                                 	
-		                                 	+: op(imm a: A, imm b: A) -> A = a
+		                                 	+: op(a: A, b: A) -> A = a
 		                                 }
 		                                 
 		                                 B: rec
@@ -781,7 +781,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 Point: rec
 		                                 {
 		                                 	x: i32
-		                                 	scale: fun(imm self, factor) -> i32 => self.x
+		                                 	scale: fun(self, factor) -> i32 => self.x
 		                                 }
 		                                 
 		                                 main: fun -> i32 => Point(1).scale(2)
@@ -794,8 +794,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		Assert.Contains("7:46:8 parameter", tokens);
 		Assert.Contains("7:55:4 property accessor", tokens);
 		Assert.Contains("7:61:8 parameter", tokens);
-		Assert.Contains("12:22:6 parameter declaration", tokens);
-		Assert.Contains("12:45:1 property", tokens);
+		Assert.Contains("12:18:6 parameter declaration", tokens);
+		Assert.Contains("12:41:1 property", tokens);
 		Assert.Contains("15:29:5 method", tokens);
 		Assert.Equal(0, await ShutDownAsync());
 	}
@@ -815,15 +815,15 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 			"4:4:1 typeParameter",
 			"5:1:1 method declaration",
 			"5:4:2 keyword",
-			"5:11:1 parameter declaration",
-			"5:14:3 struct",
-			"5:18:1 typeParameter",
-			"5:26:1 parameter declaration",
-			"5:29:3 struct",
-			"5:33:1 typeParameter",
-			"5:40:1 typeParameter",
-			"5:45:1 parameter",
-			"5:47:1 property",
+			"5:7:1 parameter declaration",
+			"5:10:3 struct",
+			"5:14:1 typeParameter",
+			"5:18:1 parameter declaration",
+			"5:21:3 struct",
+			"5:25:1 typeParameter",
+			"5:32:1 typeParameter",
+			"5:37:1 parameter",
+			"5:39:1 property",
 			"8:0:5 variable declaration readonly static",
 			"8:13:3 keyword defaultLibrary",
 			"10:0:4 function declaration",
@@ -848,7 +848,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                       Vec[T: copy]: rec
 		                       {
 		                       	x: T
-		                       	+: op(imm a: Vec[T], imm b: Vec[T]) -> T => a.x
+		                       	+: op(a: Vec[T], b: Vec[T]) -> T => a.x
 		                       }
 		                       
 		                       limit: const i32 = 4
@@ -864,7 +864,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                       
 		                       """));
 		
-		Assert.Equal(Code("+: op(imm a: Vec[i64], imm b: Vec[i64]) -> i64"), await HoverAsync(15, 11));
+		Assert.Equal(Code("+: op(a: Vec[i64], b: Vec[i64]) -> i64"), await HoverAsync(15, 11));
 		Assert.Equal(Code("const count: i32 = 3"), await HoverAsync(14, 22));
 		Assert.Equal(Code("char"), await HoverAsync(13, 17));
 		Assert.Equal(["15:11"], await UsagesAsync(5, 1, false));
@@ -969,12 +969,12 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 
 		                                 Show: trait
 		                                 {
-		                                 	show: fun(imm self) -> i32
+		                                 	show: fun(self) -> i32
 		                                 }
 		                                 
 		                                 Meters: impl Show
 		                                 {
-		                                 	show: fun(imm self) -> i32 => self.value
+		                                 	show: fun(self) -> i32 => self.value
 		                                 }
 		                                 
 		                                 main: fun -> i32
@@ -1060,10 +1060,10 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 {
 		                                 	inner: Point
 		                                 
-		                                 	*: op(imm self) -> imm[Point] => self.inner
+		                                 	*: op(self) -> imm[Point] => @self.inner
 		                                 }
 		                                 
-		                                 View: ref rec
+		                                 View: rec
 		                                 {
 		                                 	point: imm[Point]
 		                                 }
@@ -1078,7 +1078,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 {
 		                                 	val b = Box(Point(2))
 		                                 	val p = Point(1)
-		                                 	val v = View(imm p)
+		                                 	val v = View(@p)
 		                                 	val c = Color.red
 		                                 	ret b.x + v.point.x
 		                                 }
@@ -1111,7 +1111,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 """);
 		
 		Assert.Contains("2:0:5 struct declaration", tokens);
-		Assert.Contains("14:0:4 struct declaration ref", tokens);
+		Assert.Contains("14:0:4 struct declaration", tokens);
 		Assert.Contains("34:0:6 struct declaration own", tokens);
 		Assert.Contains("41:0:5 struct declaration own", tokens);
 		Assert.Contains("43:9:6 struct own", tokens);
@@ -1124,9 +1124,9 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		Assert.Contains("31:11:1 variable readonly", tokens);
 		Assert.DoesNotContain(tokens, static token => token.StartsWith("31:12:1 "));
 		
-		Assert.Equal(Code("*: op(imm self) -> imm[Point]"), await HoverAsync(31, 6));
+		Assert.Equal(Code("*: op(self) -> imm[Point]"), await HoverAsync(31, 6));
 		Assert.Equal(Code("val b: Box"), await HoverAsync(31, 5));
-		Assert.Equal(Code("View: ref rec"), await HoverAsync(29, 9));
+		Assert.Equal(Code("View: rec"), await HoverAsync(29, 9));
 		
 		var dereference = await DefinitionAsync(31, 6);
 		Assert.Equal(11, (int)dereference!["range"]!["start"]!["line"]!);
@@ -1149,22 +1149,22 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                      {
 		                      	inner: Point
 		                      
-		                      	*: op(imm self) -> imm[Point] => self.inner
+		                      	*: op(self) -> imm[Point] => @self.inner
 		                      }
 		                      
-		                      g: fun(x: imm[Point], mut y: Point, imm z: Point) -> i32 => x.x + y.x + z.x
+		                      g: fun(x: imm[Point], y: ptr[Point], z: Point) -> i32 => x.x + y.x + z.x
 		                      
 		                      main: fun -> i32
 		                      {
 		                      	var points = [Point(1), Point(2)]
-		                      	for imm point in points
+		                      	for @point in points
 		                      	{
-		                      		val c = Box(point)
+		                      		val c = Box(*point)
 		                      		val n = *c
 		                      		val f = fun(w: imm[Point]) -> i32 => w.x
 		                      	}
 		                      
-		                      	for mut point in points
+		                      	for @point in points
 		                      		point.x = point.x + 1
 		                      
 		                      	ret 0
@@ -1174,14 +1174,14 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		
 		await File.WriteAllTextAsync(SourcePath, source, Token);
 		await InitializeAsync();
-		Assert.Equal(Code("mut y: Point"), await HoverAsync(14, 66));
-		Assert.Equal(Code("imm z: Point"), await HoverAsync(14, 72));
-		Assert.Equal(Code("val point: imm[Point]"), await HoverAsync(19, 10));
-		Assert.Equal(Code("val point: imm[Point]"), await HoverAsync(21, 15));
+		Assert.Equal(Code("y: ptr[Point]"), await HoverAsync(14, 63));
+		Assert.Equal(Code("z: Point"), await HoverAsync(14, 69));
+		Assert.Equal(Code("val point: ptr[Point]"), await HoverAsync(19, 8));
+		Assert.Equal(Code("val point: ptr[Point]"), await HoverAsync(21, 16));
 		Assert.Equal(Code("val c: Box"), await HoverAsync(22, 11));
-		Assert.Equal(Code("*: op(imm self) -> imm[Point]"), await HoverAsync(22, 10));
+		Assert.Equal(Code("*: op(self) -> imm[Point]"), await HoverAsync(22, 10));
 		Assert.Equal(Code("w: imm[Point]"), await HoverAsync(23, 14));
-		Assert.Equal(Code("val point: mut[Point]"), await HoverAsync(27, 3));
+		Assert.Equal(Code("val point: ptr[Point]"), await HoverAsync(27, 3));
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
@@ -1287,13 +1287,13 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	                                        {
 	                                        	x: i32
 	                                        
-	                                        	length: fun(imm self) -> i32 => self.x
+	                                        	length: fun(self) -> i32 => self.x
 	                                        	shift: fun(mut self, by: i32) => self.x = self.x + by
 	                                        }
 	                                        
-	                                        scale: fun(mut target: Point, factor: i32) => target.x = target.x * factor
-	                                        scale: fun(mut target: Point, imm by: Point) => target.x = target.x * by.x
-	                                        move: fun(mut target: Point, imm offset: Point) => target.x = offset.x
+	                                        scale: fun(target: ptr[Point], factor: i32) => target.x = target.x * factor
+	                                        scale: fun(target: ptr[Point], by: Point) => target.x = target.x * by.x
+	                                        move: fun(target: ptr[Point], offset: Point) => target.x = offset.x
 	                                        twice: fun(value: i32) -> i32 => value * 2
 	                                        apply: fun(f: fun[i32 -> i32], value: i32) -> i32 => f(value)
 	                                        
@@ -1351,8 +1351,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		
 		var names = ItemsOf(await AskAtCursorAsync("textDocument/completion", "|"));
 		Assert.Equal("var p: Point", (string)names["p"]["detail"]!);
-		Assert.Equal("move(mut ${1}, imm ${2})$0", (string)names["move"]["insertText"]!);
-		Assert.Equal("scale($0)", (string)names["scale"]["insertText"]!);
+		Assert.Equal("move(${1}, ${2})$0", (string)names["move"]["insertText"]!);
+		Assert.Equal("scale(${1}, ${2})$0", (string)names["scale"]["insertText"]!);
 		Assert.EndsWith("(+1 overload)", (string)names["scale"]["detail"]!);
 		Assert.Equal(": var Point", (string)names["p"]["labelDetails"]!["detail"]!);
 		Assert.Equal("+1 overload", (string)names["scale"]["labelDetails"]!["description"]!);
@@ -1445,15 +1445,15 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	{
 		await InitializeAsync();
 		
-		var overloads = await AskAtCursorAsync("textDocument/signatureHelp", "scale(mut p, |)");
+		var overloads = await AskAtCursorAsync("textDocument/signatureHelp", "scale(@p, |)");
 		Assert.Equal(1, (int)overloads!["activeParameter"]!);
 		Assert.Equal(
 		[
-			"scale: fun(mut target: Point, factor: i32)",
-			"scale: fun(mut target: Point, imm by: Point)"
+			"scale: fun(target: ptr[Point], factor: i32)",
+			"scale: fun(target: ptr[Point], by: Point)"
 		], ((JsonArray)overloads["signatures"]!).Select(static signature => (string)signature!["label"]!));
 		
-		var commented = await AskAtCursorAsync("textDocument/signatureHelp", "scale(/* ), */ mut p, |)");
+		var commented = await AskAtCursorAsync("textDocument/signatureHelp", "scale(/* ), */ @p, |)");
 		Assert.Equal(1, (int)commented!["activeParameter"]!);
 		
 		var method = await AskAtCursorAsync("textDocument/signatureHelp", "p.shift(|)");
@@ -1461,16 +1461,16 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		Assert.Equal("shift: fun(by: i32)", (string)signature["label"]!);
 		Assert.Equal(11, (int)signature["parameters"]![0]!["label"]![0]!);
 		
-		var unclosed = await AskAtCursorAsync("textDocument/signatureHelp", "scale(mut p, |");
+		var unclosed = await AskAtCursorAsync("textDocument/signatureHelp", "scale(@p, |");
 		Assert.Equal(1, (int)unclosed!["activeParameter"]!);
 		Assert.Equal(2, ((JsonArray)unclosed["signatures"]!).Count);
 		
-		var nested = await AskAtCursorAsync("textDocument/signatureHelp", "scale(mut p, twice(|))");
+		var nested = await AskAtCursorAsync("textDocument/signatureHelp", "scale(@p, twice(|))");
 		var inner = Assert.Single((JsonArray)nested!["signatures"]!)!;
 		Assert.Equal("twice: fun(value: i32) -> i32", (string)inner["label"]!);
 		Assert.Equal(0, (int)nested["activeParameter"]!);
 		
-		Assert.Null(await AskAtCursorAsync("textDocument/signatureHelp", "scale(mut p, 1)|"));
+		Assert.Null(await AskAtCursorAsync("textDocument/signatureHelp", "scale(@p, 1)|"));
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
@@ -1631,7 +1631,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                      	ok(value: T)
 		                      	err(error: E)
 		                      
-		                      	isOk: get(imm self) -> bool => self is ok(_)
+		                      	isOk: get(self) -> bool => self is ok(_)
 		                      
 		                      	unwrap: fun(self) -> T => match self
 		                      	{
@@ -1688,9 +1688,9 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                  Floaty: trait req copy
 		                                  {
 		                                  	unit: const Self
-		                                  	isNan: fun(imm x: Self) -> bool
-		                                  	lower: fun(imm a: Self, imm b: Self) -> Self
-		                                  	twice: fun(imm x: Self) -> bool => |
+		                                  	isNan: fun(x: Self) -> bool
+		                                  	lower: fun(a: Self, b: Self) -> Self
+		                                  	twice: fun(x: Self) -> bool => |
 		                                  }
 		                                  
 		                                  """);
@@ -1704,8 +1704,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                              
 		                              Floaty: trait req copy
 		                              {
-		                              	isNan: fun(imm x: Self) -> bool
-		                              	lower: fun(imm a: Self, imm b: Self) -> Self
+		                              	isNan: fun(x: Self) -> bool
+		                              	lower: fun(a: Self, b: Self) -> Self
 		                              }
 		                              
 		                              f32: impl Floaty
@@ -1756,10 +1756,10 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	{
 		await InitializeAsync();
 		var items = await CompleteInAsync("mod test\n\nFloaty: trait req copy\n{\n" +
-		                                  "\tlower: fun(imm a: Self, imm b: Self) -> Self\n" +
-		                                  "\tscaled: fun(imm self) -> Self\n}\n\n" +
+		                                  "\tlower: fun(a: Self, b: Self) -> Self\n" +
+		                                  "\tscaled: fun(self) -> Self\n}\n\n" +
 		                                  "f32: impl Floaty\n{\n\tlower: fun(a: f32, b: f32) -> f32 => a\n" +
-		                                  "\tscaled: fun(imm self) -> f32 => self\n}\n\n" + tail);
+		                                  "\tscaled: fun(self) -> f32 => self\n}\n\n" + tail);
 		
 		Assert.Contains(offered, items.Keys);
 		Assert.DoesNotContain(absent, items.Keys);
@@ -1767,7 +1767,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	}
 	
 	[Theory]
-	[InlineData("mod test\n\nPoint: rec\n{\n\tx: i32\n\nShape: trait\n{\n\tarea: fun(imm self) -> f32\n}\n",
+	[InlineData("mod test\n\nPoint: rec\n{\n\tx: i32\n\nShape: trait\n{\n\tarea: fun(self) -> f32\n}\n",
 		"4:1:1 ", "6:0:5 ", "8:1:4 ")]
 	[InlineData("mod test\n\nclamp: fun(x: f32, low\n{\n\tret x\n}\n", "2:0:5 ", "2:11:1 ", "2:19:3 ", "4:5:1 ")]
 	[InlineData(
@@ -1788,7 +1788,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		"mod test\n\nf: fun(a: i32, b: i32) -> i32 => a\n\nmain: fun -> i32\n{\n\tval x: i32 = 1\n\tval y: i32 = f(, )\n\tval z: i32 = f(, x)\n\tval w: array[i32, 2] = [, x]\n\tret y\n}\n",
 		"7:5:1 ", "7:14:1 ", "8:5:1 ", "8:14:1 ", "8:18:1 ", "9:5:1 ", "9:27:1 ")]
 	[InlineData(
-		"mod test\n\nReal: trait\n{\n\tlower: fun(imm a: Self) -> Self\n}\n\nf32: impl. Real\n{\n\tlower: fun(a: f32) -> f32 => a\n}\n",
+		"mod test\n\nReal: trait\n{\n\tlower: fun(a: Self) -> Self\n}\n\nf32: impl. Real\n{\n\tlower: fun(a: f32) -> f32 => a\n}\n",
 		"7:0:3 ", "7:11:4 ", "9:1:5 ", "9:30:1 ")]
 	[InlineData("mod test\n\nmain(: fun -> i32\n{\n\tval total: i32 = 1\n\tret total\n}\n",
 		"2:0:4 ", "4:5:5 ", "5:5:5 ")]
@@ -1812,8 +1812,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 
 		                                 f32: impl
 		                                 {
-		                                 	clamp: fun(imm x: f32, imm low: f32) -> f32
-		                                 	bits: get(imm self) -> u32
+		                                 	clamp: fun(x: f32, low: f32) -> f32
+		                                 	bits: get(self) -> u32
 		                                 }
 		                                 
 		                                 show[T]: fun(value: T) -> usize
@@ -1827,7 +1827,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 
 		                                 """);
 		
-		string[] expected = ["4:1:5 ", "4:16:1 ", "4:28:3 ", "5:1:4 ", "10:21:1 ", "11:21:5 ", "12:12:5 "];
+		string[] expected = ["4:1:5 ", "4:12:1 ", "4:20:3 ", "5:1:4 ", "10:21:1 ", "11:21:5 ", "12:12:5 "];
 		foreach (var prefix in expected)
 			Assert.Contains(tokens, token => token.StartsWith(prefix));
 		
@@ -1851,12 +1851,12 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 
 		                                 Bag[A: Allocator + default]: impl
 		                                 {
-		                                 	size: fun(imm self) -> i32 => sizeOf(A) as i32
+		                                 	size: fun(self) -> i32 => sizeOf(A) as i32
 		                                 }
 		                                 
 		                                 Bag[A]: impl
 		                                 {
-		                                 	twice: fun(imm self) -> i32 => count * 2
+		                                 	twice: fun(self) -> i32 => count * 2
 		                                 }
 		                                 
 		                                 Box[T]: rec
@@ -1865,7 +1865,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 
 		                                 Box[i32]: impl
 		                                 {
-		                                 	zero: fun(imm self) -> i32 => 0
+		                                 	zero: fun(self) -> i32 => 0
 		                                 }
 		                                 
 		                                 main: fun -> i32 => 0
@@ -1874,7 +1874,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		
 		string[] expected =
 		[
-			"11:4:1 typeParameter declaration", "13:38:1 typeParameter", "16:4:1 typeParameter declaration",
+			"11:4:1 typeParameter declaration", "13:34:1 typeParameter", "16:4:1 typeParameter declaration",
 			"25:4:3 keyword defaultLibrary"
 		];
 		
@@ -1897,8 +1897,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 
 		                                 Hashed: trait
 		                                 {
-		                                 	hash[H: Builder]: fun(imm self, mut builder: H)
-		                                 	twice[H: Builder]: fun(imm self, mut builder: H)
+		                                 	hash[H: Builder]: fun(self, builder: ptr[H])
+		                                 	twice[H: Builder]: fun(self, builder: ptr[H])
 		                                 	{
 		                                 	}
 		                                 }
@@ -1909,8 +1909,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		
 		string[] expected =
 		[
-			"9:6:1 typeParameter declaration", "9:46:1 typeParameter", "10:7:1 typeParameter declaration",
-			"10:47:1 typeParameter"
+			"9:6:1 typeParameter declaration", "9:42:1 typeParameter", "10:7:1 typeParameter declaration",
+			"10:43:1 typeParameter"
 		];
 		
 		foreach (var prefix in expected)
@@ -1930,7 +1930,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 	bytes: const usize
 		                                 }
 		                                 
-		                                 getBytes[T: Bytes]: pub fun(imm value: T) -> array[u8, T.bytes]
+		                                 getBytes[T: Bytes]: pub fun(value: T) -> array[u8, T.bytes]
 		                                 {
 		                                 	val count = T.bytes
 		                                 	val buffer: array[u8, T.bytes] = undef
@@ -1943,7 +1943,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		
 		string[] expected =
 		[
-			"7:57:5 variable readonly static", "9:15:5 variable readonly static",
+			"7:53:5 variable readonly static", "9:15:5 variable readonly static",
 			"10:25:5 variable readonly static"
 		];
 		
@@ -1997,7 +1997,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 Reader: rec
 		                                 {
 		                                 	decode: fun(source: View[T]) -> i32 => panic
-		                                 	shift: fun(imm self, x: i32) -> i32 => x
+		                                 	shift: fun(self, x: i32) -> i32 => x
 		                                 }
 		                                 
 		                                 Sized[T]: trait
@@ -2602,7 +2602,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                      {
 		                      	x: i32
 		                      
-		                      	scale: fun(imm self, by: i32) -> i32 => self.x * by
+		                      	scale: fun(self, by: i32) -> i32 => self.x * by
 		                      }
 		                      
 		                      main: fun -> i32
@@ -2706,8 +2706,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 Number: trait req copy
 		                                 {
 		                                 	new: op(seed: i32)
-		                                 	+: op(imm a: Self, imm b: Self) -> Self
-		                                 	-: op(imm a: Self, imm b: Self) -> Self => a + b
+		                                 	+: op(a: Self, b: Self) -> Self
+		                                 	-: op(a: Self, b: Self) -> Self => a + b
 		                                 }
 		                                 
 		                                 Point: rec
@@ -2719,12 +2719,12 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 		self.x = value
 		                                 	}
 		                                 	
-		                                 	==: op(imm a: Point, imm b: Point) -> bool => a.x == b.x
+		                                 	==: op(a: Point, b: Point) -> bool => a.x == b.x
 		                                 }
 		                                 
 		                                 Point: impl Number
 		                                 {
-		                                 	+: op(imm a: Point, imm b: Point) -> Point => Point(a.x + b.x)
+		                                 	+: op(a: Point, b: Point) -> Point => Point(a.x + b.x)
 		                                 }
 		                                 
 		                                 main: fun -> i32 => 0
@@ -2732,16 +2732,16 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 """);
 		
 		Assert.Contains("4:9:4 parameter declaration", tokens);
-		Assert.Contains("5:11:1 parameter declaration", tokens);
-		Assert.Contains("5:24:1 parameter declaration", tokens);
-		Assert.Contains("6:44:1 parameter", tokens);
+		Assert.Contains("5:7:1 parameter declaration", tokens);
+		Assert.Contains("5:16:1 parameter declaration", tokens);
+		Assert.Contains("6:36:1 parameter", tokens);
 		Assert.Contains("13:9:5 parameter declaration", tokens);
 		Assert.Contains("15:11:5 parameter", tokens);
-		Assert.Contains("18:12:1 parameter declaration", tokens);
-		Assert.Contains("18:47:1 parameter", tokens);
-		Assert.Contains("23:11:1 parameter declaration", tokens);
-		Assert.Contains("23:59:1 parameter", tokens);
-		Assert.Equal(Code("imm a: Self"), await HoverAsync(5, 11));
+		Assert.Contains("18:8:1 parameter declaration", tokens);
+		Assert.Contains("18:39:1 parameter", tokens);
+		Assert.Contains("23:7:1 parameter declaration", tokens);
+		Assert.Contains("23:51:1 parameter", tokens);
+		Assert.Equal(Code("a: Self"), await HoverAsync(5, 7));
 		Assert.Equal(["15:11"], await UsagesAsync(13, 9, false));
 		Assert.Equal(0, await ShutDownAsync());
 	}

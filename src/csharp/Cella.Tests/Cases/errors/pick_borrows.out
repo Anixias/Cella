@@ -1,11 +1,6 @@
 Error at pick_borrows.ce:21:10
 20 │ var c = C(0)
-21 │ Counter(mut c).bump()
-             ╘═╛ Cannot use 'mut' in trait picks
-
-Error at pick_borrows.ce:22:10
-21 │ Counter(mut c).bump()
-22 │ Counter(imm c).bump()
-             ╘═╛ Cannot use 'imm' in trait picks
+21 │ Counter(@c).bump()
+             ╘╛ 'ptr[C]' doesn't implement 'Counter'
 
 [compilation failed]

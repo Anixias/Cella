@@ -27,9 +27,9 @@ Pair: own rec
 stored: fun
 {
 	var p = Pair(Name(1), Name(2))
-	match imm p
+	match p
 	{
-		Pair(first: Name(id: 1), val second) => printf("borrowed %d\n", second.id)
+		Pair(first: Name(id: 1), @second) => printf("borrowed %d\n", second.id)
 		else => {}
 	}
 

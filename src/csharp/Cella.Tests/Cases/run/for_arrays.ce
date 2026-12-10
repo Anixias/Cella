@@ -39,10 +39,10 @@ Grid: rec
 
 	double: fun(mut self)
 	{
-		for mut row in self.cells
+		for @row in self.cells
 		{
-			for mut cell in row
-				cell *= 2
+			for @cell in *row
+				*cell *= 2
 		}
 	}
 }
@@ -51,16 +51,16 @@ digits: fun -> array[i32, 3] => [4, 5, 6]
 
 names: fun -> array[Name, 2] => [Name(7), Name(8)]
 
-fill: fun(mut values: array[i32, 3], value: i32)
+fill: fun(values: ptr[array[i32, 3]], value: i32)
 {
-	for mut v in values
-		v = value
+	for @v in *values
+		*v = value
 }
 
-largest: fun(imm names: array[Name, 3]) -> i32
+largest: fun(names: imm[array[Name, 3]]) -> i32
 {
-	var best: imm[Name] = names[0]
-	for imm name in names
+	var best: imm[Name] = @(*names)[0]
+	for @name in *names
 	{
 		if name.id > best.id
 			best = name
@@ -76,8 +76,8 @@ main: fun -> i32
 	for v in values
 		total += v
 
-	for mut v in values
-		v *= 10
+	for @v in values
+		*v *= 10
 
 	for v in values
 		total += v
@@ -88,11 +88,11 @@ main: fun -> i32
 	printf("%d\n", total)
 
 	var filled = [0, 0, 0]
-	fill(mut filled, 7)
+	fill(@filled, 7)
 	var grid = Grid([[1, 2], [3, 4]])
 	grid.double()
 	var points = [Point(1, 2), Point(3, 4)]
-	for mut p in points
+	for @p in points
 		p.y += p.x
 
 	var empty: array[i32, 0]
@@ -102,9 +102,12 @@ main: fun -> i32
 	printf("%d %d %d %d\n", filled[0] + filled[2], grid.total(), points[1].y, total)
 
 	val group = [Name(3), Name(9), Name(5)]
-	printf("%d\n", largest(imm group))
-	for imm name in names()
-		printf("name %d\n", name.id)
+	printf("%d\n", largest(@group))
+	{
+		val temporary1 = names()
+		for @name in temporary1
+			printf("name %d\n", name.id)
+	}
 
 	printf("done\n")
 	ret 0

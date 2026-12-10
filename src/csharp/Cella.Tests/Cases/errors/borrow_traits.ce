@@ -7,7 +7,7 @@ Grow: trait
 
 Describe: trait
 {
-	describe: fun(self) -> i32
+	describe: fun(own self) -> i32
 }
 
 Make: trait
@@ -35,10 +35,10 @@ Counter: impl Grow + Make
 
 Owned: impl Describe
 {
-	describe: fun(self) -> i32 => self.count
+	describe: fun(own self) -> i32 => self.count
 }
 
-poke[T: Grow]: fun(mut item: T) => item.grow()
+poke[T: Grow]: fun(item: ptr[T]) => item.grow()
 
 fresh[T: Make]: fun -> T => T.make()
 
@@ -48,10 +48,10 @@ main: fun -> i32
 {
 	var counter = Counter(1)
 	var owned = Owned(2)
-	var reading = imm counter
-	var writing = mut counter
-	poke[imm[Counter]](mut reading)
-	val made = fresh[mut[Counter]]()
-	val told = tell[imm[Owned]](imm owned)
+	var reading = @counter
+	var writing = @counter
+	poke[imm[Counter]](@reading)
+	val made = fresh[ptr[Counter]]()
+	val told = tell[imm[Owned]](@owned)
 	ret 0
 }

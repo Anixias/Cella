@@ -29,7 +29,7 @@ Meter: rec impl Reset
 
 total: fun(value: i32) -> i32 when debug => value
 
-take: fun(text: str, mut count: i32) when debug
+take: fun(text: str, count: ptr[i32]) when debug
 {
 }
 

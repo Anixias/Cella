@@ -14,33 +14,33 @@ Ordering: pub enum
 
 Ord: pub trait
 {
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 
-	<: op(imm left: Self, imm right: Self) -> bool => match Self.compare(imm left, imm right) { less => true, else => false }
+	<: op(left: Self, right: Self) -> bool => match Self.compare(@left, @right) { less => true, else => false }
 }
 
 Named: pub trait req Ord
 {
-	name: fun(imm self) -> i32
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	name: fun(self) -> i32
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 }
 
 Strict: pub trait req Ord
 {
-	<: req op(imm left: Self, imm right: Self) -> bool
+	<: req op(left: Self, right: Self) -> bool
 }
 
 Fancy: pub trait req Strict
 {
-	<: op(imm left: Self, imm right: Self) -> bool => Self.compare(imm right, imm left) == Ordering.less
+	<: op(left: Self, right: Self) -> bool => Self.compare(@right, @left) == Ordering.less
 }
 
 Level: rec impl Named
 {
 	value: i32
 
-	name: fun(imm self) -> i32 => self.value
-	compare: fun(imm left: Level, imm right: Level) -> Ordering
+	name: fun(self) -> i32 => self.value
+	compare: fun(left: imm[Level], right: imm[Level]) -> Ordering
 	{
 		if left.value < right.value
 			ret Ordering.less
@@ -54,15 +54,15 @@ Rank: rec impl Strict
 {
 	value: i32
 
-	compare: fun(imm left: Rank, imm right: Rank) -> Ordering => Ordering.equal
-	<: op(imm left: Rank, imm right: Rank) -> bool => left.value > right.value
+	compare: fun(left: imm[Rank], right: imm[Rank]) -> Ordering => Ordering.equal
+	<: op(left: Rank, right: Rank) -> bool => left.value > right.value
 }
 
 Score: rec impl Fancy
 {
 	value: i32
 
-	compare: fun(imm left: Score, imm right: Score) -> Ordering
+	compare: fun(left: imm[Score], right: imm[Score]) -> Ordering
 	{
 		if left.value < right.value
 			ret Ordering.less
@@ -74,12 +74,12 @@ Score: rec impl Fancy
 
 i32: impl Strict
 {
-	compare: fun(imm left: i32, imm right: i32) -> Ordering => Ordering.equal
+	compare: fun(left: imm[i32], right: imm[i32]) -> Ordering => Ordering.equal
 }
 
 smaller[T: Named]: fun(a: T, b: T) -> T
 {
-	if T.compare(imm b, imm a) == Ordering.less
+	if T.compare(@b, @a) == Ordering.less
 		ret b
 	ret a
 }

@@ -7,7 +7,7 @@ Box[T]: rec
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 }
 
 named: fun(b: Box

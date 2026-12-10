@@ -7,17 +7,17 @@ ext
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Show: trait
 {
-	show: fun(imm self) -> i32
+	show: fun(self) -> i32
 }
 
 Tag: trait
 {
-	tag: fun(imm self) -> i32
+	tag: fun(self) -> i32
 }
 
 Point: rec
@@ -53,12 +53,12 @@ Box[f64]: impl Show
 
 Box[K: Hash]: impl Tag
 {
-	tag: fun(imm self) -> i32 => 7
+	tag: fun(self) -> i32 => 7
 }
 
 Pair[T, Point]: impl Show
 {
-	show: fun(imm self) -> i32 => self.second.x * 10
+	show: fun(self) -> i32 => self.second.x * 10
 }
 
 Pair[i32, i32]: impl
@@ -66,9 +66,9 @@ Pair[i32, i32]: impl
 	sum: fun(self) -> i32 => self.first + self.second
 }
 
-total[T: Show]: fun(imm value: T) -> i32 => value.show()
+total[T: Show]: fun(value: imm[T]) -> i32 => value.show()
 
-viaDyn: fun(imm value: dyn[Show]) -> i32 => value.show()
+viaDyn: fun(value: imm[dyn[Show]]) -> i32 => value.show()
 
 main: fun -> i32
 {
@@ -76,7 +76,7 @@ main: fun -> i32
 	val wide = Box(2.5)
 	val p = Pair(1.5, Point(4))
 	val q = Pair(2, 3)
-	printf("%d %d %d %d\n", small.show(), wide.show(), total(imm small), viaDyn(imm wide))
-	printf("%d %d %d %d %d\n", p.show(), total(imm p), viaDyn(imm p), q.sum(), Box(3).tag())
+	printf("%d %d %d %d\n", small.show(), wide.show(), total(@small), viaDyn(@wide))
+	printf("%d %d %d %d %d\n", p.show(), total(@p), viaDyn(@p), q.sum(), Box(3).tag())
 	ret 0
 }

@@ -7,8 +7,8 @@ ext
 
 Numeric: trait
 {
-	as: op(imm self) -> i32
-	new: op(imm self) -> i64
+	as: op(self) -> i32
+	new: op(self) -> i64
 }
 
 FromInt: trait
@@ -62,16 +62,16 @@ show: fun(value: i32)
 	printf("show %d\n", value)
 }
 
-report[T: Numeric]: fun(imm item: T)
+report[T: Numeric]: fun(item: imm[T])
 {
-	show(item)
-	printf("wide %lld\n", i64(item))
+	show(*item)
+	printf("wide %lld\n", i64(*item))
 }
 
-viaDyn: fun(imm item: dyn[Numeric])
+viaDyn: fun(item: imm[dyn[Numeric]])
 {
-	show(item)
-	printf("dyn wide %lld\n", i64(item))
+	show(*item)
+	printf("dyn wide %lld\n", i64(*item))
 }
 
 make[T: FromInt]: fun(value: i32) -> T
@@ -87,8 +87,8 @@ build[T: FromFixed]: fun(value: Fixed) -> T => T(value)
 main: fun -> i32
 {
 	val meter = Meter(3)
-	report(imm meter)
-	viaDyn(dyn[Numeric](meter))
+	report(@meter)
+	viaDyn(@meter)
 	val count: Count = make(4)
 	printf("count %d\n", count.value)
 	val half = Fixed(5 << 16)

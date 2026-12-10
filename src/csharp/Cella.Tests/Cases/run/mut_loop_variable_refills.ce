@@ -19,10 +19,10 @@ main: fun -> i32
 {
 	var buffers = [Buffer(1), Buffer(2)]
 	var spare = Buffer(9)
-	for mut buffer in buffers
+	for @buffer in buffers
 	{
-		val old = own buffer
-		buffer = spare
+		val old = own *buffer
+		*buffer = spare
 		spare = old
 	}
 

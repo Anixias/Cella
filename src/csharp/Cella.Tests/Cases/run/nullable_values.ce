@@ -10,12 +10,12 @@ Nullable[T: null]: enum match T
 	none = null
 	some(value) = else
 
-	isSome: get(imm self) -> bool => self is some(_)
+	isSome: get(self) -> bool => self is some(_)
 
-	or: fun(self, fallback: T) -> T => match self { some(val v) => v, none => fallback }
+	or: fun(own self, fallback: T) -> T => match self { some(val v) => v, none => fallback }
 }
 
-Lent: ref enum match imm[i32]
+Lent: enum match imm[i32]
 {
 	missing = null
 	found(value) = else
@@ -44,13 +44,13 @@ twice: fun(n: i32) -> i32 => n * 2
 
 readNode: fun(n: Nullable[ptr[Node]]) -> i32 => match n { some(val p) => p.value, none => -1 }
 
-find: fun(mut values: array[i32, 3], target: i32) -> Nullable[imm[i32]]
+find: fun(values: ptr[array[i32, 3]], target: i32) -> Nullable[imm[i32]]
 {
 	var i: usize = 0
 	while i < 3
 	{
-		if values[i] == target
-			ret some(imm values[i])
+		if (*values)[i] == target
+			ret some(@(*values)[i])
 
 		i += 1
 	}
@@ -58,18 +58,18 @@ find: fun(mut values: array[i32, 3], target: i32) -> Nullable[imm[i32]]
 	ret none
 }
 
-pick: fun(mut values: array[i32, 3], index: usize) -> Lent
+pick: fun(values: ptr[array[i32, 3]], index: usize) -> Lent
 {
 	if index < 3
-		ret found(imm values[index])
+		ret found(@(*values)[index])
 
 	ret missing
 }
 
-slot: fun(mut value: i32, give: bool) -> Nullable[mut[i32]]
+slot: fun(value: ptr[i32], give: bool) -> Nullable[ptr[i32]]
 {
 	if give
-		ret some(mut value)
+		ret some(value)
 
 	ret none
 }
@@ -83,21 +83,21 @@ main: fun -> i32
 	printf("%d %d %d %d %d\n", readNode(a), readNode(b), readNode(c), i32(a.isSome), i32(ptr[Node](b) == null))
 
 	var values = [10, 20, 30]
-	val hit = find(mut values, 20)
-	printf("%d %d\n", match hit { some(val v) => v, none => -1 }, i32(find(mut values, 99) is none))
+	val hit = find(@values, 20)
+	printf("%d %d\n", match hit { some(val v) => *v, none => -1 }, i32(find(@values, 99) is none))
 
-	val got = pick(mut values, 1)
-	printf("%d %d %d\n", match got { found(val v) => v, missing => -1 }, i32(pick(mut values, 7) is missing),
+	val got = pick(@values, 1)
+	printf("%d %d %d\n", match got { found(val v) => *v, missing => -1 }, i32(pick(@values, 7) is missing),
 		i32(sizeOf(Lent)))
 
 	var total = 10
-	match slot(mut total, true)
+	match slot(@total, true)
 	{
-		some(val r) => r += 5
+		some(val r) => *r += 5
 		none => printf("none\n")
 	}
 
-	printf("%d %d\n", total, i32(slot(mut total, false) is none))
+	printf("%d %d\n", total, i32(slot(@total, false) is none))
 
 	var handler = Handler()
 	printf("%d %d\n", handler.id, i32(handler.callback is none))

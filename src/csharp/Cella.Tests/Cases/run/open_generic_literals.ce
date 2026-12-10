@@ -40,13 +40,13 @@ boxes[const N: usize]: fun(values: array[Box[i64], N]) -> i64
 	ret t
 }
 
-count[T]: fun(imm o: Option[T]) -> i32 => match o
+count[T]: fun(o: Option[T]) -> i32 => match o
 {
 	some(val v) => 1
 	none => 0
 }
 
-both[T]: fun(imm a: Option[T], imm b: Option[T]) -> i32 => count(imm a) + count(imm b)
+both[T]: fun(a: Option[T], b: Option[T]) -> i32 => count(a) + count(b)
 
 pick[T: copy]: fun(o: Option[T], fallback: T) -> T => match o
 {

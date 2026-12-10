@@ -1,7 +1,6 @@
 mod test
 
 a[T: copy + copy]: fun -> i32 => 0
-b[T: noref + noref]: fun -> i32 => 0
 c[T: drop + drop]: fun -> i32 => 0
 d[T: null + null]: fun -> i32 => 0
 e[T: atomic + atomic]: fun -> i32 => 0

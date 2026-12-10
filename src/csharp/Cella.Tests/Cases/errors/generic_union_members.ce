@@ -16,7 +16,7 @@ NoDefault[T: ext]: union
 	value: T
 }
 
-NotExt[T: copy + noref + default]: union
+NotExt[T: copy + default]: union
 {
 	value: T
 }

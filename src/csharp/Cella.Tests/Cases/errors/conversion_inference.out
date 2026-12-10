@@ -1,36 +1,31 @@
-Hint at conversion_inference.ce:14:11
-13 │ 
-14 │ as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
+Hint at conversion_inference.ce:31:11
+30 │ 
+31 │ as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](values, N)
               ^ 'N' doesn't match {camelCase}
 
-Hint at conversion_inference.ce:28:11
-27 │ 
-28 │ as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](@values, N)
-              ^ 'N' doesn't match {camelCase}
+Error at conversion_inference.ce:57:21
+56 │ var four: array[i32, 4] = [1, 2, 3, 4]
+57 │ val t: Span[i32] = four
+                        ╘══╛ Cannot convert type 'array[i32, 4]' to 'Span[i32]'
 
-Error at conversion_inference.ce:54:21
-53 │ var four: array[i32, 4] = [1, 2, 3, 4]
-54 │ val t: Span[i32] = four
-                        ╘══╛ Cannot mutably borrow arguments implicitly
+Error at conversion_inference.ce:59:6
+58 │ var u: Span[i32] = @four
+59 │ u = four
+         ╘══╛ Cannot convert type 'array[i32, 4]' to 'Span[i32]'
 
-Error at conversion_inference.ce:56:6
-55 │ var u: Span[i32] = mut four
-56 │ u = four
-         ╘══╛ Cannot mutably borrow arguments implicitly
-
-Error at conversion_inference.ce:58:6
-57 │ 
-58 │ val words = [1, 2]
+Error at conversion_inference.ce:61:6
+60 │ 
+61 │ val words = [1, 2]
          ╘═══╛ Cannot infer the type of 'words' from 'array[u16, 2]' and 'array[u8, 2]'
 
-Error at conversion_inference.ce:63:7
-62 │ var bytes = [1, 2]
-63 │ take(mut bytes)
-          ╘═══════╛ Cannot convert type 'ptr[array[i32, 2]]' to 'Triple'
+Error at conversion_inference.ce:66:7
+65 │ var bytes = [1, 2]
+66 │ take(@bytes)
+          ╘════╛ Cannot convert type 'ptr[array[i32, 2]]' to 'Triple'
 
-Error at conversion_inference.ce:65:10
-64 │ 
-65 │ val n = count(5)
+Error at conversion_inference.ce:68:10
+67 │ 
+68 │ val n = count(5)
              ╘═══╛ Cannot infer 'T' for 'count'
 
 [compilation failed]

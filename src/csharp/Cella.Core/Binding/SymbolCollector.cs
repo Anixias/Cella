@@ -106,7 +106,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 		
 		foreach (var param in node.Parameters)
 		{
-			var paramSymbol = new ParameterSymbol(param.Identifier) { Mode = GetMode(param.Mode) };
+			var paramSymbol = new ParameterSymbol(param.Identifier);
 			parameters.Add(paramSymbol);
 			_builder.DeclarationSymbols[param] = paramSymbol;
 		}
@@ -146,11 +146,16 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 	{
 		var parameters = new List<ParameterSymbol>(node.Parameters.Length + 1);
 		if (node.Receiver is { } receiver)
-			parameters.Add(new(receiver.Self) { Mode = GetMode(receiver.Mode) });
+			parameters.Add(new(receiver.Self) { Mode = GetReceiverMode(receiver.Mode) });
 		
+		var takesOperands = node.Receiver is null && node.Identifier.Type.IsOperator;
 		foreach (var param in node.Parameters)
 		{
-			var paramSymbol = new ParameterSymbol(param.Identifier) { Mode = GetMode(param.Mode) };
+			var paramSymbol = new ParameterSymbol(param.Identifier)
+			{
+				Mode = takesOperands ? ParameterMode.Imm : ParameterMode.Value
+			};
+			
 			parameters.Add(paramSymbol);
 			_builder.DeclarationSymbols[param] = paramSymbol;
 		}
@@ -189,7 +194,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 		var parameters = new List<ParameterSymbol>(node.Parameters.Length);
 		foreach (var param in node.Parameters)
 		{
-			var paramSymbol = new ParameterSymbol(param.Identifier) { Mode = GetMode(param.Mode) };
+			var paramSymbol = new ParameterSymbol(param.Identifier);
 			parameters.Add(paramSymbol);
 			_builder.DeclarationSymbols[param] = paramSymbol;
 		}
@@ -248,11 +253,11 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 	
 	public Symbol Visit(LambdaDeclarationNode node) => throw new InvalidOperationException();
 	
-	public static ParameterMode GetMode(Token? keyword) => keyword?.Type switch
+	public static ParameterMode GetReceiverMode(Token? keyword) => keyword?.Type switch
 	{
 		TokenType.KeywordMut => ParameterMode.Mut,
-		TokenType.KeywordImm => ParameterMode.Imm,
-		_ => ParameterMode.Value
+		TokenType.KeywordOwn => ParameterMode.Value,
+		_ => ParameterMode.Imm
 	};
 	
 	public Symbol Visit(RecordNode node)

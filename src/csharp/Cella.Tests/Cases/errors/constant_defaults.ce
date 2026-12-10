@@ -5,7 +5,7 @@ ext
 	puts: fun(text: cstr) -> i32
 }
 
-Loud: trait req copy + noref
+Loud: trait req copy
 {
 	shout: fun(x: Self) -> i32
 	{
@@ -22,9 +22,9 @@ i8: impl Loud
 quieted: const i32 = i8.quiet(1)
 fine: const i32 = u8.quiet(1)
 
-Ranged: trait req copy + noref
+Ranged: trait req copy
 {
-	<: op(imm left: Self, imm right: Self) -> bool
+	<: op(left: Self, right: Self) -> bool
 	
 	fit: fun(x: Self, low: Self, high: Self) -> Self
 	{

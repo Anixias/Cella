@@ -9,14 +9,14 @@ Error at moved_values.ce:20:7
           ^ Cannot use moved values
           | Moved on line 19
 
-Error at moved_values.ce:21:11
+Error at moved_values.ce:21:8
 20 │ take(a)
-21 │ show(imm a)
-              ^ Cannot use moved values
-              | Moved on line 20
+21 │ show(@a)
+           ^ Cannot use moved values
+           | Moved on line 20
 
 Error at moved_values.ce:22:6
-21 │ show(imm a)
+21 │ show(@a)
 22 │ ret a
          ^ Cannot use moved values
          | Moved on line 20

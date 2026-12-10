@@ -44,27 +44,27 @@ Grid[const size: usize]: rec
 
 Named: trait
 {
-	label: fun(self) -> cstr
+	label: fun(own self) -> cstr
 }
 
 Named[T]: trait
 {
-	labelWith: fun(self, value: T) -> cstr
+	labelWith: fun(own self, value: T) -> cstr
 }
 
 Option: impl Named
 {
-	label: fun(self) -> cstr => "plain"
+	label: fun(own self) -> cstr => "plain"
 }
 
 Option[T]: impl Named
 {
-	label: fun(self) -> cstr => "generic"
+	label: fun(own self) -> cstr => "generic"
 }
 
 Pair[A]: impl Named[i32]
 {
-	labelWith: fun(self, value: i32) -> cstr => "pair"
+	labelWith: fun(own self, value: i32) -> cstr => "pair"
 }
 
 show[T: Named]: fun(value: T) => printf("%s\n", value.label())

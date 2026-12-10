@@ -1,8 +1,3 @@
-Error at operator_chains.ce:35:25
-34 │ {
-35 │     val shared = Text(1) < Text(2) < Text(3)
-                                ╘═════╛ Cannot move operands shared by two comparisons
-
 Error at operator_chains.ce:36:13
 35 │ val shared = Text(1) < Text(2) < Text(3)
 36 │ val mask = Vec(1) < Vec(2) < Vec(3)

@@ -1,8 +1,8 @@
-Error at payload_borrow_mut_calls.ce:51:14
+Error at payload_borrow_mut_calls.ce:51:11
 50 │ {
-51 │     clear(mut e)
-                   ^ Cannot use moved values
-                   | Moved on line 47
+51 │     clear(@e)
+                ^ Cannot use moved values
+                | Moved on line 47
 
 Error at payload_borrow_mut_calls.ce:57:5
 56 │ 
@@ -16,10 +16,10 @@ Error at payload_borrow_mut_calls.ce:59:3
          ^ Cannot use moved values
          | Moved on line 57
 
-Error at payload_borrow_mut_calls.ce:66:13
+Error at payload_borrow_mut_calls.ce:66:10
 65 │ {
-66 │     reset(mut holder)
-                   ╘════╛ Cannot use partly moved values
-                        | Moved on line 64
+66 │     reset(@holder)
+                ╘════╛ Cannot use partly moved values
+                     | Moved on line 64
 
 [compilation failed]

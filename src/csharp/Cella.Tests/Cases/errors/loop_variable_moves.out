@@ -1,62 +1,43 @@
 Hint at loop_variable_moves.ce:41:1
 40 │ 
-41 │ walk: fun(imm countdown: Countdown) -> i32
+41 │ walk: fun(countdown: imm[Countdown]) -> i32
      ╘══╛ 'walk' is never used
 
 Error at loop_variable_moves.ce:44:11
 43 │ var total = 0
 44 │ for x in countdown
-              ╘═══════╛ Cannot move read-only parameters
+              ╘═══════╛ Cannot write through read-only pointers
 
 Error at loop_variable_moves.ce:54:8
-53 │ for imm name in names
-54 │     take(name)
-              ╘══╛ Cannot move loop variables
+53 │ for @name in names
+54 │     take(*name)
+              ╘═══╛ Cannot move 'Name' values implicitly
 
-Error at loop_variable_moves.ce:58:20
-57 │ {
-58 │     val copy: Name = name
-                          ╘══╛ Cannot leave 'mut' loop variables moved
+Error at loop_variable_moves.ce:63:25
+62 │ {
+63 │     val copy: Name = own *name
+                               ╘══╛ Cannot leave values behind loop variables moved
 
-Hint at loop_variable_moves.ce:61:6
-60 │ 
-61 │ var group = [Name(3), Name(4)]
-         ╘═══╛ 'group' is never changed
-
-Error at loop_variable_moves.ce:62:18
-61 │ var group = [Name(3), Name(4)]
-62 │ for imm name in group
-                     ╘═══╛ Cannot use borrows of moved values
-                         | Borrowed by this loop
-                         | Moved on line 63 in an earlier iteration
-
-Error at loop_variable_moves.ce:63:11
-62 │ for imm name in group
-63 │     takeAll(group)
+Error at loop_variable_moves.ce:68:11
+67 │ for @name in group
+68 │     takeAll(group)
                  ╘═══╛ Cannot use moved values
                      | Moved here in an earlier iteration
 
-Hint at loop_variable_moves.ce:65:6
-64 │ 
-65 │ var c = Countdown(3)
+Hint at loop_variable_moves.ce:70:6
+69 │ 
+70 │ var c = Countdown(3)
          ^ 'c' is never changed
 
-Error at loop_variable_moves.ce:70:9
-69 │ 
-70 │ finish(c)
+Error at loop_variable_moves.ce:75:9
+74 │ 
+75 │ finish(c)
             ^ Cannot use moved values
-            | Moved on line 66
+            | Moved on line 71
 
-Error at loop_variable_moves.ce:72:15
-71 │ var d = Countdown(3)
-72 │ for x in mut d
-                  ^ Cannot use borrows of moved values
-                  | Borrowed by this loop
-                  | Moved on line 73 in an earlier iteration
-
-Error at loop_variable_moves.ce:73:10
-72 │ for x in mut d
-73 │     finish(d)
+Error at loop_variable_moves.ce:78:10
+77 │ for x in @d
+78 │     finish(d)
                 ^ Cannot use moved values
                 | Moved here in an earlier iteration
 

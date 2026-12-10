@@ -1,0 +1,41 @@
+Hint at moved_places.ce:14:2
+13 │ 
+14 │ give: fun(self) -> Blob => self
+     ╘══╛ 'give' is never used
+
+Error at moved_places.ce:14:29
+13 │ 
+14 │ give: fun(self) -> Blob => self
+                                ╘══╛ Cannot move read-only parameters
+
+Hint at moved_places.ce:15:2
+14 │ give: fun(self) -> Blob => self
+15 │ pass: fun(self) -> i32 => take(self)
+     ╘══╛ 'pass' is never used
+
+Error at moved_places.ce:15:33
+14 │ give: fun(self) -> Blob => self
+15 │ pass: fun(self) -> i32 => take(self)
+                                    ╘══╛ Cannot move read-only parameters
+
+Error at moved_places.ce:17:44
+16 │ 
+17 │ +: op(left: Blob, right: Blob) -> Blob => left
+                                               ╘══╛ Cannot move read-only parameters
+
+Hint at moved_places.ce:26:1
+25 │ 
+26 │ tested: fun(shape: ptr[dyn[Shape]]) -> i32
+     ╘════╛ 'tested' is never used
+
+Error at moved_places.ce:29:12
+28 │ if *shape is Blob blob
+29 │     ret take(blob)
+                  ╘══╛ Cannot move pattern bindings
+
+Error at moved_places.ce:33:26
+32 │ {
+33 │     Blob other => ret take(other)
+                                ╘═══╛ Cannot move pattern bindings
+
+[compilation failed]

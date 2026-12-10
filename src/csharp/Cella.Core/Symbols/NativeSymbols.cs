@@ -39,6 +39,7 @@ public static class NativeSymbols
 	public static UntypedStringType UntypedString => UntypedStringType.Instance;
 	public static NeverType Never => NeverType.Instance;
 	public static PointerType VoidPtr => PointerType.VoidPtr;
+	public static PointerType ReadOnlyVoidPtr => PointerType.ReadOnlyVoidPtr;
 	public static PrimitiveType Void { get; } = new("void", PrimitiveTypeKind.Void);
 	public static IntegerType Int8 { get; } = new("i8", PrimitiveTypeKind.Int8, true);
 	public static IntegerType Int16 { get; } = new("i16", PrimitiveTypeKind.Int16, true);

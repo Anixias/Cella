@@ -26,65 +26,65 @@ Wrapper: own rec
 
 take: fun(buffer: Buffer) -> i32 => buffer.id
 
-whole: fun(mut buffers: array[Buffer, 2])
+whole: fun(buffers: ptr[array[Buffer, 2]])
 {
-	for mut buffer in buffers
-		take(buffer)
+	for @buffer in *buffers
+		take(own *buffer)
 }
 
-field: fun(mut pairs: array[Pair, 2])
+field: fun(pairs: ptr[array[Pair, 2]])
 {
-	for mut pair in pairs
-		take(pair.left)
+	for @pair in *pairs
+		take(own pair.left)
 }
 
-broken: fun(mut buffers: array[Buffer, 2])
+broken: fun(buffers: ptr[array[Buffer, 2]])
 {
-	for mut buffer in buffers
+	for @buffer in *buffers
 	{
-		val old = own buffer
+		val old = own *buffer
 		if old.id == 1
 			break
 
-		buffer = old
+		*buffer = old
 	}
 }
 
-returned: fun(mut buffers: array[Buffer, 2]) -> i32
+returned: fun(buffers: ptr[array[Buffer, 2]]) -> i32
 {
-	for mut buffer in buffers
+	for @buffer in *buffers
 	{
-		val old = own buffer
+		val old = own *buffer
 		if old.id == 1
 			ret 1
 
-		buffer = old
+		*buffer = old
 	}
 
 	ret 0
 }
 
-guarded: fun(mut wrappers: array[Wrapper, 2])
+guarded: fun(wrappers: ptr[array[Wrapper, 2]])
 {
-	for mut wrapper in wrappers
+	for @wrapper in *wrappers
 	{
 		val left = own wrapper.pair.left
 		wrapper.pair.left = left
 	}
 }
 
-readOnly: fun(mut buffers: array[Buffer, 2])
+readOnly: fun(buffers: imm[array[Buffer, 2]])
 {
-	for imm buffer in buffers
-		take(buffer)
+	for @buffer in *buffers
+		take(own *buffer)
 }
 
-refilled: fun(mut pairs: array[Pair, 2])
+refilled: fun(pairs: ptr[array[Pair, 2]])
 {
-	for mut pair in pairs
+	for @pair in *pairs
 	{
 		val left = own pair.left
-		pair.left = pair.right
+		pair.left = own pair.right
 		pair.right = left
 	}
 }

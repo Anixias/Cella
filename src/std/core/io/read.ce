@@ -32,12 +32,12 @@ Read: pub trait
 	}
 }
 
-readToEnd[A: Allocator]: pub fun(mut source: dyn[Read], mut bytes: List[u8, A]) -> Result[IoError]
+readToEnd[A: Allocator]: pub fun(source: ptr[dyn[Read]], bytes: ptr[List[u8, A]]) -> Result[IoError]
 {
 	var chunk: array[u8, 4096]
 	loop
 	{
-		val count = source.read(mut chunk)?
+		val count = source.read(chunk)?
 		if count == 0
 			ret ok
 		

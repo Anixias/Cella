@@ -2,37 +2,37 @@ mod test
 
 Match: trait
 {
-	matches: fun(imm self, imm other: Self) -> bool
+	matches: fun(self, other: imm[Self]) -> bool
 }
 
 i32: impl Match
 {
-	matches: fun(imm self, imm other: i32) -> bool => self == other
+	matches: fun(self, other: imm[i32]) -> bool => self == *other
 }
 
 Shows[Q]: trait
 {
-	show: fun(imm self, imm check: fun[imm Q -> bool]) -> bool
+	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool
 }
 
 Counts[Q]: trait
 {
-	tally: fun(imm self) -> i32
+	tally: fun(self) -> i32
 }
 
 Named: trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 }
 
 Describe: trait
 {
-	describe: fun(imm self) -> i32
+	describe: fun(self) -> i32
 }
 
 i32: impl Shows[i32]
 {
-	show: fun(imm self, imm check: fun[imm i32 -> bool]) -> bool => check(imm self)
+	show: fun(self, check: ref fun[imm[i32] -> bool]) -> bool => check(@self)
 }
 
 Pair[T]: rec
@@ -43,9 +43,9 @@ Pair[T]: rec
 
 Pair[T: Shows[Q: Match]]: impl
 {
-	contains: fun(imm self, imm value: Q) -> bool => self.first.show(fun(imm item: Q) -> bool => item.matches(imm value))
-	size: fun(imm self) -> i32 => 2
-	label: get(imm self) -> i32 => 0
+	contains: fun(self, value: imm[Q]) -> bool => self.first.show(fun(item: imm[Q]) -> bool => item.matches(value))
+	size: fun(self) -> i32 => 2
+	label: get(self) -> i32 => 0
 
 	new: op(first: T)
 	{
@@ -56,10 +56,10 @@ Pair[T: Shows[Q: Match]]: impl
 
 Pair[T: Shows[R: Match]]: impl Describe
 {
-	describe: fun(imm self) -> i32 => 0
+	describe: fun(self) -> i32 => 0
 }
 
-pick[T: Shows[S: Match]]: fun(imm value: T) -> i32 => 0
+pick[T: Shows[S: Match]]: fun(value: imm[T]) -> i32 => 0
 
 Wrapper[T: Shows[U: Match]]: rec
 {
@@ -68,32 +68,32 @@ Wrapper[T: Shows[U: Match]]: rec
 
 Pair[T: Shows[V: Match]]: impl
 {
-	find[W: Shows[X: Match]]: fun(imm self, imm value: V, imm other: W) -> bool => false
+	find[W: Shows[X: Match]]: fun(self, value: imm[V], other: imm[W]) -> bool => false
 }
 
 Pair[T: Shows[Y: Missing]]: impl
 {
-	other: fun(imm self, imm value: Y) -> bool => false
+	other: fun(self, value: imm[Y]) -> bool => false
 }
 
 Pair[T: Shows[A: Match] + Counts[A: Match]]: impl
 {
-	one: fun(imm self, imm value: A) -> bool => false
+	one: fun(self, value: imm[A]) -> bool => false
 }
 
 Pair[T: Shows[T: Match]]: impl
 {
-	two: fun(imm self, imm value: T) -> bool => false
+	two: fun(self, value: imm[T]) -> bool => false
 }
 
 Pair[T: Shows[item]]: impl
 {
-	three: fun(imm self, imm value: item) -> bool => false
+	three: fun(self, value: imm[item]) -> bool => false
 }
 
 Pair[T: Shows[Z]]: impl Named
 {
-	name: fun(imm self) -> i32 => 0
+	name: fun(self) -> i32 => 0
 }
 
 Cover[T]: rec
@@ -103,15 +103,15 @@ Cover[T]: rec
 
 Cover[T: Shows[C]]: impl Shows[C]
 {
-	show: fun(imm self, imm check: fun[imm C -> bool]) -> bool => self.value.show(imm check)
+	show: fun(self, check: ref fun[imm[C] -> bool]) -> bool => self.value.show(check)
 }
 
 Cover[T]: impl Shows[T]
 {
-	show: fun(imm self, imm check: fun[imm T -> bool]) -> bool => check(imm self.value)
+	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self.value)
 }
 
-choose[T: Shows[B]]: fun(imm value: T) -> i32 => 0
+choose[T: Shows[B]]: fun(value: imm[T]) -> i32 => 0
 
 Plain: rec
 {
@@ -122,7 +122,9 @@ main: fun -> i32
 {
 	val plain = Pair(Plain(1), Plain(2))
 	val numbers = Pair(1, 2)
-	val a = plain.contains(imm 1)
-	val b = numbers.contains(imm 1.5)
+	val one = 1
+	val half = 1.5
+	val a = plain.contains(@one)
+	val b = numbers.contains(@half)
 	ret 0
 }

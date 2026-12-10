@@ -33,7 +33,7 @@ public sealed partial class Resolver
 	
 	private bool IsOwnedOutright(IResolvedExpressionNode place) => place switch
 	{
-		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsBorrowBinding: false, IsLoopBinding: false } } or
+		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsAlias: false } } or
 			ResolvedVarExpressionNode { Symbol: ParameterSymbol { Mode: ParameterMode.Value } } => true,
 		_ when IsDestructorSelf(place) => true,
 		ResolvedAccessExpressionNode { Member: FieldSymbol } node => IsOwnedOutright(node.Target) &&
@@ -66,10 +66,6 @@ public sealed partial class Resolver
 			Operand: ResolvedVarExpressionNode { Symbol: ParameterSymbol { IsDestructorSelf: true } }
 		};
 	
-	private bool IsOpenFunction(IExpressionNode syntax, IResolvedExpressionNode value) =>
-		value.Type is FunctionGroupType ||
-		syntax is VarExpressionNode name && FindOpenLocal(name) is { Initializer: LambdaExpressionNode };
-	
 	private static bool IsPlaceSyntax(IExpressionNode node) =>
 		node is VarExpressionNode or AccessExpressionNode or IndexerExpressionNode
 			or UnaryOpExpressionNode { Op.Type: TokenType.OpStar };
@@ -83,7 +79,7 @@ public sealed partial class Resolver
 					NativeSymbols.Void, node);
 		
 		var resolved = VisitNode(operand, null);
-		var pointer = Decay(resolved.Type is UntypedType ? MaterializeAsDefault(resolved) : resolved);
+		var pointer = AsPlace(resolved.Type is UntypedType ? MaterializeAsDefault(resolved) : resolved);
 		if (IsInvalid(pointer))
 			return RejectAtomic(node, new ResolvedInvalidExpressionNode(node));
 		
@@ -181,136 +177,12 @@ public sealed partial class Resolver
 	public IResolvedExpressionNode Visit(SpreadExpressionNode node) =>
 		Error(node, "Cannot spread arguments into calls without variadic parameters", CurrentTargetType);
 	
-	public IResolvedExpressionNode Visit(BorrowExpressionNode node)
-	{
-		var hint = node.IsMutable ? null : ExpectedType is BorrowType borrow ? borrow.Target : ExpectedType;
-		var place = hint is null ? VisitNode(node.Value, null) : VisitHinted(node.Value, hint);
-		if (!node.IsMutable && survey is not null && IsOpenFunction(node.Value, place))
-			return place;
-		
-		if (!IsInvalid(place) && place.Type is UntypedType)
-			place = MaterializeAsDefault(place);
-		
-		if (IsInvalid(place))
-			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
-		
-		place = Decay(place);
-		if (node.IsMutable)
-			place = MakeWritable(place);
-		
-		return new ResolvedBorrowExpressionNode(place, _typePool.GetBorrowType(place.Type, node.IsMutable), false,
-			node);
-	}
-	
-	private bool ReportArgumentModes(IReadOnlyList<ICallable> candidates, IReadOnlyList<IResolvedExpressionNode> args,
-		TypeSymbol? target)
-	{
-		if (ReportMovedFunctionParameters(candidates, args))
-			return true;
-		
-		var relaxed = ResolveCallable(candidates, args, MaterializationMode.Overload, target, true);
-		if (relaxed.Count != 1)
-			return false;
-		
-		var diagnostics = args
-			.Select((arg, i) => ReportArgumentMode(relaxed[0].Callable, i, arg))
-			.OfType<Diagnostic>()
-			.ToList();
-		
-		Diagnostics.AddRange(diagnostics);
-		return diagnostics.Count > 0;
-	}
-	
-	private bool ReportMovedFunctionParameters(IReadOnlyList<ICallable> candidates,
-		IReadOnlyList<IResolvedExpressionNode> args)
-	{
-		if (candidates is not [var callable])
-			return false;
-		
-		var diagnostics = args
-			.Where((arg, i) => i < callable.ParameterTypes.Length &&
-			                   IsMovedFunctionParameter(arg, callable.ParameterTypes[i]))
-			.Select(static arg => new Diagnostic(DiagnosticSeverity.Error, arg.Syntax.SourceLocation,
-				"Cannot move read-only parameters"))
-			.ToList();
-		
-		Diagnostics.AddRange(diagnostics);
-		return diagnostics.Count > 0;
-	}
-	
-	private static Diagnostic ReportImplicitBorrow(IResolvedExpressionNode arg)
-	{
-		var (source, range) = arg.Syntax.SourceLocation;
-		return new(DiagnosticSeverity.Error, arg.Syntax.SourceLocation, "Cannot mutably borrow arguments implicitly")
-		{
-			Fixes = [DiagnosticFix.Replace("Add 'mut'", new(source, new(range.Start, range.Start)), "mut ")]
-		};
-	}
-	
-	private Diagnostic? ReportArgumentMode(ICallable callable, int index, IResolvedExpressionNode arg)
-	{
-		var argument = arg as ResolvedMutArgumentExpressionNode;
-		var hasParameter = index < callable.ParameterTypes.Length;
-		var parameterType = hasParameter ? callable.ParameterTypes[index] : null;
-		var isMut = hasParameter && (callable.GetMode(index) == ParameterMode.Mut ||
-		                             parameterType is BorrowType { IsMutable: true });
-		
-		var name = hasParameter ? callable.GetParameterName(index) : null;
-		
-		if (arg.Syntax is BorrowExpressionNode { IsMutable: false } immArgument && arg.Type is BorrowType &&
-		    parameterType is not BorrowType && (!hasParameter || callable.GetMode(index) != ParameterMode.Imm))
-			return new(DiagnosticSeverity.Error, immArgument.Keyword.SourceLocation, name is null
-				? "Only an argument to an 'imm' parameter can be marked 'imm'"
-				: $"'{name}' isn't an 'imm' parameter")
-			{
-				Fixes = [DiagnosticFix.Remove("Remove 'imm'", immArgument.Keyword.SourceLocation)]
-			};
-		
-		if (isMut && arg.Syntax is OwnExpressionNode ownArgument)
-			return new(DiagnosticSeverity.Error, ownArgument.Keyword.SourceLocation, name is null
-				? "Cannot move arguments into 'mut' parameters"
-				: $"'{name}' isn't an 'own' parameter");
-		
-		if (argument is null)
-		{
-			if (isMut && !(arg.Type is BorrowType && parameterType is BorrowType))
-				return arg is ResolvedAssignmentExpressionNode || TypeChecker.IsLValue(arg)
-					? ReportImplicitBorrow(arg)
-					: new(DiagnosticSeverity.Error, arg.Syntax.SourceLocation,
-						$"Cannot mutably borrow {TypeChecker.DescribeUnstored(arg)}");
-			
-			return !isMut && parameterType is not null && NeedsLending(arg, parameterType, callable.GetMode(index))
-				? ReportImplicitBorrow(arg)
-				: null;
-		}
-		
-		var keyword = ((BorrowExpressionNode)argument.Syntax).Keyword;
-		if (!isMut)
-			return new(DiagnosticSeverity.Error, keyword.SourceLocation, name is null
-				? "Only an argument to a 'mut' parameter can be marked 'mut'"
-				: $"'{name}' isn't a 'mut' parameter")
-			{
-				Fixes = [DiagnosticFix.Remove("Remove 'mut'", keyword.SourceLocation)]
-			};
-		
-		if (GetMutTarget(parameterType, callable.GetMode(index)) is not { } declared ||
-		    IsMutPlaceOf(argument.Place, declared))
-			return null;
-		
-		return new(DiagnosticSeverity.Error, argument.Place.Syntax.SourceLocation,
-			$"Cannot mutably borrow '{argument.Place.Type.Name}' values as '{declared.Name}'");
-	}
-	
-	private static TypeSymbol? GetMutTarget(TypeSymbol? parameterType, ParameterMode mode) => parameterType switch
-	{
-		PointerType { BaseType: var declared } when mode == ParameterMode.Mut => declared,
-		BorrowType { IsMutable: true, Target: var target } => target,
-		_ => null
-	};
+	private static TypeSymbol? GetMutTarget(TypeSymbol? parameterType, ParameterMode mode) =>
+		mode == ParameterMode.Mut && parameterType is PointerType { BaseType: var declared } ? declared : null;
 	
 	private bool IsMutPlaceOf(IResolvedExpressionNode place, TypeSymbol declared) =>
-		place.Type == declared || Decay(place).Type == declared ||
-		declared is DynType dyn && CanErase(Decay(place).Type, dyn);
+		place.Type == declared || AsPlace(place).Type == declared ||
+		declared is DynType dyn && CanErase(AsPlace(place).Type, dyn);
 	
 	private static TypeSymbol GetArgumentType(IResolvedExpressionNode arg) =>
 		arg is ResolvedMutArgumentExpressionNode argument ? argument.Place.Type : arg.Type;

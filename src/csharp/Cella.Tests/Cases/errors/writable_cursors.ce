@@ -10,7 +10,7 @@ Steps: rec
 		ret self.left >= 0
 	}
 
-	*: op(mut self) -> mut[i32] => mut self.left
+	*: op(mut self) -> ptr[i32] => @self.left
 }
 
 Editor: rec
@@ -23,8 +23,8 @@ Editor: rec
 		ret self.left >= 0
 	}
 
-	*: op(self) -> imm[i32] => imm self.left
-	*: op(mut self) -> mut[i32] => mut self.left
+	*: op(self) -> imm[i32] => @self.left
+	*: op(mut self) -> ptr[i32] => @self.left
 }
 
 main: fun -> i32
@@ -36,12 +36,12 @@ main: fun -> i32
 		x = 1
 
 	var steps = Steps(3)
-	for mut x in mut steps
-		x = 1
+	for @x in steps
+		*x = 1
 
 	var editor = Editor(3)
-	for mut x in mut editor
-		x = 1
+	for @x in editor
+		*x = 1
 
 	ret 0
 }

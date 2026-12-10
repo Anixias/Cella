@@ -1,6 +1,6 @@
 # <img src="cella.png" alt="Cella icon" width="64px" style="vertical-align: bottom"/> Cella
 
-[Cella](https://anixias.github.io/Cella-Site/index.html) is a systems programming language. It works at the level of C: raw pointers, no garbage collector, no runtime. On top of that it adds ownership and destructors, borrowed parameters, enums with payloads, generics, traits and modules. The compiler is written in C# and generates code with LLVM.
+[Cella](https://anixias.github.io/Cella-Site/index.html) is a systems programming language. It works at the level of C: raw pointers, no garbage collector, no runtime. On top of that it adds ownership and destructors, read-only pointers, enums with payloads, generics, traits and modules. The compiler is written in C# and generates code with LLVM.
 
 The compiler builds executables and shared or static libraries for 64-bit Windows and Linux, from either system. The standard library has only just started, so programs call C functions through `ext` declarations. The language is still changing and hasn't had a release yet.
 
@@ -46,7 +46,7 @@ Areas: own rec
 	}
 }
 
-fill: fun(mut areas: Areas, shapes: array[Shape, 3])
+fill: fun(areas: ptr[Areas], shapes: array[Shape, 3])
 {
 	for i in 0..areas.count
 	{
@@ -54,7 +54,7 @@ fill: fun(mut areas: Areas, shapes: array[Shape, 3])
 	}
 }
 
-total: fun(imm areas: Areas) -> f64
+total: fun(areas: imm[Areas]) -> f64
 {
 	var sum = 0.0
 	for i in 0..areas.count
@@ -69,8 +69,8 @@ main: fun -> i32
 {
 	val shapes = [Shape.circle(1.0), Shape.rect(2.0, 3.0), Shape.rect(0.5, 4.0)]
 	var areas = Areas(3)
-	fill(mut areas, shapes)
-	printf("total %.2f\n", total(imm areas))
+	fill(@areas, shapes)
+	printf("total %.2f\n", total(@areas))
 	ret 0
 }
 ```
@@ -82,15 +82,15 @@ freeing 3 areas
 
 ## Memory and checks
 
-Every value has one owner. A type that owns something, such as one with a `drop` operator, is declared `own rec` or `own enum`, and its `drop` runs when its owner's scope ends. A parameter's mode says how it takes its argument: no mode takes it by value (copying what can be copied and moving the rest), and `imm` and `mut` borrow. Calls repeat the borrow modes, as in `fill(mut areas, shapes)` above.
+Every value has one owner. A type that owns something, such as one with a `drop` operator, is declared `own rec` or `own enum`, and its `drop` runs when its owner's scope ends. Parameters take values: what can be copied is copied, and the rest moves in. To let a function use a value without taking it, pass its address with `@`, as in `fill(@areas, shapes)` above. `ptr[T]` can be written through and `imm[T]` is read-only. Methods don't need the `@`: `self` is read-only, `mut self` can be changed, and `own self` takes the value.
 
 The compiler reports these as errors:
 
 - using a value after it was moved ("Cannot use moved values")
-- borrowing an argument without writing `imm` or `mut` ("Cannot borrow arguments implicitly")
-- returning a borrow of a local variable, or storing a borrow in a record that isn't declared `ref rec`
+- writing through a read-only pointer ("Cannot write through read-only pointers")
+- returning the address of a local variable, directly or inside another value ("Cannot return addresses of locals")
 
-As in C, the compiler doesn't check aliasing between borrows (`both(mut n, mut n)` compiles), invalidation, data races, or anything done through `ptr[T]`. A variable declared without a value starts zeroed. Generated code never allocates; heap memory comes from whatever the program calls, like `malloc` above.
+Beyond that, pointers work as in C: the compiler doesn't check whether a pointer outlives what it points to, whether two pointers reach the same value, or data races. A variable declared without a value starts zeroed. Generated code never allocates; heap memory comes from whatever the program calls, like `malloc` above.
 
 Array indexing is bounds checked in every build, and integer overflow is checked in debug builds. Both can be changed per project. A failed check calls the `panic` operator the file can see, or traps if there isn't one. The standard library's `panic` is visible everywhere: it prints the message and location and ends the program at once, as a crash, without running destructors.
 

@@ -10,17 +10,17 @@ Error at value_parameter_duplicates.ce:3:12
 
 Hint at value_parameter_duplicates.ce:7:2
 6 │ 
-7 │ f[const N: usize]: fun(imm self) -> usize => N
+7 │ f[const N: usize]: fun(self) -> usize => N
     ^ 'f' is never used
 
 Hint at value_parameter_duplicates.ce:7:10
 6 │ 
-7 │ f[const N: usize]: fun(imm self) -> usize => N
+7 │ f[const N: usize]: fun(self) -> usize => N
             ^ 'N' doesn't match {camelCase}
 
 Error at value_parameter_duplicates.ce:7:10
 6 │ 
-7 │ f[const N: usize]: fun(imm self) -> usize => N
+7 │ f[const N: usize]: fun(self) -> usize => N
             ^ Value parameter 'N' is declared more than once
 
 [compilation failed]

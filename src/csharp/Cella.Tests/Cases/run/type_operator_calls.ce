@@ -24,14 +24,14 @@ main: fun -> i32
 	val negated = P.-(p)
 	val difference = P.-(p, P(1))
 	val flipped = P.~(p)
-	P.+=(mut p, P(10))
+	P.+=(p, P(10))
 	printf("%d %d %d %d\n", negated.x, difference.x, flipped.x, p.x)
 	val small: i8 = 100
 	val sum = i32.+(1, 2)
 	val widened = i32.+(small, small)
 	val minus = i32.-(5)
 	var total = 7
-	i32.+=(mut total, 3)
+	i32.+=(total, 3)
 	val product = f64.*(1.5, 2.0)
 	val same = bool.==(true, false)
 	printf("%d %d %d %d %f %d\n", sum, widened, minus, total, product, i32(same))

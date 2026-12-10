@@ -1,7 +1,2 @@
-Hint at returned_borrows.ce:74:13
-73 │ {
-74 │     val view = imm enemy
-                    ╘═╛ Redundant 'imm'
-
 6 2 1 11 2 7 1 0 3 hello
 [exit code 0]

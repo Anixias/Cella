@@ -1,10 +1,10 @@
 mod test
 
-call: fun(imm f: fun[-> i32]) -> i32 => f()
+call: fun(f: ref fun[-> i32]) -> i32 => f()
 
-bump: fun(mut value: i32)
+bump: fun(value: ptr[i32])
 {
-	value += 1
+	*value += 1
 }
 
 watch: fun(limit: i32) -> i32 => call(fun -> i32
@@ -13,13 +13,23 @@ watch: fun(limit: i32) -> i32 => call(fun -> i32
 	ret limit
 })
 
-main: fun -> i32
+bumps: fun
 {
 	val base = 10
 	call(fun -> i32
 	{
+		bump(@base)
+		ret 0
+	})
+}
+
+main: fun -> i32
+{
+	bumps()
+	val base = 10
+	call(fun -> i32
+	{
 		base = 5
-		bump(mut base)
 		ret 0
 	})
 

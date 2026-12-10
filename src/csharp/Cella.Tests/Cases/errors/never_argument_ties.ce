@@ -19,8 +19,8 @@ C: rec
 {
 	v: i32
 
-	as: op(imm self) -> A => A(self.v)
-	as: op(imm self) -> B => B(self.v)
+	as: op(self) -> A => A(self.v)
+	as: op(self) -> B => B(self.v)
 }
 
 f: fun(x: A, y: i32) -> i32 => 1

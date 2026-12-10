@@ -3,11 +3,11 @@ drop 12
 same 1
 drop 5
 d 105
-drop 105
 e 103
 drop 103
 f -103
 drop -103
+drop 105
 drop 12
 drop 2
 drop 1

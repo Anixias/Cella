@@ -11,7 +11,7 @@ TextWrite: pub trait
 	write: fun(mut self, character: char) -> Result[IoError]
 	{
 		var units: array[u8, 4]
-		val length = Utf8.encode(character, mut units)
+		val length = Utf8.encode(character, units)
 		ret self.write(str(@units, length))
 	}
 }

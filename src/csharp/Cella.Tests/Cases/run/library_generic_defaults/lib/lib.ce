@@ -2,12 +2,12 @@ mod lib
 
 Allocator: pub trait
 {
-	tag: fun(imm self) -> i32
+	tag: fun(self) -> i32
 }
 
 Heap: pub rec impl Allocator
 {
-	tag: fun(imm self) -> i32 => 1
+	tag: fun(self) -> i32 => 1
 }
 
 Box[T, A: Allocator = Heap]: pub rec

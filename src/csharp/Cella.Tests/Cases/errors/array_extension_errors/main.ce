@@ -11,7 +11,7 @@ Name: own rec
 
 array[T: copy, const length: usize]: impl
 {
-	first: fun(imm self) -> T => self[0]
+	first: fun(self) -> T => self[0]
 }
 
 main: fun -> i32

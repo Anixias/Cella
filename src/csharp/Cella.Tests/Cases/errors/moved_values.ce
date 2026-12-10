@@ -11,14 +11,14 @@ Buffer: own rec
 
 make: fun(id: i32) -> Buffer => Buffer(id)
 take: fun(buffer: Buffer) -> i32 => buffer.id
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
 
 again: fun -> Buffer
 {
 	val a = make(1)
 	take(a)
 	take(a)
-	show(imm a)
+	show(@a)
 	ret a
 }
 

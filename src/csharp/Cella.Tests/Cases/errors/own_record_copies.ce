@@ -4,8 +4,8 @@ Token: own rec
 {
 	id: i32
 
-	show: fun(self) -> i32 => self.id
-	peek: fun(imm self) -> i32 => self.id
+	show: fun(own self) -> i32 => self.id
+	peek: fun(self) -> i32 => self.id
 }
 
 take: fun(t: Token) -> i32 => t.id

@@ -4,8 +4,8 @@ main: fun -> i32
 {
 	var u = game.Unit()
 	u.grow()
-	val p = @u.length
-	val q = @game.Unit.count
-	val r = imm u.length
+	val p: ptr[i32] = @u.length
+	val q: ptr[i32] = @game.Unit.count
+	val r = @u.length
 	ret 0
 }

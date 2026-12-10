@@ -16,7 +16,7 @@ W: own rec
 {
 	x: i32
 
-	<: op(imm a: W, imm b: W) -> bool => a.x < b.x
+	<: op(a: W, b: W) -> bool => a.x < b.x
 
 	drop: op
 	{

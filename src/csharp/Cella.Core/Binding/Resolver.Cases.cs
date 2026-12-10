@@ -195,7 +195,7 @@ public sealed partial class Resolver
 		{
 			ResolvedCaseNameExpressionNode caseName when HasCase(peer, caseName.Name.Text) =>
 				MaterializeExpression(caseName, peer!),
-			ResolvedCaseNameExpressionNode caseName => Decay(GetFallback(caseName)),
+			ResolvedCaseNameExpressionNode caseName => AsPlace(GetFallback(caseName)),
 			_ => node
 		};
 	
@@ -210,19 +210,14 @@ public sealed partial class Resolver
 		       valueType is FunctionType functionType && CouldConvert(functionType.ReturnType, target);
 	}
 	
-	private bool CouldConvert(TypeSymbol type, TypeSymbol target)
-	{
-		if (type is BorrowType borrow)
-			type = borrow.Target;
-		
-		return type == target || type is NeverType || _conversionTable.FindImplicit(type, target) is not null ||
-		       FindUserConversion(type, null, ParameterMode.Value, target) is not null ||
-		       TypePool.ContainsTypeParameters(type) && type.OriginalDefinition == target.OriginalDefinition;
-	}
+	private bool CouldConvert(TypeSymbol type, TypeSymbol target) =>
+		type == target || type is NeverType || _conversionTable.FindImplicit(type, target) is not null ||
+		FindUserConversion(type, null, ParameterMode.Value, target) is not null ||
+		TypePool.ContainsTypeParameters(type) && type.OriginalDefinition == target.OriginalDefinition;
 	
 	private TypeSymbol? GetValueType(Symbol symbol) => symbol switch
 	{
-		LocalVariableSymbol { IsBorrowBinding: true, Type: PointerType pointer } => pointer.BaseType,
+		LocalVariableSymbol { IsAlias: true, Type: PointerType pointer } => pointer.BaseType,
 		LocalVariableSymbol local => local.Type,
 		GlobalSymbol global => _signatures.GetGlobalType(global),
 		ParameterSymbol { Mode: ParameterMode.Mut } parameter when
@@ -233,22 +228,5 @@ public sealed partial class Resolver
 		_ => null
 	};
 	
-	private IResolvedExpressionNode VisitArgument(IExpressionNode node)
-	{
-		if (node is not BorrowExpressionNode { IsMutable: true } argument)
-			return VisitNode(node, null);
-		
-		var outerTarget = placeTarget;
-		placeTarget = argument.Value;
-		var place = VisitNode(argument.Value, null);
-		placeTarget = outerTarget;
-		if (IsInvalid(place))
-			return new ResolvedInvalidExpressionNode(argument);
-		
-		if (place.Type is UntypedType)
-			place = MaterializeAsDefault(place);
-		
-		return new ResolvedMutArgumentExpressionNode(MakeWritable(place), _typePool.GetPointerType(place.Type),
-			argument);
-	}
+	private IResolvedExpressionNode VisitArgument(IExpressionNode node) => VisitNode(node, null);
 }

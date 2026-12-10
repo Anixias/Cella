@@ -1,6 +1,6 @@
 mod test
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -14,7 +14,7 @@ View[T]: ref rec
 	in: op(self) -> ViewCursor[T] => ViewCursor[T](self.data, self.length)
 }
 
-ViewCursor[T]: ref rec
+ViewCursor[T]: rec
 {
 	data: pvt ptr[T]
 	left: pvt usize
@@ -27,15 +27,15 @@ ViewCursor[T]: ref rec
 
 	for: op(mut self) -> bool => self.left > 0
 
-	*: op(self) -> imm[T] => imm *self.data
+	*: op(self) -> imm[T] => @*self.data
 }
 
 main: fun -> i32
 {
-	val four = [1, 2, 3, 4]
+	var four = [1, 2, 3, 4]
 	val v = View[i32](@four, 4)
-	for mut x in v
-		x = 0
+	for @x in v
+		*x = 0
 
 	ret 0
 }

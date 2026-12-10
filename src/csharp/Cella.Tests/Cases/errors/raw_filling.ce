@@ -30,11 +30,6 @@ fill: fun(target: ptr[i32])
 	*target = 42
 }
 
-bump: fun(mut n: i32)
-{
-	n += 1
-}
-
 moved: fun -> i32
 {
 	var b = Buffer(1)
@@ -57,11 +52,12 @@ later: fun -> i32
 	ret 0
 }
 
-borrowed: fun -> i32
+show: fun(source: imm[i32]) -> i32 => *source
+
+shown: fun -> i32
 {
-	var n: i32 = undef
-	bump(mut n)
-	ret n
+	val v: i32 = undef
+	ret show(@v)
 }
 
 sometimes: fun(flag: bool) -> i32

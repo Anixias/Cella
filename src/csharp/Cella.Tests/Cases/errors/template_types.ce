@@ -2,12 +2,12 @@ mod test
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 Hidden: pvt trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 ext

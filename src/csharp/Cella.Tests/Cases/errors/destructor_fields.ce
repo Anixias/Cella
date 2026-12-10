@@ -68,7 +68,7 @@ whole: fun -> i32
 	ret holder.count + spare.id
 }
 
-refilled: fun(mut holder: Holder) -> i32
+refilled: fun(holder: ptr[Holder]) -> i32
 {
 	val old = own holder.buffer
 	holder.buffer = make(old.id + 1)

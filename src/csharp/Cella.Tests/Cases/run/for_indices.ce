@@ -10,10 +10,10 @@ Bag: rec
 	items: array[i32, 4]
 	count: usize
 
-	in: op(imm self) -> BagCursor => BagCursor(imm self, 0, 0)
+	in: op(self) -> BagCursor => BagCursor(@self, 0, 0)
 }
 
-BagCursor: ref rec
+BagCursor: rec
 {
 	bag: imm[Bag]
 	current: usize
@@ -26,7 +26,7 @@ BagCursor: ref rec
 		ret self.current < self.bag.count
 	}
 
-	*: op(self) -> imm[i32] => imm self.bag.items[self.current]
+	*: op(self) -> imm[i32] => @self.bag.items[self.current]
 }
 
 Countdown: rec
@@ -39,7 +39,7 @@ Countdown: rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 }
 
 takeByte: fun(value: u8) -> u8 => value
@@ -95,8 +95,8 @@ main: fun -> i32
 	printf("\n")
 	
 	var edited = [1, 2, 3]
-	for mut value, i in edited
-		value *= i + 1
+	for @value, i in edited
+		*value *= i + 1
 	
 	printf("%d %d %d %zu\n", edited[0], edited[1], edited[2], sizeOf(edited))
 	var last: u8 = 0

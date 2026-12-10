@@ -34,26 +34,26 @@ Bits: rec
 
 Sized: trait
 {
-	width: const get(imm self) -> u32
-	height: get(imm self) -> u32
-	area: get(imm self) -> u32 => self.width * self.height
-	tag: fun(imm self) -> u32 => self.width + 1
+	width: const get(self) -> u32
+	height: get(self) -> u32
+	area: get(self) -> u32 => self.width * self.height
+	tag: fun(self) -> u32 => self.width + 1
 }
 
 Tile: rec impl const Sized
 {
 	side: u32
 	
-	width: const get(imm self) -> u32 => self.side
-	height: const get(imm self) -> u32 => self.side + 1
+	width: const get(self) -> u32 => self.side
+	height: const get(self) -> u32 => self.side + 1
 }
 
 Loose: rec impl Sized
 {
 	side: u32
 	
-	width: const get(imm self) -> u32 => self.side
-	height: get(imm self) -> u32 => self.side * 3
+	width: const get(self) -> u32 => self.side
+	height: get(self) -> u32 => self.side * 3
 }
 
 built: const fun -> u32

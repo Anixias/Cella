@@ -32,7 +32,7 @@ Error at variadic_declarations.ce:44:2
 Error at variadic_declarations.ce:47:23
 46 │ 
 47 │ plain: fun(...values: i32) {}
-                           ╘═╛ 'i32' doesn't meet 'new(ptr[T], usize)'
+                           ╘═╛ 'i32' doesn't meet 'new(imm[T], usize)'
 
 Error at variadic_declarations.ce:48:34
 47 │ plain: fun(...values: i32) {}
@@ -44,39 +44,34 @@ Error at variadic_declarations.ce:49:35
 49 │ both: fun(...first: View[i32], ...second: View[i32]) {}
                                        ╘════╛ Cannot take parameters after variadic parameters
 
-Error at variadic_declarations.ce:50:13
+Error at variadic_declarations.ce:50:11
 49 │ both: fun(...first: View[i32], ...second: View[i32]) {}
-50 │ writes: fun(mut ...values: View[i32]) {}
-                 ╘═╛ Cannot take 'mut' variadic parameters
-
-Error at variadic_declarations.ce:51:11
-50 │ writes: fun(mut ...values: View[i32]) {}
-51 │ owns: fun(own ...values: View[i32]) {}
+50 │ owns: fun(own ...values: View[i32]) {}
                ╘═╛ 'own' is a keyword
 
-Error at variadic_declarations.ce:52:23
-51 │ owns: fun(own ...values: View[i32]) {}
-52 │ bytes: fun(...values: Bytes) {}
-                           ╘═══╛ 'Bytes' meets 'new(ptr[T], usize)' more than once
+Error at variadic_declarations.ce:51:23
+50 │ owns: fun(own ...values: View[i32]) {}
+51 │ bytes: fun(...values: Bytes) {}
+                           ╘═══╛ 'Bytes' meets 'new(imm[T], usize)' more than once
 
-Error at variadic_declarations.ce:53:18
-52 │ bytes: fun(...values: Bytes) {}
-53 │ compare: ext fun(...values: View[i32]) -> i32 => 0
+Error at variadic_declarations.ce:52:18
+51 │ bytes: fun(...values: Bytes) {}
+52 │ compare: ext fun(...values: View[i32]) -> i32 => 0
                       ╘═╛ Cannot take variadic parameters in 'ext' functions
 
+Hint at variadic_declarations.ce:53:1
+52 │ compare: ext fun(...values: View[i32]) -> i32 => 0
+53 │ same: fun(values: View[i32]) {}
+     ╘══╛ 'same' is never used
+
 Hint at variadic_declarations.ce:54:1
-53 │ compare: ext fun(...values: View[i32]) -> i32 => 0
-54 │ same: fun(values: View[i32]) {}
+53 │ same: fun(values: View[i32]) {}
+54 │ same: fun(...values: View[i32]) {}
      ╘══╛ 'same' is never used
 
-Hint at variadic_declarations.ce:55:1
-54 │ same: fun(values: View[i32]) {}
-55 │ same: fun(...values: View[i32]) {}
-     ╘══╛ 'same' is never used
-
-Error at variadic_declarations.ce:57:1
-56 │ 
-57 │ main: fun(...args: View[str]) -> i32 => 0
+Error at variadic_declarations.ce:56:1
+55 │ 
+56 │ main: fun(...args: View[str]) -> i32 => 0
      ╘══╛ 'main' must take no parameters, 'ptr[str]' and 'usize', or one parameter that meets 'new(ptr[str], usize)'
 
 [compilation failed]

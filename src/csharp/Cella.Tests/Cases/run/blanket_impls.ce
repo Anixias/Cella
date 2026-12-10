@@ -7,12 +7,12 @@ ext
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 [T]: impl Hash
 {
-	hash: fun(imm self) -> u64 => u64(sizeOf(T))
+	hash: fun(self) -> u64 => u64(sizeOf(T))
 }
 
 Point: rec impl Hash
@@ -20,7 +20,7 @@ Point: rec impl Hash
 	x: i32
 	y: i32
 
-	hash: fun(imm self) -> u64 => u64(self.x * 31 + self.y)
+	hash: fun(self) -> u64 => u64(self.x * 31 + self.y)
 }
 
 Pair: rec
@@ -29,9 +29,9 @@ Pair: rec
 	b: i64
 }
 
-hashOf[T]: fun(imm value: T) -> u64 => value.hash()
+hashOf[T]: fun(value: imm[T]) -> u64 => value.hash()
 
-hashDyn: fun(imm value: dyn[Hash]) -> u64 => value.hash()
+hashDyn: fun(value: imm[dyn[Hash]]) -> u64 => value.hash()
 
 main: fun -> i32
 {
@@ -39,7 +39,7 @@ main: fun -> i32
 	val pair = Pair(1, 2)
 	val number: i32 = 5
 	printf("%llu %llu %llu\n", point.hash(), pair.hash(), number.hash())
-	printf("%llu %llu %llu\n", hashOf(imm point), hashOf(imm pair), hashOf(imm number))
-	printf("%llu %llu\n", hashDyn(imm point), hashDyn(imm pair))
+	printf("%llu %llu %llu\n", hashOf(@point), hashOf(@pair), hashOf(@number))
+	printf("%llu %llu\n", hashDyn(@point), hashDyn(@pair))
 	ret 0
 }

@@ -5,9 +5,9 @@ use std.cmp.Eq
 use std.mem.[Allocator, Heap]
 use std.text.[Utf8, findMalformed]
 
-Path: pub ref rec
+Path: pub rec
 {
-	data: pvt ptr[u8]
+	data: pvt imm[u8]
 	length: pvt set usize
 	
 	isEmpty: get(self) -> bool => self.length == 0
@@ -186,7 +186,7 @@ Path: pub ref rec
 
 Path: impl Eq
 {
-	==: op(imm left: Path, imm right: Path) -> bool
+	==: op(left: Path, right: Path) -> bool
 	{
 		if left.length != right.length
 			ret false
@@ -200,12 +200,12 @@ Path: impl Eq
 		ret true
 	}
 	
-	!=: op(imm left: Path, imm right: Path) -> bool => !(left == right)
+	!=: op(left: Path, right: Path) -> bool => !(left == right)
 }
 
 Path: impl Hash
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H) => hashBuilder.writeBytes(...self.bytes)
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => hashBuilder.writeBytes(...self.bytes)
 }
 
 lastDot: pvt fun(name: Path) -> usize

@@ -20,7 +20,7 @@ Hint at parameter_length_elements.ce:34:13
 
 Hint at parameter_length_elements.ce:42:17
 41 │ 
-42 │ swapFirst[const N: usize]: fun(mut values: array[Token, N])
+42 │ swapFirst[const N: usize]: fun(values: ptr[array[Token, N]])
                      ^ 'N' doesn't match {camelCase}
 
 drop 3

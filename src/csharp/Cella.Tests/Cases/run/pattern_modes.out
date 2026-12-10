@@ -1,7 +1,7 @@
 Hint at pattern_modes.ce:89:15
 88 │ 
-89 │ if p is pair(mut _, mut right)
-                  ╘═╛ Redundant 'mut'
+89 │ if p is pair(@_, @right)
+                  ^ Redundant '@'
 
 6
 16

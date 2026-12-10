@@ -1,11 +1,11 @@
 Hint at mut_conversions.ce:19:11
 18 │ 
-19 │ as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
+19 │ as[const N: usize]: op(values: imm[array[T, N]]) -> View[T] => View[T](values, N)
               ^ 'N' doesn't match {camelCase}
 
 Hint at mut_conversions.ce:35:11
 34 │ 
-35 │ as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](@values, N)
+35 │ as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](values, N)
               ^ 'N' doesn't match {camelCase}
 
 7 7 9 9

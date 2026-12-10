@@ -7,17 +7,17 @@ ext
 
 Num: trait
 {
-	+: op(imm a: Self, imm b: Self) -> Self
-	*: op(imm a: Self, imm b: Self) -> Self
-	<: op(imm a: Self, imm b: Self) -> bool
-	==: op(imm a: Self, imm b: Self) -> bool
-	-: op(imm self) -> Self
-	+=: op(mut self, imm other: Self)
+	+: op(a: Self, b: Self) -> Self
+	*: op(a: Self, b: Self) -> Self
+	<: op(a: Self, b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
+	-: op(self) -> Self
+	+=: op(mut self, other: Self)
 }
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Score: rec
@@ -49,18 +49,18 @@ Color: enum impl Eq
 	green
 }
 
-sum[T: Num + noref]: fun(imm a: T, imm b: T, imm c: T) -> T => a + b * c
+sum[T: Num]: fun(a: T, b: T, c: T) -> T => a + b * c
 
-flip[T: Num + noref]: fun(value: T) -> T => -value
+flip[T: Num]: fun(value: T) -> T => -value
 
-ordered[T: Num]: fun(imm a: T, imm b: T, imm c: T) -> bool => a < b < c
+ordered[T: Num]: fun(a: T, b: T, c: T) -> bool => a < b < c
 
-same[T: Eq]: fun(imm a: T, imm b: T) -> bool => a == b
+same[T: Eq]: fun(a: T, b: T) -> bool => a == b
 
-gather[T: Num]: fun(mut total: T, a: T, b: T)
+gather[T: Num]: fun(total: ptr[T], a: T, b: T)
 {
-	total += a
-	total += b
+	*total += a
+	*total += b
 }
 
 main: fun -> i32
@@ -71,9 +71,9 @@ main: fun -> i32
 		i32(ordered(Score(1), Score(2), Score(5))))
 	printf("%d %d\n", i32(same(Color.red, Color.red)), i32(same(Color.red, Color.green)))
 	var s = Score(1)
-	gather(mut s, Score(2), Score(3))
+	gather(@s, Score(2), Score(3))
 	var n = 10
-	gather(mut n, 20, 30)
+	gather(@n, 20, 30)
 	printf("%d %d\n", s.n, n)
 	ret 0
 }

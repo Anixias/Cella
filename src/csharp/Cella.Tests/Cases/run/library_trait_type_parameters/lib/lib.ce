@@ -18,7 +18,7 @@ Iterator[T]: pub trait
 Num: pub trait
 {
 	zero: fun -> Self
-	+: op(imm a: Self, imm b: Self) -> Self
+	+: op(a: Self, b: Self) -> Self
 }
 
 i32: impl Num
@@ -46,7 +46,7 @@ Range: pub rec impl Iterator[i32]
 	}
 }
 
-sum[T: Num + noref, I: Iterator[T]]: pub fun(mut items: I) -> T
+sum[T: Num, I: Iterator[T]]: pub fun(items: ptr[I]) -> T
 {
 	var total = T.zero()
 	loop
@@ -59,7 +59,7 @@ sum[T: Num + noref, I: Iterator[T]]: pub fun(mut items: I) -> T
 	}
 }
 
-drain: pub fun(mut items: dyn[Iterator[i32]]) -> i32
+drain: pub fun(items: ptr[dyn[Iterator[i32]]]) -> i32
 {
 	var count = 0
 	while items.next() is some(_)
@@ -70,7 +70,7 @@ drain: pub fun(mut items: dyn[Iterator[i32]]) -> i32
 
 Pair[A, B]: pub trait
 {
-	join: fun(imm self, imm a: A, imm b: B) -> i32
+	join: fun(self, a: A, b: B) -> i32
 }
 
 Point: pub rec
@@ -95,10 +95,10 @@ Box[T]: pub rec
 
 Box[T]: impl Pair[T, i32]
 {
-	join: fun(imm self, imm a: T, b: i32) -> i32 => b * 2
+	join: fun(self, a: T, b: i32) -> i32 => b * 2
 }
 
-combine[A, B, P: Pair[A, B]]: pub fun(imm item: P, imm a: A, imm b: B) -> i32 => item.join(imm a, imm b)
+combine[A, B, P: Pair[A, B]]: pub fun(item: imm[P], a: A, b: B) -> i32 => item.join(a, b)
 
 Couple[A, B]: pub rec
 {

@@ -26,8 +26,8 @@ Slot[T]: rec
 {
 	value: T
 
-	as: op(imm self) -> imm[T] => imm self.value
-	as: op(mut self) -> mut[T] => mut self.value
+	as: op(self) -> imm[T] => @self.value
+	as: op(mut self) -> ptr[T] => @self.value
 }
 
 Box[T]: own rec
@@ -40,7 +40,7 @@ Box[T]: own rec
 		own *self.pointer = value
 	}
 
-	new: op(self) -> T
+	new: op(own self) -> T
 	{
 		val value = own *self.pointer
 		free(self.pointer)
@@ -72,7 +72,7 @@ Text: own rec
 {
 	size: i32
 
-	as: op(self) -> Buffer => Buffer(self.size)
+	as: op(own self) -> Buffer => Buffer(self.size)
 
 	drop: op
 	{
@@ -80,12 +80,12 @@ Text: own rec
 	}
 }
 
-draw: fun(sprite: Sprite)
+draw: fun(sprite: imm[Sprite])
 {
 	printf("draw %d\n", sprite.hp)
 }
 
-heal: fun(mut sprite: Sprite)
+heal: fun(sprite: ptr[Sprite])
 {
 	sprite.hp += 10
 }
@@ -101,7 +101,7 @@ views: fun
 {
 	var hero = Slot(Sprite(5))
 	draw(hero)
-	heal(mut hero)
+	heal(hero)
 	draw(hero)
 }
 

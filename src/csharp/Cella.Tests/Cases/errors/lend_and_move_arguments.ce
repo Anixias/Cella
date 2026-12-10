@@ -9,10 +9,10 @@ Buffer: own rec
 	}
 }
 
-take: fun(imm first: Buffer, second: Buffer) -> i32 => first.id + second.id
+take: fun(first: imm[Buffer], second: Buffer) -> i32 => first.id + second.id
 
 main: fun -> i32
 {
 	val b = Buffer(1)
-	ret take(imm b, b)
+	ret take(@b, b)
 }

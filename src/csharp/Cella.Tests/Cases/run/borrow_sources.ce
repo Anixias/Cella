@@ -20,9 +20,9 @@ Holder: own rec
 	second: Buffer
 }
 
-Tally: ref rec
+Tally: rec
 {
-	count: mut[i32]
+	count: ptr[i32]
 }
 
 Effect: own enum
@@ -31,51 +31,51 @@ Effect: own enum
 	hold(buffer: Buffer)
 }
 
-Scope: own ref rec
+Scope: own rec
 {
-	depth: mut[i32]
+	depth: ptr[i32]
 
-	new: op(mut depth: i32)
+	new: op(depth: ptr[i32])
 	{
-		depth += 1
-		self.depth = mut depth
+		*depth += 1
+		self.depth = depth
 	}
 
 	drop: op
 	{
-		self.depth -= 1
+		*self.depth -= 1
 	}
 }
 
-larger: fun(mut holder: Holder) -> imm[Buffer]
+larger: fun(holder: ptr[Holder]) -> imm[Buffer]
 {
 	if holder.first.id > holder.second.id
-		ret holder.first
-	ret holder.second
+		ret @holder.first
+	ret @holder.second
 }
 
 main: fun -> i32
 {
 	var holder = Holder(Buffer(1), Buffer(2))
-	val first = imm holder.first
+	val first = @holder.first
 	val second = holder.second
 	printf("%d ", first.id)
 
 	var x = 10
-	var r: imm[i32] = x
+	var r: imm[i32] = @x
 	var i = 0
 	while i < 3
 	{
 		val local = i
-		r = local
-		printf("%d ", r)
+		r = @local
+		printf("%d ", (*r))
 		i += 1
 	}
 
 	var values = [1, 2, 3]
-	val slot = imm values[1]
+	val slot = @values[1]
 	values[0] = 5
-	printf("%d ", slot)
+	printf("%d ", (*slot))
 
 	var e = Effect.hold(Buffer(4))
 	var other = Effect.none
@@ -90,18 +90,18 @@ main: fun -> i32
 	}
 
 	var depth = 0
-	val outer = Scope(mut depth)
+	val outer = Scope(@depth)
 	var count = 1
-	var tally = Tally(mut count)
-	tally.count += 1
+	var tally = Tally(@count)
+	*tally.count += 1
 	{
 		var inner = 7
-		val view = imm inner
-		printf("%d ", view)
+		val view = @inner
+		printf("%d ", (*view))
 	}
 
 	var both = Holder(Buffer(6), Buffer(9))
-	val big = larger(mut both)
+	val big = larger(@both)
 	printf("%d %d %d\n", big.id, depth, count)
 	ret 0
 }

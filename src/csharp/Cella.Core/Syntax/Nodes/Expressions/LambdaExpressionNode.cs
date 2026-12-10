@@ -24,9 +24,8 @@ public sealed class LambdaExpressionNode
 	public bool IsContained => false;
 }
 
-public sealed class LambdaParameterNode(Token? mode, Token identifier, ITypeNode? type)
+public sealed class LambdaParameterNode(Token identifier, ITypeNode? type)
 {
-	public Token? Mode { get; } = mode;
 	public Token Identifier { get; } = identifier;
 	public ITypeNode? Type { get; } = type;
 }

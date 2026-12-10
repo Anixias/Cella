@@ -9,23 +9,23 @@ Ordering: pub enum
 
 Ord: pub trait req Eq
 {
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	
-	<: op(imm left: Self, imm right: Self) -> bool =>
-		match compare(imm left, imm right) { less => true, else => false }
+	<: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { less => true, else => false }
 	
-	<=: op(imm left: Self, imm right: Self) -> bool =>
-		match compare(imm left, imm right) { greater => false, else => true }
+	<=: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { greater => false, else => true }
 	
-	>: op(imm left: Self, imm right: Self) -> bool =>
-		match compare(imm left, imm right) { greater => true, else => false }
+	>: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { greater => true, else => false }
 	
-	>=: op(imm left: Self, imm right: Self) -> bool =>
-		match compare(imm left, imm right) { less => false, else => true }
+	>=: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { less => false, else => true }
 	
-	==: op(imm left: Self, imm right: Self) -> bool =>
-		match compare(imm left, imm right) { equal => true, else => false }
+	==: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { equal => true, else => false }
 	
-	!=: op(imm left: Self, imm right: Self) -> bool =>
-		match compare(imm left, imm right) { equal => false, else => true }
+	!=: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { equal => false, else => true }
 }

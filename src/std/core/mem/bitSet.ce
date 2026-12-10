@@ -7,7 +7,7 @@ BitSet[T: const Integer]: pub trait req ext + enum(T)
 	|: const op(a: Self, b: Self) -> Self => Self(T(a) | T(b))
 	&: const op(a: Self, b: Self) -> Self => Self(T(a) & T(b))
 	^: const op(a: Self, b: Self) -> Self => Self(T(a) ^ T(b))
-	~: const op(self) -> Self => Self(~T(self))
+	~: const op(own self) -> Self => Self(~T(self))
 	
 	|=: op(mut self, other: Self)
 	{
@@ -24,7 +24,7 @@ BitSet[T: const Integer]: pub trait req ext + enum(T)
 		self = self ^ other
 	}
 	
-	has: const fun(self, flags: Self) -> bool
+	has: const fun(own self, flags: Self) -> bool
 	{
 		val mask = T(flags)
 		ret (T(self) & mask) == mask

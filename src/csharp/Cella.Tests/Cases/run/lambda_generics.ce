@@ -9,18 +9,18 @@ Box[T]: rec
 {
 	value: T
 
-	map[U]: fun(self, imm change: fun[T -> U]) -> Box[U] => Box(change(self.value))
+	map[U]: fun(own self, change: ref fun[T -> U]) -> Box[U] => Box(change(self.value))
 
-	twice: fun(self, imm change: fun[T -> T]) -> T => change(change(self.value))
+	twice: fun(own self, change: ref fun[T -> T]) -> T => change(change(self.value))
 
-	same: fun(self) -> Box[T] => self.map(fun(x) => x)
+	same: fun(own self) -> Box[T] => self.map(fun(x) => x)
 }
 
 Scored: trait
 {
-	score: fun(imm self) -> i32
+	score: fun(self) -> i32
 
-	bonus: fun(imm self) -> i32 => apply(fun(x) => x + 100, self.score())
+	bonus: fun(self) -> i32 => apply(fun(x) => x + 100, self.score())
 }
 
 Player: rec impl Scored
@@ -30,11 +30,11 @@ Player: rec impl Scored
 	score: fun(self) -> i32 => self.points
 }
 
-apply: fun(imm f: fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
 
-pass[T]: fun(imm f: fun[T -> T], x: T) -> T => f(x)
+pass[T]: fun(f: ref fun[T -> T], x: T) -> T => f(x)
 
-call[T]: fun(imm f: fun[-> T]) -> T => f()
+call[T]: fun(f: ref fun[-> T]) -> T => f()
 
 same[T]: fun(x: T) -> T => pass(fun(y) => y, x)
 

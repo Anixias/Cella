@@ -24,7 +24,7 @@ Text: rec
 		self.n = 0
 	}
 
-	new: op(mut value: u8)
+	new: op(value: ptr[u8])
 	{
 		self.n = 0
 	}
@@ -44,9 +44,9 @@ Box[T]: rec
 {
 	value: T
 
-	new: op(imm value: T)
+	new: op(value: imm[T])
 	{
-		self.value = value
+		self.value = *value
 	}
 
 	new: op(value: T)

@@ -5,23 +5,21 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt set usize
 
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
 	}
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
-
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
 }
 
-Span[T]: ref rec
+Span[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -31,19 +29,23 @@ Span[T]: ref rec
 		self.data = data
 		self.length = length
 	}
-
-	as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](@values, N)
 
 	as: op(self) -> View[T] => View[T](self.data, self.length)
 
-	[]: op(self, i: usize) -> mut[T] => mut self.data[i]
+	[]: op(self, i: usize) -> ptr[T] => @self.data[i]
+}
+
+array[T, const length: usize]: impl
+{
+	as: op(self) -> View[T] => View[T](@self, length)
+	as: op(mut self) -> Span[T] => Span[T](@self, length)
 }
 
 count[T]: fun(values: View[T]) -> usize => values.length
 
-last[T]: fun(values: View[T]) -> imm[T] => values[values.length - 1]
+last[T]: fun(values: View[T]) -> imm[T] => @values[values.length - 1]
 
-setFirst[T: noref]: fun(values: Span[T], value: T)
+setFirst[T]: fun(values: Span[T], value: T)
 {
 	values[0] = value
 }
@@ -55,32 +57,32 @@ setByte: fun(values: Span[u8], value: u8)
 	values[0] = value
 }
 
-whole: fun(mut values: array[i32, 4]) -> Span[i32] => mut values
+whole: fun(values: ptr[array[i32, 4]]) -> Span[i32] => *values
 
 main: fun -> i32
 {
 	var four = [1, 2, 3, 4]
 	val five: array[i64, 5] = [1, 2, 3, 4, 50]
-	val s = Span[i32](mut four)
-	printf("%zu %zu %zu %lld\n", count(four), count(s), count(five), last(five))
+	val s = Span[i32](four)
+	printf("%zu %zu %zu %lld\n", count(four), count(s), count(five), *last(five))
 
-	setFirst(mut four, 7)
-	printf("%d %d %d\n", four[0], four[3], last([1, 2, 9]))
+	setFirst(four, 7)
+	printf("%d %d %d\n", four[0], four[3], *last([1, 2, 9]))
 
 	printf("%d ", second([1, 400]))
 	val words = [1, 500]
 	printf("%d ", second(words))
 	var bytes = [1, 2, 3]
-	setByte(mut bytes, 200)
+	setByte(bytes, 200)
 	printf("%d\n", bytes[0])
 
-	val t: Span[i32] = mut four
+	val t: Span[i32] = four
 	t[1] = 11
-	var u: Span[i32] = mut four
+	var u: Span[i32] = four
 	var other = [5, 6]
-	u = mut other
+	u = other
 	u[0] = 12
-	val w = whole(mut four)
+	val w = whole(@four)
 	w[2] = 13
 	printf("%d %d %d\n", four[1], other[0], four[2])
 	ret 0

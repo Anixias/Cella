@@ -19,13 +19,13 @@ Warning at unreachable_code.ce:61:2
      ^ Unreachable code
 
 Warning at unreachable_code.ce:68:2
-67 │ val views = [imm fallback, ret fallback.id]
+67 │ val views = [fallback, ret fallback.id]
 68 │ ret views[0].id
      ^ Unreachable code
 
-Warning at unreachable_code.ce:75:2
-74 │ ret 0
-75 │ printf("after\n")
+Warning at unreachable_code.ce:78:2
+77 │ ret 0
+78 │ printf("after\n")
      ^ Unreachable code
 
 drop 1 4 4 1 3

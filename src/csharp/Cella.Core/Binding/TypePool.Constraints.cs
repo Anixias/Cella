@@ -58,9 +58,6 @@ public sealed partial class TypePool
 		if (FindUnmetEnum(parameter, argument, map) is { } unmetEnum)
 			return unmetEnum;
 		
-		if (parameter.Declares(TokenType.KeywordNoref) && HoldsBorrows(argument))
-			return ("noref", HoldsBorrows(argument, false) ? $"'{name}' holds borrows" : $"'{name}' may hold borrows");
-		
 		if (parameter.Declares(TokenType.KeywordNull) && !HasNull(argument))
 			return ("null", $"'{name}' has no null");
 		

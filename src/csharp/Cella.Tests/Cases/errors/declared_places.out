@@ -1,0 +1,41 @@
+Hint at declared_places.ce:31:1
+30 │ 
+31 │ fromIndexer: fun(shelf: imm[Shelf]) -> i32
+     ╘═════════╛ 'fromIndexer' is never used
+
+Error at declared_places.ce:33:16
+32 │ {
+33 │     val texture = (*shelf)[0]
+                       ╘═════════╛ Cannot move 'Texture' values implicitly
+
+Hint at declared_places.ce:37:1
+36 │ 
+37 │ fromPointer: fun(texture: imm[Texture]) -> i32
+     ╘═════════╛ 'fromPointer' is never used
+
+Error at declared_places.ce:39:13
+38 │ {
+39 │     val same = *texture
+                    ╘══════╛ Cannot move 'Texture' values implicitly
+
+Hint at declared_places.ce:43:1
+42 │ 
+43 │ fromField: fun(shelf: imm[Shelf]) -> i32
+     ╘═══════╛ 'fromField' is never used
+
+Error at declared_places.ce:45:14
+44 │ {
+45 │     val items = shelf.items
+                     ╘═════════╛ Cannot move 'array[Texture, 2]' values implicitly
+
+Error at declared_places.ce:51:14
+50 │ {
+51 │     val shape = dyn[Shape](circle)
+                     ╘════════════════╛ Cannot use 'dyn[Shape]' by value
+
+Hint at declared_places.ce:55:1
+54 │ 
+55 │ pointed: fun(shelf: imm[Shelf], circle: Circle) -> i32
+     ╘═════╛ 'pointed' is never used
+
+[compilation failed]

@@ -117,8 +117,7 @@ public sealed partial class SignatureCollector
 			{ Parameters: [var parameter, ..] } =>
 				(parameter.SourceLocation, $"Cannot take parameters in '{name}' operators with 'self'"),
 			{ ReturnType: null } => (node.Identifier.SourceLocation, $"'{name}' operators need a return type"),
-			_ when result is BorrowType { IsMutable: var isMutable } && isMutable != (mode == ParameterMode.Mut) ||
-			       result is not (BorrowType or NamedTypeSymbol { IsRef: true }) && mode == ParameterMode.Mut =>
+			_ when result is PointerType { IsReadOnly: true } && mode == ParameterMode.Mut =>
 				(resultLocation,
 					$"Cannot return '{result.Name}' from '{name}' with '{DescribeConversionReceiver(mode)}'"),
 			_ when GetIndexedType(signature) == type => (resultLocation, $"Cannot convert '{type.Name}' to itself"),
@@ -136,7 +135,7 @@ public sealed partial class SignatureCollector
 				: null;
 		
 		var result = signature.ReturnType;
-		return result is not BorrowType && IsBuiltIn(type, result)
+		return IsBuiltIn(type, result)
 			? (node.ReturnType?.SourceLocation ?? node.Identifier.SourceLocation,
 				$"Conversion to '{result.Name}' is built in")
 			: null;
@@ -199,7 +198,7 @@ public sealed partial class SignatureCollector
 	
 	private static bool IsLoopOperatorResult(bool isStep, TypeSymbol type) => isStep
 		? type == NativeSymbols.Bool
-		: type != NativeSymbols.Void && type is not BorrowType;
+		: type != NativeSymbols.Void;
 	
 	private void ReportIndexers(TypeSymbol type, List<FunctionNode> indexers)
 	{
@@ -210,7 +209,7 @@ public sealed partial class SignatureCollector
 			if (signature.ReturnType is InvalidType)
 				continue;
 			
-			if (FindIndexerError(type, indexer, signature) is var (location, message))
+			if (FindIndexerError(indexer, signature) is var (location, message))
 				ReportOn(indexer, new(DiagnosticSeverity.Error, location, message));
 			else
 				valid.Add((indexer, signature));
@@ -249,32 +248,26 @@ public sealed partial class SignatureCollector
 	}
 	
 	private static TypeSymbol GetIndexedType(FunctionSignature signature) =>
-		signature.ReturnType is BorrowType borrow ? borrow.Target : signature.ReturnType;
+		signature.ReturnType is PointerType pointer ? pointer.BaseType : signature.ReturnType;
 	
-	private static bool IsIndexerResult(TypeSymbol type, FunctionSignature signature) => signature.ReturnType switch
+	private static bool IsIndexerResult(FunctionSignature signature) => signature.ReturnType switch
 	{
-		BorrowType borrow => IsPlaceResult(type, borrow, signature.GetMode(0)),
+		PointerType pointer => !pointer.IsReadOnly || signature.GetMode(0) != ParameterMode.Mut,
 		var result => signature.GetMode(0) != ParameterMode.Mut && result != NativeSymbols.Void
 	};
-	
-	private static bool IsPlaceResult(TypeSymbol type, BorrowType result, ParameterMode mode) =>
-		result.IsMutable == (mode == ParameterMode.Mut) ||
-		result.IsMutable && type is NamedTypeSymbol { IsRef: true } or TypeParameterSymbol { IsSelf: true };
 	
 	private static bool HaveSameIndices(FunctionSignature first, FunctionSignature second) =>
 		first.ParameterTypes.Length == second.ParameterTypes.Length &&
 		Enumerable.Range(1, first.ParameterTypes.Length - 1).All(i =>
 			first.GetDeclaredType(i) == second.GetDeclaredType(i) && first.GetMode(i) == second.GetMode(i));
 	
-	private static (SourceLocation Location, string Message)? FindIndexerError(TypeSymbol type, FunctionNode node,
+	private static (SourceLocation Location, string Message)? FindIndexerError(FunctionNode node,
 		FunctionSignature signature) => node switch
 	{
 		{ Receiver: null } => (node.Identifier.SourceLocation, "Cannot declare '[]' operators without 'self'"),
 		{ Parameters: [] } => (node.Identifier.SourceLocation, "'[]' operators need at least one parameter"),
-		_ when node.Parameters.FirstOrDefault(static p => p.Mode?.Type == TokenType.KeywordMut) is { } parameter =>
-			(parameter.SourceLocation, "Cannot take 'mut' parameters in '[]' operators"),
 		{ ReturnType: null } => (node.Identifier.SourceLocation, "'[]' operators need a return type"),
-		_ when IsIndexerResult(type, signature) => null,
+		_ when IsIndexerResult(signature) => null,
 		_ => (node.ReturnType?.SourceLocation ?? node.Identifier.SourceLocation,
 			$"Cannot return '{signature.ReturnType.Name}' from '[]' with '{DescribeReceiver(signature.GetMode(0))}'")
 	};
@@ -288,7 +281,7 @@ public sealed partial class SignatureCollector
 			if (signature.ReturnType is InvalidType)
 				continue;
 			
-			if (FindDereferenceError(type, dereference, signature) is var (location, message))
+			if (FindDereferenceError(dereference, signature) is var (location, message))
 				ReportOn(dereference, new(DiagnosticSeverity.Error, location, message));
 			else
 				valid.Add((dereference, signature));
@@ -307,13 +300,13 @@ public sealed partial class SignatureCollector
 					"Cannot declare '*' operators with different target types"));
 	}
 	
-	private static (SourceLocation Location, string Message)? FindDereferenceError(TypeSymbol type, FunctionNode node,
+	private static (SourceLocation Location, string Message)? FindDereferenceError(FunctionNode node,
 		FunctionSignature signature) => node switch
 	{
 		{ Parameters: [var parameter, ..] } =>
 			(parameter.SourceLocation, "Cannot take parameters in '*' operators with 'self'"),
 		{ ReturnType: null } => (node.Identifier.SourceLocation, "'*' operators need a return type"),
-		_ when IsIndexerResult(type, signature) => null,
+		_ when IsIndexerResult(signature) => null,
 		_ => (node.ReturnType?.SourceLocation ?? node.Identifier.SourceLocation,
 			$"Cannot return '{signature.ReturnType.Name}' from '*' with '{DescribeReceiver(signature.GetMode(0))}'")
 	};
@@ -405,9 +398,6 @@ public sealed partial class SignatureCollector
 					? $"'{name}' operators need 'self' or two parameters"
 					: $"'{name}' operators need two parameters");
 		
-		if (node.Parameters.FirstOrDefault(static p => p.Mode?.Type == TokenType.KeywordMut) is { } mutParameter)
-			return (mutParameter.SourceLocation, $"Cannot take 'mut' parameters in '{name}' operators");
-		
 		return type is InvalidType || signature.GetDeclaredType(0) is InvalidType ||
 		       signature.GetDeclaredType(1) is InvalidType || signature.GetDeclaredType(0) == type ||
 		       signature.GetDeclaredType(1) == type
@@ -422,8 +412,10 @@ public sealed partial class SignatureCollector
 			(node.Identifier.SourceLocation, "Cannot declare '?' operators in traits"),
 		{ Receiver: null } =>
 			(node.Identifier.SourceLocation, "Cannot declare '?' operators without 'self'"),
-		{ Receiver: { Mode: not null } receiver } =>
+		{ Receiver: { Mode.Type: not TokenType.KeywordOwn } receiver } =>
 			(receiver.SourceLocation, $"Cannot take '{DescribeReceiver(receiver)}' in '?' operators"),
+		{ Receiver.Mode: null } receiver =>
+			(receiver.Receiver.SourceLocation, "Cannot take 'self' in '?' operators"),
 		{ Parameters: [var parameter, ..] } =>
 			(parameter.SourceLocation, "Cannot take parameters in '?' operators with 'self'"),
 		{ ReturnType: not null, Body: not ExpressionStatementNode } =>
@@ -443,8 +435,6 @@ public sealed partial class SignatureCollector
 			{ Parameters.Length: not 1 } => (node.Identifier.SourceLocation, $"'{name}' operators need one parameter"),
 			{ ReturnType: { } returnType } =>
 				(returnType.SourceLocation, $"Cannot return values from '{name}' operators"),
-			{ Parameters: [{ Mode.Type: TokenType.KeywordMut } parameter] } =>
-				(parameter.SourceLocation, $"Cannot take 'mut' parameters in '{name}' operators"),
 			_ => null
 		};
 	}

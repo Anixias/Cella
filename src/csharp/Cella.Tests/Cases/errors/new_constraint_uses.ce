@@ -43,14 +43,14 @@ Pair[T]: rec
 
 Pair[T: new(i32)]: impl
 {
-	fresh: fun(imm self) -> T => T(1)
+	fresh: fun(self) -> T => T(1)
 }
 
 make[T: new(i32)]: fun -> T => T(5)
 
-duplicate[T: new(T)]: fun(imm value: T) -> T => T(value)
+duplicate[T: new(T)]: fun(value: imm[T]) -> T => T(*value)
 
-taking[T: new(str, mut i32)]: fun -> i32 => 0
+taking[T: new(str, ptr[i32])]: fun -> i32 => 0
 
 forward[T]: fun -> T => make[T]()
 
@@ -60,16 +60,10 @@ unconstrained[T]: fun -> T => T(1)
 
 lost[T: new(i32)]: fun(value: T) -> T => T(value)
 
-implicit[T: new(mut i32)]: fun -> T
+implicit[T: new(ptr[i32])]: fun -> T
 {
 	var n = 1
 	ret T(n)
-}
-
-marked[T: new(i32)]: fun -> T
-{
-	var n = 1
-	ret T(mut n)
 }
 
 main: fun -> i32
@@ -78,7 +72,8 @@ main: fun -> i32
 	make[Secret]()
 	make[Wide]()
 	make[Owned]()
-	duplicate(Point(1, 2))
+	val point = Point(1, 2)
+	duplicate(@point)
 	taking[Point]()
 	make[str]()
 	Pair[Point](Point(1, 2)).fresh()

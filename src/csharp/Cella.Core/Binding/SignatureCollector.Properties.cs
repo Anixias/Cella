@@ -48,10 +48,6 @@ public sealed partial class SignatureCollector
 		ITypeNode? shared)
 	{
 		var isGetter = accessor.Identifier.Type == TokenType.KeywordGet;
-		if (!isGetter && accessor.Parameters is [{ Mode: { Type: TokenType.KeywordMut } mode }])
-			Diagnostics.Add(new(DiagnosticSeverity.Error, mode.SourceLocation,
-				"Cannot take 'mut' parameters in setters"));
-		
 		if (type is null or InvalidType)
 			return;
 		

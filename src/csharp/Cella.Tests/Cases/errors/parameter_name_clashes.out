@@ -35,7 +35,7 @@ Error at parameter_name_clashes.ce:5:11
 
 Hint at parameter_name_clashes.ce:7:1
 6 │ 
-7 │ h[T]: fun(imm value: T, count: i32) -> i32 => count
+7 │ h[T]: fun(value: imm[T], count: i32) -> i32 => count
     ^ 'h' is never used
 
 [compilation failed]

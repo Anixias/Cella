@@ -6,7 +6,7 @@ Hint at operator_mutation.ce:13:1
 Error at operator_mutation.ce:21:2
 20 │ val a = Point(1)
 21 │ a += Point(2)
-     ^ Cannot mutably borrow values
+     ^ Cannot modify values
 
 Error at operator_mutation.ce:24:2
 23 │ val m = 6

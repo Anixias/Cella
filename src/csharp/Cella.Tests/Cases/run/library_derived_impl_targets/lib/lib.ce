@@ -2,7 +2,7 @@ mod shared
 
 Holds[T]: pub trait
 {
-	get: fun(self) -> T
+	get: fun(own self) -> T
 }
 
 Box[H: Holds[T]]: pub rec
@@ -14,5 +14,5 @@ Given: pub rec impl Holds[i32]
 {
 	value: i32
 	
-	get: fun(self) -> i32 => self.value
+	get: fun(own self) -> i32 => self.value
 }

@@ -38,12 +38,12 @@ Bits: rec
 
 Sized: trait
 {
-	width: const get(imm self) -> u32
-	height: get(imm self) -> u32
+	width: const get(self) -> u32
+	height: get(self) -> u32
 	
 	depth: prop u32
 	{
-		const get(imm self)
+		const get(self)
 		set(mut self, value)
 	}
 }
@@ -52,12 +52,12 @@ Loose: rec impl Sized
 {
 	side: u32
 	
-	width: get(imm self) -> u32 => self.side
-	height: get(imm self) -> u32 => self.side
+	width: get(self) -> u32 => self.side
+	height: get(self) -> u32 => self.side
 	
 	depth: prop u32
 	{
-		get(imm self) => self.side
+		get(self) => self.side
 		set(mut self, value)
 		{
 			self.side = value
@@ -69,12 +69,12 @@ Strict: rec impl const Sized
 {
 	side: u32
 	
-	width: const get(imm self) -> u32 => self.side
-	height: get(imm self) -> u32 => self.side
+	width: const get(self) -> u32 => self.side
+	height: get(self) -> u32 => self.side
 	
 	depth: prop u32
 	{
-		const get(imm self) => self.side
+		const get(self) => self.side
 		set(mut self, value)
 		{
 			self.side = value

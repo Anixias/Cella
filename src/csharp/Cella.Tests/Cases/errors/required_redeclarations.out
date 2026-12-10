@@ -1,16 +1,16 @@
 Hint at required_redeclarations.ce:24:11
 23 │ {
-24 │     compare: req fun(imm left: Self, imm right: Self) -> Ordering
+24 │     compare: req fun(left: imm[Self], right: imm[Self]) -> Ordering
                   ╘═╛ Redundant 'req'
 
 Error at required_redeclarations.ce:34:11
 33 │ {
-34 │     compare: req fun(imm left: Self, imm right: Self) -> Ordering => Ordering.equal
+34 │     compare: req fun(left: imm[Self], right: imm[Self]) -> Ordering => Ordering.equal
                   ╘═╛ Cannot declare required functions
 
 Error at required_redeclarations.ce:35:9
-34 │ compare: req fun(imm left: Self, imm right: Self) -> Ordering => Ordering.equal
-35 │ extra: req fun(imm self) -> i32
+34 │ compare: req fun(left: imm[Self], right: imm[Self]) -> Ordering => Ordering.equal
+35 │ extra: req fun(self) -> i32
             ╘═╛ Cannot declare required functions
 
 Error at required_redeclarations.ce:38:16
@@ -26,12 +26,12 @@ Error at required_redeclarations.ce:45:17
 
 Error at required_redeclarations.ce:56:8
 55 │ 
-56 │ size: req fun(imm self) -> i32 => self.count
+56 │ size: req fun(self) -> i32 => self.count
            ╘═╛ Cannot declare required functions
 
 Error at required_redeclarations.ce:57:5
-56 │ size: req fun(imm self) -> i32 => self.count
-57 │ <: req op(imm left: Holder, imm right: Holder) -> bool => true
+56 │ size: req fun(self) -> i32 => self.count
+57 │ <: req op(left: Holder, right: Holder) -> bool => true
         ╘═╛ Cannot declare required operators
 
 [compilation failed]

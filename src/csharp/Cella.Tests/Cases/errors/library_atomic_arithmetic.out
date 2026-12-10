@@ -6,7 +6,7 @@ Error at main.ce:10:2
 
 Error at main.ce:11:2
 10 │ flags.add(true)
-11 │ twice(imm flags, true)
+11 │ twice(flags, true)
      ╘═══╛ Cannot use '+=' atomically on 'bool'
          | Used in 'counters.ce' on line 7
 

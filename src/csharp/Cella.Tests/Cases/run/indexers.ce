@@ -25,7 +25,7 @@ Shape: enum
 	square(side: i32)
 }
 
-List[T: noref + copy]: own rec
+List[T: copy]: own rec
 {
 	items: req ptr[T]
 	length: pvt set usize
@@ -42,9 +42,9 @@ List[T: noref + copy]: own rec
 		}
 	}
 
-	[]: op(imm self, i: usize) -> imm[T] => imm self.items[i]
+	[]: op(self, i: usize) -> imm[T] => @self.items[i]
 
-	[]: op(mut self, i: usize) -> mut[T] => mut self.items[i]
+	[]: op(mut self, i: usize) -> ptr[T] => @self.items[i]
 
 	drop: op
 	{
@@ -52,12 +52,12 @@ List[T: noref + copy]: own rec
 	}
 }
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
-sum: fun(imm values: List[i32]) -> i32 => values[0] + values[1] + values[2]
+sum: fun(values: imm[List[i32]]) -> i32 => (*values)[0] + (*values)[1] + (*values)[2]
 
 main: fun -> i32
 {
@@ -65,10 +65,10 @@ main: fun -> i32
 	values[0] = 5
 	values[1] = values[0] * 2
 	values[2] += 7
-	addTen(mut values[2])
-	val second = imm values[1]
-	val copy: i32 = second
-	printf("%d %d %d %d %d %d\n", values[0], values[1], values[2], sum(imm values), copy, -values[1])
+	addTen(@values[2])
+	val second = @values[1]
+	val copy: i32 = *second
+	printf("%d %d %d %d %d %d\n", values[0], values[1], values[2], sum(@values), copy, -values[1])
 
 	var counters = List[Counter](2, Counter(0))
 	counters[1].bump()
@@ -83,10 +83,10 @@ main: fun -> i32
 
 	var shapes = List[Shape](2, Shape.circle(2))
 	shapes[1] = Shape.square(3)
-	match mut shapes[0]
+	match shapes[0]
 	{
-		circle(val radius) => radius += 5
-		square(val side) => side += 1
+		circle(@radius) => *radius += 5
+		square(@side) => *side += 1
 	}
 
 	val size = match shapes[0]

@@ -3,11 +3,10 @@ using Cella.Core.Text;
 
 namespace Cella.Core.Syntax.Nodes;
 
-public sealed class ParameterNode(Token? mode, Token identifier, ITypeNode type, IExpressionNode? defaultValue)
+public sealed class ParameterNode(Token identifier, ITypeNode type, IExpressionNode? defaultValue)
 	: IDeclarationNode
 {
 	public SourceLocation SourceLocation => Identifier.SourceLocation;
-	public Token? Mode { get; } = mode;
 	public Token Identifier { get; } = identifier;
 	public ITypeNode Type { get; } = type;
 	public IExpressionNode? DefaultValue { get; } = defaultValue;
@@ -73,13 +72,11 @@ public sealed class TypeParameterNode
 public sealed class ConstructorConstraintNode
 (
 	Token keyword,
-	IEnumerable<Token?> modes,
 	IEnumerable<ITypeNode> types,
 	Token closeParen
 ) : IDeclarationNode
 {
 	public Token Keyword { get; } = keyword;
-	public ImmutableArray<Token?> Modes { get; } = modes.ToImmutableArray();
 	public ImmutableArray<ITypeNode> Types { get; } = types.ToImmutableArray();
 	
 	public SourceLocation SourceLocation { get; } = keyword.SourceLocation with

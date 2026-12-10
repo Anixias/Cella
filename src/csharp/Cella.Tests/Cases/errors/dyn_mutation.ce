@@ -2,7 +2,7 @@ mod test
 
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 	scale: fun(mut self, factor: f64)
 }
 
@@ -17,17 +17,23 @@ Circle: rec impl Shape
 	}
 }
 
-describe: fun(imm shape: dyn[Shape]) -> f64
+describe: fun(shape: imm[dyn[Shape]]) -> f64
 {
 	shape.scale(2.0)
 	ret shape.area()
 }
 
+widen: fun(circle: imm[Circle])
+{
+	val shape: ptr[dyn[Shape]] = circle
+	shape.scale(1.0)
+}
+
 main: fun -> i32
 {
 	val c = Circle(1.0)
-	val b: imm[dyn[Shape]] = c
+	val b: imm[dyn[Shape]] = @c
 	b.scale(2.0)
-	dyn[Shape](mut c).scale(1.0)
+	widen(@c)
 	ret 0
 }

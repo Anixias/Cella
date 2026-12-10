@@ -3,22 +3,22 @@ Hint at earlier_iteration_hints.ce:16:1
 16 │ oneLine: fun
      ╘═════╛ 'oneLine' is never used
 
-Error at earlier_iteration_hints.ce:19:27
+Error at earlier_iteration_hints.ce:19:24
 18 │ val a = N(1)
-19 │ for i in 0..3 { show(imm a)  val t = take(a) }
-                              ^ Cannot use moved values
-                              | Moved on line 19 in an earlier iteration
+19 │ for i in 0..3 { show(@a)  val t = take(a) }
+                           ^ Cannot use moved values
+                           | Moved on line 19 in an earlier iteration
 
-Hint at earlier_iteration_hints.ce:19:35
+Hint at earlier_iteration_hints.ce:19:32
 18 │ val a = N(1)
-19 │ for i in 0..3 { show(imm a)  val t = take(a) }
-                                      ^ 't' is never used
+19 │ for i in 0..3 { show(@a)  val t = take(a) }
+                                   ^ 't' is never used
 
-Error at earlier_iteration_hints.ce:19:44
+Error at earlier_iteration_hints.ce:19:41
 18 │ val a = N(1)
-19 │ for i in 0..3 { show(imm a)  val t = take(a) }
-                                               ^ Cannot use moved values
-                                               | Moved here in an earlier iteration
+19 │ for i in 0..3 { show(@a)  val t = take(a) }
+                                            ^ Cannot use moved values
+                                            | Moved here in an earlier iteration
 
 Hint at earlier_iteration_hints.ce:22:1
 21 │ 
@@ -27,14 +27,14 @@ Hint at earlier_iteration_hints.ce:22:1
 
 Hint at earlier_iteration_hints.ce:27:7
 26 │ {
-27 │     val r = both(imm a.id,
+27 │     val r = both(take(a),
              ^ 'r' is never used
 
-Error at earlier_iteration_hints.ce:27:20
-26 │ {
-27 │     val r = both(imm a.id,
-                          ╘══╛ Cannot use moved values
-                             | Moved on line 28
+Error at earlier_iteration_hints.ce:28:4
+27 │ val r = both(take(a),
+28 │     a.id)
+         ╘══╛ Cannot use moved values
+            | Moved on line 27
 
 Hint at earlier_iteration_hints.ce:33:1
 32 │ 
@@ -53,7 +53,7 @@ Error at earlier_iteration_hints.ce:40:17
                       | Moved on line 45 in an earlier iteration
 
 Hint at earlier_iteration_hints.ce:45:7
-44 │ show(imm a)
+44 │ show(@a)
 45 │ val u = take(a)
          ^ 'u' is never used
 

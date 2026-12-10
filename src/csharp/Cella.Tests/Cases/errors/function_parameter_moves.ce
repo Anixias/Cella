@@ -4,7 +4,7 @@ Button: rec
 {
 	onClick: fun[]
 
-	new: op(imm onClick: fun[])
+	new: op(onClick: ref fun[])
 	{
 		self.onClick = onClick
 	}
@@ -36,30 +36,29 @@ keep: fun(onClick: fun[])
 {
 }
 
-attach: fun(mut button: Button, imm onClick: fun[])
+attach: fun(button: ptr[Button], onClick: ref fun[])
 {
 	button.onClick = onClick
 }
 
-remember: fun(imm onClick: fun[])
+remember: fun(onClick: ref fun[])
 {
 	saved = onClick
 	keep(onClick)
 	val local: fun[] = onClick
 }
 
-back: fun(imm onClick: fun[]) -> fun[] => onClick
+back: fun(onClick: ref fun[]) -> fun[] => onClick
 
-wrap: fun(imm onClick: fun[]) -> Plain => Plain(onClick)
+wrap: fun(onClick: ref fun[]) -> Plain => Plain(onClick)
 
-call: fun(imm visit: fun[i32])
+call: fun(visit: ref fun[i32])
 {
 	visit(1, 2)
 }
 
 main: fun -> i32
 {
-	val lambda = fun(imm f: ref fun[i32]) { }
 	val base = 1
 	keep(fun { val copy = base })
 	ret 0

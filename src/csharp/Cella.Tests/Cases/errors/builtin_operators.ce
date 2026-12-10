@@ -2,7 +2,7 @@ mod test
 
 Ord: trait
 {
-	<: op(imm left: Self, imm right: Self) -> bool
+	<: op(left: Self, right: Self) -> bool
 }
 
 Color: enum

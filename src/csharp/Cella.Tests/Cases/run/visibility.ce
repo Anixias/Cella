@@ -97,8 +97,8 @@ Handle: rec
 	target: req ptr[Target]
 	value: pvt i32
 
-	*: op(self) -> imm[Target] => imm *self.target
-	*: op(mut self) -> mut[Target] => mut *self.target
+	*: op(self) -> imm[Target] => @*self.target
+	*: op(mut self) -> ptr[Target] => @*self.target
 
 	at: fun(target: ptr[Target]) -> Handle => Handle(target, 40)
 	label: pvt fun(self) -> i32 => 2

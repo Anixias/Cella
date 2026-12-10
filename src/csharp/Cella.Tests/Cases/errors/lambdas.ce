@@ -1,10 +1,10 @@
 mod test
 
-apply: fun(imm f: fun[i32 -> i32], x: i32) -> i32 => f(x)
-pair: fun(imm f: fun[i32, i32 -> i32]) -> i32 => f(1, 2)
-choose: fun(imm f: fun[i32 -> i32]) -> i32 => f(1)
-choose: fun(imm f: fun[i64 -> i64]) -> i32 => 2
-transform[T, U]: fun(imm value: T, imm f: fun[imm T -> U]) -> U => f(value)
+apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
+pair: fun(f: ref fun[i32, i32 -> i32]) -> i32 => f(1, 2)
+choose: fun(f: ref fun[i32 -> i32]) -> i32 => f(1)
+choose: fun(f: ref fun[i64 -> i64]) -> i32 => 2
+transform[T, U]: fun(value: T, f: ref fun[imm[T] -> U]) -> U => f(value)
 limit: val i32 = 5
 
 Counter: rec
@@ -13,12 +13,12 @@ Counter: rec
 
 	add: fun(self, x: i32) -> i32 => apply(fun(y) => y + self.count, x)
 
-	new: op(imm f: fun[i32 -> i32])
+	new: op(f: ref fun[i32 -> i32])
 	{
 		self.count = f(1)
 	}
 
-	new: op(imm f: fun[i64 -> i64])
+	new: op(f: ref fun[i64 -> i64])
 	{
 		self.count = 2
 	}
@@ -40,7 +40,6 @@ main: fun -> i32
 	choose(fun(x: i64) -> i64 => x)
 	val counter = Counter(fun(x) => x)
 	transform(1, fun(x) { ret x })
-	apply(fun(mut x) { x += 1 }, 1)
 	apply(fun(x: i64) => x, 1)
 	val unknown = fun(x: Missing) => x
 	apply(fun(x) => x > 0, 1)

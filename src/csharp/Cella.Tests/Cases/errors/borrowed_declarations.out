@@ -1,31 +1,31 @@
 Hint at borrowed_declarations.ce:16:1
 15 │ 
-16 │ pass: fun(imm texture: Texture) -> Texture
+16 │ pass: fun(texture: imm[Texture]) -> Texture
      ╘══╛ 'pass' is never used
 
 Error at borrowed_declarations.ce:19:6
 18 │ val same = texture
-19 │ ret same
-         ╘══╛ Cannot move borrowed values
+19 │ ret *same
+         ╘═══╛ Cannot move 'Texture' values implicitly
 
 Hint at borrowed_declarations.ce:22:1
 21 │ 
-22 │ consume: fun(imm texture: Texture)
+22 │ consume: fun(texture: imm[Texture])
      ╘═════╛ 'consume' is never used
 
 Error at borrowed_declarations.ce:25:7
 24 │ val same = texture
-25 │ take(same)
-          ╘══╛ Cannot move borrowed values
+25 │ take(*same)
+          ╘═══╛ Cannot move 'Texture' values implicitly
 
 Hint at borrowed_declarations.ce:28:1
 27 │ 
-28 │ change: fun(imm texture: Texture)
+28 │ change: fun(texture: imm[Texture])
      ╘════╛ 'change' is never used
 
 Error at borrowed_declarations.ce:31:2
 30 │ var same = texture
 31 │ same.id = 5
-     ╘═════╛ Cannot write through read-only borrows
+     ╘═════╛ Cannot write through read-only pointers
 
 [compilation failed]

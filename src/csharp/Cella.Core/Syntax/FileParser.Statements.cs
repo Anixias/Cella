@@ -286,7 +286,7 @@ public sealed partial class FileParser
 	
 	private ForStatementNode? ParseForStatement(ref int index, Token keyword, Token? label)
 	{
-		Token? bindingMode = Match(ref index, out var modeKeyword, TokenSets.BorrowKeywords) ? modeKeyword : null;
+		Token? bindingMode = Match(ref index, out var at, TokenType.OpAt) ? at : null;
 		
 		if (!Match(ref index, out var binding, TokenType.Identifier))
 		{
@@ -297,8 +297,7 @@ public sealed partial class FileParser
 		ForIndexNode? position = null;
 		if (Match(ref index, out _, TokenType.OpComma))
 		{
-			if (!AtEnd(index) && TokenSets.BorrowKeywords.Contains(Tokens[index].Type) &&
-			    Peek(index + 1, TokenType.Identifier))
+			if (Peek(index, TokenType.OpAt) && Peek(index + 1, TokenType.Identifier))
 			{
 				ReportExpected(index, "a name");
 				index++;
@@ -321,7 +320,6 @@ public sealed partial class FileParser
 				: IncompleteFor(ref index, keyword, label, binding, position, bindingMode, null);
 		}
 		
-		Token? mode = Match(ref index, out var mut, TokenType.KeywordMut) ? mut : null;
 		if (StartsBody(index))
 		{
 			ReportMissing(index, "an expression");
@@ -335,7 +333,7 @@ public sealed partial class FileParser
 			ReportMissing(index, "an expression");
 			var missingEnd = Missing(index);
 			return ParseIncompleteBody(ref index) is { } rangeBody
-				? new(SpanLoop(keyword, label, rangeBody.SourceLocation), binding, mode, source, rangeOperator,
+				? new(SpanLoop(keyword, label, rangeBody.SourceLocation), binding, source, rangeOperator,
 					missingEnd, rangeBody, label)
 				{
 					Keyword = keyword,
@@ -354,7 +352,7 @@ public sealed partial class FileParser
 		}
 		
 		return ParseBody(ref index) is { } body
-			? new(SpanLoop(keyword, label, body.SourceLocation), binding, mode, source, rangeOperator, end, body, label)
+			? new(SpanLoop(keyword, label, body.SourceLocation), binding, source, rangeOperator, end, body, label)
 			{
 				Keyword = keyword,
 				In = inKeyword,
@@ -369,7 +367,7 @@ public sealed partial class FileParser
 	{
 		var source = Missing(index);
 		return ParseIncompleteBody(ref index) is { } body
-			? new(SpanLoop(keyword, label, body.SourceLocation), binding, null, source, null, null, body, label)
+			? new(SpanLoop(keyword, label, body.SourceLocation), binding, source, null, null, body, label)
 			{
 				Keyword = keyword,
 				In = inKeyword,
@@ -546,7 +544,6 @@ public sealed partial class FileParser
 	
 	private MatchStatementNode? ParseMatchStatement(ref int index, Token matchToken)
 	{
-		Token? mode = Match(ref index, out var keyword, TokenType.KeywordMut) ? keyword : null;
 		var value = ParseExpression(ref index);
 		if (!Match(ref index, out var openBrace, TokenType.OpOpenBrace))
 		{
@@ -558,7 +555,7 @@ public sealed partial class FileParser
 			
 			ReportExpected(index - 1, "'{'");
 			var (start, end) = matchToken.SourceLocation;
-			return new(new(start, end.Join(value.SourceLocation.Range)), mode, value, []);
+			return new(new(start, end.Join(value.SourceLocation.Range)), value, []);
 		}
 		
 		var arms = new List<MatchArmNode>();
@@ -567,7 +564,7 @@ public sealed partial class FileParser
 		
 		var (source, range) = matchToken.SourceLocation;
 		range = range.Join(closeBrace.SourceLocation.Range);
-		return new(new(source, range), mode, value, arms);
+		return new(new(source, range), value, arms);
 	}
 	
 	private Token? ParseMatchArms(ref int index, Token openBrace, List<MatchArmNode> arms)

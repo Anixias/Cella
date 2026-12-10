@@ -331,9 +331,6 @@ public sealed partial class SignatureCollector
 		{
 			foreach (var (member, typeNode, type) in storedTypes)
 			{
-				if (!node.IsRef && !TypePool.ContainsTypeParameters(type) && _typePool.HoldsBorrows(type))
-					ReportOn(member, ReportStoredBorrow(typeNode, node.Identifier, node.Modifiers, "records", "rec"));
-				
 				if (!node.IsOwn && _typePool.OwnsConcretely(type))
 					ReportOn(member, new(DiagnosticSeverity.Error, typeNode.SourceLocation,
 						"Cannot store owning values in records that aren't 'own'"));
@@ -366,7 +363,6 @@ public sealed partial class SignatureCollector
 			var type = _typePool.GetTypeOfMember(symbol);
 			var message = type is InvalidType ? null
 				: symbol.IsRequired ? "Cannot declare required fields in unions"
-				: _typePool.HoldsBorrows(type) ? "Cannot store borrows in unions"
 				: _typePool.NeedsDrop(type) ? "Cannot store values with destructors in unions"
 				: !_typePool.HasDefault(type) ? "Cannot store values without defaults in unions"
 				: !IsPlainBits(type, context, []) ? $"Cannot store '{type.Name}' values in unions"

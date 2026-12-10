@@ -18,7 +18,7 @@ Counter: rec
 {
 	n: i32
 
-	+[U: copy]: op(imm a: Counter, imm b: Box[U]) -> i32 => a.n
+	+[U: copy]: op(a: Counter, b: Box[U]) -> i32 => a.n
 }
 
 main: fun -> i32

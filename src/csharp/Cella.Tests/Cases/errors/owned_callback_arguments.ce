@@ -1,12 +1,5 @@
 mod test
 
-Box[T]: rec
-{
-	value: T
-
-	show: fun(imm self, imm other: T) -> i32 => 5
-}
-
 Holder: rec
 {
 	value: i32
@@ -17,23 +10,19 @@ Holder: rec
 	}
 }
 
-fill[T: copy + noref]: fun(mut items: array[T, 3], value: T)
+fill[T: copy]: fun(items: ptr[array[T, 3]], value: T)
 {
-	items[0] = value
+	(*items)[0] = value
 }
 
 build[T: new(fun[-> i32])]: fun -> i32 => 0
 
 pick[T: copy]: fun(a: T, b: T) -> T => b
 
-look[T: copy]: fun(value: T) -> i32 => 7
-
-forward: fun(mut handlers: array[fun[-> i32], 3], imm visit: fun[-> i32])
+forward: fun(handlers: ptr[array[fun[-> i32], 3]], visit: ref fun[-> i32])
 {
-	fill[fun[-> i32]](mut handlers, visit)
+	fill[fun[-> i32]](handlers, visit)
 }
-
-run: fun(imm callback: fun[-> i32]) -> i32 => callback()
 
 answer: fun -> i32 => 42
 
@@ -43,12 +32,7 @@ main: fun -> i32
 {
 	var handlers: array[fun[-> i32], 3] = [answer, answer, answer]
 	val base = 3
-	fill[fun[-> i32]](mut handlers, fun => base)
+	fill[fun[-> i32]](@handlers, fun => base)
 	saved = pick[fun[-> i32]](answer, fun => base)
-	val box = Box[fun[-> i32]](answer)
-	box.show(fun => base)
-	val borrowing: fun[imm fun[-> i32] -> i32] = look[fun[-> i32]]
-	val owning: fun[fun[-> i32] -> i32] = run
-	val back: fun[imm fun[-> i32] -> i32] = owning
 	ret build[Holder]()
 }

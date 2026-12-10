@@ -7,20 +7,20 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Eq
 
 Describe: trait
 {
-	name: fun(imm self) -> cstr
-	shout: fun(imm self) -> cstr => "LOUD"
+	name: fun(self) -> cstr
+	shout: fun(self) -> cstr => "LOUD"
 }
 
 [T: Eq]: impl Describe
 {
-	name: fun(imm self) -> cstr => "comparable"
+	name: fun(self) -> cstr => "comparable"
 }
 
 Point: rec impl Eq
@@ -28,7 +28,7 @@ Point: rec impl Eq
 	x: i32
 	y: i32
 
-	==: op(imm a: Point, imm b: Point) -> bool => a.x == b.x && a.y == b.y
+	==: op(a: Point, b: Point) -> bool => a.x == b.x && a.y == b.y
 }
 
 Pair: rec
@@ -39,8 +39,8 @@ Pair: rec
 
 Pair: impl Eq + Describe
 {
-	==: op(imm a: Pair, imm b: Pair) -> bool => a.a == b.a && a.b == b.b
-	name: fun(imm self) -> cstr => "pair"
+	==: op(a: Pair, b: Pair) -> bool => a.a == b.a && a.b == b.b
+	name: fun(self) -> cstr => "pair"
 }
 
 Box[T]: rec
@@ -50,15 +50,15 @@ Box[T]: rec
 
 Box[T: Eq]: impl Eq
 {
-	==: op(imm a: Box[T], imm b: Box[T]) -> bool => a.value == b.value
+	==: op(a: Box[T], b: Box[T]) -> bool => a.value == b.value
 }
 
 Box[T]: impl Describe
 {
-	name: fun(imm self) -> cstr => "box"
+	name: fun(self) -> cstr => "box"
 }
 
-describe[T: Eq]: fun(imm value: T) -> cstr => value.name()
+describe[T: Eq]: fun(value: imm[T]) -> cstr => value.name()
 
 main: fun -> i32
 {
@@ -67,7 +67,7 @@ main: fun -> i32
 	val pair = Pair(1, 2)
 	val boxed = Box[i32](3)
 	printf("%s %s %s %s\n", number.name(), point.name(), pair.name(), boxed.name())
-	printf("%s %s %s %s\n", describe(imm number), describe(imm point), describe(imm pair), describe(imm boxed))
+	printf("%s %s %s %s\n", describe(@number), describe(@point), describe(@pair), describe(@boxed))
 	printf("%s %s\n", point.shout(), pair.shout())
 	ret 0
 }

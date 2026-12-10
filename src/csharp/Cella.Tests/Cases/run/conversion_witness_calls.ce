@@ -14,7 +14,7 @@ Source: own rec
 		printf("drop %d\n", self.id)
 	}
 
-	new: op(imm self) -> Target => Target(self.id)
+	new: op(self) -> Target => Target(self.id)
 }
 
 Target: rec
@@ -33,10 +33,9 @@ Wrap[T]: rec
 {
 	v: T
 
-	new: op(imm self) -> i64 => 42
+	new: op(self) -> i64 => 42
 }
 
-lend[T: new(imm Source)]: fun(imm value: Source) -> T => T(imm value)
 take[T: new(Source)]: fun(value: Source) -> T => T(value)
 make[T: FromSource]: fun(value: Source) -> T => T(value)
 unwrap[R: new(Wrap[i32])]: fun(w: Wrap[i32]) -> R => R(w)
@@ -44,7 +43,7 @@ unwrap[R: new(Wrap[i32])]: fun(w: Wrap[i32]) -> R => R(w)
 main: fun -> i32
 {
 	val s = Source(1)
-	val a: Target = lend(imm s)
+	val a = Target(s)
 	val b: Target = take(Source(2))
 	val c: Target = make(Source(3))
 	printf("%d %d %d %lld\n", a.id, b.id, c.id, unwrap[i64](Wrap[i32](5)))

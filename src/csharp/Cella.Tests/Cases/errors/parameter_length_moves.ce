@@ -35,9 +35,9 @@ both[const N: usize]: fun(values: array[Token, N])
 	takeAll(values)
 }
 
-steal[const N: usize]: fun(mut values: array[Token, N])
+steal[const N: usize]: fun(values: ptr[array[Token, N]])
 {
-	take(values[0])
+	take((*values)[0])
 }
 
 main: fun -> i32 => 0

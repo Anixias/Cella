@@ -27,7 +27,7 @@ TextureBox: own rec
 		own *self.pointer = texture
 	}
 
-	*: op(imm self) -> imm[Texture] => imm *self.pointer
+	*: op(self) -> imm[Texture] => @*self.pointer
 
 	drop: op
 	{
@@ -42,57 +42,57 @@ Slot: own enum
 	full(box: TextureBox)
 }
 
-firstOf: fun(imm boxes: array[TextureBox, 2]) -> imm[Texture]
+firstOf: fun(boxes: imm[array[TextureBox, 2]]) -> imm[Texture]
 {
-	for imm box in boxes
-		ret *box
+	for @box in *boxes
+		ret @**box
 
-	ret *boxes[0]
+	ret @*(*boxes)[0]
 }
 
 main: fun -> i32
 {
 	var boxes = [TextureBox(Texture(1)), TextureBox(Texture(2))]
-	for mut box in boxes
+	for @box in boxes
 	{
-		val before = *box
+		val before = @**box
 		printf("before %d\n", before.id)
-		box = TextureBox(Texture(3))
+		*box = TextureBox(Texture(3))
 	}
 
-	for mut box in boxes
+	for @box in boxes
 	{
-		box = TextureBox(Texture(4))
-		val after = *box
+		*box = TextureBox(Texture(4))
+		val after = @**box
 		printf("after %d %d\n", after.id, box.id)
 	}
 
 	var spare = TextureBox(Texture(5))
-	var kept = *spare
+	var kept = @*spare
 	var first = true
-	for mut box in boxes
+	for @box in boxes
 	{
 		if first
 		{
-			kept = *box
+			kept = @**box
 			first = false
 		}
 		else
-			box = TextureBox(Texture(6))
+			*box = TextureBox(Texture(6))
 	}
 
 	printf("kept %d\n", kept.id)
 	var slot = Slot.full(TextureBox(Texture(7)))
-	match mut slot
+	match slot
 	{
-		full(val box) =>
+		full(@box) =>
 		{
-			box = TextureBox(Texture(8))
+			*box = TextureBox(Texture(8))
 			printf("match %d\n", box.id)
 		}
 		empty => {}
 	}
 
-	printf("first %d\n", firstOf(imm boxes).id)
+	printf("first %d\n", firstOf(@boxes).id)
 	ret 0
 }

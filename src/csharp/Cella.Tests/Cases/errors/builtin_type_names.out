@@ -45,16 +45,16 @@ Error at builtin_type_names.ce:13:1
 
 Error at builtin_type_names.ce:17:7
 16 │ {
-17 │     pick[bool]: fun(imm value: bool) -> i32 => 0
+17 │     pick[bool]: fun(value: bool) -> i32 => 0
               ╘══╛ Cannot use 'bool' as a name
 
 Hint at builtin_type_names.ce:17:7
 16 │ {
-17 │     pick[bool]: fun(imm value: bool) -> i32 => 0
+17 │     pick[bool]: fun(value: bool) -> i32 => 0
               ╘══╛ 'bool' doesn't match {PascalCase}
 
 Error at builtin_type_names.ce:18:2
-17 │ pick[bool]: fun(imm value: bool) -> i32 => 0
+17 │ pick[bool]: fun(value: bool) -> i32 => 0
 18 │ i32: fun -> u8 => 1
      ╘═╛ Cannot use 'i32' as a name
 

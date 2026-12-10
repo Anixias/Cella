@@ -19,17 +19,17 @@ Holder: own rec
 	buffer: Buffer
 }
 
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
-same: fun(imm buffer: Buffer, address: ptr[Buffer]) -> i32 => i32(@buffer == address)
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
+same: fun(buffer: imm[Buffer], address: ptr[Buffer]) -> i32 => i32(buffer == address)
 take: fun(buffer: Buffer) -> i32 => buffer.id
-grow: fun(mut buffer: Buffer) => buffer.id += 10
+grow: fun(buffer: ptr[Buffer]) => buffer.id += 10
 
 main: fun -> i32
 {
 	var b = Buffer(1)
 	var holder = Holder(Buffer(2))
-	printf("%d %d %d\n", show(b = Buffer(3)), same(b = Buffer(4), @b),
-		same(holder.buffer = Buffer(5), @holder.buffer))
+	printf("%d %d %d\n", show(@(b = Buffer(3))), same(@(b = Buffer(4)), @b),
+		same(@(holder.buffer = Buffer(5)), @holder.buffer))
 
 	val c = own (b = Buffer(6))
 	printf("%d %d %d\n", c.id, (b = Buffer(7)).id, take((b = Buffer(8))))
@@ -39,15 +39,15 @@ main: fun -> i32
 	printf("%d\n", a.id)
 
 	var e = Buffer(13)
-	val viewed = imm (e = Buffer(14))
-	printf("%d %d\n", viewed.id, same(imm viewed, @e))
-	val typed: imm[Buffer] = (e = Buffer(15))
+	val viewed = @(e = Buffer(14))
+	printf("%d %d\n", viewed.id, same(viewed, @e))
+	val typed: imm[Buffer] = @(e = Buffer(15))
 	printf("%d\n", typed.id)
-	val marked: imm[Buffer] = imm (e = Buffer(16))
+	val marked: imm[Buffer] = @(e = Buffer(16))
 	printf("%d\n", marked.id)
-	grow(mut (e = Buffer(17)))
+	grow(@(e = Buffer(17)))
 	printf("%d\n", e.id)
-	val changed = mut (e = Buffer(18))
+	val changed = @(e = Buffer(18))
 	changed.id = 19
 	printf("%d %d\n", e.id, i32(@(e = Buffer(20)) == @e))
 

@@ -5,19 +5,9 @@ Box[T]: rec
 	value: T
 }
 
-List[T: noref]: rec
-{
-	value: T
-}
-
 Point: rec
 {
 	x: i32
-}
-
-Token: ref rec
-{
-	text: str
 }
 
 uses: fun
@@ -26,8 +16,6 @@ uses: fun
 	val bare: Box = Box[i32](1)
 	val plain: Point[i32] = Point(1)
 	val unknown: Bx[i32] = Box[i32](1)
-	val tokens: List[Token] = List[Token](Token("a"))
-	val view: List[imm[i32]] = List[i32](1)
 	val nested: Box[Box] = Box[i32](1)
 }
 

@@ -9,35 +9,6 @@ namespace Cella.Core.Binding;
 
 public sealed partial class Resolver
 {
-	private IResolvedExpressionNode ResolveBorrowAssignment(BinaryOpExpressionNode node, IResolvedExpressionNode left,
-		BorrowType borrow, bool isOwnStore)
-	{
-		if (IsBorrowSyntax(node.Right))
-			return new ResolvedAssignmentExpressionNode(borrow, left, node.Op, VisitNode(node.Right, borrow), null,
-				node, isOwnStore);
-		
-		var right = VisitNode(node.Right, borrow.Target);
-		if (right is ResolvedUnaryOpExpressionNode
-		    {
-			    Operation.Op: TokenType.OpStar, Operand: { Type: BorrowType source } borrowed
-		    } && (source == borrow || !borrow.IsMutable && source.Target == borrow.Target))
-			right = CoerceToType(borrowed, borrow);
-		else if (!borrow.IsMutable && right is not ResolvedInvalidExpressionNode)
-			right = CoerceToType(right, borrow);
-		else
-			return new ResolvedAssignmentExpressionNode(borrow.Target, Decay(left), node.Op, right, null, node,
-				isOwnStore);
-		
-		return new ResolvedAssignmentExpressionNode(borrow, left, node.Op, right, null, node, isOwnStore);
-	}
-	
-	private static bool IsBorrowSyntax(IExpressionNode node) => node switch
-	{
-		BorrowExpressionNode => true,
-		MatchExpressionNode match => match.Arms.All(static arm => arm.Value is { } value && IsBorrowSyntax(value)),
-		_ => false
-	};
-	
 	private IResolvedExpressionNode ResolveCompoundAssignment(BinaryOpExpressionNode node, IResolvedExpressionNode left,
 		bool isOwnStore)
 	{

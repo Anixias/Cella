@@ -7,7 +7,7 @@ ext
 
 count: const usize = 2
 
-Ring[T: noref, const N: usize]: rec
+Ring[T, const N: usize]: rec
 {
 	items: array[T, N]
 	used: usize
@@ -18,12 +18,12 @@ Ring[T: noref, const N: usize]: rec
 		self.used += 1
 	}
 
-	capacity: get(imm self) -> usize => N
+	capacity: get(self) -> usize => N
 }
 
-Ring[T: noref, const N: u8]: impl
+Ring[T, const N: u8]: impl
 {
-	slots: fun(imm self) -> u8 => N
+	slots: fun(self) -> u8 => N
 }
 
 Holder[const N: usize]: rec
@@ -39,7 +39,7 @@ Slot[const N: u8]: enum
 
 Sized[const N: usize]: trait
 {
-	size: fun(imm self) -> usize
+	size: fun(self) -> usize
 }
 
 Crate: rec impl Sized[3]
@@ -77,7 +77,7 @@ wrap[const N: usize]: fun(values: array[i32, N]) -> Ring[i32, N]
 	ret result
 }
 
-measure[T: Sized[3]]: fun(imm item: T) -> usize => item.size()
+measure[T: Sized[3]]: fun(item: imm[T]) -> usize => item.size()
 
 records: fun
 {
@@ -109,8 +109,11 @@ nested: fun
 		empty => 0
 	}
 
-	printf("nested %d %d %d %d %d\n", i32(built.capacity), built.items[2], i32(built.used), second,
-		i32(measure(Crate(1))))
+	{
+		val temporary1 = Crate(1)
+		printf("nested %d %d %d %d %d\n", i32(built.capacity), built.items[2], i32(built.used), second,
+			i32(measure(@temporary1)))
+	}
 }
 
 main: fun -> i32

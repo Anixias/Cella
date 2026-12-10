@@ -24,19 +24,19 @@ Effect: own enum
 main: fun -> i32
 {
 	var e = Effect.hold(Buffer(1))
-	match mut e
+	match e
 	{
-		hold(val b) =>
+		hold(@b) =>
 		{
-			b = Buffer(2)
+			*b = Buffer(2)
 			b.id = 5
-			b = Buffer(6)
+			*b = Buffer(6)
 		}
 		else => {}
 	}
 
 	var arr = [Buffer(7), Buffer(8)]
-	for mut b in arr
+	for @b in arr
 		b.id = b.id + 10
 
 	printf("%d %d\n", arr[0].id, arr[1].id)

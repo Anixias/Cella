@@ -4,41 +4,41 @@ use std.cmp.[Ord, Ordering]
 
 Additive: pub trait
 {
-	+: op(imm left: Self, imm right: Self) -> Self
-	-: op(imm left: Self, imm right: Self) -> Self
+	+: op(left: Self, right: Self) -> Self
+	-: op(left: Self, right: Self) -> Self
 }
 
 Multiplicative: pub trait
 {
-	*: op(imm left: Self, imm right: Self) -> Self
-	/: op(imm left: Self, imm right: Self) -> Self
-	%: op(imm left: Self, imm right: Self) -> Self
+	*: op(left: Self, right: Self) -> Self
+	/: op(left: Self, right: Self) -> Self
+	%: op(left: Self, right: Self) -> Self
 }
 
 WrappedAdditive: pub trait
 {
-	+%: op(imm left: Self, imm right: Self) -> Self
-	-%: op(imm left: Self, imm right: Self) -> Self
+	+%: op(left: Self, right: Self) -> Self
+	-%: op(left: Self, right: Self) -> Self
 }
 
 WrappedMultiplicative: pub trait
 {
-	*%: op(imm left: Self, imm right: Self) -> Self
+	*%: op(left: Self, right: Self) -> Self
 }
 
-Number: pub trait req Additive + Multiplicative + Ord + copy + noref
+Number: pub trait req Additive + Multiplicative + Ord + copy
 {
 	minValue: const Self
 	maxValue: const Self
 	zero: const Self
 	one: const Self
 	
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	{
-		if (left == right)
+		if (*left == *right)
 			ret equal
 		
-		if (left < right)
+		if (*left < *right)
 			ret less
 		
 		ret greater
@@ -57,12 +57,12 @@ SignedNumber: pub trait req Number
 	copySign: fun(x: Self, sign: Self) -> Self
 	isPositive: fun(x: Self) -> bool
 	isNegative: fun(x: Self) -> bool
-	-: op(self) -> Self
+	-: op(own self) -> Self
 }
 
 Integer: pub trait req Number + WrappedAdditive + WrappedMultiplicative
 {
-	~: op(self) -> Self
+	~: op(own self) -> Self
 	&: op(a: Self, b: Self) -> Self
 	|: op(a: Self, b: Self) -> Self
 	^: op(a: Self, b: Self) -> Self

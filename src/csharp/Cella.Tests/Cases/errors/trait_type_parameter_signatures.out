@@ -5,7 +5,7 @@ Error at trait_type_parameter_signatures.ce:20:15
 
 Error at trait_type_parameter_signatures.ce:28:10
 27 │ 
-28 │ needs[I: Iterator]: fun(imm items: I) { }
+28 │ needs[I: Iterator]: fun(items: imm[I]) { }
               ╘══════╛ 'Iterator' takes one generic argument
 
 Error at trait_type_parameter_signatures.ce:30:22
@@ -13,9 +13,9 @@ Error at trait_type_parameter_signatures.ce:30:22
 30 │ view: fun(items: dyn[Iterator]) { }
                           ╘══════╛ 'Iterator' takes one generic argument
 
-Error at trait_type_parameter_signatures.ce:32:28
+Error at trait_type_parameter_signatures.ce:32:24
 31 │ 
-32 │ expose: pub fun(imm items: dyn[Iterator[Secret]]) { }
-                                ╘═══════════════════╛ 'Secret' is less visible than 'expose'
+32 │ expose: pub fun(items: imm[dyn[Iterator[Secret]]]) { }
+                            ╘════════════════════════╛ 'Secret' is less visible than 'expose'
 
 [compilation failed]

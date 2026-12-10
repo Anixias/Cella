@@ -7,17 +7,17 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Ord: trait req Eq
 {
-	<: op(imm a: Self, imm b: Self) -> bool
+	<: op(a: Self, b: Self) -> bool
 }
 
 Sorted: trait req Ord + Eq
 {
-	first: fun(imm self) -> i32
+	first: fun(self) -> i32
 }
 
 Texture: own rec
@@ -50,11 +50,11 @@ Wrapper[T]: rec
 	value: req T
 }
 
-within[T: Eq + Ord]: fun(imm value: T, imm low: T) -> bool => low < value || value == low
+within[T: Eq + Ord]: fun(value: imm[T], low: imm[T]) -> bool => *low < *value || *value == *low
 
-look: fun(imm texture: Texture) -> i32
+look: fun(texture: imm[Texture]) -> i32
 {
-	val same = imm texture
+	val same = texture
 	ret same.id
 }
 

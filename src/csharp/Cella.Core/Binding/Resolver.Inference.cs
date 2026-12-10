@@ -169,9 +169,6 @@ public sealed partial class Resolver
 			var inputs = args
 				.Take(candidate.ParameterTypes.Length)
 				.Where((_, i) => GetFreeTarget(candidate.ParameterTypes[i]) == free)
-				.Select(static arg => arg is ResolvedBorrowExpressionNode { IsMutable: false } borrowed
-					? borrowed.Place
-					: arg)
 				.ToList();
 			
 			if (inputs.Count == 0 || inputs.Any(static input => input is not ResolvedLiteralExpressionNode))
@@ -197,7 +194,7 @@ public sealed partial class Resolver
 	}
 	
 	private static TypeParameterSymbol? GetFreeTarget(TypeSymbol parameter) =>
-		(parameter is BorrowType { IsMutable: false } borrow ? borrow.Target : parameter) as TypeParameterSymbol;
+		parameter as TypeParameterSymbol;
 	
 	private bool LiteralAccepts(ResolvedLiteralExpressionNode literal, TypeSymbol type) =>
 		(literal.Type as UntypedType ?? literal.UntypedSource) is { } untyped &&
@@ -253,6 +250,7 @@ public sealed partial class Resolver
 		if (open.IsEmpty)
 			return info;
 		
+		type = ToConversionSource(info, type);
 		var parameter = info.Signature.ParameterTypes[0];
 		IEnumerable<InferenceInput?> inputs =
 		[
@@ -307,10 +305,6 @@ public sealed partial class Resolver
 	
 	private InferenceInput? CreateInferenceInput(TypeSymbol parameter, ParameterMode mode, IResolvedExpressionNode arg)
 	{
-		if (mode == ParameterMode.Imm && parameter is not BorrowType &&
-		    arg is ResolvedBorrowExpressionNode { IsMutable: false, IsImplicit: false } written)
-			arg = written.Place;
-		
 		var type = GetArgumentType(arg);
 		if (GetMutTarget(parameter, mode) is { } declared)
 			return type is UntypedType or InvalidType
@@ -319,6 +313,10 @@ public sealed partial class Resolver
 				  FindLiteralType(type) is { } literal
 					? new(declared, type) { Literal = literal }
 					: new(declared, type) { IsExact = true };
+		
+		if (FindOpenAddress(arg) is not null && arg is ResolvedUnaryOpExpressionNode { Operand.Type: var addressed } &&
+		    parameter is PointerType { BaseType: var pointee } && FindLiteralType(addressed) is { } open)
+			return new(pointee, addressed) { Literal = open };
 		
 		return arg switch
 		{
@@ -368,7 +366,8 @@ public sealed partial class Resolver
 			
 			var variables = new OrderedSet<TypeParameterSymbol>([..open, ..GetOpenTypeParameters(info)]);
 			var bindings = new Dictionary<TypeParameterSymbol, TypeSymbol>();
-			if (_typePool.TryUnify(info.Signature.GetDeclaredType(0), type, variables, bindings) &&
+			var source = ToConversionSource(info, type);
+			if (_typePool.TryUnify(info.Signature.GetDeclaredType(0), source, variables, bindings) &&
 			    MeetsConversionBounds(info, variables, bindings))
 				yield return _typePool.Substitute(info.Signature.ReturnType, bindings);
 		}
@@ -425,12 +424,8 @@ public sealed partial class Resolver
 			    signature.GetMode(0) == ParameterMode.Mut || !GetOpenTypeParameters(info).IsEmpty)
 				continue;
 			
-			var result = signature.ReturnType is BorrowType { IsMutable: false } view
-				? view.Target
-				: signature.ReturnType;
-			
-			if (result is not BorrowType && _typePool.TryUnify(parameter, result, open, []))
-				yield return result;
+			if (_typePool.TryUnify(parameter, signature.ReturnType, open, []))
+				yield return signature.ReturnType;
 		}
 	}
 	
@@ -473,7 +468,6 @@ public sealed partial class Resolver
 	{
 		ClosureType => true,
 		PointerType pointer => ContainsClosure(pointer.BaseType),
-		BorrowType borrow => ContainsClosure(borrow.Target),
 		ArrayType array => ContainsClosure(array.ElementType),
 		_ => type.TypeArguments.Any(ContainsClosure)
 	};

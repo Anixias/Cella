@@ -2,12 +2,12 @@ mod test
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Dup: trait
 {
-	dup: fun(imm self) -> Self
+	dup: fun(self) -> Self
 }
 
 i32: impl Eq
@@ -28,9 +28,9 @@ Box[T]: rec
 
 Box[T: Eq]: impl
 {
-	same: fun(imm self, imm other: Box[T]) -> bool => self.value == other.value
-	helper: pvt fun(imm self) -> i32 => 3
-	size: get(imm self) -> i32 => 4
+	same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
+	helper: pvt fun(self) -> i32 => 3
+	size: get(self) -> i32 => 4
 }
 
 Box[T: copy]: impl Dup
@@ -38,9 +38,9 @@ Box[T: copy]: impl Dup
 	dup: fun(self) -> Box[T] => Box(self.value)
 }
 
-check[T]: fun(imm a: Box[T]) -> bool => a.same(a)
+check[T]: fun(a: imm[Box[T]]) -> bool => a.same(a)
 
-copies[T: Dup]: fun(imm value: T) -> T => value.dup()
+copies[T: Dup]: fun(value: T) -> T => value.dup()
 
 main: fun -> i32
 {

@@ -64,7 +64,7 @@ wrongType: fun(p: Point) -> i32 => match p
 	else => 0
 }
 
-namedPayload: fun(imm s: Shot) -> i32 => match s
+namedPayload: fun(s: Shot) -> i32 => match s
 {
 	hit(at: val a, damage: val d) => d
 	else => 0
@@ -104,7 +104,7 @@ bound: fun -> i32 => match 5
 	else => 0
 }
 
-untypedPayload: fun(imm s: Shot) -> i32 => match s
+untypedPayload: fun(s: Shot) -> i32 => match s
 {
 	hit(_, 1..10 d) => d
 	else => 0

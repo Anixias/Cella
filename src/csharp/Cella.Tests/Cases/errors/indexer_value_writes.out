@@ -1,26 +1,11 @@
-Error at indexer_value_writes.ce:35:2
-34 │ var bits = Bits(5)
+Error at indexer_value_writes.ce:36:8
 35 │ bits[0] = true
-     ╘═════╛ Cannot assign to unstored values
+36 │ flip(@bits[1])
+           ╘═════╛ Cannot take the address of unstored values
 
-Error at indexer_value_writes.ce:36:11
-35 │ bits[0] = true
-36 │ flip(mut bits[1])
-              ╘═════╛ Cannot mutably borrow unstored values
-
-Error at indexer_value_writes.ce:37:21
-36 │ flip(mut bits[1])
-37 │ val borrowed = imm bits[2]
-                        ╘═════╛ Cannot borrow unstored values
-
-Error at indexer_value_writes.ce:39:2
-38 │ var counters = Counters([Counter(0), Counter(1)])
-39 │ counters[0].bump()
-     ╘═════════╛ Cannot mutably borrow unstored values
-
-Error at indexer_value_writes.ce:40:2
-39 │ counters[0].bump()
-40 │ counters[1].count = 4
-     ╘═══════════════╛ Cannot assign to unstored values
+Error at indexer_value_writes.ce:37:18
+36 │ flip(@bits[1])
+37 │ val borrowed = @bits[2]
+                     ╘═════╛ Cannot take the address of unstored values
 
 [compilation failed]

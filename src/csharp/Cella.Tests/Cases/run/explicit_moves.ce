@@ -26,7 +26,7 @@ Player: own rec
 	skin: Texture
 	hp: i32
 
-	retire: fun(self) -> i32 => self.skin.id
+	retire: fun(own self) -> i32 => self.skin.id
 }
 
 Sprite: own rec
@@ -55,7 +55,7 @@ Countdown: own rec
 		ret self.value >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.value
+	*: op(self) -> imm[i32] => @self.value
 
 	drop: op
 	{
@@ -67,7 +67,7 @@ take: fun(texture: Texture) -> i32 => texture.id
 
 shift: fun(point: Point) -> i32 => point.x + point.y
 
-count: fun(imm textures: array[Texture, 2]) -> i32 => textures[0].id + textures[1].id
+count: fun(textures: imm[array[Texture, 2]]) -> i32 => (*textures)[0].id + (*textures)[1].id
 
 pass: fun(texture: Texture) -> Texture => texture
 
@@ -77,11 +77,11 @@ choose: fun(slot: Slot, fallback: Texture) -> Texture => match slot
 	empty => fallback
 }
 
-swap: fun(mut a: Texture, mut b: Texture)
+swap: fun(a: ptr[Texture], b: ptr[Texture])
 {
-	val kept = own a
-	a = b
-	b = kept
+	val kept = own *a
+	*a = own *b
+	*b = kept
 }
 
 arguments: fun
@@ -107,20 +107,20 @@ storing: fun
 declarations: fun
 {
 	val original = Texture(7)
-	val view = imm original
+	val view = @original
 	printf("view %d %d\n", view.id, original.id)
 	val taken = original
 	printf("taken %d\n", taken.id)
 	val textures = [Texture(8), Texture(9)]
 	var i: usize = 1
-	val first = imm textures[0]
-	val picked = textures[i]
-	printf("textures %d %d %d\n", first.id, picked.id, count(imm textures))
+	val first = @textures[0]
+	val picked = @textures[i]
+	printf("textures %d %d %d\n", first.id, picked.id, count(@textures))
 	val player = Player(Texture(10), 5)
-	val skin = imm player.skin
+	val skin = @player.skin
 	printf("skin %d %d\n", skin.id, player.retire())
 	val sprite = Sprite(Texture(11))
-	val inner = sprite.texture
+	val inner = @sprite.texture
 	printf("sprite %d\n", inner.id)
 }
 
@@ -136,7 +136,7 @@ swaps: fun
 {
 	var x = Texture(16)
 	var y = Texture(17)
-	swap(mut x, mut y)
+	swap(@x, @y)
 	printf("swaps %d %d\n", x.id, y.id)
 }
 

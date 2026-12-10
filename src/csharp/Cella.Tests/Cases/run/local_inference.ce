@@ -24,16 +24,16 @@ pick: fun(value: u8) -> i32 => 8
 pick: fun(value: i64) -> i32 => 64
 same[T: copy]: fun(a: T, b: T) -> T => a
 bytes: fun(values: array[u8, 3]) -> i32 => i32(values[0]) + i32(values[1]) + i32(values[2])
-apply: fun(imm f: fun[i32 -> i32]) -> i32 => f(21)
+apply: fun(f: ref fun[i32 -> i32]) -> i32 => f(21)
 check: fun(value: Option[i32]) -> i32 => match value { none => 7, some(val v) => v }
 twice: fun(x: i32) -> i32 => x * 2
 twice: fun(x: f64) -> f64 => x * 2.0
-run: fun(imm visit: fun[]) => visit()
+run: fun(visit: ref fun[]) => visit()
 size: fun(value: i32) -> usize => 2
 
-bump: fun(mut value: u8)
+bump: fun(value: ptr[u8])
 {
-	value += 1
+	*value += 1
 }
 
 counter: const fun[-> usize] = fun
@@ -84,8 +84,8 @@ forms: fun
 	val nothing = none
 	val five = some(5)
 	val f = twice
-	printf("forms %d %d %d %d %d %d\n", *pointer, bytes(values), apply(imm double), check(nothing), check(five),
-		apply(imm f))
+	printf("forms %d %d %d %d %d %d\n", *pointer, bytes(values), apply(double), check(nothing), check(five),
+		apply(f))
 }
 
 rules: fun
@@ -95,7 +95,7 @@ rules: fun
 	val index = 1
 	val copy = index
 	var count = 0
-	bump(mut count)
+	bump(@count)
 	var byte: u8 = 4
 	const n = 2
 	val y = same(n, byte)

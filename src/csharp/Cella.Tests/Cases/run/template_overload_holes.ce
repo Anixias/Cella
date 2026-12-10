@@ -6,19 +6,19 @@ ext
 
 A: trait
 {
-	a: fun(imm self)
+	a: fun(self)
 }
 
 B: trait
 {
-	b: fun(imm self)
+	b: fun(self)
 }
 
 Only: rec impl A
 {
 	x: i32
 
-	a: fun(imm self)
+	a: fun(self)
 	{
 	}
 }

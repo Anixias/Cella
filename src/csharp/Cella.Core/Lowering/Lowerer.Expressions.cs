@@ -125,14 +125,14 @@ public sealed partial class Lowerer
 		}
 		
 		public Value Visit(ResolvedConversionExpressionNode node) => new ConversionValue(
-			node.Conversion is CallableConversion ? BorrowCallable(node.Source) : VisitNode(node.Source),
+			node.Conversion is CallableConversion ? TakeCallableAddress(node.Source) : VisitNode(node.Source),
 			node.Conversion, node.Syntax.SourceLocation);
 		
-		private UnaryOpValue BorrowCallable(IResolvedExpressionNode callable)
+		private UnaryOpValue TakeCallableAddress(IResolvedExpressionNode callable)
 		{
 			var value = VisitPlace(callable);
 			var place = IsPlaceValue(value) ? value : StoreTemporary(value, "callable");
-			return new(_typePool.GetBorrowType(callable.Type, false), place, UnaryOperation.AddressOf,
+			return new(_typePool.GetPointerType(callable.Type, true), place, UnaryOperation.AddressOf,
 				callable.Syntax.SourceLocation);
 		}
 		
@@ -172,29 +172,7 @@ public sealed partial class Lowerer
 				node.Captures.Select((capture, i) => CaptureValue(capture, node.Function.Symbol.Captures[i])), closure,
 				node.Syntax.SourceLocation)
 			: new ClosureValue(node.Function, node.Captures.Select(CaptureAddress), node.Type,
-				node.Syntax.SourceLocation)
-			{
-				Environment = DeclareIterationEnvironment(node.Syntax.SourceLocation)
-			};
-		
-		private LocalVariableSymbol? DeclareIterationEnvironment(SourceLocation location)
-		{
-			if (!_loopStack.TryPeek(out var loop) || _activeScopes.Count <= loop.ContinueDepth)
-				return null;
-			
-			var scope = _activeScopes.Reverse().ElementAt(loop.ContinueDepth);
-			var symbol = new LocalVariableSymbol(new(TokenType.Identifier, location, ".closure"),
-				NativeSymbols.Bool, false)
-			{
-				IsSynthesized = true,
-				IsClosureEnvironment = true
-			};
-			
-			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, new UndefValue(NativeSymbols.Bool), location,
-				scope.Id));
-			
-			return symbol;
-		}
+				node.Syntax.SourceLocation);
 		
 		private Value CaptureValue(IResolvedExpressionNode capture, LocalVariableSymbol binding)
 		{
@@ -213,9 +191,8 @@ public sealed partial class Lowerer
 				node.Syntax.SourceLocation));
 		}
 		
-		private Func<int, Passing> GetOperandPassing(FunctionType type) => i => i == 0 || i > type.ParameterTypes.Length
-			? Passing.Read
-			: GetPassing(type.ParameterModes[i - 1]);
+		private static Func<int, Passing> GetOperandPassing(FunctionType type) =>
+			i => i == 0 || i > type.ParameterTypes.Length ? Passing.Read : Passing.Consume;
 		
 		public Value Visit(ResolvedIndexerExpressionNode node)
 		{
@@ -312,7 +289,6 @@ public sealed partial class Lowerer
 				new(TokenType.Identifier, SourceLocation.None, $".t{NextTempId()}__built"), node.Type, true)
 			{
 				IsSynthesized = true,
-				IsUnstored = true,
 				IsFilledInPlace = true
 			};
 			
@@ -378,12 +354,12 @@ public sealed partial class Lowerer
 			var location = node.Syntax.SourceLocation;
 			var type = (FStrType)node.Type;
 			if (node.Text is { } text)
-				return new FStrValue(type, [], LowerBorrow(text), null, 0, location);
+				return new FStrValue(type, [], LowerAddress(text), null, 0, location);
 			
 			if (node.Values.IsEmpty)
 				return new FStrValue(type, node.Texts, null, null, 0, location);
 			
-			var arrayType = _typePool.GetArrayType(_typePool.GetBorrowType(type.Value, false), node.Values.Length);
+			var arrayType = _typePool.GetArrayType(_typePool.GetPointerType(type.Value, true), node.Values.Length);
 			var symbol = CreateTempSymbol(arrayType, "fstr");
 			var elements = new ArrayValue(arrayType, LowerOperands(node.Values), location);
 			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, elements, location, BlockScopeId));
@@ -435,10 +411,13 @@ public sealed partial class Lowerer
 		public Value Visit(ResolvedMutArgumentExpressionNode node) => new UnaryOpValue(node.Type,
 			VisitPlace(node.Place), UnaryOperation.AddressOf, node.Syntax.SourceLocation);
 		
-		public Value Visit(ResolvedBorrowExpressionNode node)
+		public Value Visit(ResolvedImplicitAddressExpressionNode node)
 		{
 			var value = VisitPlace(node.Place);
-			var place = IsPlaceValue(value) ? value : StoreTemporary(value, "borrow", node.Place.Syntax.SourceLocation);
+			var place = IsPlaceValue(value)
+				? value
+				: StoreTemporary(value, "temporary", node.Place.Syntax.SourceLocation);
+			
 			return new UnaryOpValue(node.Type, place, UnaryOperation.AddressOf, node.Syntax.SourceLocation);
 		}
 		

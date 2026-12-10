@@ -49,28 +49,28 @@ Box[E: Holds[T], A]: rec
 {
 	value: i32
 
-	same[B]: fun(imm self, imm other: Box[E, B]) -> bool => self.value == other.value + i32(sizeOf(T)) - 2
+	same[B]: fun(self, other: Box[E, B]) -> bool => self.value == other.value + i32(sizeOf(T)) - 2
 }
 
 Text[E: Encoding[T: copy + default] = Utf8, A: Allocator = Heap]: rec
 {
 	length: usize
 
-	==[B: Allocator]: op(imm left: Text[E, A], imm right: Text[E, B]) -> bool =>
+	==[B: Allocator]: op(left: Text[E, A], right: Text[E, B]) -> bool =>
 		left.length * sizeOf(T) == right.length * sizeOf(T)
 
-	joined[B: Allocator]: fun(imm self, imm other: Text[E, B]) -> usize =>
+	joined[B: Allocator]: fun(self, other: Text[E, B]) -> usize =>
 		self.length + other.length * sizeOf(T) + usize(A.id() * 100) + usize(B.id() * 1000)
 }
 
 main: fun -> i32
 {
-	printf("%d %d\n", Box[Words, i32](5).same(imm Box[Words, u8](5)), Box[Words, i32](5).same(imm Box[Words, u8](6)))
+	printf("%d %d\n", Box[Words, i32](5).same(Box[Words, u8](5)), Box[Words, i32](5).same(Box[Words, u8](6)))
 	val plain = Text(3)
 	val arena = Text[Utf8, Arena](3)
 	val wide = Text[Utf16, Arena](4)
-	printf("%d %d %zu %zu\n", plain == arena, plain == Text[Utf8, Arena](4), plain.joined(imm arena),
-		Text[Utf16](1).joined(imm wide))
+	printf("%d %d %zu %zu\n", plain == arena, plain == Text[Utf8, Arena](4), plain.joined(arena),
+		Text[Utf16](1).joined(wide))
 
 	ret 0
 }

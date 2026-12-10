@@ -14,33 +14,33 @@ Slot: own rec
 {
 	value: Sprite
 
-	as: op(imm self) -> imm[Sprite] => imm self.value
-	as: op(mut self) -> mut[Sprite] => mut self.value
+	as: op(self) -> imm[Sprite] => @self.value
+	as: op(mut self) -> ptr[Sprite] => @self.value
 
 	drop: op
 	{
 	}
 }
 
-Holder: ref rec
+Holder: rec
 {
-	slot: mut[Slot]
+	slot: ptr[Slot]
 }
 
-heal: fun(mut s: Sprite)
+heal: fun(s: ptr[Sprite])
 {
 	s.hp += 10
 }
 
-look: fun(s: Sprite) -> i32 => s.hp
+look: fun(s: imm[Sprite]) -> i32 => s.hp
 
 main: fun -> i32
 {
 	var slot = Slot(Sprite(1))
-	val m = mut slot
-	heal(mut m)
-	val r = Holder(mut slot)
-	heal(mut r.slot)
-	printf("%d %d\n", slot.value.hp, look(m))
+	val m = @slot
+	heal(*m)
+	val r = Holder(@slot)
+	heal(*r.slot)
+	printf("%d %d\n", slot.value.hp, look(*m))
 	ret 0
 }

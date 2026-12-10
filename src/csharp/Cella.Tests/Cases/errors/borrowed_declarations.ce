@@ -13,19 +13,19 @@ take: fun(texture: Texture)
 {
 }
 
-pass: fun(imm texture: Texture) -> Texture
+pass: fun(texture: imm[Texture]) -> Texture
 {
 	val same = texture
-	ret same
+	ret *same
 }
 
-consume: fun(imm texture: Texture)
+consume: fun(texture: imm[Texture])
 {
 	val same = texture
-	take(same)
+	take(*same)
 }
 
-change: fun(imm texture: Texture)
+change: fun(texture: imm[Texture])
 {
 	var same = texture
 	same.id = 5

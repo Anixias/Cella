@@ -427,7 +427,7 @@ public sealed partial class FileParser
 	private ReceiverNode? ParseReceiver(ref int index)
 	{
 		var start = index;
-		Token? mode = Match(ref index, out var keyword, TokenSets.ParameterModes) ? keyword : null;
+		Token? mode = Match(ref index, out var keyword, TokenSets.ReceiverModes) ? keyword : null;
 		if (Match(ref index, out var self, TokenType.KeywordSelf))
 			return new(mode, self);
 		
@@ -483,20 +483,14 @@ public sealed partial class FileParser
 	
 	private ParameterNode? ParseParameter(ref int index)
 	{
-		Token? mode = Match(ref index, out var keyword, TokenSets.ParameterModes) ? keyword : null;
-		while (mode is not null && Match(ref index, out var extra, TokenSets.ParameterModes))
-			Report(extra, $"Cannot combine '{mode.Value.Text}' and '{extra.Text}'");
-		
 		Token? ellipsis = Match(ref index, out var dots, TokenType.OpDotDotDot) ? dots : null;
 		
-		if (mode is not null && !IsOnSameLine(index) || !Match(ref index, out var identifier, TokenType.Identifier))
+		if (!Match(ref index, out var identifier, TokenType.Identifier))
 		{
 			if (!IsOnSameLine(index))
 				ReportMissing(index, "a parameter name");
 			else if (IsReservedWord(index))
 				Report(Tokens[index], DescribeReservedWord(Tokens[index]));
-			else if (mode is { } named && ellipsis is null && Peek(index, TokenType.OpColon))
-				Report(named, DescribeReservedWord(named));
 			else
 				ReportExpected(index, "a parameter name");
 			
@@ -506,7 +500,7 @@ public sealed partial class FileParser
 		if (!Match(ref index, TokenType.OpColon))
 		{
 			ReportMissing(index, "':' and a type");
-			return new(mode, identifier, MissingType(index), null) { Ellipsis = ellipsis };
+			return new(identifier, MissingType(index), null) { Ellipsis = ellipsis };
 		}
 		
 		RejectBuiltInName(identifier);
@@ -514,16 +508,16 @@ public sealed partial class FileParser
 		var type = ParseRecoveredType(ref index);
 		
 		if (!Match(ref index, TokenType.OpEqual))
-			return new(mode, identifier, type, null) { Ellipsis = ellipsis };
+			return new(identifier, type, null) { Ellipsis = ellipsis };
 		
 		if (EndsListItem(index, TokenType.OpCloseParen))
 		{
 			ReportExpected(index - 1, "an expression");
-			return new(mode, identifier, type, null) { Ellipsis = ellipsis };
+			return new(identifier, type, null) { Ellipsis = ellipsis };
 		}
 		
 		var defaultValue = ParseExpression(ref index);
-		return new(mode, identifier, type, defaultValue) { Ellipsis = ellipsis };
+		return new(identifier, type, defaultValue) { Ellipsis = ellipsis };
 	}
 	
 	private void SkipBrokenParameter(ref int index, int errors)

@@ -17,7 +17,7 @@ Ticker: own rec
 
 	pvt
 	{
-		*: op(imm self) -> imm[i32] => imm self.left
+		*: op(self) -> imm[i32] => @self.left
 	}
 
 	drop: op
@@ -46,7 +46,7 @@ Plain: own rec
 {
 	x: i32
 
-	in: op(imm self) -> Point => Point(self.x)
+	in: op(self) -> Point => Point(self.x)
 
 	drop: op
 	{
@@ -59,7 +59,7 @@ Secret: own rec
 
 	pvt
 	{
-		in: op(imm self) -> Ticker => Ticker(self.x)
+		in: op(self) -> Ticker => Ticker(self.x)
 	}
 
 	drop: op
@@ -71,18 +71,7 @@ Closed: own rec
 {
 	x: i32
 
-	in: op(imm self) -> Hidden => Hidden(self.x)
-
-	drop: op
-	{
-	}
-}
-
-ReadOnly: own rec
-{
-	x: i32
-
-	in: op(imm self) -> Ticker => Ticker(self.x)
+	in: op(self) -> Hidden => Hidden(self.x)
 
 	drop: op
 	{
@@ -101,9 +90,9 @@ Steps: trait
 	for: op(mut self) -> bool
 }
 
-walk: fun(imm steps: dyn[Steps])
+walk: fun(steps: imm[dyn[Steps]])
 {
-	for _ in steps
+	for _ in *steps
 	{
 	}
 }
@@ -146,12 +135,7 @@ main: fun -> i32
 	{
 	}
 
-	var r = ReadOnly(1)
-	for mut _ in r
-	{
-	}
-
-	var w = WriteOnly(1)
+	val w = WriteOnly(1)
 	for _ in w
 	{
 	}

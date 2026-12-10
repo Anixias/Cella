@@ -20,7 +20,7 @@ Error at never_types.ce:16:29
 
 Error at never_types.ce:20:32
 19 │ 
-20 │ callback: fun(imm handler: fun[never])
+20 │ callback: fun(handler: ref fun[never])
                                     ╘═══╛ 'never' can only be a return type
 
 [compilation failed]

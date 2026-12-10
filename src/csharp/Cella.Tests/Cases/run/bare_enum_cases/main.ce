@@ -12,7 +12,7 @@ Option[T]: enum
 	none
 	some(value: T)
 
-	map[U]: fun(self, imm change: fun[T -> U]) -> Option[U]
+	map[U]: fun(own self, change: ref fun[T -> U]) -> Option[U]
 	{
 		match self
 		{
@@ -70,7 +70,7 @@ speed: fun(m: Mode) -> i32 => match m { running(val s) => s, idle => 0 }
 damage: fun(e: Effect) -> i32 => match e { strike(val d) => d, calm => 0 }
 show: fun(o: Option[i32]) -> i32 => 1
 show: fun(t: Team) -> i32 => 2
-both[T]: fun(imm o: Option[T], fallback: T) -> T => fallback
+both[T]: fun(o: imm[Option[T]], fallback: T) -> T => fallback
 double: fun(n: i32) -> i64 => i64(n) * 2
 some: fun(value: i32) -> i32 => value * 100
 
@@ -106,8 +106,11 @@ main: fun -> i32
 	val box = Box(some(10))
 	val reader: fun[Option[i32] -> i32] = read
 	val counted = Pair(none, 3)
-	printf("%d %d %d %d %d ", read(held.item), read(box.item), reader(some(11)), both(none, 12),
-		match counted.item { some(val v) => v, none => counted.count })
+	{
+		val temporary1 = none
+		printf("%d %d %d %d %d ", read(held.item), read(box.item), reader(some(11)), both(@temporary1, 12),
+			match counted.item { some(val v) => v, none => counted.count })
+	}
 
 	printf("%d %d %lld\n", show(none), show(blue), readWide(Option.some(21).map(double)))
 

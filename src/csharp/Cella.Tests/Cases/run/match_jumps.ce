@@ -113,15 +113,15 @@ check: fun(ok: bool) -> i32
 	ret i32(checked)
 }
 
-firstId: fun(imm slots: array[Slot, 3]) -> i32
+firstId: fun(slots: imm[array[Slot, 3]]) -> i32
 {
 	var i: usize = 0
 	while i < 3
 	{
 		i += 1
-		val buffer: imm[Buffer] = match slots[i - 1]
+		val buffer: imm[Buffer] = match (*slots)[i - 1]
 		{
-			held(val buffer) => buffer
+			held(@buffer) => buffer
 			empty => cont
 		}
 
@@ -131,28 +131,28 @@ firstId: fun(imm slots: array[Slot, 3]) -> i32
 	ret -1
 }
 
-idOf: fun(imm slot: Slot) -> i32
+idOf: fun(slot: imm[Slot]) -> i32
 {
-	val buffer: imm[Buffer] = match slot
+	val buffer: imm[Buffer] = match *slot
 	{
-		held(val buffer) => buffer
+		held(@buffer) => buffer
 		empty => ret -1
 	}
 
 	ret buffer.id * 10
 }
 
-pick: fun(imm slot: Slot, imm fallback: Buffer) -> imm[Buffer] => match slot
+pick: fun(slot: imm[Slot], fallback: imm[Buffer]) -> imm[Buffer] => match *slot
 {
-	held(val buffer) => buffer
-	empty => ret imm fallback
+	held(@buffer) => buffer
+	empty => ret fallback
 }
 
-bump: fun(mut slot: Slot) -> i32
+bump: fun(slot: ptr[Slot]) -> i32
 {
-	val buffer: mut[Buffer] = match mut slot
+	val buffer: ptr[Buffer] = match *slot
 	{
-		held(val buffer) => mut buffer
+		held(@buffer) => buffer
 		empty => ret 0
 	}
 
@@ -173,7 +173,11 @@ main: fun -> i32
 	val slots = [Slot.empty, Slot.held(Buffer(5)), Slot.held(Buffer(6))]
 	val fallback = Buffer(9)
 	var spare = Slot.held(Buffer(1))
-	printf("%d %d %d %d %d\n", firstId(imm slots), idOf(Slot.empty), idOf(imm slots[2]), pick(Slot.empty, imm fallback).id,
-		bump(mut spare))
+	{
+		val temporary1 = Slot.empty
+		val temporary2 = Slot.empty
+		printf("%d %d %d %d %d\n", firstId(@slots), idOf(@temporary1), idOf(@slots[2]), pick(@temporary2, @fallback).id,
+			bump(@spare))
+	}
 	ret 0
 }

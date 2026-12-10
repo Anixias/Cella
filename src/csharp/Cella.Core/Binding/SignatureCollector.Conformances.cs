@@ -367,66 +367,6 @@ public sealed partial class SignatureCollector
 		}
 	}
 	
-	private void RecordBorrowForwarding()
-	{
-		foreach (var trait in _declarations.Keys.OfType<TraitSymbol>())
-			_typePool.SetBorrowForwarding(trait, DescribeBorrowForwarding(trait));
-	}
-	
-	private BorrowForwarding DescribeBorrowForwarding(TraitSymbol trait)
-	{
-		if (!trait.Constructors.IsEmpty || trait.Constants.Any(constant =>
-			    GetGlobalInfo(constant) is not { } info || MentionsSelf(trait, info.Type)))
-			return default;
-		
-		var (throughImm, copiesSelf) = (true, false);
-		foreach (var function in GetTraitMembers(trait))
-		{
-			var signature = GetFunctionInfo(function).Signature;
-			if (MentionsSelf(trait, signature.ReturnType))
-				return default;
-			
-			for (var i = 0; i < signature.ParameterTypes.Length; i++)
-			{
-				var type = signature.GetMode(i) == ParameterMode.Mut &&
-				           signature.ParameterTypes[i] is PointerType pointer
-					? pointer.BaseType
-					: signature.ParameterTypes[i];
-				
-				if (type != trait.Self)
-				{
-					if (MentionsSelf(trait, type))
-						return default;
-					
-					continue;
-				}
-				
-				switch (signature.GetMode(i))
-				{
-					case ParameterMode.Mut:
-						throughImm = false;
-						break;
-					
-					case ParameterMode.Value:
-						copiesSelf = true;
-						break;
-				}
-			}
-		}
-		
-		return new(throughImm, true, copiesSelf);
-	}
-	
-	private static bool MentionsSelf(TraitSymbol trait, TypeSymbol type) =>
-		TypePool.FindTypeParameters(type).Contains(trait.Self);
-	
-	private static IEnumerable<FunctionSymbol> GetTraitMembers(TraitSymbol trait) => trait.Functions
-		.Select(static method => method.Function)
-		.Concat(trait.Properties
-			.SelectMany(static property => new[] { property.Getter, property.Setter })
-			.OfType<FunctionAccessor>()
-			.Select(static accessor => accessor.Function));
-	
 	private void ReportOverlaps(List<Conformance> conformances)
 	{
 		foreach (var conformance in conformances)
@@ -818,7 +758,7 @@ public sealed partial class SignatureCollector
 			TypeArgumentNode typeArgument => FindTypeNames(typeArgument.Type),
 			_ => []
 		}).Prepend(generic.Identifier),
-		BorrowTypeNode borrow => FindTypeNames(borrow.Target),
+		ReadOnlyPointerTypeNode { Target: { } target } => FindTypeNames(target),
 		DynTypeNode dyn => FindTypeNames(dyn.Trait),
 		FunctionTypeNode function => function.ParameterTypes.Append(function.ReturnType).OfType<ITypeNode>()
 			.SelectMany(FindTypeNames),
@@ -1011,7 +951,7 @@ public sealed partial class SignatureCollector
 			TypeArgumentNode typeArgument => FindSelfTypes(typeArgument.Type),
 			_ => []
 		}),
-		BorrowTypeNode borrow => FindSelfTypes(borrow.Target),
+		ReadOnlyPointerTypeNode { Target: { } target } => FindSelfTypes(target),
 		DynTypeNode dyn => FindSelfTypes(dyn.Trait),
 		FunctionTypeNode function => function.ParameterTypes.Append(function.ReturnType).OfType<ITypeNode>()
 			.SelectMany(FindSelfTypes),
@@ -1246,7 +1186,7 @@ public sealed partial class SignatureCollector
 		if (own.IsValue != required.IsValue || own.IsValue && own.ValueType != required.ValueType)
 			return false;
 		
-		if (own.IsNoref && !required.IsNoref || own.IsCopy && !required.IsCopy || own.HasDrop && !required.HasDrop ||
+		if (own.IsCopy && !required.IsCopy || own.HasDrop && !required.HasDrop ||
 		    own.HasNull && !required.HasNull || own.IsAtomic && !required.IsAtomic ||
 		    own.HasNew && !_typePool.HasNew(required) || own.IsExt && !required.IsExt)
 			return false;
@@ -1389,7 +1329,6 @@ public sealed partial class SignatureCollector
 		NamedTypeSymbol named => _inProgress.Any(entry => entry.Symbol == named.Definition) ||
 		                         named.TypeArguments.Any(MentionsPending),
 		PointerType pointer => MentionsPending(pointer.BaseType),
-		BorrowType borrow => MentionsPending(borrow.Target),
 		ArrayType array => MentionsPending(array.ElementType),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType).Any(MentionsPending),
 		_ => false

@@ -6,17 +6,17 @@ use std.text.[CharCursor, Text, Utf8]
 
 str: pub impl
 {
-	refEq: fun(imm left: str, imm right: str) -> bool => left.data == right.data
+	refEq: fun(left: str, right: str) -> bool => left.data == right.data
 	
-	as: op(imm self) -> View[u8] => View[u8](self.data, self.byteLength)
-	as: op(imm self) -> Text[Utf8] => Text[Utf8](View[u8](self.data, self.byteLength))
+	as: op(self) -> View[u8] => View[u8](self.data, self.byteLength)
+	as: op(self) -> Text[Utf8] => Text[Utf8](View[u8](self.data, self.byteLength))
 	
-	chars: fun(imm self) -> CharCursor[Utf8] => CharCursor[Utf8](self)
+	chars: fun(self) -> CharCursor[Utf8] => CharCursor[Utf8](self)
 }
 
 str: impl Eq
 {
-	==: op(imm left: str, imm right: str) -> bool
+	==: op(left: str, right: str) -> bool
 	{
 		if left.byteLength != right.byteLength
 			ret false
@@ -30,5 +30,5 @@ str: impl Eq
 		ret true
 	}
 	
-	!=: op(imm left: str, imm right: str) -> bool => !(left == right)
+	!=: op(left: str, right: str) -> bool => !(left == right)
 }

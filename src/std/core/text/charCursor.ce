@@ -2,7 +2,7 @@
 
 use std.[Cursor, View]
 
-CharCursor[E: Encoding[T]]: pub ref rec impl Cursor[char]
+CharCursor[E: Encoding[T]]: pub rec impl Cursor[char]
 {
 	units: pvt View[T]
 	position: pvt usize
@@ -21,7 +21,7 @@ CharCursor[E: Encoding[T]]: pub ref rec impl Cursor[char]
 			ret false
 		
 		var read: usize
-		E.tryDecode(self.units.slice(self.position, self.units.length), mut self.current, mut read)
+		E.tryDecode(self.units.slice(self.position, self.units.length), @self.current, @read)
 		self.position += read
 		ret true
 	}

@@ -5,12 +5,12 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-Line: ref rec
+Line: rec
 {
 	text: str
 }
 
-Ref: ref rec
+Ref: rec
 {
 	line: imm[Line]
 }
@@ -19,14 +19,14 @@ Holder[T]: rec
 {
 	value: T
 
-	*: op(imm self) -> imm[T] => imm self.value
+	*: op(self) -> imm[T] => @self.value
 }
 
 Slot[T]: rec
 {
 	value: T
 
-	as: op(imm self) -> imm[T] => imm self.value
+	as: op(self) -> imm[T] => @self.value
 }
 
 dereferenced[T: copy]: fun(holder: Holder[T]) -> T
@@ -39,21 +39,22 @@ direct[T: copy]: fun(holder: Holder[T]) -> T => *holder
 
 converted[T: copy]: fun(slot: Slot[T]) -> T
 {
-	val value: T = slot
+	val view: imm[T] = slot
+	val value: T = *view
 	ret value
 }
 
 throughView[T: copy]: fun(holder: Holder[T]) -> T
 {
-	val view = imm holder
-	val inner: T = *view
+	val view = @holder
+	val inner: T = **view
 	ret inner
 }
 
 throughField: fun -> str
 {
 	val line = Line("field")
-	val view: imm[Line] = imm line
+	val view: imm[Line] = @line
 	val text: str = view.text
 	ret text
 }
@@ -68,7 +69,7 @@ throughPointer: fun -> Line
 
 throughParameter: fun(source: Ref) -> Line
 {
-	val copy: Line = source.line
+	val copy: Line = *source.line
 	ret copy
 }
 
@@ -84,7 +85,7 @@ main: fun -> i32
 	show(throughField())
 	show(throughPointer().text)
 	val line = Line("parameter")
-	show(throughParameter(Ref(imm line)).text)
+	show(throughParameter(Ref(@line)).text)
 	var original = Line("before")
 	val pointer = @original
 	val copy: Line = *pointer

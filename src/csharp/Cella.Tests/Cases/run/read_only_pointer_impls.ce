@@ -1,0 +1,38 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Describe: trait
+{
+	describe: fun(self) -> i32
+}
+
+imm[i32]: impl Describe
+{
+	describe: fun(self) -> i32 => *self
+}
+
+ptr[i32]: impl Describe
+{
+	describe: fun(self) -> i32 => *self + 100
+}
+
+imm: impl Describe
+{
+	describe: fun(self) -> i32 => 7
+}
+
+show[T: Describe]: fun(value: T) -> i32 => value.describe()
+
+main: fun -> i32
+{
+	var counter = 5
+	val fixed = 9
+	val writable: ptr[i32] = @counter
+	val anything: imm = @fixed
+	printf("%d %d %d %d\n", show(@counter), show(@fixed), show(writable), show(anything))
+	ret 0
+}

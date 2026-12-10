@@ -17,7 +17,7 @@ Effect: own enum
 
 make: fun(id: i32) -> Effect => Effect.hold(Buffer(id))
 take: fun(buffer: Buffer) -> i32 => buffer.id
-touch: fun(mut buffer: Buffer)
+touch: fun(buffer: imm[Buffer])
 {
 }
 
@@ -25,7 +25,7 @@ owned: fun -> i32
 {
 	match make(2)
 	{
-		hold(mut buffer) => touch(mut buffer)
+		hold(@buffer) => touch(buffer)
 		else => {}
 	}
 
@@ -35,9 +35,9 @@ owned: fun -> i32
 mutable: fun -> i32
 {
 	var effect = make(3)
-	match mut effect
+	match effect
 	{
-		hold(val buffer) => ret take(buffer)
+		hold(@buffer) => ret take(*buffer)
 		else => ret 0
 	}
 }

@@ -1,8 +1,8 @@
-Error at erased_call_arguments.ce:30:11
+Error at erased_call_arguments.ce:30:8
 29 │ take(a)
-30 │ show(imm a)
-              ^ Cannot use moved values
-              | Moved on line 29
+30 │ show(@a)
+           ^ Cannot use moved values
+           | Moved on line 29
 
 Error at erased_call_arguments.ce:32:8
 31 │ val x: i32

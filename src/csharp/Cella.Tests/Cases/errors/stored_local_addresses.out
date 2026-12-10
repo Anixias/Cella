@@ -1,0 +1,46 @@
+Error at stored_local_addresses.ce:15:15
+14 │ {
+15 │     self.data = @value
+                     ╘════╛ Cannot keep addresses of locals
+
+Error at stored_local_addresses.ce:26:15
+25 │ var count = 3
+26 │ self.data = @count
+                 ╘════╛ Cannot keep addresses of locals
+
+Error at stored_local_addresses.ce:36:24
+35 │ {
+36 │     self.window = Window(@values[0], 4)
+                              ╘════════╛ Cannot keep addresses of locals
+
+Error at stored_local_addresses.ce:47:16
+46 │ if keeps
+47 │     self.data = @value
+                     ╘════╛ Cannot keep addresses of locals
+
+Hint at stored_local_addresses.ce:115:2
+114 │ 
+115 │ track: fun(mut self, value: i32)
+      ╘═══╛ 'track' is never used
+
+Error at stored_local_addresses.ce:118:15
+117 │ self.count += 1
+118 │ self.data = @value
+                  ╘════╛ Cannot keep addresses of locals
+
+Hint at stored_local_addresses.ce:121:2
+120 │ 
+121 │ watch: fun(mut self, value: imm[i32])
+      ╘═══╛ 'watch' is never used
+
+Hint at stored_local_addresses.ce:126:2
+125 │ 
+126 │ borrow: fun(mut self, value: i32) -> i32
+      ╘════╛ 'borrow' is never used
+
+Error at stored_local_addresses.ce:136:15
+135 │ {
+136 │     self.data = @value
+                      ╘════╛ Cannot keep addresses of locals
+
+[compilation failed]

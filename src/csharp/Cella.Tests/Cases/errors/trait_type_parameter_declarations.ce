@@ -9,7 +9,7 @@ Option[T]: enum
 Iterator[T]: trait
 {
 	next: fun(mut self) -> Option[T]
-	map[T]: fun(imm self) -> T
+	map[T]: fun(self) -> T
 }
 
 Pair[A, A]: trait
@@ -18,17 +18,17 @@ Pair[A, A]: trait
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Ord: trait
 {
-	<: op(imm a: Self, imm b: Self) -> bool
+	<: op(a: Self, b: Self) -> bool
 }
 
 Sorted[T: Ord]: trait
 {
-	first: fun(imm self) -> T
+	first: fun(self) -> T
 }
 
 Plain: rec

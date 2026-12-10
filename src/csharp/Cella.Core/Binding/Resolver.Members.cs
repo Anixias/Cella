@@ -28,7 +28,7 @@ public sealed partial class Resolver
 			return Error(node, $"Cannot call '{access.Member.Text}' through a value", CurrentTargetType,
 				access.Member.SourceLocation);
 		
-		var target = Decay(VisitNode(access.Target, null));
+		var target = AsPlace(VisitNode(access.Target, null));
 		if (target is ResolvedLiteralExpressionNode { Type: UntypedType })
 			target = MaterializeAsDefault(target);
 		
@@ -40,7 +40,7 @@ public sealed partial class Resolver
 		var owner = GetMemberOwner(target.Type, access.Member.Text);
 		if (owner is DynType dyn)
 			return VisitDynCall(node, access,
-				owner == target.Type ? target : ResolveDereference(TokenType.OpStar, target, access.Target), dyn,
+				DereferenceTo(owner, target, access.Target), dyn,
 				indexer);
 		
 		if (_typePool.ResolveMember(owner, access.Member.Text) is FieldSymbol or PropertySymbol ||
@@ -61,8 +61,7 @@ public sealed partial class Resolver
 			return Error(node, ReportHiddenMember(access.Member.SourceLocation, access.Member.Text,
 				methods.Select(static method => method.Function)), CurrentTargetType);
 		
-		if (owner != target.Type)
-			target = ResolveDereference(TokenType.OpStar, target, access.Target);
+		target = DereferenceTo(owner, target, access.Target);
 		
 		ICallable[] candidates =
 		[
@@ -750,7 +749,7 @@ public sealed partial class Resolver
 	private TypeSymbol GetMemberOwner(TypeSymbol type, string name)
 	{
 		if (type is PointerType { BaseType: var baseType } && baseType != NativeSymbols.Void)
-			return baseType;
+			return baseType is PointerType ? baseType : GetMemberOwner(baseType, name);
 		
 		if (type is DynType && (DeclaresMember(type, name) || GetDereferenceTarget(type) is not { } dynTarget ||
 		                        !DeclaresMember(dynTarget, name)))
@@ -762,6 +761,21 @@ public sealed partial class Resolver
 		return GetDereferenceTarget(type) is { } target && (!DeclaresMember(type, name) || DeclaresMember(target, name))
 			? target
 			: type;
+	}
+	
+	private IResolvedExpressionNode DereferenceTo(TypeSymbol owner, IResolvedExpressionNode target,
+		IExpressionNode syntax)
+	{
+		while (target.Type != owner && !IsInvalid(target))
+		{
+			var next = ResolveDereference(TokenType.OpStar, target, syntax);
+			if (next.Type == target.Type)
+				break;
+			
+			target = next;
+		}
+		
+		return target;
 	}
 	
 	private bool DeclaresMember(TypeSymbol type, string name) =>

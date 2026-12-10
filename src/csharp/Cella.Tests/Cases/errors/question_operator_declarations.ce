@@ -4,21 +4,21 @@ Copied: enum
 {
 	one
 
-	?: op(self) -> i32 => 1
+	?: op(own self) -> i32 => 1
 }
 
 Parameter: enum
 {
 	one
 
-	?: op(self, x: i32) -> i32 => 1
+	?: op(own self, x: i32) -> i32 => 1
 }
 
 Block: enum
 {
 	one
 
-	?: op(self) -> i32
+	?: op(own self) -> i32
 	{
 		ret 1
 	}
@@ -35,19 +35,19 @@ Untyped: enum
 {
 	one
 
-	?: op(self) => 1
+	?: op(own self) => 1
 }
 
 Generic: enum
 {
 	one
 
-	?[T]: op(self) -> i32 => 1
+	?[T]: op(own self) -> i32 => 1
 }
 
 Fallible: trait
 {
-	?: op(self) -> i32
+	?: op(own self) -> i32
 }
 
 main: fun -> i32 => 0

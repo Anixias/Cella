@@ -2,32 +2,32 @@ mod test
 
 Keyed: trait req lib.Hash
 {
-	key: fun(imm self) -> i32
+	key: fun(self) -> i32
 }
 
 u16: impl Keyed
 {
-	key: fun(imm self) -> i32 => 2
+	key: fun(self) -> i32 => 2
 }
 
 u8: impl lib.Hash
 {
-	hash: fun(imm self) -> u64 => 1
+	hash: fun(self) -> u64 => 1
 }
 
 u8: impl Keyed
 {
-	key: fun(imm self) -> i32 => 1
+	key: fun(self) -> i32 => 1
 }
 
 u16: impl lib.Hash
 {
-	hash: fun(imm self) -> u64 => 2
+	hash: fun(self) -> u64 => 2
 }
 
 u32: impl Keyed
 {
-	key: fun(imm self) -> i32 => 3
+	key: fun(self) -> i32 => 3
 }
 
 main: fun -> i32 => 0

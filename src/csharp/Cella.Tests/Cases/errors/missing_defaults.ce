@@ -140,13 +140,13 @@ Keeper: own rec
 	count: i32
 }
 
-describeCloser: fun(imm closer: Closer) -> i32 => closer.id
-describeKeeper: fun(imm keeper: Keeper) -> i32 => keeper.count
+describeCloser: fun(closer: imm[Closer]) -> i32 => closer.id
+describeKeeper: fun(keeper: imm[Keeper]) -> i32 => keeper.count
 
 closer: fun -> i32
 {
 	var closer: Closer
-	ret describeCloser(imm closer)
+	ret describeCloser(@closer)
 }
 
 closerField: fun -> i32
@@ -159,7 +159,7 @@ keeper: fun -> i32
 {
 	var keeper: Keeper
 	keeper.count = 1
-	ret describeKeeper(imm keeper)
+	ret describeKeeper(@keeper)
 }
 
 Code: enum

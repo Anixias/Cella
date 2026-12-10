@@ -4,7 +4,7 @@ Ring[const N: usize]: rec
 {
 	value: i32
 
-	f[const N: usize]: fun(imm self) -> usize => N
+	f[const N: usize]: fun(self) -> usize => N
 }
 
 main: fun -> i32 => 0

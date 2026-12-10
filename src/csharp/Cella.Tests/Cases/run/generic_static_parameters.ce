@@ -15,7 +15,7 @@ Ring[T, const N: usize]: rec
 	bytes: const usize = capacity * elementSize
 	made: var usize = N * 2
 
-	total: fun(imm self) -> usize => capacity + made
+	total: fun(self) -> usize => capacity + made
 }
 
 main: fun -> i32

@@ -4,11 +4,11 @@ P: rec
 {
 	x: i32
 
-	f: fun(imm self)
+	f: fun(self)
 	{
 	}
 
-	f: fun(imm self)
+	f: fun(self)
 	{
 	}
 

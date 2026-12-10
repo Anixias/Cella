@@ -19,7 +19,7 @@ Countdown: own rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 
 	drop: op
 	{
@@ -38,7 +38,7 @@ finish: fun(countdown: Countdown)
 {
 }
 
-walk: fun(imm countdown: Countdown) -> i32
+walk: fun(countdown: imm[Countdown]) -> i32
 {
 	var total = 0
 	for x in countdown
@@ -47,19 +47,24 @@ walk: fun(imm countdown: Countdown) -> i32
 	ret total
 }
 
+takeEach: fun
+{
+	var names = [Name(1), Name(2)]
+	for @name in names
+		take(*name)
+}
+
 main: fun -> i32
 {
 	var names = [Name(1), Name(2)]
-	for imm name in names
-		take(name)
-
-	for mut name in names
+	takeEach()
+	for @name in names
 	{
-		val copy: Name = name
+		val copy: Name = own *name
 	}
 
 	var group = [Name(3), Name(4)]
-	for imm name in group
+	for @name in group
 		takeAll(group)
 
 	var c = Countdown(3)
@@ -69,7 +74,7 @@ main: fun -> i32
 
 	finish(c)
 	var d = Countdown(3)
-	for x in mut d
+	for x in @d
 		finish(d)
 
 	ret 0

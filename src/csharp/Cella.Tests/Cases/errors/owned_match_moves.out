@@ -1,6 +1,6 @@
 Hint at owned_match_moves.ce:20:1
 19 │ take: fun(buffer: Buffer) -> i32 => buffer.id
-20 │ touch: fun(mut buffer: Buffer)
+20 │ touch: fun(buffer: ptr[Buffer])
      ╘═══╛ 'touch' is never used
 
 Hint at owned_match_moves.ce:24:1
@@ -16,12 +16,12 @@ Error at owned_match_moves.ce:33:8
 
 Hint at owned_match_moves.ce:40:1
 39 │ 
-40 │ parameter: fun(imm effect: Effect) -> i32
+40 │ parameter: fun(effect: imm[Effect]) -> i32
      ╘═══════╛ 'parameter' is never used
 
-Error at owned_match_moves.ce:44:32
+Error at owned_match_moves.ce:44:29
 43 │ {
-44 │     hold(val buffer) => ret take(buffer)
-                                      ╘════╛ Cannot move pattern bindings
+44 │     hold(@buffer) => ret take(*buffer)
+                                   ╘═════╛ Cannot move 'Buffer' values implicitly
 
 [compilation failed]

@@ -2,7 +2,7 @@ mod test
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 grow[const N: usize]: fun(values: array[i32, N]) -> array[i32, N + 1] => undef
@@ -37,12 +37,12 @@ Vector: rec
 
 array[T]: impl Eq
 {
-	==: op(imm a: array[T, 1], imm b: array[T, 1]) -> bool => true
+	==: op(a: array[T, 1], b: array[T, 1]) -> bool => true
 }
 
 Sized: trait
 {
-	size: fun(imm self) -> usize
+	size: fun(self) -> usize
 }
 
 array[const N: usize, T]: impl Sized

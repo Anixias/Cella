@@ -26,15 +26,15 @@ Pointer: rec
 	target: req ptr[Plain]
 	hidden: pvt i32
 
-	*: pvt op(self) -> imm[Plain] => imm *self.target
+	*: pvt op(self) -> imm[Plain] => @*self.target
 }
 
 Shared: rec
 {
 	target: req ptr[Plain]
 
-	*: op(self) -> imm[Plain] => imm *self.target
-	*: pvt op(mut self) -> mut[Plain] => mut *self.target
+	*: op(self) -> imm[Plain] => @*self.target
+	*: pvt op(mut self) -> ptr[Plain] => @*self.target
 
 	hidden: pvt fun(self) -> i32 => 0
 }

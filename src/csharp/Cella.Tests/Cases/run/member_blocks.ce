@@ -7,12 +7,12 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Dup: trait
 {
-	dup: fun(imm self) -> Self
+	dup: fun(self) -> Self
 }
 
 i32: impl Eq
@@ -21,18 +21,18 @@ Box[T]: rec
 {
 	value: T
 
-	twice: fun(imm self) -> i32 => 2
+	twice: fun(self) -> i32 => 2
 }
 
 Box[T: Eq]: impl
 {
-	same: fun(imm self, imm other: Box[T]) -> bool => self.value == other.value
-	matches: get(imm self) -> bool => self.same(imm self)
-	count: fun(imm self) -> i32 => self.helper()
-	helper: pvt fun(imm self) -> i32 => 3
-	==: op(imm a: Box[T], imm b: Box[T]) -> bool => a.value == b.value
-	equal: fun(imm a: T, imm b: T) -> bool => a == b
-	both: fun(imm self, imm other: Box[T]) -> i32 => self.twice() + i32(self == other)
+	same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
+	matches: get(self) -> bool => self.same(@self)
+	count: fun(self) -> i32 => self.helper()
+	helper: pvt fun(self) -> i32 => 3
+	==: op(a: Box[T], b: Box[T]) -> bool => a.value == b.value
+	equal: fun(a: imm[T], b: imm[T]) -> bool => *a == *b
+	both: fun(self, other: imm[Box[T]]) -> i32 => self.twice() + i32(self == *other)
 }
 
 Box[T: copy]: impl Dup
@@ -48,24 +48,36 @@ Option[T]: enum
 
 Option[T: Eq]: impl
 {
-	contains: fun(imm self, imm value: T) -> bool => match self
+	contains: fun(self, value: imm[T]) -> bool => match self
 	{
-		some(val v) => v == value
+		some(@v) => *v == *value
 		none => false
 	}
 }
 
-check[T: Eq]: fun(imm a: Box[T], imm b: Box[T]) -> bool => a.same(imm b)
+check[T: Eq]: fun(a: imm[Box[T]], b: imm[Box[T]]) -> bool => a.same(b)
 
-copies[T: Dup]: fun(imm value: T) -> T => value.dup()
+copies[T: Dup]: fun(value: imm[T]) -> T => value.dup()
 
 main: fun -> i32
 {
 	val a = Box(3)
 	val b = Box(4)
-	printf("%d %d %d %d %d\n", i32(a.same(imm b)), i32(a.same(Box(3))), i32(check(imm a, imm b)), i32(a.matches), a.count())
-	printf("%d %d %d %d\n", i32(a == Box(3)), i32(Box[i32].equal(1, 2)), a.both(Box(3)), copies(imm b).value)
+	{
+		val temporary1 = Box(3)
+		printf("%d %d %d %d %d\n", i32(a.same(@b)), i32(a.same(@temporary1)), i32(check(@a, @b)), i32(a.matches), a.count())
+	}
+	{
+		val temporary2 = 1
+		val temporary3 = 2
+		val temporary4 = Box(3)
+		printf("%d %d %d %d\n", i32(a == Box(3)), i32(Box[i32].equal(@temporary2, @temporary3)), a.both(@temporary4), copies(@b).value)
+	}
 	val o = Option[i32].some(7)
-	printf("%d %d\n", i32(o.contains(7)), i32(Option[i32].none.contains(7)))
+	{
+		val temporary5 = 7
+		val temporary6 = 7
+		printf("%d %d\n", i32(o.contains(@temporary5)), i32(Option[i32].none.contains(@temporary6)))
+	}
 	ret 0
 }

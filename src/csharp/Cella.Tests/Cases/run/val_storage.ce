@@ -9,9 +9,9 @@ Cell[T: atomic]: own rec
 {
 	value: T
 
-	load: fun(imm self) -> T => atomic acquire *@self.value
+	load: fun(self) -> T => atomic acquire *@self.value
 
-	store: fun(imm self, value: T)
+	store: fun(self, value: T)
 	{
 		atomic release *@self.value = value
 	}
@@ -30,7 +30,7 @@ counter: val Cell[i32] = Cell[i32](0)
 
 table: val array[i32, 3] = [10, 20, 30]
 
-sum: fun(p: ptr[i32], n: i32) -> i32
+sum: fun(p: imm[i32], n: i32) -> i32
 {
 	var total = 0
 	for i in 0..n

@@ -4,6 +4,6 @@ f[const N: usize]: fun(N: usize) -> usize => N
 
 g[T]: fun(T: i32) -> i32 => T
 
-h[T]: fun(imm value: T, count: i32) -> i32 => count
+h[T]: fun(value: imm[T], count: i32) -> i32 => count
 
 main: fun -> i32 => 0

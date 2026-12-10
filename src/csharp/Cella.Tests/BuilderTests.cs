@@ -25,7 +25,7 @@ public sealed class BuilderTests : IDisposable
 	                                     
 	                                     Shape: pub trait
 	                                     {
-	                                     	area: fun(imm self) -> i32
+	                                     	area: fun(self) -> i32
 	                                     }
 	                                     
 	                                     box[T]: pub rec
@@ -37,10 +37,10 @@ public sealed class BuilderTests : IDisposable
 	                                     {
 	                                     	side: i32
 	                                     
-	                                     	area: fun(imm self) -> i32 => self.side * self.side
+	                                     	area: fun(self) -> i32 => self.side * self.side
 	                                     }
 	                                     
-	                                     total[T: Shape]: pub fun(imm shape: T) -> i32 => shape.area()
+	                                     total[T: Shape]: pub fun(shape: imm[T]) -> i32 => shape.area()
 	                                     
 	                                     """;
 	
@@ -51,25 +51,25 @@ public sealed class BuilderTests : IDisposable
 	                                     
 	                                     Named: trait
 	                                     {
-	                                     	code: fun(imm self) -> i32
+	                                     	code: fun(self) -> i32
 	                                     }
 	                                     
 	                                     Circle: rec impl lib.Shape
 	                                     {
 	                                     	radius: i32
 	                                     
-	                                     	area: fun(imm self) -> i32 => 3 * self.radius * self.radius
-	                                     	+: op(imm a: Circle, imm b: Circle) -> Circle => Circle(a.radius + b.radius)
+	                                     	area: fun(self) -> i32 => 3 * self.radius * self.radius
+	                                     	+: op(a: Circle, b: Circle) -> Circle => Circle(a.radius + b.radius)
 	                                     }
 	                                     
 	                                     i32: impl Named
 	                                     {
-	                                     	code: fun(imm self) -> i32 => self
+	                                     	code: fun(self) -> i32 => self
 	                                     }
 	                                     
 	                                     i32: impl
 	                                     {
-	                                     	twice: fun(imm self) -> i32 => self * 2
+	                                     	twice: fun(self) -> i32 => self * 2
 	                                     }
 	                                     
 	                                     main: fun -> i32
@@ -77,7 +77,8 @@ public sealed class BuilderTests : IDisposable
 	                                     	val held = lib.box[Circle](Circle(2))
 	                                     	val sum = Circle(1) + Circle(2)
 	                                     	val number: i32 = 4
-	                                     	ret lib.total(imm held.value) + lib.total(imm lib.Square(3)) + number.code() + number.twice() + sum.radius
+	                                     	val square = lib.Square(3)
+	                                     	ret lib.total(@held.value) + lib.total(@square) + number.code() + number.twice() + sum.radius
 	                                     }
 	                                     
 	                                     """;
@@ -454,12 +455,12 @@ public sealed class BuilderTests : IDisposable
 		                                          
 		                                          Shows[Q]: trait
 		                                          {
-		                                          	show[F: fun[imm Q -> bool]]: fun(imm self, imm check: F) -> bool
+		                                          	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
 		                                          }
 		                                          
 		                                          [T]: impl Shows[T]
 		                                          {
-		                                          	show[F: fun[imm T -> bool]]: fun(imm self, imm check: F) -> bool => check(imm self)
+		                                          	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
 		                                          }
 		                                          
 		                                          Holder[T]: rec
@@ -469,27 +470,27 @@ public sealed class BuilderTests : IDisposable
 		                                          
 		                                          Holder[T: Shows[Q]]: impl Shows[Q]
 		                                          {
-		                                          	show[F: fun[imm Q -> bool]]: fun(imm self, imm check: F) -> bool => self.value.show(imm check)
+		                                          	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
 		                                          }
 		                                          
-		                                          count[T: Shows[i32]]: fun(imm first: T, imm second: T, limit: i32) -> i32
+		                                          count[T: Shows[i32]]: fun(first: T, second: T, limit: i32) -> i32
 		                                          {
 		                                          	var found = 0
-		                                          	if first.show(imm fun(imm value: i32) -> bool => value > limit)
+		                                          	if first.show(fun(value: imm[i32]) -> bool => *value > limit)
 		                                          		found += 1
 		                                          
-		                                          	if second.show(imm fun(imm value: i32) -> bool => value > limit)
+		                                          	if second.show(fun(value: imm[i32]) -> bool => *value > limit)
 		                                          		found += 1
 		                                          
 		                                          	ret found
 		                                          }
 		                                          
-		                                          apply[F: fun[i32 -> i32]]: fun(imm f: F, value: i32) -> i32 => f(value)
+		                                          apply[F: fun[i32 -> i32]]: fun(f: F, value: i32) -> i32 => f(value)
 		                                          
 		                                          negate: fun(value: i32) -> i32 => -value
 		                                          
-		                                          main: fun -> i32 => count(imm Holder(1), imm Holder(5), 0) * 10 + count(imm Holder(Holder(3)), imm Holder(Holder(4)), 3) +
-		                                          	apply(imm negate, 0)
+		                                          main: fun -> i32 => count(Holder(1), Holder(5), 0) * 10 + count(Holder(Holder(3)), Holder(Holder(4)), 3) +
+		                                          	apply(negate, 0)
 		                                          
 		                                          """, Token);
 		

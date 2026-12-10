@@ -14,25 +14,25 @@ Buffer: own rec
 	}
 }
 
-Token: ref rec
+Token: rec
 {
 	text: str
 	rest: str
 }
 
-Tally: ref rec
+Tally: rec
 {
-	count: mut[i32]
+	count: ptr[i32]
 	step: i32
 }
 
-Slot: ref enum
+Slot: enum
 {
 	empty
 	held(text: str)
 }
 
-Label: ref rec
+Label: rec
 {
 	text: str
 
@@ -42,59 +42,59 @@ Label: ref rec
 	}
 }
 
-Scope: own ref rec
+Scope: own rec
 {
-	depth: mut[i32]
+	depth: ptr[i32]
 
-	new: op(mut depth: i32)
+	new: op(depth: ptr[i32])
 	{
-		depth += 1
-		self.depth = mut depth
+		*depth += 1
+		self.depth = depth
 	}
 
 	drop: op
 	{
-		self.depth -= 1
+		*self.depth -= 1
 	}
 }
 
 first: fun(token: Token) -> str => token.text
 
-swap: fun(mut token: Token)
+swap: fun(token: ptr[Token])
 {
 	val text = token.text
 	token.text = token.rest
 	token.rest = text
 }
 
-rebuild: fun(mut token: Token)
+rebuild: fun(token: ptr[Token])
 {
-	token = Token(token.rest, token.text)
+	*token = Token(token.rest, token.text)
 }
 
-restore: fun(mut token: Token)
+restore: fun(token: ptr[Token])
 {
 	val saved = token.text
-	token = Token("x", "y")
+	*token = Token("x", "y")
 	token.text = saved
 }
 
-refill: fun(mut token: Token)
+refill: fun(token: ptr[Token])
 {
-	token.rest = first(token)
+	token.rest = first((*token))
 }
 
-shift: fun(mut words: array[str, 3])
+shift: fun(words: ptr[array[str, 3]])
 {
-	words[0] = words[1]
-	words[1] = "new"
+	(*words)[0] = (*words)[1]
+	(*words)[1] = "new"
 }
 
-clear: fun(mut slot: Slot)
+clear: fun(slot: ptr[Slot])
 {
-	match mut slot
+	match *slot
 	{
-		held(val text) => text = "cleared"
+		held(@text) => *text = "cleared"
 		empty => {}
 	}
 }
@@ -107,13 +107,13 @@ attach: fun(token: Token, other: str) -> Token
 
 bump: fun(tally: Tally)
 {
-	tally.count += tally.step
+	*tally.count += tally.step
 }
 
 measure: fun(other: str) -> i32
 {
 	var token = Token("a", "b")
-	val target = mut token
+	val target = @token
 	target.text = other
 	ret i32(token.text.byteLength)
 }
@@ -126,23 +126,23 @@ show: fun(text: str)
 main: fun -> i32
 {
 	var token = Token("a", "b")
-	swap(mut token)
+	swap(@token)
 	show(token.text)
-	rebuild(mut token)
+	rebuild(@token)
 	show(token.text)
 
 	var saved = Token("c", "d")
-	restore(mut saved)
-	refill(mut saved)
+	restore(@saved)
+	refill(@saved)
 	show(saved.rest)
 
 	var words: array[str, 3] = ["x", "y", "z"]
-	shift(mut words)
+	shift(@words)
 	show(words[0])
 	show(words[1])
 
 	var slot = Slot.held("full")
-	clear(mut slot)
+	clear(@slot)
 	match slot
 	{
 		held(val text) => show(text)
@@ -153,22 +153,22 @@ main: fun -> i32
 	show(Label("label").text)
 
 	var count = 1
-	val tally = Tally(mut count, 4)
+	val tally = Tally(@count, 4)
 	bump(tally)
 
 	var depth = 0
 	{
-		val scope = Scope(mut depth)
+		val scope = Scope(@depth)
 		printf("%d ", depth)
 	}
 
 	var buffer = Buffer(7)
-	val view = imm buffer
+	val view = @buffer
 	var steps = 0
-	var plain = Tally(mut steps, 0)
+	var plain = Tally(@steps, 0)
 	plain.step = view.id
 	val moved = buffer
-	plain.count += plain.step
+	*plain.count += plain.step
 
 	printf("%d %d %d %d\n", count, depth, steps, measure("four"))
 	ret 0

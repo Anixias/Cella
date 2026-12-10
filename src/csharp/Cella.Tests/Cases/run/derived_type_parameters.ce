@@ -7,21 +7,21 @@ ext
 
 Holds[T]: trait
 {
-	get: fun(self) -> T
+	get: fun(own self) -> T
 }
 
 Box: rec impl Holds[i32]
 {
 	value: i32
 	
-	get: fun(self) -> i32 => self.value
+	get: fun(own self) -> i32 => self.value
 }
 
 Wide: rec impl Holds[i64]
 {
 	value: i64
 	
-	get: fun(self) -> i64 => self.value
+	get: fun(own self) -> i64 => self.value
 }
 
 first[H: Holds[T]]: fun(holder: H) -> T => holder.get()
@@ -37,7 +37,7 @@ Crate: rec impl Holds[Box]
 {
 	box: Box
 	
-	get: fun(self) -> Box => self.box
+	get: fun(own self) -> Box => self.box
 }
 
 unboxed[H: Holds[Box]]: fun(holder: H) -> i32 => holder.get().value
@@ -46,16 +46,16 @@ Wrapper[H: Holds[T]]: rec
 {
 	inner: H
 	
-	read: fun(self) -> T => self.inner.get()
+	read: fun(own self) -> T => self.inner.get()
 	
-	same: fun(self) -> Wrapper[H] => self
+	same: fun(own self) -> Wrapper[H] => self
 	
-	rewrap: fun(self) -> Wrapper[H] => Wrapper[H](self.inner)
+	rewrap: fun(own self) -> Wrapper[H] => Wrapper[H](self.inner)
 }
 
 Wrapper[H: Holds[T] + copy]: impl Holds[T]
 {
-	get: fun(self) -> T => self.inner.get()
+	get: fun(own self) -> T => self.inner.get()
 }
 
 Wrapper[Box]: impl
@@ -68,7 +68,7 @@ Choice[H: Holds[T]]: enum
 	none
 	some(holder: H)
 	
-	read: fun(self, fallback: T) -> T => match self
+	read: fun(own self, fallback: T) -> T => match self
 	{
 		some(val holder) => holder.get()
 		none => fallback
@@ -77,12 +77,12 @@ Choice[H: Holds[T]]: enum
 
 Getter[H: Holds[T]]: trait
 {
-	fetch: fun(self) -> T
+	fetch: fun(own self) -> T
 }
 
 Box: impl Getter[Box]
 {
-	fetch: fun(self) -> i32 => self.value * 10
+	fetch: fun(own self) -> i32 => self.value * 10
 }
 
 fetched[G: Getter[Box]]: fun(getter: G) -> i32 => getter.fetch()

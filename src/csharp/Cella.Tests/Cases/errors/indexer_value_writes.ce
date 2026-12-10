@@ -24,17 +24,17 @@ Counters: rec
 	[]: op(self, i: usize) -> Counter => self.values[i]
 }
 
-flip: fun(mut value: bool)
+flip: fun(value: ptr[bool])
 {
-	value = !value
+	*value = !*value
 }
 
 main: fun -> i32
 {
 	var bits = Bits(5)
 	bits[0] = true
-	flip(mut bits[1])
-	val borrowed = imm bits[2]
+	flip(@bits[1])
+	val borrowed = @bits[2]
 	var counters = Counters([Counter(0), Counter(1)])
 	counters[0].bump()
 	counters[1].count = 4

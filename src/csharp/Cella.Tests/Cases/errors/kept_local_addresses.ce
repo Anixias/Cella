@@ -1,0 +1,126 @@
+mod test
+
+viewed: fun -> Window
+{
+	var items = [1, 2, 3]
+	ret items
+}
+
+built: fun(value: i32) -> Window => Window(@value, 1)
+nested: fun(value: i32) -> Holder => Holder(@value)
+listed: fun(value: i32) -> array[Window, 1] => [Window(@value, 1)]
+converted: fun(value: i32) -> Window => @value
+
+wrapped: fun(value: i32) -> Optional[imm[i32]] => @value
+
+lent: fun(value: i32) -> Reset => Reset(@value)
+sometimes: fun(value: i32) -> Picky => Picky(@value, false)
+replaced: fun(value: i32) -> Replaced => Replaced(@value)
+early: fun(value: i32) -> Early => Early(@value)
+copied: fun(value: i32) -> Copied => Copied(@value)
+passed: fun(value: imm[i32]) -> Window => Window(value, 1)
+
+Window: rec
+{
+	data: imm[i32]
+	length: usize
+
+	new: op(data: imm[i32], length: usize)
+	{
+		if length == 0
+			panic
+
+		self.data = data
+		self.length = length
+	}
+
+	as: op(value: imm[i32]) -> Window => Window(value, 1)
+}
+
+array[T, const length: usize]: impl
+{
+	as: op(self) -> Window => Window(imm[i32](imm(@self)), length)
+}
+
+Optional[T]: enum
+{
+	some(value: T)
+	none
+
+	as: op(value: T) -> Optional[T] => some(value)
+}
+
+Holder: rec
+{
+	window: Window
+
+	new: op(data: imm[i32])
+	{
+		self.window = Window(data, 1)
+	}
+}
+
+Reset: rec
+{
+	data: imm[i32]
+
+	new: op(data: imm[i32])
+	{
+		self.data = data
+		self.clear()
+	}
+
+	clear: fun(mut self)
+	{
+		self.data = null
+	}
+}
+
+Picky: rec
+{
+	data: imm[i32]
+
+	new: op(data: imm[i32], keeps: bool)
+	{
+		self.data = null
+		if keeps
+			self.data = data
+	}
+}
+
+Replaced: rec
+{
+	data: imm[i32]
+
+	new: op(data: imm[i32])
+	{
+		self.data = data
+		self.data = null
+	}
+}
+
+Early: rec
+{
+	data: imm[i32]
+
+	new: op(data: imm[i32])
+	{
+		self.data = null
+		if data == null
+			ret
+
+		self.data = data
+	}
+}
+
+Copied: rec
+{
+	value: i32
+
+	new: op(source: imm[i32])
+	{
+		self.value = *source
+	}
+}
+
+main: fun -> i32 => 0

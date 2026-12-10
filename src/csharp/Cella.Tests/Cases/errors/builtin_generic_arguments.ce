@@ -2,12 +2,12 @@ mod test
 
 Display: trait
 {
-	show: fun(imm self) -> i32
+	show: fun(self) -> i32
 }
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Holder[K: trait]: rec
@@ -21,7 +21,7 @@ b: fun(t: fstr[Display, Display]) { }
 
 fstr[K: trait]: impl Hash
 {
-	hash: fun(imm self) -> u64 => 1
+	hash: fun(self) -> u64 => 1
 }
 
 c: fun(t: fstr[i32]) { }

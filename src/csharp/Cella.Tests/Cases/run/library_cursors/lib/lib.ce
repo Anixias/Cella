@@ -3,7 +3,7 @@ mod lib
 Cursor[T]: pub trait
 {
 	for: op(mut self) -> bool
-	*: op(imm self) -> imm[T]
+	*: op(self) -> imm[T]
 }
 
 Bag: pub own rec
@@ -11,15 +11,15 @@ Bag: pub own rec
 	items: array[i32, 4]
 	count: usize
 
-	in: op(imm self) -> BagCursor => BagCursor(imm self, 0, 0)
-	in: op(mut self) -> BagEditor => BagEditor(mut self, 0, 0)
+	in: op(self) -> BagCursor => BagCursor(@self, 0, 0)
+	in: op(mut self) -> BagEditor => BagEditor(@self, 0, 0)
 
 	drop: op
 	{
 	}
 }
 
-BagCursor: pub ref rec impl Cursor[i32]
+BagCursor: pub rec impl Cursor[i32]
 {
 	bag: imm[Bag]
 	current: usize
@@ -32,12 +32,12 @@ BagCursor: pub ref rec impl Cursor[i32]
 		ret self.current < self.bag.count
 	}
 
-	*: op(self) -> imm[i32] => imm self.bag.items[self.current]
+	*: op(self) -> imm[i32] => @self.bag.items[self.current]
 }
 
-BagEditor: pub ref rec
+BagEditor: pub rec
 {
-	bag: mut[Bag]
+	bag: ptr[Bag]
 	current: usize
 	next: usize
 
@@ -48,12 +48,12 @@ BagEditor: pub ref rec
 		ret self.current < self.bag.count
 	}
 
-	*: op(mut self) -> mut[i32] => mut self.bag.items[self.current]
+	*: op(mut self) -> ptr[i32] => @self.bag.items[self.current]
 }
 
 make: pub fun -> Bag => Bag([1, 2, 3, 4], 4)
 
-view: pub fun(imm bag: Bag) -> i32 => sum(BagCursor(imm bag, 0, 0))
+view: pub fun(bag: imm[Bag]) -> i32 => sum(BagCursor(bag, 0, 0))
 
 sum[C: Cursor[i32]]: pub fun(cursor: C) -> i32
 {
@@ -64,10 +64,10 @@ sum[C: Cursor[i32]]: pub fun(cursor: C) -> i32
 	ret total
 }
 
-count: pub fun(mut cursor: dyn[Cursor[i32]]) -> i32
+count: pub fun(cursor: ptr[dyn[Cursor[i32]]]) -> i32
 {
 	var n = 0
-	for _ in mut cursor
+	for _ in cursor
 		n += 1
 
 	ret n

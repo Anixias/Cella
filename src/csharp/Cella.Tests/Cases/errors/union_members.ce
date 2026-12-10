@@ -1,11 +1,5 @@
 mod test
 
-View[T]: ref rec
-{
-	data: pvt ptr[T]
-	length: pvt set usize
-}
-
 Name: own rec
 {
 	id: i32
@@ -17,7 +11,6 @@ Name: own rec
 
 Holds: union
 {
-	text: View[u8]
 	name: Name
 	callback: fun[i32]
 	count: req i32

@@ -5,12 +5,12 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-Counted[T]: rec
+Counted[T: copy]: rec
 {
 	value: T
 	count: i32
 
-	<: op(imm a: Counted[T], imm b: Counted[T]) -> bool => a.count < b.count
+	<: op(a: Counted[T], b: Counted[T]) -> bool => a.count < b.count
 	+: op(a: Counted[T], extra: i32) -> Counted[T] => Counted(a.value, a.count + extra)
 }
 

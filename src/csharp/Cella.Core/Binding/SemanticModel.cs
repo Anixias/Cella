@@ -707,7 +707,7 @@ public sealed class SemanticModel
 	
 	private static string DescribeVariable(Symbol symbol, TypeSymbol type) => symbol switch
 	{
-		LocalVariableSymbol { IsBorrowBinding: true } local =>
+		LocalVariableSymbol { IsAlias: true } local =>
 			$"{VariableKeyword(local)} {symbol.Name}: {(local.IsMutBinding ? "mut" : "imm")}[{TypeName(
 				type is PointerType { BaseType: var target } ? target : type)}]",
 		LocalVariableSymbol local => $"{VariableKeyword(local)} {symbol.Name}: {TypeName(type)}",
@@ -861,21 +861,19 @@ public sealed class SemanticModel
 		return (label.ToString(), ranges.ToImmutable());
 	}
 	
-	private static string DescribeParameter(string name, FunctionSignature signature, int index)
+	private static string DescribeParameter(string name, FunctionSignature signature, int index) =>
+		name == "self"
+			? DescribeReceiver(signature.GetMode(index))
+			: $"{name}: {TypeName(signature.GetDeclaredType(index))}";
+	
+	private static string DescribeReceiver(ParameterMode mode) => mode switch
 	{
-		var mode = signature.GetMode(index) switch
-		{
-			ParameterMode.Mut => "mut ",
-			ParameterMode.Imm => "imm ",
-			_ => ""
-		};
-		
-		return name == "self" ? $"{mode}self" : $"{mode}{name}: {TypeName(signature.GetDeclaredType(index))}";
-	}
+		ParameterMode.Mut => "mut self",
+		ParameterMode.Value => "own self",
+		_ => "self"
+	};
 	
 	private static string TypeName(TypeSymbol type) => DiagnosticReporter.DescribeType(type);
-	
-	private static string RefPrefix(NamedTypeSymbol type) => type.IsRef ? "ref " : "";
 	
 	private static string DescribeType(TypeSymbol type) => type switch
 	{
@@ -886,9 +884,9 @@ public sealed class SemanticModel
 	
 	private static string DescribeTypeTail(TypeSymbol type) => type switch
 	{
-		RecordSymbol { IsUnion: true } record => $": {RefPrefix(record)}union",
-		RecordSymbol record => $": {RefPrefix(record)}rec",
-		EnumSymbol enumType => $": {RefPrefix(enumType)}enum",
+		RecordSymbol { IsUnion: true } => ": union",
+		RecordSymbol => ": rec",
+		EnumSymbol => ": enum",
 		TraitType => ": trait",
 		TypeParameterSymbol { ValueType: { } valueType } => $": {TypeName(valueType)}",
 		_ => ""

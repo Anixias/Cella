@@ -1,6 +1,6 @@
 mod test
 
-Span[T]: ref rec
+Span[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -11,16 +11,16 @@ Span[T]: ref rec
 		self.length = length
 	}
 
-	as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](@values, N)
+	as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](values, N)
 }
 
 fill: fun(values: Span[i32], value: i32) {}
 
-readOnly: fun(values: array[i32, 2]) => fill(mut values, 1)
+readOnly: fun(values: array[i32, 2]) => fill(@values, 1)
 
 main: fun -> i32
 {
 	val fixed: array[i32, 2] = [1, 2]
-	fill(mut fixed, 7)
+	fill(@fixed, 7)
 	ret 0
 }

@@ -39,10 +39,10 @@ maybe[const N: usize]: fun(values: array[Token, N], deep: bool)
 	printf("kept\n")
 }
 
-swapFirst[const N: usize]: fun(mut values: array[Token, N])
+swapFirst[const N: usize]: fun(values: ptr[array[Token, N]])
 {
-	take(values[0])
-	values[0] = Token(99)
+	take(own (*values)[0])
+	own (*values)[0] = Token(99)
 }
 
 main: fun -> i32
@@ -55,7 +55,7 @@ main: fun -> i32
 	maybe([Token(10), Token(11)], false)
 	maybe([Token(20), Token(21), Token(22), Token(23), Token(24), Token(25), Token(26)], true)
 	var values = [Token(30), Token(31)]
-	swapFirst(mut values)
+	swapFirst(@values)
 	printf("%d %d\n", values[0].id, values[1].id)
 	ret 0
 }

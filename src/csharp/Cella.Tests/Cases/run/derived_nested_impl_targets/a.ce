@@ -7,7 +7,7 @@ ext
 
 Box[Pair[Words]]: impl
 {
-	fixed: fun(imm self) -> usize => self.value.count + 100
+	fixed: fun(self) -> usize => self.value.count + 100
 }
 
 Made[Pair[H: Holds[T]]]: impl
@@ -20,47 +20,47 @@ Made[Pair[H: Holds[T]]]: impl
 
 Box[Pair[H: Holds[T]]]: impl
 {
-	open: fun(imm self) -> usize => self.value.count + sizeOf(T) * 10
-	unit: get(imm self) -> usize => sizeOf(T)
-	scaled[F: Holds[U]]: fun(imm self, source: F) -> usize => sizeOf(U) * 100 + sizeOf(T) * 10 + self.value.count
+	open: fun(self) -> usize => self.value.count + sizeOf(T) * 10
+	unit: get(self) -> usize => sizeOf(T)
+	scaled[F: Holds[U]]: fun(self, source: F) -> usize => sizeOf(U) * 100 + sizeOf(T) * 10 + self.value.count
 }
 
 Box[Pair[Words]]: impl Checks[usize]
 {
-	check[F: fun[imm usize -> bool]]: fun(imm value: Box[Pair[Words]], imm test: F) -> bool => test(imm value.value.count)
+	check[F: fun[imm[usize] -> bool]]: fun(value: imm[Box[Pair[Words]]], test: imm[F]) -> bool => (*test)(@value.value.count)
 	label: fun -> usize => 7
 }
 
 Tagged[Pair[H: Holds[T]], X]: impl Checks[X]
 {
-	check[F: fun[imm X -> bool]]: fun(imm value: Tagged[Pair[H], X], imm test: F) -> bool => test(imm value.extra)
+	check[F: fun[imm[X] -> bool]]: fun(value: imm[Tagged[Pair[H], X]], test: imm[F]) -> bool => (*test)(@value.extra)
 	label: fun -> usize => sizeOf(T) * 10 + sizeOf(X)
 }
 
 Box[Duo[Pair[Words], B]]: impl
 {
-	deep: fun(imm self) -> usize => self.value.first.count + sizeOf(B) * 10
+	deep: fun(self) -> usize => self.value.first.count + sizeOf(B) * 10
 }
 
 Duo[Words, Pair[H: Holds[V]]]: impl
 {
-	mixed: fun(imm self) -> usize => sizeOf(V) * 10 + self.second.count
+	mixed: fun(self) -> usize => sizeOf(V) * 10 + self.second.count
 }
 
 Holder[Words, Pair[H: Holds[V]]]: impl
 {
-	both: fun(imm self) -> usize => sizeOf(V) * 10 + self.second.count
+	both: fun(self) -> usize => sizeOf(V) * 10 + self.second.count
 }
 
 Keeper[E: Holds[T], Pair[H: Holds[V]]]: impl
 {
-	named: fun(imm self) -> usize => sizeOf(T) * 100 + sizeOf(V) * 10 + self.second.count
+	named: fun(self) -> usize => sizeOf(T) * 100 + sizeOf(V) * 10 + self.second.count
 }
 
-checked[S: Checks[Q], Q]: fun(imm item: S, imm wanted: Q) -> usize
+checked[S: Checks[Q], Q]: fun(item: imm[S], wanted: imm[Q]) -> usize
 {
-	val same = fun(imm shown: Q) -> bool => true
-	ret usize(S.check(imm item, imm same)) + S.label() * 10
+	val same = fun(shown: imm[Q]) -> bool => true
+	ret usize(S.check(item, @same)) + S.label() * 10
 }
 
 main: fun -> i32
@@ -68,8 +68,15 @@ main: fun -> i32
 	val words = Box[Pair[Words]](Pair[Words](1))
 	val bytes = Box[Pair[Bytes]](Pair[Bytes](2))
 	printf("%zu %zu %zu %zu %zu\n", words.fixed(), words.open(), bytes.open(), bytes.unit, bytes.scaled(Words()))
-	printf("%zu %zu\n", Made[Pair[Bytes]](3).value.count, checked(imm words, imm 1usize))
-	printf("%zu\n", checked(imm Tagged[Pair[Bytes], i64](Pair[Bytes](0), 6), imm 6i64))
+	{
+		val temporary1 = 1usize
+		printf("%zu %zu\n", Made[Pair[Bytes]](3).value.count, checked(@words, @temporary1))
+	}
+	{
+		val temporary2 = Tagged[Pair[Bytes], i64](Pair[Bytes](0), 6)
+		val temporary3 = 6i64
+		printf("%zu\n", checked(@temporary2, @temporary3))
+	}
 	val deep = Box[Duo[Pair[Words], i64]](Duo[Pair[Words], i64](Pair[Words](4), 0))
 	printf("%zu %zu\n", deep.deep(), Duo[Words, Pair[Bytes]](Words(), Pair[Bytes](5)).mixed())
 	printf("%zu %zu\n", Holder[Words, Pair[Bytes]](Pair[Bytes](6)).both(),

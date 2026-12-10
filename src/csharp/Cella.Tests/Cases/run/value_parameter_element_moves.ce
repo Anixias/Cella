@@ -15,17 +15,17 @@ Item: own rec
 	}
 }
 
-swap[const N: usize]: fun(mut items: array[Item, N], item: Item) -> i32
+swap[const N: usize]: fun(items: ptr[array[Item, N]], item: Item) -> i32
 {
-	val old = own items[0]
-	items[0] = item
+	val old = own (*items)[0]
+	(*items)[0] = item
 	ret old.id
 }
 
 main: fun -> i32
 {
 	var items = [Item(1), Item(2)]
-	printf("%d\n", swap(mut items, Item(3)))
+	printf("%d\n", swap(@items, Item(3)))
 	printf("%d %d\n", items[0].id, items[1].id)
 	ret 0
 }

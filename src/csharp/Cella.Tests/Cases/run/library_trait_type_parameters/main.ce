@@ -25,13 +25,13 @@ main: fun -> i32
 	var range = lib.Range(1, 5)
 	range.skip()
 	var squares = Squares(0, 3)
-	val total = lib.sum(mut squares)
+	val total = lib.sum(@squares)
 	var more = lib.Range(0, 3)
 	lib.Iterator[i32](more).skip()
-	printf("%d %lld %d\n", lib.sum(mut range), total, lib.drain(mut more))
+	printf("%d %lld %d\n", lib.sum(@range), total, lib.drain(@more))
 	val p = lib.Point(1)
 	val b = lib.Box(2.5)
-	printf("%d %d %d %d %d\n", p.join(2, i64(3)), lib.combine(imm p, i64(4), 5), lib.combine(imm b, 1.0, 7),
+	printf("%d %d %d %d %d\n", p.join(2, i64(3)), lib.combine(@p, i64(4), 5), lib.combine(@b, 1.0, 7),
 		lib.Pair[i32, i64](p).join(1, 1), lib.first(lib.Couple[i32, f64](3, 1.5)))
 	ret 0
 }

@@ -3,24 +3,9 @@ Hint at pattern_writes.ce:11:1
 11 │ readOnly: fun(e: Effect)
      ╘══════╛ 'readOnly' is never used
 
-Error at pattern_writes.ce:20:12
-19 │ val fixed = Effect.hit(1)
-20 │ match mut fixed
-               ╘═══╛ Cannot mutably borrow values
-
-Error at pattern_writes.ce:26:5
-25 │ 
-26 │ if fixed is hit(mut n)
-        ╘═══╛ Cannot mutably borrow values
-
-Error at pattern_writes.ce:29:12
+Error at pattern_writes.ce:29:8
 28 │ 
-29 │ match mut make()
-               ╘════╛ Cannot mutably borrow unstored values
-
-Error at pattern_writes.ce:37:3
-36 │ if e is hit(val n)
-37 │     n = 5
-         ^ Cannot reassign read-only pattern bindings
+29 │ match make()
+           ╘════╛ Cannot take the address of unstored values
 
 [compilation failed]

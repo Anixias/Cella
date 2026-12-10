@@ -45,10 +45,10 @@ Duo[E: Holds[T], B]: rec
 Duo[E: Holds[T], B: default]: impl
 {
 	blank[H: Holds[V]]: fun(source: H) -> Duo[E, B] => Duo[E, B](B())
-	width[H: Holds[V]]: fun(imm self, source: H) -> usize => sizeOf(V) * 100 + sizeOf(B) * 10 + sizeOf(T)
-	other[C]: fun(imm self, imm with: Duo[E, C]) -> usize => sizeOf(C) * 100 + sizeOf(B) * 10 + sizeOf(T)
-	unit: get(imm self) -> usize => sizeOf(T) + sizeOf(B) * 10
-	shown[K]: fun(imm self, extra: K) -> usize => sizeOf(K) * 10 + sizeOf(T)
+	width[H: Holds[V]]: fun(self, source: H) -> usize => sizeOf(V) * 100 + sizeOf(B) * 10 + sizeOf(T)
+	other[C]: fun(self, with: imm[Duo[E, C]]) -> usize => sizeOf(C) * 100 + sizeOf(B) * 10 + sizeOf(T)
+	unit: get(self) -> usize => sizeOf(T) + sizeOf(B) * 10
+	shown[K]: fun(self, extra: K) -> usize => sizeOf(K) * 10 + sizeOf(T)
 	unitOf[H: Holds[V]]: fun -> usize => sizeOf(V) * 10 + sizeOf(T)
 }
 
@@ -56,7 +56,10 @@ main: fun -> i32
 {
 	printf("%zu %zu\n", Box[Bytes, i32].inBody(Wrap[Words](1)).extra, Box[Bytes, i32].inBlock(Wrap[Words](1)).extra)
 	val duo = Duo[Bytes, i32].blank(Words())
-	printf("%d %zu %zu\n", duo.value, duo.width(Bytes()), duo.other(imm Duo[Bytes, i64](0)))
+	{
+		val temporary1 = Duo[Bytes, i64](0)
+		printf("%d %zu %zu\n", duo.value, duo.width(Bytes()), duo.other(@temporary1))
+	}
 	printf("%zu %zu %zu\n", duo.unit, duo.shown(1i64), Duo[Words, i8].unitOf[Bytes]())
 	ret 0
 }

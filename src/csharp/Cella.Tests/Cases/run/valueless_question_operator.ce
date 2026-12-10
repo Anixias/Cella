@@ -10,7 +10,7 @@ Result[T, E]: enum
 	ok(value: T)
 	err(error: E)
 
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		ok(val value) => value
 		err(val error) => ret err(error)
@@ -22,7 +22,7 @@ Result[E]: enum
 	ok
 	err(error: E)
 
-	?: op(self)
+	?: op(own self)
 	{
 		if self is err(val error)
 			ret err(error)
@@ -34,7 +34,7 @@ Status[E]: enum
 	done
 	failed(error: E)
 
-	?: op(self) => match self
+	?: op(own self) => match self
 	{
 		done => { }
 		failed(val error) => ret err(error)

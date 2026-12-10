@@ -1,12 +1,12 @@
-Error at lambda_instantiation_cycles.ce:5:57
+Error at lambda_instantiation_cycles.ce:5:53
 4 │ 
-5 │ grow[T]: fun(imm value: T) -> i32 => call(fun -> i32 => grow(@value))
-                                                            ╘══╛ Instantiating 'grow' never ends
+5 │ grow[T]: fun(value: T) -> i32 => call(fun -> i32 => grow(@value))
+                                                        ╘══╛ Instantiating 'grow' never ends
 
-Error at lambda_instantiation_cycles.ce:7:76
+Error at lambda_instantiation_cycles.ce:7:72
 6 │ 
-7 │ nest[T]: fun(imm value: T) -> i32 => call(fun -> i32 => call(fun -> i32 => nest(@value)))
-                                                                               ╘══╛ Instantiating 'nest' never ends
+7 │ nest[T]: fun(value: T) -> i32 => call(fun -> i32 => call(fun -> i32 => nest(@value)))
+                                                                           ╘══╛ Instantiating 'nest' never ends
 
 Error at lambda_instantiation_cycles.ce:11:24
 10 │ {

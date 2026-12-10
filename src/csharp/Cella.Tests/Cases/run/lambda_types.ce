@@ -5,20 +5,20 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-apply[F: fun[i32 -> i32]]: fun(imm f: F, value: i32) -> i32 => f(value)
+apply[F: fun[i32 -> i32]]: fun(f: imm[F], value: i32) -> i32 => (*f)(value)
 
-twice[F: fun[i32 -> i32]]: fun(imm f: F, value: i32) -> i32 => apply(imm f, apply(imm f, value))
+twice[F: fun[i32 -> i32]]: fun(f: imm[F], value: i32) -> i32 => apply(f, apply(f, value))
 
 Holder[T]: rec
 {
 	value: T
 }
 
-mapped[T]: fun(imm holder: Holder[T], extra: i32) -> i32
+mapped[T]: fun(holder: imm[Holder[T]], extra: i32) -> i32
 {
 	val first = fun(x: i32) -> i32 => x + extra
 	val second = fun(x: i32) -> i32 => x * extra + i32(sizeOf(T))
-	ret twice(imm first, 1) + twice(imm second, 1)
+	ret twice(@first, 1) + twice(@second, 1)
 }
 
 negate: fun(x: i32) -> i32 => -x
@@ -44,12 +44,16 @@ main: fun -> i32
 	val base = 10
 	val add = fun(x: i32) -> i32 => x + base
 	val double = fun(x: i32) -> i32 => x * 2
-	printf("%d %d %d\n", apply(imm add, 1), twice(imm add, 1), twice(imm double, 3))
+	printf("%d %d %d\n", apply(@add, 1), twice(@add, 1), twice(@double, 3))
 
 	var chosen = fun(x: i32) -> i32 => x + base
 	chosen = fun(x: i32) -> i32 => x - base
-	printf("%d\n", apply(imm chosen, 1))
-	printf("%d %d\n", mapped(imm Holder(1i8), 3), mapped(imm Holder(1i64), 3))
+	printf("%d\n", apply(@chosen, 1))
+	{
+		val temporary1 = Holder(1i8)
+		val temporary2 = Holder(1i64)
+		printf("%d %d\n", mapped(@temporary1, 3), mapped(@temporary2, 3))
+	}
 
 	val typed: Slot[ref fun[i32 -> i32]] = keep(fun(x: i32) -> i32 => x + base)
 	var slot = keep(fun(x: i32) -> i32 => x + base)
@@ -57,6 +61,12 @@ main: fun -> i32
 	val caller: Caller[ref fun[i32 -> i32]] = Caller(fun(x: i32) -> i32 => x * base)
 	val direct = Caller(fun(x: i32) -> i32 => x + 1)
 	printf("%d %d %d %d\n", typed.value(1), slot.value(1), caller.call(2), direct.call(2))
-	printf("%d %d %d %d\n", apply(imm negate, 4), twice(imm negate, 4), apply(imm same[i32], 5), twice(imm shifted, 1))
+	{
+		val temporary3 = negate
+		val temporary4 = negate
+		val temporary5 = same[i32]
+		val temporary6 = shifted
+		printf("%d %d %d %d\n", apply(@temporary3, 4), twice(@temporary4, 4), apply(@temporary5, 5), twice(@temporary6, 1))
+	}
 	ret 0
 }

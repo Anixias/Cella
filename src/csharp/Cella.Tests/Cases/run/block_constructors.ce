@@ -7,12 +7,12 @@ ext
 
 Shown: trait
 {
-	code: fun(imm self) -> i32
+	code: fun(self) -> i32
 }
 
 i32: impl Shown
 {
-	code: fun(imm self) -> i32 => self * 10
+	code: fun(self) -> i32 => self * 10
 }
 
 Holder[T, U]: rec

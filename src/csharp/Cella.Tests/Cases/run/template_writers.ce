@@ -12,20 +12,20 @@ Writer: pub trait
 
 Display: pub trait
 {
-	show: fun(imm self, mut out: dyn[Writer], spec: str)
+	show: fun(self, out: ptr[dyn[Writer]], spec: str)
 }
 
 str: impl Display
 {
-	show: fun(self, mut out: dyn[Writer], spec: str) => out.write(self)
+	show: fun(self, out: ptr[dyn[Writer]], spec: str) => out.write(self)
 }
 
 i32: impl Display
 {
-	show: fun(self, mut out: dyn[Writer], spec: str)
+	show: fun(self, out: ptr[dyn[Writer]], spec: str)
 	{
 		if self >= 10
-			(self / 10).show(mut out, spec)
+			(self / 10).show(out, spec)
 
 		out.write(digits[usize(self % 10)])
 	}
@@ -33,13 +33,13 @@ i32: impl Display
 
 digits: val array[str, 10] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
-write: fun(mut out: dyn[Writer], text: fstr[Display])
+write: fun(out: ptr[dyn[Writer]], text: fstr[Display])
 {
 	var i: usize = 0
 	while i < text.holes
 	{
 		out.write(text.piece(i))
-		text.value(i).show(mut out, text.spec(i))
+		text.value(i).show(out, text.spec(i))
 		i += 1
 	}
 
@@ -78,10 +78,10 @@ main: fun -> i32
 {
 	var line = Line()
 	val hp = 42
-	write(mut line, "hp {hp}, name {"Ana"}, zero {0}")
+	write(@line, "hp {hp}, name {"Ana"}, zero {0}")
 	printf("[%.*s] %d bytes\n", i32(line.length), @line.bytes[0], i32(line.length))
 	var console = Console(0)
-	write(mut console, "to the console {hp}\n")
+	write(@console, "to the console {hp}\n")
 	printf("%d writes\n", console.writes)
 	ret 0
 }

@@ -10,7 +10,7 @@ Counter: rec
 	calls: i32
 }
 
-limit: fun(mut counter: Counter, value: i32) -> i32
+limit: fun(counter: ptr[Counter], value: i32) -> i32
 {
 	counter.calls += 1
 	ret value
@@ -67,7 +67,7 @@ main: fun -> i32
 
 	var counter = Counter(0)
 	var steps = 0
-	for i in 0..limit(mut counter, 4)
+	for i in 0..limit(@counter, 4)
 		steps += 1
 
 	var bound: usize = 3

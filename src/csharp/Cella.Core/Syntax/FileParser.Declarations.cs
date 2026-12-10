@@ -70,7 +70,7 @@ public sealed partial class FileParser
 	{
 		var declarationStart = index;
 		Token identifier;
-		if (StartsContextualName(index))
+		if (StartsContextualName(index) || StartsReadOnlyPointerTarget(index))
 			identifier = Tokens[index++];
 		else if (!Match(ref index, out identifier, _topLevelContextualKeywords, TokenType.Identifier))
 			return false;
@@ -114,7 +114,7 @@ public sealed partial class FileParser
 			return true;
 		}
 		
-		if (target is QualifiedTypeNode)
+		if (target is QualifiedTypeNode || identifier.Type == TokenType.KeywordImm)
 		{
 			ReportExpected(index, "'impl'");
 			ResyncTopLevel(ref index, insideBlock);
@@ -139,14 +139,11 @@ public sealed partial class FileParser
 		
 		var isOwn = Match(ref index, out var ownKeyword, _topLevelContextualKeywords, TokenType.KeywordOwn);
 		SkipStrayBeforeWord(ref index);
-		var isRef = Match(ref index, out var refKeyword, _topLevelContextualKeywords, TokenType.KeywordRef);
-		SkipStrayBeforeWord(ref index);
-		
 		// Record
 		if (Match(ref index, _topLevelContextualKeywords, TokenType.KeywordRec))
 		{
 			var record = ParseDeclaration(ref index, identifier, "record",
-				(ref i) => ParseRecord(ref i, identifier, modifiers, isRef, isOwn, false, typeParameters));
+				(ref i) => ParseRecord(ref i, identifier, modifiers, isOwn, false, typeParameters));
 			
 			if (record is null)
 				SkipDeclaration(ref index, declarationStart, insideBlock);
@@ -161,11 +158,8 @@ public sealed partial class FileParser
 			if (isOwn)
 				Report(ownKeyword, "Cannot declare 'own' unions");
 			
-			if (isRef)
-				Report(refKeyword, "Cannot declare 'ref' unions");
-			
 			var union = ParseDeclaration(ref index, identifier, "union",
-				(ref i) => ParseRecord(ref i, identifier, modifiers, false, false, true, typeParameters));
+				(ref i) => ParseRecord(ref i, identifier, modifiers, false, true, typeParameters));
 			
 			if (union is null)
 				SkipDeclaration(ref index, declarationStart, insideBlock);
@@ -176,7 +170,7 @@ public sealed partial class FileParser
 		}
 		
 		var kindIndex = index;
-		var isExternal = !isRef && Match(ref index, _topLevelContextualKeywords, TokenType.KeywordExt);
+		var isExternal = Match(ref index, _topLevelContextualKeywords, TokenType.KeywordExt);
 		var externalName = isExternal && Tokens[index].Type == TokenType.OpOpenParen
 			? ParseExternalName(ref index)
 			: null;
@@ -198,7 +192,7 @@ public sealed partial class FileParser
 			
 			var enumTypeParameters = isExternal ? [] : typeParameters;
 			var enumNode = ParseDeclaration(ref index, identifier, "enum",
-				(ref i) => ParseEnum(ref i, identifier, modifiers, isExternal, isRef, isOwn && !isExternal,
+				(ref i) => ParseEnum(ref i, identifier, modifiers, isExternal, isOwn && !isExternal,
 					enumTypeParameters));
 			
 			if (enumNode is null)
@@ -209,22 +203,19 @@ public sealed partial class FileParser
 			return true;
 		}
 		
-		if (isExternal && Tokens[index].Text is "rec" or "ref")
+		if (isExternal && Tokens[index].Text == "rec")
 		{
-			Report(Tokens[index], Tokens[index].Text == "rec"
-				? "Cannot declare 'ext' records"
-				: "Cannot combine 'ext' and 'ref'");
+			Report(Tokens[index], "Cannot declare 'ext' records");
 			
 			ResyncTopLevel(ref index, insideBlock);
 			return true;
 		}
 		
-		if (isRef || isOwn)
+		if (isOwn)
 		{
-			var keyword = isRef ? "ref" : "own";
 			Report(Tokens[index], Tokens[index].Text == "ext"
-				? $"Cannot combine '{keyword}' and 'ext'"
-				: $"Expected 'rec' or 'enum' after '{keyword}'");
+				? "Cannot combine 'own' and 'ext'"
+				: "Expected 'rec' or 'enum' after 'own'");
 			
 			if (!AtEnd(index))
 				index++;
@@ -375,7 +366,7 @@ public sealed partial class FileParser
 	
 	private bool StartsMemberType(int index) =>
 		!AtEnd(index) && Tokens[index].Line == Tokens[index - 1].Line && Tokens[index].Type is TokenType.Identifier
-			or TokenType.KeywordFun or TokenType.KeywordRef or TokenType.KeywordImm or TokenType.KeywordMut
+			or TokenType.KeywordFun or TokenType.KeywordRef or TokenType.KeywordImm
 			or TokenType.KeywordVal or TokenType.KeywordVar or TokenType.KeywordConst;
 	
 	private static bool IsNarrower(Token write, Token read) =>

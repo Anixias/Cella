@@ -18,7 +18,7 @@ Holder: own rec
 counter: var i32 = 0
 limit: val i32 = 3
 
-bump: fun(mut buffer: Buffer)
+bump: fun(buffer: ptr[Buffer])
 {
 	buffer.id += 1
 }
@@ -30,7 +30,7 @@ main: fun -> i32
 {
 	var a = Buffer(1)
 	val p = @(a)
-	bump(mut a)
+	bump(@a)
 	own a = Buffer(2)
 	own a
 

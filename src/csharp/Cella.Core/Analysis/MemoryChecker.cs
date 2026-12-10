@@ -25,7 +25,6 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		HashSet<VariableSymbol> ErrorRoots
 	);
 	
-	private readonly Dictionary<FunctionSymbol, BorrowChecker.ClosureSummary> _closureSummaries = [];
 	private readonly ShapeLayout _layout = new(typePool);
 	private readonly ValueEvaluator _values = new(evaluator);
 	
@@ -64,7 +63,6 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		
 		var found = new List<Diagnostic>(analysis.Diagnostics);
 		var previous = diagnostics.Redirect(found);
-		new BorrowChecker(typePool, diagnostics, _closureSummaries).Check(function, events);
 		new DropElaborator(typePool, (state, memoryEvent) => Transfer(state, memoryEvent, analysis.Paths),
 				analysis.Paths)
 			.Elaborate(function, analysis.EntryState, analysis.EntryStates, analysis.Drops, analysis.ElementDrops);
@@ -125,14 +123,14 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 			{
 				switch (memoryEvent)
 				{
-					case DefineEvent { Local: { Captured: null, IsBorrowBinding: false } local }
+					case DefineEvent { Local: { Captured: null, IsAlias: false } local }
 						when local.Type is IntegerStorageType || local.Type == NativeSymbols.Bool:
 						candidates.Add(local);
 						break;
 					
 					case AccessEvent
 					{
-						Kind: AccessKind.Borrow or AccessKind.Address, Place.Root: LocalVariableSymbol local
+						Kind: AccessKind.ReadAddress or AccessKind.Address, Place.Root: LocalVariableSymbol local
 					}:
 						excluded.Add(local);
 						break;
@@ -458,7 +456,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		if (FindElement(place, paths) is var (array, elementDepth) && !IsComputedIndex(place.Path[elementDepth]))
 			return FindUninitializedElement(place, array, elementDepth, state);
 		
-		var isWhole = depth == place.Path.Length || IsComputedIndex(place.Path[depth]);
+		var isWhole = (depth == place.Path.Length || IsComputedIndex(place.Path[depth])) &&
+		              path.Type is not PointerType;
+		
 		if (isWhole ? state.IsWhollyInitialized(path) : state.GetOwnState(path) == PathState.Initialized)
 			return null;
 		
@@ -526,8 +526,8 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		{
 			if (reportedMoves.Add(move.Location))
 				Report(move.Location, move.Path == element && move.Depth == 0
-					? "Cannot leave 'mut' loop variables moved"
-					: "Cannot leave 'mut' loop variables partly moved", [], binding);
+					? "Cannot leave values behind loop variables moved"
+					: "Cannot leave values behind loop variables partly moved", [], binding);
 		}
 	}
 	
@@ -537,10 +537,13 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		ParameterSymbol { Mode: ParameterMode.Imm } parameter
 			when !typePool.IsCopy(paths.GetRoot(parameter).Type) => "Cannot move read-only parameters",
 		LocalVariableSymbol { Captured: not null } => "Cannot move captured variables",
+		_ when place.Path is [DerefProjection, ..] &&
+		       paths.GetRoot(place.Root).Type is PointerType { IsReadOnly: true } =>
+			"Cannot move through read-only pointers",
 		LocalVariableSymbol { IsLoopBinding: true, IsMutBinding: true } when place.Path is [DerefProjection, ..] =>
 			HasDestructorAbove(place, paths) ? "Cannot move fields out of values with destructors" : null,
-		LocalVariableSymbol { IsLoopBinding: true } => "Cannot move loop variables",
-		LocalVariableSymbol { IsBorrowBinding: true } => "Cannot move pattern bindings",
+		LocalVariableSymbol { IsAlias: true } => "Cannot move pattern bindings",
+		_ when place.Path is [DerefProjection, ..] && paths.GetRoot(place.Root).Type is PointerType => null,
 		_ when place.Path.Any(IsComputedIndex) => "Cannot move array elements at computed indices",
 		_ when place.Root == destructorSelf && place.Path.IsEmpty => "Cannot move 'self' in destructors",
 		_ when place.Root == destructorSelf && HasDestructorAbove(place, paths) =>

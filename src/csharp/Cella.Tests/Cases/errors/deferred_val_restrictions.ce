@@ -6,19 +6,23 @@ Pair: rec
 	right: i32
 }
 
-bump: fun(mut n: i32)
+bump: fun(n: ptr[i32])
 {
-	n += 1
+	*n += 1
+}
+
+parts: fun
+{
+	val pair: Pair
+	pair.left = 1
 }
 
 main: fun -> i32
 {
 	val later: i32
-	val pair: Pair
-	pair.left = 1
 	later += 1
-	bump(mut later)
-	bump(mut (later = 3))
+	bump(@later)
+	bump(@(later = 3))
 	later = 2
 	ret later
 }

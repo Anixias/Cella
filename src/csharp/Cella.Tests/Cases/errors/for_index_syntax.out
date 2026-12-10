@@ -1,7 +1,7 @@
 Error at for_index_syntax.ce:7:12
 6 │ {
-7 │     for item, mut i in [1, 2, 3]
-                  ╘═╛ Expected a name
+7 │     for item, @i in [1, 2, 3]
+                  ^ Expected a name
 
 Error at for_index_syntax.ce:13:12
 12 │ {

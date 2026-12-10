@@ -19,7 +19,7 @@ Point: rec
 {
 	x: i32
 
-	get: fun(imm self,) -> i32 => self.x
+	get: fun(self,) -> i32 => self.x
 }
 
 Pair[A, B,]: rec

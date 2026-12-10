@@ -26,8 +26,8 @@ Slot: own rec
 
 	token: prop Token
 	{
-		get(imm self) => Token(self.held.id + 100)
-		set(mut self, imm value)
+		get(self) => Token(self.held.id + 100)
+		set(mut self, value)
 		{
 			self.held = Token(value.id)
 		}
@@ -35,7 +35,7 @@ Slot: own rec
 
 	owned: prop Token
 	{
-		get(imm self) => Token(self.held.id + 1000)
+		get(self) => Token(self.held.id + 1000)
 		set(mut self, value)
 		{
 			self.held = value
@@ -50,7 +50,7 @@ Registry: rec
 	token: prop Token
 	{
 		get => Token(count + 100)
-		set(imm value)
+		set(value)
 		{
 			count = value.id
 		}

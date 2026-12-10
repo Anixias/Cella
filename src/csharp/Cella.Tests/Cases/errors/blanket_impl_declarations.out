@@ -5,7 +5,7 @@ Error at blanket_impl_declarations.ce:23:11
 
 Hint at blanket_impl_declarations.ce:27:2
 26 │ {
-27 │     extra: fun(imm self) -> i32 => 0
+27 │     extra: fun(self) -> i32 => 0
          ╘═══╛ 'extra' is never used
 
 Error at blanket_impl_declarations.ce:30:5
@@ -28,14 +28,14 @@ Error at blanket_impl_declarations.ce:40:8
 40 │ [const N: usize]: impl Describe
             ^ Expected a type parameter
 
-Error at blanket_impl_declarations.ce:50:51
+Error at blanket_impl_declarations.ce:50:47
 49 │ 
-50 │ plainName: fun(imm plain: Plain) -> cstr => plain.name()
-                                                       ╘══╛ Type 'Plain' has no member 'name'
+50 │ plainName: fun(plain: Plain) -> cstr => plain.name()
+                                                   ╘══╛ Type 'Plain' has no member 'name'
 
-Error at blanket_impl_declarations.ce:51:48
-50 │ plainName: fun(imm plain: Plain) -> cstr => plain.name()
-51 │ anyName[T]: fun(imm value: T) -> cstr => value.name()
-                                                    ╘══╛ Type 'T' has no member 'name'
+Error at blanket_impl_declarations.ce:51:49
+50 │ plainName: fun(plain: Plain) -> cstr => plain.name()
+51 │ anyName[T]: fun(value: imm[T]) -> cstr => value.name()
+                                                     ╘══╛ Type 'T' has no member 'name'
 
 [compilation failed]

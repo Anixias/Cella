@@ -219,23 +219,18 @@ public sealed partial class FileParser
 	
 	private ConstructorConstraintNode? ParseConstructorConstraint(ref int index, Token keyword)
 	{
-		var modes = new List<Token?>();
 		var types = new List<ITypeNode>();
 		if (!Match(ref index, out var openParen, TokenType.OpOpenParen))
-			return new(keyword, modes, types, keyword);
+			return new(keyword, types, keyword);
 		
 		if (Match(ref index, out var closeParen, TokenType.OpCloseParen))
 		{
 			ReportEmptyParentheses(index - 2, index);
-			return new(keyword, modes, types, closeParen);
+			return new(keyword, types, closeParen);
 		}
 		
 		do
 		{
-			var isBorrowType = (Peek(index, TokenType.KeywordMut) || Peek(index, TokenType.KeywordImm)) &&
-			                   Peek(index + 1, TokenType.OpOpenBracket);
-			
-			modes.Add(!isBorrowType && Match(ref index, out var mode, TokenSets.ParameterModes) ? mode : null);
 			if (!StartsType(index))
 			{
 				ReportExpected(index, "a type");
@@ -249,14 +244,14 @@ public sealed partial class FileParser
 		} while (MatchSeparator(ref index, TokenType.OpCloseParen));
 		
 		if (Match(ref index, out closeParen, TokenType.OpCloseParen))
-			return new(keyword, modes, types, closeParen);
+			return new(keyword, types, closeParen);
 		
 		ReportExpected(index, "',' or ')'", openParen);
 		return null;
 	}
 	
 	private bool StartsType(int index) => Peek(index, TokenType.Identifier) || Peek(index, TokenType.KeywordImm) ||
-	                                      Peek(index, TokenType.KeywordMut) || Peek(index, TokenType.KeywordDyn) ||
+	                                      Peek(index, TokenType.KeywordDyn) ||
 	                                      Peek(index, TokenType.KeywordFun) || Peek(index, TokenType.KeywordRef);
 	
 	private ITypeNode? ParseConstraintType(ref int index, List<TypeParameterNode>? declared = null)

@@ -18,7 +18,6 @@ C: rec impl Counter
 main: fun -> i32
 {
 	var c = C(0)
-	Counter(mut c).bump()
-	Counter(imm c).bump()
+	Counter(@c).bump()
 	ret 0
 }

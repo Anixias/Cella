@@ -11,7 +11,7 @@ Error at str_view_arguments.ce:7:10
 Error at str_view_arguments.ce:8:10
 7 │ val b = str(text.data, -1)
 8 │ val c = str(text.data)
-            ╘════════════╛ No constructor for 'str' accepts argument of type 'ptr[u8]'
+            ╘════════════╛ No constructor for 'str' accepts argument of type 'imm[u8]'
 
 Error at str_view_arguments.ce:9:10
 8 │ val c = str(text.data)

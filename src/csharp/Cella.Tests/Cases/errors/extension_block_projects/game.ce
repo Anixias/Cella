@@ -2,10 +2,10 @@ mod game
 
 Peek: trait
 {
-	peek: fun(imm self) -> i32
+	peek: fun(self) -> i32
 }
 
 lib.game.Box: impl Peek
 {
-	peek: fun(imm self) -> i32 => self.v
+	peek: fun(self) -> i32 => self.v
 }

@@ -9,9 +9,9 @@ Error at constraint_syntax.ce:5:18
                      ^ Expected ',' or ']'
                      | To match the '[' on line 5
 
-Error at constraint_syntax.ce:12:21
+Error at constraint_syntax.ce:12:14
 11 │ 
-12 │ Box[T: noref]: impl ,
-                         ^ Expected a trait or '{'
+12 │ Box[T]: impl ,
+                  ^ Expected a trait or '{'
 
 [compilation failed]

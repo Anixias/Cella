@@ -1,6 +1,6 @@
 mod test
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -12,7 +12,7 @@ View[T]: ref rec
 	}
 }
 
-main: fun(mut args: View[str]) -> i32 => 0
+main: fun(args: ptr[View[str]]) -> i32 => 0
 
 main: fun(args: ptr[str], count: i32) -> i32 => 0
 

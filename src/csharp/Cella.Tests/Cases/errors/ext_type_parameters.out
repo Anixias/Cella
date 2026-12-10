@@ -1,6 +1,6 @@
 Error at ext_type_parameters.ce:9:25
 8 │ 
-9 │ call[T]: fun(f: ext fun[T -> i32], imm value: T) -> i32 => f(value)
+9 │ call[T]: fun(f: ext fun[T -> i32], value: imm[T]) -> i32 => f(*value)
                             ^ Cannot use 'T' in 'ext' signatures
 
 Error at ext_type_parameters.ce:13:14

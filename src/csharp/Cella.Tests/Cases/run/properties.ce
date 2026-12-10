@@ -87,7 +87,7 @@ Inventory: own rec
 
 	new: op = default
 
-	first: get(imm self) -> imm[Item] => imm self.items[0]
+	first: get(self) -> imm[Item] => @self.items[0]
 
 	add: fun(mut self, item: Item)
 	{
@@ -100,7 +100,7 @@ Inventory: own rec
 	}
 }
 
-heal: fun(mut unit: Unit, amount: i32)
+heal: fun(unit: ptr[Unit], amount: i32)
 {
 	if unit.isAlive
 		unit.health += amount
@@ -114,7 +114,7 @@ main: fun -> i32
 		printf("down %d\n", hero.health)
 
 	hero.health = 5
-	heal(mut hero, 10)
+	heal(@hero, 10)
 	printf("%d %d %d\n", hero.health, Unit.count, Unit.twice())
 	hero.ratio = 50
 	hero.ratio += 10

@@ -40,8 +40,6 @@ Unit: rec
 		set(self, value) => 0
 	}
 
-	borrowed: set(mut self, mut value: i32) => 0
-
 	typed: prop i32
 	{
 		get(self) -> i64 => 1
@@ -61,12 +59,6 @@ Unit: rec
 	}
 
 	hidden: get(self) -> Node => Node(1)
-
-	alias: prop imm[i32]
-	{
-		get(self) => imm self.hp
-		set(mut self, value) => 0
-	}
 }
 
 Kind: enum

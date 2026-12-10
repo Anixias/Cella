@@ -14,14 +14,14 @@ BitSet[T: const Integral]: pub trait req ext + enum(T)
 
 Holds[T]: pub trait
 {
-	get: fun(self) -> T
+	get: fun(own self) -> T
 }
 
 Wrapper[H: Holds[T]]: pub rec
 {
 	inner: H
 	
-	read: fun(self) -> T => self.inner.get()
+	read: fun(own self) -> T => self.inner.get()
 }
 
 combine[E: BitSet[T], T: const Integral]: pub fun(left: E, right: E) -> E => left | right

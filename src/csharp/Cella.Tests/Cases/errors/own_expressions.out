@@ -1,5 +1,5 @@
 Error at own_expressions.ce:34:2
-33 │ bump(mut a)
+33 │ bump(@a)
 34 │ own a = Buffer(2)
      ╘═══╛ Cannot assign with 'own' except through pointers
 

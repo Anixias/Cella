@@ -1,7 +1,7 @@
-Hint at array_build_generics.ce:8:29
+Hint at array_build_generics.ce:8:21
 7 │ 
-8 │ fill[T: copy + noref, const N: usize]: fun(value: T) -> array[T, N] => array[T, N](fun(i) => value)
-                                ^ 'N' doesn't match {camelCase}
+8 │ fill[T: copy, const N: usize]: fun(value: T) -> array[T, N] => array[T, N](fun(i) => value)
+                        ^ 'N' doesn't match {camelCase}
 
 Hint at array_build_generics.ce:10:15
  9 │ 

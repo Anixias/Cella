@@ -72,37 +72,6 @@ public static class DiagnosticReporter
 		};
 	}
 	
-	public static Diagnostic ReportBorrowParameter(BorrowTypeNode borrow, string? name, bool hasMode,
-		bool isExternal)
-	{
-		var target = borrow.Target.SourceLocation.GetText();
-		var parameter = name is null ? target : $"{name}: {target}";
-		string? hint = (hasMode, borrow.IsMutable, isExternal) switch
-		{
-			(false, true, _) => $"Did you mean 'mut {parameter}'?",
-			(false, false, false) => $"Did you mean 'imm {parameter}'?",
-			_ => null
-		};
-		
-		return new Diagnostic(DiagnosticSeverity.Error, borrow.SourceLocation, "Cannot use borrow types for parameters")
-		{
-			Hints = hint is null ? [] : [hint]
-		};
-	}
-	
-	public static Diagnostic ReportRefFunctionParameter(FunctionTypeNode function, string? name, bool hasMode,
-		bool isExternal)
-	{
-		var (source, range) = function.SourceLocation;
-		var target = source.GetText(new TextRange(function.Keyword.SourceLocation.Range.Start, range.End)).ToString();
-		var parameter = name is null ? target : $"{name}: {target}";
-		return new Diagnostic(DiagnosticSeverity.Error, function.SourceLocation,
-			"Cannot use borrow types for parameters")
-		{
-			Hints = hasMode || isExternal ? [] : [$"Did you mean 'imm {parameter}'?"]
-		};
-	}
-	
 	public static Diagnostic ReportUndefinedSymbol(ISyntaxNode node, string missingName,
 		IEnumerable<string> availableNames, SourceLocation? nameLocation = null) =>
 		ReportUndefined(node.SourceLocation, $"Symbol '{missingName}' not found in this scope", missingName,
@@ -159,8 +128,8 @@ public static class DiagnosticReporter
 	{
 		NamedTypeSymbol { IsGenericDefinition: true } generic =>
 			$"{generic.Name}[{string.Join(", ", generic.TypeParameters.Select(static parameter => parameter.Name))}]",
-		BorrowType borrow => $"{(borrow.IsMutable ? "mut" : "imm")}[{DescribeType(borrow.Target)}]",
-		PointerType { BaseType: var baseType } when baseType != NativeSymbols.Void => $"ptr[{DescribeType(baseType)}]",
+		PointerType { BaseType: var baseType } pointer when baseType != NativeSymbols.Void =>
+			$"{(pointer.IsReadOnly ? "imm" : "ptr")}[{DescribeType(baseType)}]",
 		_ => type.Name
 	};
 	

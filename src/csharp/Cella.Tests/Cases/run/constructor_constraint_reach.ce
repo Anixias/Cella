@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: ptr[T]
 	length: usize

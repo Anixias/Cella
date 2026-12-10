@@ -5,20 +5,23 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt set usize
 
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
 	}
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
+}
 
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+array[T, const N: usize]: impl
+{
+	as: op(self) -> View[T] => View[T](@self, N)
 }
 
 Total: rec
@@ -45,8 +48,8 @@ Grid: own rec
 {
 	cells: array[i32, 9]
 
-	[][const N: usize]: op(imm self, at: array[usize, N]) -> imm[i32] => imm self.cells[at[0] * 3 + at[N - 1]]
-	[][const N: usize]: op(mut self, at: array[usize, N]) -> mut[i32] => mut self.cells[at[0] * 3 + at[N - 1]]
+	[][const N: usize]: op(self, at: array[usize, N]) -> imm[i32] => @self.cells[at[0] * 3 + at[N - 1]]
+	[][const N: usize]: op(mut self, at: array[usize, N]) -> ptr[i32] => @self.cells[at[0] * 3 + at[N - 1]]
 
 	drop: op
 	{

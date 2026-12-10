@@ -2,12 +2,12 @@ mod test
 
 Holds[T]: trait
 {
-	get: fun(self) -> T
+	get: fun(own self) -> T
 }
 
 Counts: trait
 {
-	count: fun(self) -> i32
+	count: fun(own self) -> i32
 }
 
 Box[H: Holds[T]]: rec
@@ -30,7 +30,7 @@ Words: rec impl Holds[i32]
 {
 	value: i32
 	
-	get: fun(self) -> i32 => self.value
+	get: fun(own self) -> i32 => self.value
 }
 
 main: fun

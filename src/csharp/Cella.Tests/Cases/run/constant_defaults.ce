@@ -5,15 +5,15 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-Same: trait req copy + noref
+Same: trait req copy
 {
-	==: op(imm left: Self, imm right: Self) -> bool
+	==: op(left: Self, right: Self) -> bool
 }
 
 Ranks: trait req Same
 {
-	compare: fun(imm left: Self, imm right: Self) -> i32
-	<: op(imm left: Self, imm right: Self) -> bool => compare(imm left, imm right) < 0
+	compare: fun(left: Self, right: Self) -> i32
+	<: op(left: Self, right: Self) -> bool => compare(left, right) < 0
 }
 
 Whole: trait req Ranks
@@ -21,7 +21,7 @@ Whole: trait req Ranks
 	zero: const Self
 	|: op(a: Self, b: Self) -> Self
 	
-	compare: fun(imm left: Self, imm right: Self) -> i32
+	compare: fun(left: Self, right: Self) -> i32
 	{
 		if left == right
 			ret 0
@@ -59,13 +59,13 @@ i32: impl Whole
 	zero: const i32 = 0
 }
 
-BitSet[T: const Whole]: trait req copy + noref
+BitSet[T: const Whole]: trait req copy
 {
 	new: const op(bits: T)
-	new: const op(self) -> T
+	new: const op(own self) -> T
 	
 	|: const op(a: Self, b: Self) -> Self => Self(T(a) | T(b))
-	isEmpty: const fun(self) -> bool => T.isNone(T(self))
+	isEmpty: const fun(own self) -> bool => T.isNone(T(self))
 }
 
 Access: ext enum(u32) impl BitSet[u32]

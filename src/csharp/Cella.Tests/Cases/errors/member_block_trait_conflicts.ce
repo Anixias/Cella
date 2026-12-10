@@ -2,17 +2,17 @@ mod test
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Digest: trait
 {
-	hash: fun(imm self, seed: u64) -> u64
+	hash: fun(self, seed: u64) -> u64
 }
 
 i32: impl Hash
 {
-	hash: fun(imm self) -> u64 => 0
+	hash: fun(self) -> u64 => 0
 }
 
 Pair[T]: rec
@@ -22,18 +22,18 @@ Pair[T]: rec
 
 Pair[T: Hash]: impl
 {
-	hash: fun(imm self) -> u64 => 1
-	size: fun(imm self) -> u64 => 2
+	hash: fun(self) -> u64 => 1
+	size: fun(self) -> u64 => 2
 }
 
 Pair[T: Hash]: impl Hash
 {
-	hash: fun(imm self) -> u64 => 2
+	hash: fun(self) -> u64 => 2
 }
 
 Pair[T]: impl Digest
 {
-	hash: fun(imm self, seed: u64) -> u64 => seed
+	hash: fun(self, seed: u64) -> u64 => seed
 }
 
 main: fun -> i32 => 0

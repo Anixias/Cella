@@ -45,7 +45,7 @@ Repeat: rec impl Iterator[i32]
 	}
 }
 
-drain: fun(mut items: dyn[Iterator[i32]]) -> i32
+drain: fun(items: ptr[dyn[Iterator[i32]]]) -> i32
 {
 	var total = 0
 	while items.next() is some(val value)
@@ -54,7 +54,7 @@ drain: fun(mut items: dyn[Iterator[i32]]) -> i32
 	ret total
 }
 
-kind: fun(imm items: dyn[Iterator[i32]]) -> i32 => match items
+kind: fun(items: imm[dyn[Iterator[i32]]]) -> i32 => match *items
 {
 	Countdown => 1
 	Repeat => 2
@@ -63,8 +63,8 @@ kind: fun(imm items: dyn[Iterator[i32]]) -> i32 => match items
 
 Cloner[T]: trait
 {
-	copy: fun(imm self) -> Self
-	get: fun(imm self) -> T
+	copy: fun(self) -> Self
+	get: fun(self) -> T
 }
 
 Value: rec impl Cloner[i32]
@@ -75,11 +75,11 @@ Value: rec impl Cloner[i32]
 	get: fun(self) -> i32 => self.x * 3
 }
 
-peek: fun(imm item: dyn[Cloner[i32]]) -> i32 => item.get()
+peek: fun(item: imm[dyn[Cloner[i32]]]) -> i32 => item.get()
 
 Iterable[T, C: Iterator[T]]: trait
 {
-	iterate: fun(imm self) -> C
+	iterate: fun(self) -> C
 }
 
 Cursor[T: copy]: rec impl Iterator[T]
@@ -109,7 +109,7 @@ Fixed[T: copy]: impl Iterable[T, Cursor[T]]
 	iterate: fun(self) -> Cursor[T] => Cursor[T](self.items, self.length, 0)
 }
 
-sum[I: Iterator[i32]]: fun(mut items: I) -> i32
+sum[I: Iterator[i32]]: fun(items: ptr[I]) -> i32
 {
 	var total = 0
 	while items.next() is some(val value)
@@ -118,10 +118,10 @@ sum[I: Iterator[i32]]: fun(mut items: I) -> i32
 	ret total
 }
 
-total[C: Iterator[i32], S: Iterable[i32, C]]: fun(imm items: S) -> i32
+total[C: Iterator[i32], S: Iterable[i32, C]]: fun(items: imm[S]) -> i32
 {
 	var cursor = items.iterate()
-	ret sum(mut cursor)
+	ret sum(@cursor)
 }
 
 Wrap[I]: rec
@@ -145,7 +145,7 @@ Holder[I: Iterator[i32]]: rec
 
 Show[T]: trait
 {
-	show: fun(imm self, imm extra: T)
+	show: fun(self, extra: T)
 }
 
 i32: impl Show[i32]
@@ -171,7 +171,7 @@ say: fun(text: fstr[Show[i32]])
 	text.piece(text.holes).show(0)
 }
 
-View[K: trait]: ref rec
+View[K: trait]: rec
 {
 	item: imm[dyn[K]]
 }
@@ -185,17 +185,17 @@ main: fun -> i32
 {
 	var a = Countdown(4)
 	var b = Repeat(5, 2)
-	printf("%d %d %d %d %d\n", drain(mut a), drain(mut b), kind(imm a), kind(imm b), i32(dyn[Iterator[i32]](a) is Countdown))
+	printf("%d %d %d %d %d\n", drain(@a), drain(@b), kind(@a), kind(@b), i32(dyn[Iterator[i32]](a) is Countdown))
 
 	val item = Value(2)
 	var values = [1, 2, 3, 4]
 	val scores = Fixed[i32](@values[0], 4)
 	var w = Wrap(Countdown(3))
 	val h = Holder(Countdown(2))
-	printf("%d %d %d %d\n", peek(imm item), total(imm scores), w.take(), h.inner.left)
+	printf("%d %d %d %d\n", peek(@item), total(@scores), w.take(), h.inner.left)
 
 	say("a {1} b {2}\n")
-	val v = View[Cloner[i32]](item)
+	val v = View[Cloner[i32]](@item)
 	val s = Slot[Cloner[i32], Value](Value(5))
 	printf("%d %d\n", v.item.get(), s.value.get())
 	ret 0

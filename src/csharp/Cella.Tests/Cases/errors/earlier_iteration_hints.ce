@@ -9,14 +9,14 @@ N: own rec
 
 take: fun(n: N) -> i32 => 1
 
-show: fun(imm n: N) { }
+show: fun(n: imm[N]) { }
 
-both: fun(imm a: i32, b: i32) -> i32 => a + b
+both: fun(a: i32, b: i32) -> i32 => a + b
 
 oneLine: fun
 {
 	val a = N(1)
-	for i in 0..3 { show(imm a)  val t = take(a) }
+	for i in 0..3 { show(@a)  val t = take(a) }
 }
 
 multiLine: fun
@@ -24,8 +24,8 @@ multiLine: fun
 	var a = N(1)
 	for i in 0..3
 	{
-		val r = both(imm a.id,
-			take(a))
+		val r = both(take(a),
+			a.id)
 		a = N(2)
 	}
 }
@@ -41,7 +41,7 @@ nested: fun
 			a = N(2)
 		}
 
-		show(imm a)
+		show(@a)
 		val u = take(a)
 	}
 }

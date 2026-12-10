@@ -13,7 +13,7 @@ Box[T]: rec
 {
 	pointer: ptr[T]
 
-	*: op(self) -> imm[T] => imm *self.pointer
+	*: op(self) -> imm[T] => @*self.pointer
 }
 
 plain[T: copy]: fun(memory: ptr[T])

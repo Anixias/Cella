@@ -29,7 +29,7 @@ public sealed partial class FileParser
 	
 	private static readonly HashSet<TokenType> _constraintTypes =
 	[
-		TokenType.KeywordNoref, TokenType.KeywordCopy, TokenType.KeywordDrop, TokenType.KeywordTrait,
+		TokenType.KeywordCopy, TokenType.KeywordDrop, TokenType.KeywordTrait,
 		TokenType.KeywordExt, TokenType.KeywordDefault, TokenType.KeywordEnum
 	];
 	
@@ -520,10 +520,14 @@ public sealed partial class FileParser
 	}
 	
 	private bool StartsUnnamedType(int index) =>
-		TokenSets.BorrowKeywords.Contains(Tokens[index].Type) ||
+		Tokens[index].Type is TokenType.KeywordImm && !StartsReadOnlyPointerTarget(index) ||
 		Tokens[index].Type is TokenType.KeywordDyn or TokenType.KeywordFun ||
 		Tokens[index].Type is TokenType.KeywordRef or TokenType.KeywordOwn && Peek(index + 1, TokenType.KeywordFun) ||
 		Tokens[index].Text == "ext" && Peek(index + 1, TokenType.KeywordFun);
+	
+	private bool StartsReadOnlyPointerTarget(int index) =>
+		Tokens[index].Type is TokenType.KeywordImm && !AtEnd(index + 1) && IsOnSameLine(index + 1) &&
+		(Peek(index + 1, TokenType.OpColon) || Peek(index + 1, TokenType.OpOpenBracket));
 	
 	private bool StartsContextualName(int index) =>
 		!AtEnd(index + 1) && Tokens[index] is { Type: TokenType.Identifier } token &&

@@ -19,7 +19,7 @@ main: fun -> i32
 	val m = c.Cell[Mine].bump()
 	val n = c.Cell[Mine].bump()
 	val p = a.pointA()
-	c.add(mut c.Cell[i32].origin, 3)
+	c.add(@c.Cell[i32].origin, 3)
 	printf("%d %d %d %d %d %d %d %d %d\n", x, y, z, w, m, n, p, c.Cell[i32].origin.y, c.Cell[i64].origin.y)
 	ret 0
 }

@@ -48,9 +48,4 @@ Error at methods.ce:45:2
 45 │ other.restore()
      ╘═══════════╛ 'restore' takes one argument
 
-Error at methods.ce:47:16
-46 │ var amount = 2
-47 │ other.restore(mut amount)
-                   ╘═╛ 'amount' isn't a 'mut' parameter
-
 [compilation failed]

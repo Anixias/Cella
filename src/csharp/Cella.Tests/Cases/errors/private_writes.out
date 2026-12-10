@@ -38,69 +38,64 @@ Error at main.ce:17:6
 17 │ box.inner.grow()
          ╘═══╛ 'inner' is read-only outside its type
 
-Error at main.ce:18:17
-17 │ box.inner.grow()
-18 │ addOne(mut box.limit)
-                    ╘═══╛ 'limit' is read-only outside its type
+Hint at main.ce:20:1
+19 │ 
+20 │ matches: fun
+     ╘═════╛ 'matches' is never used
 
-Error at main.ce:19:21
-18 │ addOne(mut box.limit)
-19 │ val view = mut box.limit
-                        ╘═══╛ 'limit' is read-only outside its type
+Error at main.ce:25:17
+24 │ {
+25 │     dot(@size) => *size += 1
+                       ╘═══╛ Cannot write through read-only pointers
 
-Error at main.ce:20:16
-19 │ val view = mut box.limit
-20 │ match mut box.shape
-                   ╘═══╛ 'shape' is read-only outside its type
+Error at main.ce:32:9
+31 │ var box = Box.make()
+32 │ addOne(@box.limit)
+            ╘════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at main.ce:25:12
-24 │ 
-25 │ match box.shape
-               ╘═══╛ 'shape' is read-only outside its type
-
-Hint at main.ce:31:1
-30 │ 
-31 │ moves: fun
+Hint at main.ce:35:1
+34 │ 
+35 │ moves: fun
      ╘═══╛ 'moves' is never used
 
-Error at main.ce:34:18
-33 │ var box = Box.make()
-34 │ val taken = box.inner
+Error at main.ce:38:18
+37 │ var box = Box.make()
+38 │ val taken = box.inner
                      ╘═══╛ 'inner' is read-only outside its type
 
-Error at main.ce:35:26
-34 │ val taken = box.inner
-35 │ val copied: Inner = box.inner
+Error at main.ce:39:26
+38 │ val taken = box.inner
+39 │ val copied: Inner = box.inner
                              ╘═══╛ 'inner' is read-only outside its type
 
-Hint at main.ce:38:1
-37 │ 
-38 │ modules: fun
+Hint at main.ce:42:1
+41 │ 
+42 │ modules: fun
      ╘═════╛ 'modules' is never used
 
-Error at main.ce:41:10
-40 │ var counter = Counter()
-41 │ counter.total = 1
+Error at main.ce:45:10
+44 │ var counter = Counter()
+45 │ counter.total = 1
              ╘═══╛ 'total' is read-only outside its module
 
-Hint at main.ce:44:1
-43 │ 
-44 │ builds: fun -> Plain => Plain(1, 2, 3)
+Hint at main.ce:48:1
+47 │ 
+48 │ builds: fun -> Plain => Plain(1, 2, 3)
      ╘════╛ 'builds' is never used
 
-Error at main.ce:44:34
-43 │ 
-44 │ builds: fun -> Plain => Plain(1, 2, 3)
+Error at main.ce:48:34
+47 │ 
+48 │ builds: fun -> Plain => Plain(1, 2, 3)
                                       ^ 'hidden' is private to its type
 
-Error at main.ce:44:37
-43 │ 
-44 │ builds: fun -> Plain => Plain(1, 2, 3)
+Error at main.ce:48:37
+47 │ 
+48 │ builds: fun -> Plain => Plain(1, 2, 3)
                                          ^ 'fixed' is read-only outside its type
 
-Hint at main.ce:46:1
-45 │ 
-46 │ defaults: fun -> Plain => Plain()
+Hint at main.ce:50:1
+49 │ 
+50 │ defaults: fun -> Plain => Plain()
      ╘══════╛ 'defaults' is never used
 
 [compilation failed]

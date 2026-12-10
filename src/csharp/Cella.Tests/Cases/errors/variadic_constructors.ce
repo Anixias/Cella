@@ -1,6 +1,6 @@
 mod test
 
-View[T]: ref rec
+View[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -35,10 +35,6 @@ Many: rec
 	}
 
 	new: op(values: View[i32])
-	{
-	}
-
-	new: op(mut ...values: View[i32])
 	{
 	}
 }

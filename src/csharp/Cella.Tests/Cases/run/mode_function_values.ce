@@ -3,7 +3,7 @@ mod test
 ext
 {
 	printf: fun(format: cstr, ...) -> i32
-	frexp: fun(value: f64, mut exponent: i32) -> f64
+	frexp: fun(value: f64, exponent: ptr[i32]) -> f64
 }
 
 Point: rec
@@ -14,15 +14,15 @@ Point: rec
 
 Handler: rec
 {
-	callback: fun[mut Point, i32]
+	callback: fun[ptr[Point], i32]
 }
 
-damage: fun(mut hp: i32, amount: i32)
+damage: fun(hp: ptr[i32], amount: i32)
 {
-	hp -= amount
+	*hp -= amount
 }
 
-nudge: fun(mut p: Point, dx: i32)
+nudge: fun(p: ptr[Point], dx: i32)
 {
 	p.x += dx
 }
@@ -33,45 +33,45 @@ bump: fun(n: i32) -> i32
 	ret n
 }
 
-tick: ext fun(mut count: i32)
+tick: ext fun(count: ptr[i32])
 {
-	count += 1
+	*count += 1
 }
 
-apply: fun(imm action: fun[mut i32, i32], mut target: i32)
+apply: fun(action: ref fun[ptr[i32], i32], target: ptr[i32])
 {
-	action(mut target, 4)
+	action(target, 4)
 }
 
 main: fun -> i32
 {
 	var hp = 20
 	val hurt = damage
-	hurt(mut hp, 3)
-	var typed: fun[mut i32, i32] = damage
-	typed(mut hp, 2)
-	apply(damage, mut hp)
+	hurt(@hp, 3)
+	var typed: fun[ptr[i32], i32] = damage
+	typed(@hp, 2)
+	apply(damage, @hp)
 	printf("%d\n", hp)
 
 	var handler = Handler(nudge)
 	var p = Point(1, 2)
-	handler.callback(mut p, 5)
+	handler.callback(@p, 5)
 	printf("%d %d\n", p.x, p.y)
 
 	var increment: fun[i32 -> i32] = bump
 	printf("%d\n", increment(4))
 
 	var exponent = 0
-	var split: ext fun[f64, mut i32 -> f64] = frexp
-	val mantissa = split(16.0, mut exponent)
+	var split: ext fun[f64, ptr[i32] -> f64] = frexp
+	val mantissa = split(16.0, @exponent)
 	printf("%.2f %d\n", mantissa, exponent)
 
-	var c: ext fun[mut i32, i32] = damage
-	c(mut hp, 1)
-	var t: ext fun[mut i32] = tick
-	t(mut hp)
+	var c: ext fun[ptr[i32], i32] = damage
+	c(@hp, 1)
+	var t: ext fun[ptr[i32]] = tick
+	t(@hp)
 	printf("%d\n", hp)
 
-	printf("%zu %zu\n", sizeOf(fun[mut i32]), sizeOf(ext fun[mut i32]))
+	printf("%zu %zu\n", sizeOf(fun[ptr[i32]]), sizeOf(ext fun[ptr[i32]]))
 	ret 0
 }

@@ -299,7 +299,7 @@ public sealed partial class ConstantEvaluator
 		ResolvedPropertyAssignmentExpressionNode n => AssignProperty(n),
 		ResolvedAccessExpressionNode { Member: FieldSymbol } n => Read(EvalPlace(n)),
 		ResolvedIndexerExpressionNode n when n.Target.Type is not StringType => Read(EvalPlace(n)),
-		ResolvedBorrowExpressionNode n => new ReferenceConstant(n.Type, EvalPlace(n.Place)),
+		ResolvedImplicitAddressExpressionNode n => new ReferenceConstant(n.Type, EvalPlace(n.Place)),
 		ResolvedMutArgumentExpressionNode n => new ReferenceConstant(n.Type, EvalPlace(n.Place)),
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar } n => Read(EvalPlace(n)),
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt } n =>

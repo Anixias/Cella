@@ -9,10 +9,10 @@ Text: own rec
 {
 	id: i32
 
-	+: op(imm a: Text, imm b: Text) -> Text => Text(a.id * 10 + b.id)
-	-: op(a: Text, imm b: Text) -> Text => Text(a.id - b.id)
-	==: op(imm a: Text, imm b: Text) -> bool => a.id == b.id
-	-: op(self) -> Text => Text(-self.id)
+	+: op(a: Text, b: Text) -> Text => Text(a.id * 10 + b.id)
+	-: op(a: Text, b: Text) -> Text => Text(a.id - b.id)
+	==: op(a: Text, b: Text) -> bool => a.id == b.id
+	-: op(own self) -> Text => Text(-self.id)
 
 	+=: op(mut self, other: Text)
 	{

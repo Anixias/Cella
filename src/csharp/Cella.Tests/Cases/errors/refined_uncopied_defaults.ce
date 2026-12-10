@@ -2,7 +2,7 @@ mod test
 
 Number: trait
 {
-	abs: fun(imm x: Self) -> Self
+	abs: fun(x: imm[Self]) -> Self
 }
 
 Signed: trait req Number

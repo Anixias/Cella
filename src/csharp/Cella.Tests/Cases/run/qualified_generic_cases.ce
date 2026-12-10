@@ -10,7 +10,7 @@ Option[T]: enum
 	none
 	some(value: T)
 
-	==: op(imm a: Option[T], imm b: Option[T]) -> bool => match a
+	==: op(a: Option[T], b: Option[T]) -> bool => match a
 	{
 		none => b is none
 		else => false
@@ -23,7 +23,7 @@ read: fun(o: Option[i32]) -> i32 => match o
 	none => -1
 }
 
-both[T]: fun(imm a: Option[T], imm b: Option[T]) -> i32 => 2
+both[T]: fun(a: Option[T], b: Option[T]) -> i32 => 2
 
 Reader: rec
 {

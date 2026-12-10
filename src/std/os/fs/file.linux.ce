@@ -41,7 +41,7 @@ pvt ext
 {
 	openFile: ext("open") fun(path: ptr[u8], flags: i32, ...) -> i32
 	readFile: ext("read") fun(file: i32, buffer: ptr, count: usize) -> isize
-	writeFile: ext("write") fun(file: i32, buffer: ptr, count: usize) -> isize
+	writeFile: ext("write") fun(file: i32, buffer: imm, count: usize) -> isize
 	seekFile: ext("lseek") fun(file: i32, offset: i64, origin: i32) -> i64
 	fstat: fun(file: i32, status: ptr[Status]) -> i32
 	pathStatus: ext("stat") fun(path: ptr[u8], status: ptr[Status]) -> i32
@@ -188,7 +188,7 @@ checkPath: pvt fun(path: Path) -> Result[IoError]
 	ret ok
 }
 
-withBytePath[R: noref]: pvt fun(path: Path, imm action: fun[ptr[u8] -> R]) -> R
+withBytePath[R]: pvt fun(path: Path, action: ref fun[ptr[u8] -> R]) -> R
 {
 	if path.length < stackPathLength
 	{
@@ -266,7 +266,7 @@ homeDirectoryPath: mod fun -> Result[PathBuffer, IoError]
 	}
 }
 
-canonicalPath[A: Allocator + noref]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
+canonicalPath[A: Allocator]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
 {
 	checkPath(path)?
 	val resolved = withBytePath(path, fun(bytes) => resolvePath(bytes, null))
@@ -406,7 +406,7 @@ copyInto: pvt fun(input: NativeFile, output: NativeFile) -> Result[IoError]
 	var chunk: array[u8, 65536]
 	loop
 	{
-		val count = input.read(mut chunk)?
+		val count = input.read(chunk)?
 		if count == 0
 			break
 		
@@ -816,7 +816,7 @@ LinkBytes: pvt rec
 	code: u32
 }
 
-readLinkPath[A: Allocator + noref]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
+readLinkPath[A: Allocator]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
 {
 	checkPath(path)?
 	val read = withBytePath(path, fun(bytes) => readLinkBytes(bytes))

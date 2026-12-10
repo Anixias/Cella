@@ -11,13 +11,13 @@ Wrapper: rec
 {
 	id: i32
 
-	new: op(imm buffer: Buffer)
+	new: op(buffer: imm[Buffer])
 	{
 		self.id = buffer.id
 	}
 }
 
-show: fun(imm buffer: Buffer) -> i32 => buffer.id
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
 count: fun(n: i32) -> i32 => n
 take: fun(buffer: Buffer) -> i32 => buffer.id
 
@@ -29,6 +29,6 @@ main: fun -> i32
 	val shown = show(b)
 	val counted = count(n)
 	val called = f(n)
-	val wrapped = Wrapper(b)
+	val wrapped = Wrapper(@b)
 	ret take(b)
 }

@@ -9,7 +9,7 @@ Buffer: own rec
 	}
 }
 
-show: fun(imm wrapper: Wrapper) -> i32 => 0
+show: fun(wrapper: imm[Wrapper]) -> i32 => 0
 take: fun(buffer: Buffer) -> i32 => buffer.id
 consume: fun(whole: Whole) -> i32 => 0
 
@@ -21,7 +21,7 @@ Wrapper: own rec
 	drop: op
 	{
 		take(self.buffer)
-		show(imm self)
+		show(@self)
 		self.count = self.buffer.id
 	}
 }

@@ -7,7 +7,7 @@ ext
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 str: impl Display
@@ -38,11 +38,11 @@ say: fun(text: fstr[Display])
 	text.piece(text.holes).print()
 }
 
-log[T: Display]: fun(label: str, imm value: T) => say("{label}: {value}\n")
+log[T: Display]: fun(label: str, value: imm[T]) => say("{label}: {*value}\n")
 
 count[K: trait]: fun(text: fstr[K]) -> usize => text.holes
 
-relay: fun(imm value: dyn[Display]) => say("relay {value}\n")
+relay: fun(value: imm[dyn[Display]]) => say("relay {*value}\n")
 
 Box: rec
 {
@@ -51,10 +51,10 @@ Box: rec
 	doubled: get(self) -> i32 => self.value * 2
 }
 
-bump: fun(mut value: i32)
+bump: fun(value: ptr[i32])
 {
-	value += 1
-	say("bumped {value}\n")
+	*value += 1
+	say("bumped {*value}\n")
 }
 
 counter: var i32 = 10
@@ -62,16 +62,25 @@ limit: val i32 = 99
 
 main: fun -> i32
 {
-	log("int", 5)
-	log("float", 2.5)
-	log[str]("text", "abc")
+	{
+		val temporary1 = 5
+		log("int", @temporary1)
+	}
+	{
+		val temporary2 = 2.5
+		log("float", @temporary2)
+	}
+	{
+		val temporary3 = "abc"
+		log[str]("text", @temporary3)
+	}
 	val n = 9
 	printf("%d\n", i32(count[Display]("{n} {n} {n}")))
-	relay(imm n)
+	relay(@n)
 	val box = Box(5)
 	say("{counter} {limit} {box.doubled} {box.value}\n")
 	var m = 1
-	bump(mut m)
+	bump(@m)
 	val items: array[i32, 3] = [7, 8, 9]
 	var i: usize = 0
 	while i < 3

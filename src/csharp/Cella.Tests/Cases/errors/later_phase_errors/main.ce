@@ -7,8 +7,8 @@ Shape: rec
 	width: Missing
 	height: i32
 
-	area: fun(imm self) -> i32 => self.width * self.height
-	perimeter: fun(imm self) -> i32 => self.height + false
+	area: fun(self) -> i32 => self.width * self.height
+	perimeter: fun(self) -> i32 => self.height + false
 }
 
 describe: fun(shape: Unknown) -> i32 => shape.size + 1

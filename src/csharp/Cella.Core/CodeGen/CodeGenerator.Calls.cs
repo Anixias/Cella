@@ -21,41 +21,8 @@ public sealed unsafe partial class CodeGenerator
 			return EmitDynCall(info, dyn, v, builder);
 		
 		LLVMValueRef[] args = [..v.Arguments.Select(a => EmitValue(a, builder))];
-		if (FindForwardedCall(info) is var (target, borrow))
-			return EmitResolvedCall(target, ForwardArguments(info, borrow, args, builder), v.SourceLocation, builder);
-		
 		return EmitResolvedCall(info, args, v.SourceLocation, builder);
 	}
-	
-	private (FunctionInfo Target, BorrowType Borrow)? FindForwardedCall(FunctionInfo info)
-	{
-		if (info.Symbol.Trait is not { } trait || info.TypeArguments.IsDefaultOrEmpty ||
-		    info.TypeArguments[0] is not BorrowType borrow || TypePool.ContainsTypeParameters(borrow) ||
-		    _typePool.FindConformance(borrow, _typePool.GetTraitType(trait, TypePool.GetTraitArguments(info))) is not
-			    { IsForwarded: true })
-			return null;
-		
-		return (_typePool.InstantiateFunction(info, [borrow.Target, ..info.TypeArguments.Skip(1)]), borrow);
-	}
-	
-	private LLVMValueRef[] ForwardArguments(FunctionInfo info, BorrowType borrow, LLVMValueRef[] args,
-		LLVMBuilderRef builder)
-	{
-		var self = info.Symbol.Trait!.Self;
-		var declared = info.DeclaredSignature;
-		return
-		[
-			..args.Select((arg, i) => i >= declared.ParameterTypes.Length || !IsSelfParameter(declared, i, self)
-				? arg
-				: declared.GetMode(i) == ParameterMode.Value
-					? LoadValue(builder, borrow.Target, arg, "forwarded")
-					: builder.BuildLoad2(OpaquePointer, arg, "forwarded"))
-		];
-	}
-	
-	private static bool IsSelfParameter(FunctionSignature signature, int index, TypeParameterSymbol self) =>
-		signature.ParameterTypes[index] == self || signature.GetMode(index) == ParameterMode.Mut &&
-		signature.ParameterTypes[index] is PointerType { BaseType: var target } && target == self;
 	
 	private LLVMValueRef EmitResolvedCall(FunctionInfo info, LLVMValueRef[] args, SourceLocation location,
 		LLVMBuilderRef builder)
@@ -86,7 +53,7 @@ public sealed unsafe partial class CodeGenerator
 	{
 		var functionType = (FunctionType)Substitute(v.FunctionType);
 		if (FindKnownLambda(v.Target) is var (lambdaType, source))
-			return EmitLambdaCall(v, functionType, lambdaType, source, builder);
+			return EmitLambdaCall(v, lambdaType, source, builder);
 		
 		var target = EmitValue(v.Target, builder);
 		var args = v.Arguments.Select(a => EmitValue(a, builder)).ToList();
@@ -94,7 +61,7 @@ public sealed unsafe partial class CodeGenerator
 		if (!functionType.IsExternal)
 		{
 			var parameterTypes = functionType.ParameterTypes
-				.Select((type, i) => MapParameterType(type, functionType.ParameterModes[i]));
+				.Select(MapValueType);
 			
 			var codeType = CreateInternalFunctionType(functionType.ReturnType, [OpaquePointer], parameterTypes);
 			var code = builder.BuildExtractValue(target, 0, "code");
@@ -116,8 +83,8 @@ public sealed unsafe partial class CodeGenerator
 		return Substitute(target.Type) is FunctionType { Lambda: not null } lambda ? (lambda, target) : null;
 	}
 	
-	private LLVMValueRef EmitLambdaCall(IndirectCallValue v, FunctionType called, FunctionType lambdaType,
-		Value source, LLVMBuilderRef builder)
+	private LLVMValueRef EmitLambdaCall(IndirectCallValue v, FunctionType lambdaType, Value source,
+		LLVMBuilderRef builder)
 	{
 		var lambda = lambdaType.Lambda!.Value;
 		var value = EmitValue(source, builder);
@@ -125,9 +92,6 @@ public sealed unsafe partial class CodeGenerator
 			value = builder.BuildLoad2(MapTypeSymbol(lambdaType), value, "lambda");
 		
 		LLVMValueRef[] args = [..v.Arguments.Select(a => EmitValue(a, builder))];
-		if (source != v.Target)
-			args = LoadCopies(called, lambdaType, args, builder);
-		
 		GetFunctionValue(lambda);
 		var known = current.Functions[lambda];
 		if (known.CSignature is { } signature)
@@ -268,50 +232,15 @@ public sealed unsafe partial class CodeGenerator
 		$"call${Mangling.MangleTypeName(signature, _modules)}${Mangling.MangleTypeName(stored, _modules)}", signature,
 		stored.ReturnType, (builder, environment, args) =>
 		{
-			var copied = LoadCopies(signature, stored, args, builder);
 			if (stored.IsExternal)
-				return EmitExternalCall(stored, builder.BuildLoad2(OpaquePointer, environment, "function"), copied,
+				return EmitExternalCall(stored, builder.BuildLoad2(OpaquePointer, environment, "function"), args,
 					builder);
 			
 			var function = builder.BuildLoad2(MapTypeSymbol(stored), environment, "function");
 			var codeType = CreateInternalFunctionType(stored.ReturnType, [OpaquePointer], MapCallParameters(stored));
 			return BuildInternalCall(builder, codeType, builder.BuildExtractValue(function, 0, "code"),
-				stored.ReturnType, [builder.BuildExtractValue(function, 1, "env")], copied);
+				stored.ReturnType, [builder.BuildExtractValue(function, 1, "env")], args);
 		});
-	
-	private LLVMValueRef GetClosureCallThunk(FunctionType signature, ClosureType closure)
-	{
-		var code = GetFunctionValue(closure.Function);
-		var codeType = CreateInternalFunctionType(closure.Signature.ReturnType, [OpaquePointer],
-			MapCallParameters(closure.Signature));
-		
-		return GetCallThunk($"call${Mangling.MangleTypeName(signature, _modules)}${code.Name}", signature,
-			closure.Signature.ReturnType, (builder, environment, args) => BuildInternalCall(builder, codeType, code,
-				closure.Signature.ReturnType,
-				[environment], LoadCopies(signature, closure.Signature, args, builder)));
-	}
-	
-	private static bool TakesCopies(FunctionType declared, FunctionType passed) => declared.ParameterModes
-		.Where((mode, i) => i < passed.ParameterModes.Length && PassesDifferently(passed.ParameterModes[i], mode))
-		.Any();
-	
-	private static bool PassesDifferently(ParameterMode passed, ParameterMode declared) =>
-		TakesCopy(passed, declared) || TakesCopy(declared, passed);
-	
-	private static bool TakesCopy(ParameterMode passed, ParameterMode declared) =>
-		TypePool.PassesByPointer(passed) && !TypePool.PassesByPointer(declared);
-	
-	private LLVMValueRef[] LoadCopies(FunctionType passed, FunctionType declared, LLVMValueRef[] args,
-		LLVMBuilderRef builder) =>
-	[
-		..args.Select((arg, i) => i >= declared.ParameterTypes.Length
-			? arg
-			: TakesCopy(passed.ParameterModes[i], declared.ParameterModes[i])
-				? LoadValue(builder, declared.ParameterTypes[i], arg, "argument")
-				: TakesCopy(declared.ParameterModes[i], passed.ParameterModes[i])
-					? SpillValue(builder, declared.ParameterTypes[i], arg, "argument")
-					: arg)
-	];
 	
 	private LLVMValueRef GetCallThunk(string name, FunctionType signature, TypeSymbol calledReturnType,
 		Func<LLVMBuilderRef, LLVMValueRef, LLVMValueRef[], LLVMValueRef> emitCall)
@@ -334,7 +263,7 @@ public sealed unsafe partial class CodeGenerator
 	}
 	
 	private IEnumerable<LLVMTypeRef> MapCallParameters(FunctionType signature) =>
-		signature.ParameterTypes.Select((type, i) => MapParameterType(type, signature.ParameterModes[i]));
+		signature.ParameterTypes.Select(MapValueType);
 	
 	private LLVMValueRef EmitExternalCall(FunctionType external, LLVMValueRef function, LLVMValueRef[] args,
 		LLVMBuilderRef builder)

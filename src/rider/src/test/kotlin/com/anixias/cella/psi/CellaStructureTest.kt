@@ -72,7 +72,7 @@ class CellaStructureTest {
 
 			Point: impl Show
 			{
-				show: fun(imm self) -> str
+				show: fun(self) -> str
 				{
 					if x > 0
 					{
@@ -86,7 +86,7 @@ class CellaStructureTest {
 					ret "p"
 				}
 
-				?: op(imm self) -> bool => match self
+				?: op(self) -> bool => match self
 				{
 					_ => true
 				}
@@ -116,9 +116,9 @@ class CellaStructureTest {
 		assertEquals(listOf(
 			"Point: rec",
 			"Point: impl Show",
-			"show: fun(imm self) -> str",
+			"show: fun(self) -> str",
 			"helper: fun(a: i32,",
-			"?: op(imm self) -> bool => match self",
+			"?: op(self) -> bool => match self",
 			"pvt ext",
 			"[T: copy]: impl Show",
 			"Pair[T]: impl Show { describe: fun -> str { ret \"\" } }",

@@ -28,6 +28,8 @@ public sealed class TypeChecker
 	private readonly List<(IResolvedDeclarationNode Node, List<Diagnostic> Diagnostics, bool IsInvalid)> _checked = [];
 	private readonly Dictionary<FunctionSymbol, ResolvedFunctionNode> _inlineDeclarations = [];
 	private readonly List<InlinedUse> _inlinedUses = [];
+	private readonly KeptAddresses _keptAddresses = new();
+	private readonly List<(IResolvedExpressionNode Value, List<Diagnostic> Diagnostics)> _returnedValues = [];
 	private IResolvedDeclarationNode? currentDeclaration;
 	private List<Diagnostic> currentDiagnostics = [];
 	private readonly List<LocalVariableSymbol> _vars = [];
@@ -48,6 +50,7 @@ public sealed class TypeChecker
 	public void Complete()
 	{
 		ReportUnchangedVars();
+		ReportKeptAddresses();
 		foreach (var (node, _, isInvalid) in _checked)
 		{
 			if (isInvalid)
@@ -72,6 +75,22 @@ public sealed class TypeChecker
 		_checked.Clear();
 		_inlineDeclarations.Clear();
 		_inlinedUses.Clear();
+	}
+	
+	private void ReportKeptAddresses()
+	{
+		_keptAddresses.Complete();
+		foreach (var (value, diagnostics) in _returnedValues)
+		{
+			diagnostics.AddRange(_keptAddresses.FindLocals(value)
+				.Select(static address => new Diagnostic(DiagnosticSeverity.Error, address.Syntax.SourceLocation,
+					"Cannot return addresses of locals")));
+		}
+		
+		_returnedValues.Clear();
+		foreach (var (address, diagnostics) in _keptAddresses.FindStoredLocals())
+			diagnostics.Add(new(DiagnosticSeverity.Error, address.Syntax.SourceLocation,
+				"Cannot keep addresses of locals"));
 	}
 	
 	private HashSet<IResolvedDeclarationNode> AttachInlinedUses()
@@ -178,6 +197,13 @@ public sealed class TypeChecker
 		_declaredLocals.Clear();
 	}
 	
+	private void RecordWritable(IResolvedExpressionNode place)
+	{
+		MarkChanged(place);
+		if (_returns.TryPeek(out var lender))
+			_keptAddresses.RecordWritable(lender.Function, place);
+	}
+	
 	private void MarkChanged(IResolvedExpressionNode place)
 	{
 		if (FindWrittenLocal(place) is { } local)
@@ -223,6 +249,7 @@ public sealed class TypeChecker
 		Contain(node, () =>
 		{
 			_returns.Push((node.FunctionInfo.Signature.ReturnType, node.FunctionInfo.Symbol));
+			_keptAddresses.RecordBody(node.FunctionInfo.Symbol, statement);
 			VisitNode(statement);
 			_returns.Pop();
 			if (TypePool.FoldsAsConstant(node.FunctionInfo.Symbol))
@@ -294,13 +321,8 @@ public sealed class TypeChecker
 		if (node.Info.Value is not null || FindNonConstant(initializer) is not { } blocking)
 			return;
 		
-		if (typePool.HoldsBorrows(node.Info.Type))
-			Diagnostics.Add(new(DiagnosticSeverity.Error,
-				node.Syntax is GlobalNode global ? global.Type.SourceLocation : blocking.Syntax.SourceLocation,
-				$"Cannot store borrows in {(node.Info.Symbol.ContainingType is null ? "module" : "static")} values"));
-		else
-			Diagnostics.Add(new(DiagnosticSeverity.Error, blocking.Syntax.SourceLocation,
-				$"The initial value of '{node.Info.Symbol.Name}' must be a constant"));
+		Diagnostics.Add(new(DiagnosticSeverity.Error, blocking.Syntax.SourceLocation,
+			$"The initial value of '{node.Info.Symbol.Name}' must be a constant"));
 	}
 	
 	public void Visit(ResolvedBlockStatementNode node)
@@ -351,6 +373,9 @@ public sealed class TypeChecker
 		if (!IsThroughPointer(target))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, target.Syntax.SourceLocation,
 				"Cannot use 'drop' except through pointers"));
+		else if (IsThroughReadOnlyPointer(target))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, target.Syntax.SourceLocation,
+				"Cannot move through read-only pointers"));
 		else if (target.Type is not DynType && !typePool.NeedsDrop(target.Type))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, target.Syntax.SourceLocation,
 				$"'{target.Type.Name}' has no destructor"));
@@ -451,6 +476,7 @@ public sealed class TypeChecker
 		
 		var (expected, function) = _returns.Peek();
 		var actual = node.Value?.Type ?? NativeSymbols.Void;
+		_keptAddresses.RecordReturn(function, node.Value);
 		
 		if (actual is not NeverType && !AreTypesCompatible(expected, actual))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation, node.Value is null
@@ -460,33 +486,10 @@ public sealed class TypeChecker
 		if (node.Value is not { } value)
 			return;
 		
-		if (AddressesLocal(value))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
-				"Cannot return addresses of locals"));
-		
+		_returnedValues.Add((value, currentDiagnostics));
 		VisitNode(value);
 		CheckConsumed(value);
-		CheckBorrowedTemporary(value);
 	}
-	
-	private static bool AddressesLocal(IResolvedExpressionNode value) => value switch
-	{
-		ResolvedConversionExpressionNode { Source.Type: PointerType } conversion => AddressesLocal(conversion.Source),
-		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt } address => IsLocalStorage(address.Operand),
-		_ => false
-	};
-	
-	private static bool IsLocalStorage(IResolvedExpressionNode place) => place switch
-	{
-		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol local } => local is
-			{ IsBorrowBinding: false, IsMutBinding: false, IsConstant: false },
-		ResolvedVarExpressionNode { Symbol: ParameterSymbol parameter } => parameter is
-			{ Mode: ParameterMode.Value, IsDestructorSelf: false },
-		ResolvedAccessExpressionNode { Member: FieldSymbol, Target: var target } => target.Type is not
-			(PointerType or BorrowType) && IsLocalStorage(target),
-		ResolvedIndexerExpressionNode { Target: { Type: ArrayType } target } => IsLocalStorage(target),
-		_ => false
-	};
 	
 	private void ReportRedundantOwn(IResolvedExpressionNode value)
 	{
@@ -500,7 +503,7 @@ public sealed class TypeChecker
 		ResolvedAccessExpressionNode { Member: FieldSymbol } node =>
 			node.Target.Type is not RecordSymbol { HasDestructor: true } && IsOwnedLocally(node.Target),
 		ResolvedIndexerExpressionNode { Target.Type: ArrayType } node => IsOwnedLocally(node.Target),
-		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsBorrowBinding: false } } or
+		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsAlias: false } } or
 			ResolvedVarExpressionNode { Symbol: ParameterSymbol { Mode: ParameterMode.Value } } => true,
 		_ => false
 	};
@@ -524,7 +527,6 @@ public sealed class TypeChecker
 			{
 				VisitNode(initializer);
 				CheckConsumed(initializer);
-				CheckBorrowedTemporary(initializer);
 			}
 		}
 	}
@@ -629,7 +631,7 @@ public sealed class TypeChecker
 			Operation.Op: TokenType.OpStar,
 			Operand: ResolvedVarExpressionNode
 			{
-				Symbol: LocalVariableSymbol { IsBorrowBinding: true, IsMutBinding: false } local
+				Symbol: LocalVariableSymbol { IsAlias: true, IsMutBinding: false } local
 			}
 		} => local,
 		ResolvedVarExpressionNode { Symbol: ParameterSymbol { Mode: ParameterMode.Imm } parameter } => parameter,
@@ -749,6 +751,9 @@ public sealed class TypeChecker
 	public void Visit(ResolvedAssignmentExpressionNode node)
 	{
 		MarkChanged(node.Left);
+		if (_returns.TryPeek(out var writer))
+			_keptAddresses.RecordStore(writer.Function, node, currentDiagnostics);
+		
 		if (node.Left is ResolvedAccessExpressionNode { Member: PropertySymbol { Setter: null } })
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
 				"Cannot reassign read-only properties"));
@@ -757,12 +762,9 @@ public sealed class TypeChecker
 				$"Cannot assign to {DescribeUnstored(node.Left)}"));
 		else if (ReportUnwritable(node.Left) is { } unwritable)
 			Diagnostics.Add(unwritable);
-		else if (FindReadOnlyOperator(node.Left) is var (owner, name))
+		else if (IsThroughReadOnlyPointer(node.Left))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				$"'{owner.Name}' has no writable '{name}'"));
-		else if (IsThroughReadOnlyBorrow(node.Left))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				"Cannot write through read-only borrows"));
+				"Cannot write through read-only pointers"));
 		else if (FindIndexedString(node.Left) is { } text)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
 				$"Cannot write through '{text.Name}'"));
@@ -781,7 +783,6 @@ public sealed class TypeChecker
 			return;
 		
 		CheckConsumed(node.Right);
-		CheckBorrowedTemporary(node.Right);
 	}
 	
 	public void Visit(ResolvedPropertyExpressionNode node) => throw new InvalidOperationException();
@@ -903,27 +904,12 @@ public sealed class TypeChecker
 			if (i >= signature.ParameterTypes.Length)
 				continue;
 			
-			CheckImmArgument(node.Syntax, arg, signature.GetMode(i),
-				i == 0 && node.Function.Symbol.Kind == FunctionKind.Method);
-			
 			if (i > 0 || node.Function.Symbol.Kind != FunctionKind.Method)
 				CheckOwnArgument(node.Syntax, arg, signature, i, node.Function.Symbol.Parameters);
 			
 			if (signature.GetMode(i) == ParameterMode.Value)
 				CheckConsumed(arg);
 		}
-	}
-	
-	private static bool NamesPlace(IExpressionNode syntax) => syntax is VarExpressionNode or AccessExpressionNode
-		or IndexerExpressionNode or UnaryOpExpressionNode { Op.Type: TokenType.OpStar };
-	
-	private void CheckImmArgument(IExpressionNode call, IResolvedExpressionNode arg, ParameterMode mode,
-		bool isReceiver)
-	{
-		if (mode == ParameterMode.Imm && !isReceiver && call is CallExpressionNode { Arguments: var written } &&
-		    written.Contains(arg.Syntax) && NamesPlace(arg.Syntax) && IsLValue(arg))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, arg.Syntax.SourceLocation,
-				"Cannot borrow arguments implicitly"));
 	}
 	
 	private void CheckOwnArgument(IExpressionNode call, IResolvedExpressionNode arg, FunctionSignature signature,
@@ -964,8 +950,8 @@ public sealed class TypeChecker
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move {DescribeUnstored(place)}"));
 		else if (FindGlobal(place) is { } global)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move {DescribeGlobals(global)}"));
-		else if (IsThroughBorrow(place))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, location, "Cannot move borrowed values"));
+		else if (!typePool.IsCopy(node.Value.Type) && IsThroughReadOnlyPointer(place))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, location, "Cannot move through read-only pointers"));
 		else if (!typePool.IsCopy(node.Value.Type) && ReportUnwritable(place) is { } unwritable)
 			Diagnostics.Add(unwritable);
 		
@@ -982,8 +968,6 @@ public sealed class TypeChecker
 		if (FindGlobal(place) is { } global)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
 				$"Cannot move {DescribeGlobals(global)}"));
-		else if (IsThroughBorrow(place))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation, "Cannot move borrowed values"));
 		else if (IsThroughPointer(place))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
 				$"Cannot move '{value.Type.Name}' values implicitly"));
@@ -1031,14 +1015,6 @@ public sealed class TypeChecker
 	private static string DescribeGlobals(GlobalSymbol global) =>
 		$"{(global.ContainingType is null ? "module" : "static")} {(global.IsMutable ? "variables" : "values")}";
 	
-	private void CheckBorrowedTemporary(IResolvedExpressionNode value)
-	{
-		if (value is ResolvedBorrowExpressionNode { IsImplicit: true } borrow &&
-		    !IsLValue(SkipAssignment(borrow.Place)))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
-				$"Cannot borrow {DescribeUnstored(borrow.Place)}"));
-	}
-	
 	private static IResolvedExpressionNode SkipAssignment(IResolvedExpressionNode value) =>
 		value is ResolvedAssignmentExpressionNode assignment ? assignment.Left : value;
 	
@@ -1048,23 +1024,15 @@ public sealed class TypeChecker
 		ResolvedIndexerExpressionNode n => IsThroughPointer(n.Target),
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar } n => n.Operand is not ResolvedVarExpressionNode
 		{
-			Symbol: ParameterSymbol { Mode: ParameterMode.Mut } or LocalVariableSymbol { IsBorrowBinding: true }
-		} && n.Operand.Type is not BorrowType,
-		_ => false
-	};
-	
-	private static bool IsThroughBorrow(IResolvedExpressionNode place) => place switch
-	{
-		ResolvedAccessExpressionNode n => IsThroughBorrow(n.Target),
-		ResolvedIndexerExpressionNode n => IsThroughBorrow(n.Target),
-		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar } n => n.Operand.Type is BorrowType,
+			Symbol: ParameterSymbol { Mode: ParameterMode.Mut } or LocalVariableSymbol { IsAlias: true }
+		},
 		_ => false
 	};
 	
 	private static TypeSymbol? FindIndexedString(IResolvedExpressionNode place) =>
 		place is ResolvedIndexerExpressionNode { Target.Type: StringType type } ? type : null;
 	
-	private static bool IsConstantPlace(IResolvedExpressionNode place) => place switch
+	internal static bool IsConstantPlace(IResolvedExpressionNode place) => place switch
 	{
 		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsConstant: true } } => true,
 		ResolvedGlobalExpressionNode { Symbol.IsConstant: true } => true,
@@ -1073,18 +1041,20 @@ public sealed class TypeChecker
 		_ => false
 	};
 	
-	private static bool IsThroughReadOnlyBorrow(IResolvedExpressionNode place) => place switch
+	private static bool IsThroughReadOnlyPointer(IResolvedExpressionNode place) => place switch
 	{
-		ResolvedAccessExpressionNode { Member: FieldSymbol } n => IsThroughReadOnlyBorrow(n.Target),
-		ResolvedIndexerExpressionNode { Target.Type: ArrayType } n => IsThroughReadOnlyBorrow(n.Target),
-		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar, Operand.Type: BorrowType borrow } =>
-			!borrow.IsMutable,
+		ResolvedAccessExpressionNode { Member: FieldSymbol } n => IsThroughReadOnlyPointer(n.Target),
+		ResolvedIndexerExpressionNode { Target.Type: ArrayType } n => IsThroughReadOnlyPointer(n.Target),
+		ResolvedIndexerExpressionNode { Target.Type: PointerType { IsReadOnly: true } } => true,
+		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar, Operand.Type: var pointer } =>
+			pointer is PointerType { IsReadOnly: true },
 		_ => false
 	};
 	
 	public void Visit(ResolvedMutArgumentExpressionNode node)
 	{
-		MarkChanged(node.Place);
+		RecordWritable(node.Place);
+		
 		if (FindMutPlaceError(node.Place) is { } error)
 			Diagnostics.Add(node.OnlyMutOperator is { } name
 				? new(DiagnosticSeverity.Error, error.SourceLocation,
@@ -1094,22 +1064,7 @@ public sealed class TypeChecker
 		VisitNode(node.Place);
 	}
 	
-	public void Visit(ResolvedBorrowExpressionNode node)
-	{
-		if (node.IsMutable)
-			CheckMutPlace(node.Place);
-		else if (!node.IsImplicit || IsLValue(node.Place))
-			CheckBorrowedPlace(node.Place);
-		
-		VisitNode(node.Place);
-	}
-	
-	private void CheckBorrowedPlace(IResolvedExpressionNode place)
-	{
-		var location = place.Syntax.SourceLocation;
-		if (!IsLValue(SkipAssignment(place)))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot borrow {DescribeUnstored(place)}"));
-	}
+	public void Visit(ResolvedImplicitAddressExpressionNode node) => VisitNode(node.Place);
 	
 	private void CheckMutPlace(IResolvedExpressionNode place)
 	{
@@ -1128,34 +1083,17 @@ public sealed class TypeChecker
 		{
 			ResolvedAssignmentExpressionNode assignment =>
 				IsDeferredWrite(assignment) && FindImmutableBinding(assignment.Left) is { } deferred
-					? $"Cannot mutably borrow {DescribeImmutable(deferred)}"
+					? $"Cannot modify {DescribeImmutable(deferred)}"
 					: null,
-			_ when !IsLValue(place) => $"Cannot mutably borrow {DescribeUnstored(place)}",
-			_ when FindReadOnlyOperator(place) is var (owner, name) => $"'{owner.Name}' has no writable '{name}'",
-			_ when IsThroughReadOnlyBorrow(place) => "Cannot mutably borrow through read-only borrows",
-			_ when FindIndexedString(place) is { } text => $"Cannot mutably borrow through '{text.Name}'",
-			_ when FindImmutableBinding(place) is { } binding => $"Cannot mutably borrow {DescribeImmutable(binding)}",
+			_ when !IsLValue(place) => $"Cannot modify {DescribeUnstored(place)}",
+			_ when IsThroughReadOnlyPointer(place) => "Cannot write through read-only pointers",
+			_ when FindIndexedString(place) is { } text => $"Cannot modify through '{text.Name}'",
+			_ when FindImmutableBinding(place) is { } binding => $"Cannot modify {DescribeImmutable(binding)}",
 			_ => null
 		};
 		
 		return message is null ? null : new Diagnostic(DiagnosticSeverity.Error, place.Syntax.SourceLocation, message);
 	}
-	
-	private static (TypeSymbol Owner, string Name)? FindReadOnlyOperator(IResolvedExpressionNode place) => place switch
-	{
-		ResolvedAccessExpressionNode { Member: FieldSymbol } n => FindReadOnlyOperator(n.Target),
-		ResolvedIndexerExpressionNode { Target.Type: ArrayType } n => FindReadOnlyOperator(n.Target),
-		ResolvedUnaryOpExpressionNode
-		{
-			Operation.Op: TokenType.OpStar, Operand: ResolvedFunctionCallExpressionNode
-			{
-				Type: BorrowType { IsMutable: false },
-				PlaceOperator: { } op,
-				Arguments: [var receiver, ..]
-			}
-		} => (receiver.Type is BorrowType borrow ? borrow.Target : receiver.Type, op.GetName()),
-		_ => null
-	};
 	
 	public void Visit(ResolvedFunctionGroupExpressionNode node)
 	{
@@ -1200,15 +1138,13 @@ public sealed class TypeChecker
 		for (var i = 0; i < node.Arguments.Length; i++)
 		{
 			VisitNode(node.Arguments[i]);
-			if (i >= node.FunctionType.ParameterModes.Length)
+			if (i >= node.FunctionType.ParameterTypes.Length)
 				continue;
 			
-			CheckImmArgument(node.Syntax, node.Arguments[i], node.FunctionType.ParameterModes[i], false);
-			CheckOwnArgument(node.Syntax, node.Arguments[i], node.FunctionType.ParameterModes[i], null,
+			CheckOwnArgument(node.Syntax, node.Arguments[i], ParameterMode.Value, null,
 				node.FunctionType.HasVariadicParameter && i == node.FunctionType.ParameterTypes.Length - 1);
 			
-			if (node.FunctionType.ParameterModes[i] == ParameterMode.Value)
-				CheckConsumed(node.Arguments[i]);
+			CheckConsumed(node.Arguments[i]);
 		}
 	}
 	
@@ -1277,17 +1213,11 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedUnaryOpExpressionNode node)
 	{
-		if (node.Operation?.Op == TokenType.OpAt)
-			MarkChanged(node.Operand);
+		if (node.Operation?.Op == TokenType.OpAt && node.Type is not PointerType { IsReadOnly: true })
+			RecordWritable(node.Operand);
 		
-		if (node.Operation?.Op == TokenType.OpAt && !IsLValue(SkipAssignment(node.Operand)))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Operand.Syntax.SourceLocation,
-				$"Cannot take the address of {DescribeUnstored(node.Operand)}"));
-		else if (node.Operation?.Op == TokenType.OpAt && IsConstantPlace(SkipAssignment(node.Operand)))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Operand.Syntax.SourceLocation,
-				"Cannot take the address of constants"));
-		else if (node.Operation?.Op == TokenType.OpAt &&
-		         ReportUnwritable(SkipAssignment(node.Operand)) is { } unwritable)
+		if (node.Operation?.Op == TokenType.OpAt && node.Type is not PointerType { IsReadOnly: true } &&
+		    ReportUnwritable(SkipAssignment(node.Operand)) is { } unwritable)
 			Diagnostics.Add(unwritable);
 		
 		VisitNode(node.Operand);

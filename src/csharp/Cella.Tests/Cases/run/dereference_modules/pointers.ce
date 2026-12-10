@@ -33,9 +33,9 @@ SlotBox: own rec
 		*self.pointer = Cell(slot)
 	}
 
-	*: op(imm self) -> imm[Cell] => imm *self.pointer
+	*: op(self) -> imm[Cell] => @*self.pointer
 
-	*: op(mut self) -> mut[Cell] => mut *self.pointer
+	*: op(mut self) -> ptr[Cell] => @*self.pointer
 
 	drop: op
 	{

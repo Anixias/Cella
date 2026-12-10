@@ -16,7 +16,7 @@ Box[T: copy]: pub rec
 
 Named: pub trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 
-	twice: fun(imm self) -> i32 => self.name() * 2
+	twice: fun(self) -> i32 => self.name() * 2
 }

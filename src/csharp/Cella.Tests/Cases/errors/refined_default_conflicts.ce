@@ -14,16 +14,16 @@ Ordering: pub enum
 
 Ord: pub trait
 {
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 
-	<: op(imm left: Self, imm right: Self) -> bool => match Self.compare(imm left, imm right) { less => true, else => false }
+	<: op(left: Self, right: Self) -> bool => match Self.compare(@left, @right) { less => true, else => false }
 }
 
 Ranked: pub trait req Ord
 {
-	rank: fun(imm self) -> i32
+	rank: fun(self) -> i32
 
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	{
 		if left.rank() < right.rank()
 			ret Ordering.less
@@ -35,17 +35,17 @@ Ranked: pub trait req Ord
 
 Sized: pub trait req Ord
 {
-	size: fun(imm self) -> i32
+	size: fun(self) -> i32
 
-	compare: fun(imm left: Self, imm right: Self) -> Ordering => Ordering.equal
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering => Ordering.equal
 }
 
 Both: rec impl Ranked + Sized
 {
 	value: i32
 
-	rank: fun(imm self) -> i32 => self.value
-	size: fun(imm self) -> i32 => self.value
+	rank: fun(self) -> i32 => self.value
+	size: fun(self) -> i32 => self.value
 }
 
 main: fun -> i32 => 0

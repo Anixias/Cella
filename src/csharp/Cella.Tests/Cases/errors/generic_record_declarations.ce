@@ -20,17 +20,6 @@ Wrap[T]: rec
 	inner: Wrap[i32]
 }
 
-Holder: rec
-{
-	pair: Duo[imm[i32], i32]
-}
-
-Duo[A, B]: rec
-{
-	first: A
-	second: B
-}
-
 take: pub fun(value: Box[Node]) -> i32 => 0
 
 main: fun -> i32 => 0

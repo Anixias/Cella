@@ -1,92 +1,87 @@
-Hint at raw_filling.ce:38:1
-37 │ 
-38 │ moved: fun -> i32
+Hint at raw_filling.ce:33:1
+32 │ 
+33 │ moved: fun -> i32
      ╘═══╛ 'moved' is never used
 
-Hint at raw_filling.ce:42:6
-41 │ val c = b
-42 │ val p = @b
+Hint at raw_filling.ce:37:6
+36 │ val c = b
+37 │ val p = @b
          ^ 'p' is never used
 
-Error at raw_filling.ce:42:11
-41 │ val c = b
-42 │ val p = @b
+Error at raw_filling.ce:37:11
+36 │ val c = b
+37 │ val p = @b
               ^ Cannot use moved values
-              | Moved on line 41
+              | Moved on line 36
 
-Hint at raw_filling.ce:46:1
-45 │ 
-46 │ unassigned: fun -> i32
+Hint at raw_filling.ce:41:1
+40 │ 
+41 │ unassigned: fun -> i32
      ╘════════╛ 'unassigned' is never used
 
-Hint at raw_filling.ce:49:6
-48 │ var r: R
-49 │ val p = @r
+Hint at raw_filling.ce:44:6
+43 │ var r: R
+44 │ val p = @r
          ^ 'p' is never used
 
-Error at raw_filling.ce:49:11
-48 │ var r: R
-49 │ val p = @r
+Error at raw_filling.ce:44:11
+43 │ var r: R
+44 │ val p = @r
               ^ Cannot use uninitialized values
 
-Hint at raw_filling.ce:53:1
-52 │ 
-53 │ later: fun -> i32
+Hint at raw_filling.ce:48:1
+47 │ 
+48 │ later: fun -> i32
      ╘═══╛ 'later' is never used
 
-Hint at raw_filling.ce:56:6
-55 │ val v: i32
-56 │ val p = @v
+Hint at raw_filling.ce:51:6
+50 │ val v: i32
+51 │ val p = @v
          ^ 'p' is never used
 
-Error at raw_filling.ce:56:11
-55 │ val v: i32
-56 │ val p = @v
+Error at raw_filling.ce:51:11
+50 │ val v: i32
+51 │ val p = @v
               ^ Cannot use uninitialized values
 
-Hint at raw_filling.ce:60:1
-59 │ 
-60 │ borrowed: fun -> i32
-     ╘══════╛ 'borrowed' is never used
+Hint at raw_filling.ce:57:1
+56 │ 
+57 │ shown: fun -> i32
+     ╘═══╛ 'shown' is never used
 
-Error at raw_filling.ce:63:11
-62 │ var n: i32 = undef
-63 │ bump(mut n)
-              ^ Cannot use uninitialized values
+Error at raw_filling.ce:60:12
+59 │ val v: i32 = undef
+60 │ ret show(@v)
+               ^ Cannot use uninitialized values
 
-Error at raw_filling.ce:64:6
-63 │ bump(mut n)
-64 │ ret n
-         ^ Cannot use uninitialized values
-
-Hint at raw_filling.ce:67:1
-66 │ 
-67 │ sometimes: fun(flag: bool) -> i32
+Hint at raw_filling.ce:63:1
+62 │ 
+63 │ sometimes: fun(flag: bool) -> i32
      ╘═══════╛ 'sometimes' is never used
 
-Error at raw_filling.ce:73:6
-72 │ 
-73 │ ret x
+Error at raw_filling.ce:69:6
+68 │ 
+69 │ ret x
          ^ Cannot use uninitialized values
 
-Hint at raw_filling.ce:76:1
-75 │ 
-76 │ looped: fun(n: usize) -> i32
+Hint at raw_filling.ce:72:1
+71 │ 
+72 │ looped: fun(n: usize) -> i32
      ╘════╛ 'looped' is never used
 
-Error at raw_filling.ce:82:6
-81 │ 
-82 │ ret buf[0]
+Error at raw_filling.ce:78:6
+77 │ 
+78 │ ret buf[0]
          ╘════╛ Cannot use uninitialized values
 
-Hint at raw_filling.ce:85:1
-84 │ 
-85 │ field: fun -> i32
+Hint at raw_filling.ce:81:1
+80 │ 
+81 │ field: fun -> i32
      ╘═══╛ 'field' is never used
 
-Error at raw_filling.ce:89:18
-88 │ fill(@pair.left)
-89 │ ret pair.left + pair.right
+Error at raw_filling.ce:85:18
+84 │ fill(@pair.left)
+85 │ ret pair.left + pair.right
                      ╘════════╛ Cannot use uninitialized values
 
 [compilation failed]

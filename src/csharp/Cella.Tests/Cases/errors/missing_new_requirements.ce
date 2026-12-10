@@ -3,7 +3,7 @@ mod test
 Bits: trait
 {
 	new: op(bits: i32)
-	new: op(self) -> i32
+	new: op(own self) -> i32
 }
 
 Payload: ext enum impl Bits

@@ -2,37 +2,37 @@ mod test
 
 Score: trait
 {
-	score: fun(self) -> i32
-	bonus: fun(self) -> i32 => 1
+	score: fun(own self) -> i32
+	bonus: fun(own self) -> i32 => 1
 }
 
 Ranked: trait req Score
 {
-	rank: fun(self) -> i32
+	rank: fun(own self) -> i32
 }
 
 Gem: rec impl const Score
 {
 	value: i32
 	
-	score: fun(self) -> i32 => self.value
+	score: fun(own self) -> i32 => self.value
 }
 
 Ore: rec impl Score + const Ranked
 {
 	value: i32
 	
-	score: fun(self) -> i32 => self.value
-	bonus: fun(self) -> i32 => 0
-	rank: const fun(self) -> i32 => 0
+	score: fun(own self) -> i32 => self.value
+	bonus: fun(own self) -> i32 => 0
+	rank: const fun(own self) -> i32 => 0
 }
 
 Rock: rec impl Ranked
 {
 	value: i32
 	
-	score: fun(self) -> i32 => self.value
-	rank: fun(self) -> i32 => 0
+	score: fun(own self) -> i32 => self.value
+	rank: fun(own self) -> i32 => 0
 }
 
 total[T: copy + const Ranked]: const fun(x: T) -> i32 => x.rank()

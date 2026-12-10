@@ -24,7 +24,7 @@ Mixed: rec
 	c: pvt pvt set i32
 	d: pvt set mod set i32
 	e: pvt set mod i32
-	f: pvt set fun(self) -> i32 => 0
+	f: pvt set fun(own self) -> i32 => 0
 	g: mod pvt set i32
 
 	pvt

@@ -4,8 +4,8 @@ Atomic[T: atomic]: rec
 {
 	value: T
 
-	add: fun(imm self, amount: T) -> T => atomic *@self.value += amount
-	mask: fun(imm self, bits: T) -> T => atomic *@self.value &= bits
+	add: fun(self, amount: T) -> T => atomic *@self.value += amount
+	mask: fun(self, bits: T) -> T => atomic *@self.value &= bits
 }
 
 bump[T: atomic]: fun(counter: ptr[T], amount: T) -> T => atomic *counter += amount

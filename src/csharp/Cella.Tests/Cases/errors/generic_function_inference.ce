@@ -8,8 +8,6 @@ identity[T]: fun(value: T) -> T => value
 
 plain: fun(value: i32) -> i32 => value
 
-keep[T: noref]: fun(value: T) -> i32 => 0
-
 Box[T]: rec
 {
 	value: T
@@ -22,9 +20,7 @@ main: fun -> i32
 	val b = same(count, true)
 	val c = identity[i32, i64](1)
 	val d = plain[i32](1)
-	val e = keep(imm count)
 	val f = identity
 	val g = Box()
-	val h = keep[imm[i32]](imm count)
 	ret 0
 }

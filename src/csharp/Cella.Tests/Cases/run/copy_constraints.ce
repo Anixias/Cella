@@ -7,7 +7,7 @@ ext
 
 Ord: trait
 {
-	<: op(imm a: Self, imm b: Self) -> bool
+	<: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Ord
@@ -35,11 +35,11 @@ largest[T: Ord + copy]: fun(a: T, b: T) -> T
 	ret a
 }
 
-fill[T: copy + noref]: fun(mut items: array[T, 3], value: T)
+fill[T: copy]: fun(items: ptr[array[T, 3]], value: T)
 {
-	items[0] = value
-	items[1] = value
-	items[2] = value
+	(*items)[0] = value
+	(*items)[1] = value
+	(*items)[2] = value
 }
 
 first[T: copy]: fun(values: Pair[T]) -> T => values.a
@@ -49,7 +49,7 @@ main: fun -> i32
 	val p = twin(7)
 	val q = twin(Point(1, 2))
 	var items: array[f64, 3] = [0.0, 0.0, 0.0]
-	fill(mut items, 2.5)
+	fill(@items, 2.5)
 	printf("%d %d %d %d\n", p.a, p.b, q.b.y, first(q).x)
 	printf("%d %.1f %.1f\n", largest(3, 9), largest(4.5, 1.5), items[0] + items[1] + items[2])
 	ret 0

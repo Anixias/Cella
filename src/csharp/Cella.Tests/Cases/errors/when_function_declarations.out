@@ -30,7 +30,7 @@ Error at when_function_declarations.ce:30:27
 
 Hint at when_function_declarations.ce:32:1
 31 │ 
-32 │ take: fun(text: str, mut count: i32) when debug
+32 │ take: fun(text: str, count: ptr[i32]) when debug
      ╘══╛ 'take' is never used
 
 Error at when_function_declarations.ce:36:11

@@ -7,12 +7,12 @@ ext
 
 Show: trait
 {
-	show: fun(imm self) -> i32
+	show: fun(self) -> i32
 }
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 str: impl Show + Eq

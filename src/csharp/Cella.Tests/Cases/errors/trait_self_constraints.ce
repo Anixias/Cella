@@ -60,6 +60,6 @@ repeated[T: Bounded + copy]: fun -> i32 => 0
 
 Limited: trait req Bounded + copy
 
-indirect[T: Limited + copy + noref]: fun -> i32 => 0
+indirect[T: Limited + copy]: fun -> i32 => 0
 
 main: fun -> i32 => 0

@@ -9,14 +9,14 @@ FixedStringBuffer[const capacity: usize]: pub rec impl TextWrite
 	units: pvt array[u8, capacity]
 	length: pvt set usize
 	
-	isEmpty: get(imm self) -> bool => self.length == 0
+	isEmpty: get(self) -> bool => self.length == 0
 	
 	new: op = default
 	
 	clear: fun(mut self) => self.length = 0
 	
 	add: fun(mut self, character: char) -> Result[IoError] => self.write(character)
-	add: fun(mut self, text: fstr[Display]) -> Result[IoError] => format(mut self, text)
+	add: fun(mut self, text: fstr[Display]) -> Result[IoError] => format(@self, text)
 	
 	write: fun(mut self, text: str) -> Result[IoError]
 	{
@@ -30,5 +30,5 @@ FixedStringBuffer[const capacity: usize]: pub rec impl TextWrite
 		ret ok
 	}
 	
-	as: op(imm self) -> str => str(@self.units, self.length)
+	as: op(self) -> str => str(@self.units, self.length)
 }

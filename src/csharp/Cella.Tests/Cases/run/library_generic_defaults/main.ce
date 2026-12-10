@@ -9,7 +9,7 @@ ext
 
 Arena: rec impl Allocator
 {
-	tag: fun(imm self) -> i32 => 2
+	tag: fun(self) -> i32 => 2
 }
 
 main: fun -> i32

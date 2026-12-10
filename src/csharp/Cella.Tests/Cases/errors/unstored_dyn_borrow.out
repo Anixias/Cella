@@ -1,6 +1,6 @@
-Error at unstored_dyn_borrow.ce:15:21
+Error at unstored_dyn_borrow.ce:15:11
 14 │ {
-15 │     val d = dyn[Shape](Thing())
-                            ╘═════╛ Cannot borrow unstored values
+15 │     val d = @dyn[Shape](Thing())
+                  ╘═════════════════╛ Cannot take the address of unstored values
 
 [compilation failed]

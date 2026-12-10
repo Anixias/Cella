@@ -1,11 +1,11 @@
-Error at main.ce:7:13
+Error at main.ce:7:20
 6 │ u.grow()
-7 │ val p = @u.length
-               ╘════╛ 'length' is read-only outside its type
+7 │ val p: ptr[i32] = @u.length
+                      ╘═══════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at main.ce:8:21
-7 │ val p = @u.length
-8 │ val q = @game.Unit.count
-                       ╘═══╛ 'count' is read-only outside its type
+Error at main.ce:8:20
+7 │ val p: ptr[i32] = @u.length
+8 │ val q: ptr[i32] = @game.Unit.count
+                      ╘══════════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
 [compilation failed]

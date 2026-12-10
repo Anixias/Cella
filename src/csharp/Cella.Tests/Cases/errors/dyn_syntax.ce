@@ -2,7 +2,7 @@ mod test
 
 Shape: trait
 {
-	area: fun(self) -> f64
+	area: fun(own self) -> f64
 }
 
 first: fun(shape: dyn) -> f64 => 0.0

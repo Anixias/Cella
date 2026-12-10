@@ -18,10 +18,10 @@ Bag: own rec
 {
 	items: array[Name, 3]
 
-	in: op(imm self) -> BagCursor => BagCursor(imm self, 0, 0)
+	in: op(self) -> BagCursor => BagCursor(@self, 0, 0)
 }
 
-BagCursor: ref rec
+BagCursor: rec
 {
 	bag: imm[Bag]
 	current: usize
@@ -34,13 +34,13 @@ BagCursor: ref rec
 		ret self.current < 3
 	}
 
-	*: op(self) -> imm[Name] => imm self.bag.items[self.current]
+	*: op(self) -> imm[Name] => @self.bag.items[self.current]
 }
 
-largest: fun(imm bag: Bag) -> i32
+largest: fun(bag: imm[Bag]) -> i32
 {
-	var best: imm[Name] = bag.items[0]
-	for imm name in bag
+	var best: imm[Name] = @bag.items[0]
+	for @name in *bag
 	{
 		if name.id > best.id
 			best = name
@@ -49,17 +49,17 @@ largest: fun(imm bag: Bag) -> i32
 	ret best.id
 }
 
-first: fun(imm bag: Bag) -> imm[Name]
+first: fun(bag: imm[Bag]) -> imm[Name]
 {
-	for imm name in bag
+	for @name in *bag
 		ret name
 
-	ret bag.items[0]
+	ret @bag.items[0]
 }
 
 main: fun -> i32
 {
 	val bag = Bag([Name(4), Name(9), Name(2)])
-	printf("%d %d\n", largest(imm bag), first(imm bag).id)
+	printf("%d %d\n", largest(@bag), first(@bag).id)
 	ret 0
 }

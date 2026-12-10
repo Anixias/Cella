@@ -28,31 +28,45 @@ Wrapper: own rec
 make: fun(id: i32) -> Buffer => Buffer(id)
 take: fun(buffer: Buffer) -> i32 => buffer.id
 
-whole: fun(mut buffer: Buffer)
+whole: fun(buffer: ptr[Buffer])
 {
-	take(buffer)
+	take(*buffer)
 }
 
-field: fun(mut pair: Pair) -> i32
+Slot: own rec
 {
-	val old = own pair.left
-	ret old.id
+	pair: Pair
+
+	lose: fun(mut self) -> i32
+	{
+		val old = own self.pair
+		ret old.left.id
+	}
+
+	lend: fun(mut self) -> i32 => take(own self.pair.left)
+
+	early: fun(mut self, flag: bool) -> i32
+	{
+		val old = own self.pair.left
+		if flag
+			ret 1
+
+		self.pair.left = make(old.id + 1)
+		ret 0
+	}
+
+	trade: fun(mut self)
+	{
+		val old = own self.pair.left
+		self.pair.left = own self.pair.right
+		self.pair.right = old
+	}
 }
 
-early: fun(mut buffer: Buffer, flag: bool) -> i32
-{
-	val old = own buffer
-	if flag
-		ret 1
-
-	buffer = make(old.id + 1)
-	ret 0
-}
-
-swap: fun(mut pair: Pair)
+swap: fun(pair: ptr[Pair])
 {
 	val left = own pair.left
-	pair.left = pair.right
+	pair.left = own pair.right
 	pair.right = left
 }
 
@@ -69,9 +83,9 @@ Built: own rec
 	}
 }
 
-implicit: fun(mut buffer: Buffer)
+implicit: fun(buffer: ptr[Buffer])
 {
-	val copy: Buffer = buffer
+	val copy: Buffer = *buffer
 }
 
 main: fun -> i32 => 0

@@ -6,7 +6,7 @@ Error at constant_bounds.ce:14:21
 
 Error at constant_bounds.ce:18:2
 17 │ 
-18 │ score: fun(self) -> i32 => self.value
+18 │ score: fun(own self) -> i32 => self.value
      ╘═══╛ 'score' must be 'const' in 'impl const Score'
 
 Hint at constant_bounds.ce:21:15

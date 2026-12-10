@@ -8,19 +8,19 @@ Token: own rec
 	{
 	}
 
-	get: fun(self) -> i32 => self.id
+	get: fun(own self) -> i32 => self.id
 }
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 }
 
 Card: own rec impl Shape
 {
 	token: Token
 
-	area: fun(self) -> i32 => 1
+	area: fun(own self) -> i32 => 1
 }
 
 show: fun(token: Token) -> i32 => token.id
@@ -29,6 +29,6 @@ keep[T]: fun(value: T) -> i32 => 0
 
 copies[T: copy]: fun(value: T) -> i32 => 0
 
-holder: fun(imm f: fun[Token -> i32]) -> i32 => 0
+holder: fun(f: ref fun[Token -> i32]) -> i32 => 0
 
 main: fun -> i32 => 0

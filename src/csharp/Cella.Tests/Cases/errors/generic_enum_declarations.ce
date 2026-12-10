@@ -15,7 +15,7 @@ Wrapper[T]: enum
 {
 	one(value: T)
 
-	pick[T]: fun(imm self, imm other: T) -> i32 => 0
+	pick[T]: fun(self, other: imm[T]) -> i32 => 0
 }
 
 Endless[T]: enum
@@ -28,17 +28,6 @@ Growing[T]: enum
 {
 	stop
 	more(next: Growing[ptr[T]])
-}
-
-Holder: rec
-{
-	name: Option[imm[i32]]
-}
-
-Plain: enum
-{
-	nothing
-	held(value: Option[str])
 }
 
 bare: fun(o: Option) -> i32 => 0

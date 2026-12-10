@@ -5,7 +5,7 @@ Ring[T, const N: usize]: pub rec
 	items: array[T, N]
 	used: usize
 
-	capacity: get(imm self) -> usize => N
+	capacity: get(self) -> usize => N
 }
 
 total[const N: usize]: pub fun(values: array[i32, N]) -> i32
@@ -19,10 +19,10 @@ total[const N: usize]: pub fun(values: array[i32, N]) -> i32
 
 Measured: pub trait
 {
-	measure: fun(imm self) -> usize
+	measure: fun(self) -> usize
 }
 
 array[T, const N: usize]: impl Measured
 {
-	measure: fun(imm self) -> usize => N * 100
+	measure: fun(self) -> usize => N * 100
 }

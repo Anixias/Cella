@@ -26,17 +26,17 @@ main: fun -> i32
 	val pointer = @effect
 	match *pointer
 	{
-		hold(var buffer) => {}
+		hold(@buffer) => {}
 		else => {}
 	}
 
-	if *pointer is hold(val buffer)
+	if *pointer is hold(@buffer)
 	{
 	}
 
 	var holder = Holder(Effect.hold(Buffer(2)))
 	val held = @holder
-	if held.effect is hold(var buffer)
+	if held.effect is hold(@buffer)
 	{
 	}
 

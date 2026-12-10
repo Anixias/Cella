@@ -13,18 +13,18 @@ Iterator[T]: trait
 
 Write[T]: trait
 {
-	write: fun(mut self, imm value: T)
+	write: fun(mut self, value: imm[T])
 }
 
 Num: trait
 {
-	+: op(imm a: Self, imm b: Self) -> Self
+	+: op(a: Self, b: Self) -> Self
 }
 
 Cloner[T]: trait
 {
-	copy: fun(imm self) -> Self
-	get: fun(imm self) -> T
+	copy: fun(self) -> Self
+	get: fun(self) -> T
 }
 
 Words: rec impl Iterator[str]
@@ -38,15 +38,15 @@ Console: rec impl Write[str] + Write[i32]
 {
 	x: i32
 
-	write: fun(mut self, value: str) { }
-	write: fun(mut self, value: i32) { }
+	write: fun(mut self, value: imm[str]) { }
+	write: fun(mut self, value: imm[i32]) { }
 }
 
-flush[E, W: Write[E]]: fun(mut out: W) { }
+flush[E, W: Write[E]]: fun(out: ptr[W]) { }
 
-sum[T: Num, I: Iterator[T]]: fun(mut items: I) -> i32 => 0
+sum[T: Num, I: Iterator[T]]: fun(items: ptr[I]) -> i32 => 0
 
-copyAll: fun(imm item: dyn[Cloner[i32]]) -> i32
+copyAll: fun(item: imm[dyn[Cloner[i32]]]) -> i32
 {
 	item.copy()
 	ret item.get()
@@ -60,9 +60,9 @@ Cell[K: trait]: rec
 main: fun -> i32
 {
 	var console = Console(0)
-	flush(mut console)
+	flush(@console)
 	var words = Words(0)
-	sum(mut words)
+	sum(@words)
 	Iterator(words).next()
 	Iterator[i32](words).next()
 	Write[i64](console).write(1)

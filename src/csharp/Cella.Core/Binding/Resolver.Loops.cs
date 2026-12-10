@@ -18,8 +18,8 @@ public sealed partial class Resolver
 	
 	private ForHeader ResolveRange(ForStatementNode node, IExpressionNode endNode)
 	{
-		List<IResolvedExpressionNode> bounds = [Decay(VisitNode(node.Source)), Decay(VisitNode(endNode))];
-		foreach (var mode in new[] { node.BindingMode, node.Mode }.OfType<Token>())
+		List<IResolvedExpressionNode> bounds = [AsPlace(VisitNode(node.Source)), AsPlace(VisitNode(endNode))];
+		if (node.BindingMode is { } mode)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, mode.SourceLocation,
 				$"Cannot iterate over ranges with '{mode.Text}'"));
 		
@@ -50,7 +50,7 @@ public sealed partial class Resolver
 			return InvalidHeader(node, binding);
 		
 		var counter = binding ?? new LocalVariableSymbol(HiddenName(node.Binding, "counter"), type, false)
-			{ IsSynthesized = true, IsUnstored = true };
+			{ IsSynthesized = true };
 		
 		var start = CoerceToType(bounds[0], type);
 		var end = CoerceToType(bounds[1], type);
@@ -108,7 +108,7 @@ public sealed partial class Resolver
 		if (!IsInvalid(source) && source.Type is UntypedType)
 			source = MaterializeAsDefault(source);
 		
-		source = Decay(source);
+		source = AsPlace(source);
 		if (IsInvalid(source))
 			return InvalidHeader(node, CreateLoopBinding(node.Binding, NativeSymbols.Invalid, false, false));
 		
@@ -116,60 +116,44 @@ public sealed partial class Resolver
 			return new(CreateLoopBinding(node.Binding, NativeSymbols.Never, false, false),
 				(_, _, _) => new ResolvedExpressionStatementNode(source, node));
 		
-		var elementMode = node.BindingMode?.Type;
+		var bindsPointer = node.BindingMode is not null;
+		if (source.Type is PointerType { BaseType: var pointee } pointer && pointee != NativeSymbols.Void)
+		{
+			if (pointee is not ArrayType && FindLoopOperators(pointee, "in").Count == 0 &&
+			    FindLoopOperators(pointee, "for").Count > 0)
+				return ResolveCursor(node, new LocalVariableSymbol(HiddenName(node.Binding, "cursor"), pointer, false)
+				{
+					IsSynthesized = true,
+					IsAlias = true,
+					IsMutBinding = !pointer.IsReadOnly
+				}, source, bindsPointer);
+			
+			source = new ResolvedUnaryOpExpressionNode(source, new NativeImpl(TokenType.OpStar, pointee), node.Source);
+		}
+		
 		var type = source.Type;
-		var collection = FindLoopOperators(type, "in");
-		if ((type is ArrayType || collection.Count > 0) && FindSourceMode(node) is { } sourceMode &&
-		    !LendsForReading(node, sourceMode, type, collection))
-			return RejectIteration(node, $"Cannot use '{sourceMode.Text}' on '{type.Name}' loop sources",
-				sourceMode.SourceLocation);
-		
 		if (type is ArrayType array)
-			return ResolveArrayIteration(node, source, array, elementMode);
+			return ResolveArrayIteration(node, source, array, bindsPointer);
 		
+		var collection = FindLoopOperators(type, "in");
 		if (collection.Count > 0)
-			return ResolveCollection(node, source, collection, elementMode);
+			return ResolveCollection(node, source, collection, bindsPointer);
 		
 		if (FindLoopOperators(type, "for") is not [_, ..])
 			return RejectIteration(node, $"Cannot iterate over '{type.Name}'", node.Source.SourceLocation);
-		
-		if (node.Mode is not null)
-		{
-			var pointer = _typePool.GetPointerType(type);
-			var cursor = new LocalVariableSymbol(HiddenName(node.Binding, "cursor"), pointer, false)
-			{
-				IsSynthesized = true,
-				IsUnstored = true,
-				IsBorrowBinding = true,
-				IsMutBinding = true,
-				IsLoopSource = true
-			};
-			
-			return ResolveCursor(node, cursor,
-				new ResolvedMutArgumentExpressionNode(MakeWritable(source), pointer, node.Source), elementMode);
-		}
 		
 		return TypePool.FindValueDyn(type) is { } dyn
 			? RejectIteration(node, $"Cannot use '{dyn.Name}' by value", node.Source.SourceLocation)
 			: ResolveCursor(node,
 				new LocalVariableSymbol(HiddenName(node.Binding, "cursor"), type, true)
-					{ IsSynthesized = true, IsUnstored = true, IsLoopSource = true }, source,
-				elementMode);
+					{ IsSynthesized = true }, source, bindsPointer);
 	}
 	
-	private bool LendsForReading(ForStatementNode node, Token sourceMode, TypeSymbol type,
-		List<MethodSymbol> collection) =>
-		sourceMode.Type == TokenType.KeywordMut && node.BindingMode?.Type is null or TokenType.KeywordImm &&
-		collection.Any(method => TakesReceiver(method, type, ParameterMode.Mut)) &&
-		!collection.Any(method => TakesReceiver(method, type, ParameterMode.Value));
-	
-	private static Token? FindSourceMode(ForStatementNode node) =>
-		node.Mode ?? (node.Source is OwnExpressionNode own ? own.Keyword : null);
+	private bool IsWritableSource(IResolvedExpressionNode source) => IsAddressable(source) && IsWritablePlace(source);
 	
 	private IResolvedExpressionNode? ResolveArrayBuild(CallExpressionNode node, ArrayType array, IExpressionNode maker)
 	{
-		var function = _typePool.GetFunctionType(false, [NativeSymbols.UIntSize], [ParameterMode.Value],
-			array.ElementType, true);
+		var function = _typePool.GetFunctionType(false, [NativeSymbols.UIntSize], array.ElementType, true);
 		
 		IResolvedExpressionNode make;
 		if (maker is LambdaExpressionNode lambda)
@@ -199,22 +183,24 @@ public sealed partial class Resolver
 	}
 	
 	private ForHeader ResolveArrayIteration(ForStatementNode node, IResolvedExpressionNode source, ArrayType array,
-		TokenType? elementMode)
+		bool bindsPointer)
 	{
-		if (elementMode is null && node.Binding.Text != "_" && !_typePool.IsCopy(array.ElementType) &&
+		var elementType = array.ElementType;
+		if (!bindsPointer && node.Binding.Text != "_" && !_typePool.IsCopy(elementType) &&
 		    (!IsStored(source) || IsOwnedOutright(source)))
 			return ResolveOwnedArrayIteration(node, source, array);
 		
-		var isMut = elementMode == TokenType.KeywordMut;
+		if (bindsPointer && !IsAddressable(source))
+			return RejectIteration(node, "Cannot take the address of unstored values", node.Source.SourceLocation);
+		
+		var isMut = bindsPointer && IsWritableSource(source);
 		var syntax = node.Source;
 		var pointer = _typePool.GetPointerType(array);
 		var sourceSymbol = new LocalVariableSymbol(HiddenName(node.Binding, "source"), pointer, false)
 		{
 			IsSynthesized = true,
-			IsUnstored = true,
-			IsBorrowBinding = true,
-			IsMutBinding = isMut,
-			IsLoopSource = true
+			IsAlias = true,
+			IsMutBinding = isMut
 		};
 		
 		IResolvedExpressionNode sourceValue = isMut
@@ -222,18 +208,19 @@ public sealed partial class Resolver
 			: source;
 		
 		var index = new LocalVariableSymbol(HiddenName(node.Binding, "index"), NativeSymbols.UIntSize, false)
-			{ IsSynthesized = true, IsUnstored = true };
+			{ IsSynthesized = true };
 		
 		var start = MaterializeLiteral(syntax, NativeSymbols.UIntSize, BigInteger.Zero);
 		var end = array.LengthParameter is { } length
 			? ConvertLength(new ResolvedValueParameterExpressionNode(length, syntax))
 			: MaterializeLiteral(syntax, NativeSymbols.UIntSize, array.Length);
 		
-		var elementType = array.ElementType;
-		var binding = CreateLoopBinding(node.Binding, elementType,
-			elementMode is not null || !_typePool.IsCopy(elementType), isMut);
+		if (!bindsPointer && node.Binding.Text != "_" && !_typePool.IsCopy(elementType))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Binding.SourceLocation,
+				$"Cannot copy '{elementType.Name}'"));
 		
-		if (!isMut && binding is not null && FindElement(source) is { } open)
+		var binding = CreateLoopBinding(node.Binding, elementType, bindsPointer, isMut);
+		if (!bindsPointer && binding is not null && FindElement(source) is { } open)
 			survey!.Bind(binding, open);
 		
 		var element = binding is null
@@ -251,16 +238,14 @@ public sealed partial class Resolver
 		var syntax = node.Source;
 		var sourceSymbol = new LocalVariableSymbol(HiddenName(node.Binding, "source"), array, false)
 		{
-			IsSynthesized = true,
-			IsUnstored = true,
-			IsLoopSource = true
+			IsSynthesized = true
 		};
 		
 		IResolvedExpressionNode sourceValue =
 			IsPlaceSyntax(syntax) ? new ResolvedOwnExpressionNode(source, syntax) : source;
 		
 		var index = new LocalVariableSymbol(HiddenName(node.Binding, "index"), NativeSymbols.UIntSize, false)
-			{ IsSynthesized = true, IsUnstored = true };
+			{ IsSynthesized = true };
 		
 		var start = MaterializeLiteral(syntax, NativeSymbols.UIntSize, BigInteger.Zero);
 		var end = array.LengthParameter is { } length
@@ -285,47 +270,65 @@ public sealed partial class Resolver
 				_conversionTable.FindExplicit(length.Type, NativeSymbols.UIntSize)!, length.Syntax);
 	
 	private ForHeader ResolveCollection(ForStatementNode node, IResolvedExpressionNode source,
-		List<MethodSymbol> operators, TokenType? elementMode)
+		List<MethodSymbol> operators, bool bindsPointer)
 	{
 		var type = source.Type;
-		var isMut = elementMode == TokenType.KeywordMut;
-		var mode = elementMode switch
-		{
-			_ when node.Mode is not null => ParameterMode.Mut,
-			TokenType.KeywordMut => ParameterMode.Mut,
-			_ => ParameterMode.Value
-		};
-		
 		var location = node.Source.SourceLocation;
-		var sameMode = operators.Where(method => TakesReceiver(method, type, mode)).ToList();
-		if (isMut && sameMode.Count == 0)
-			sameMode = operators.Where(method => TakesReceiver(method, type, ParameterMode.Value) &&
-			                                     LendsWritably(GetFunctionInfo(method, type).Signature.ReturnType))
-				.ToList();
+		var accessible = operators.Where(method => CanAccess(type, method.Function)).ToList();
+		if (accessible.Count == 0)
+			return RejectIteration(node, ReportHiddenMember(location, "in", operators.Select(static m => m.Function)));
 		
-		if (sameMode.FirstOrDefault(method => CanAccess(type, method.Function)) is not { } method)
-			return sameMode.Count > 0
-				? RejectIteration(node, ReportHiddenMember(location, "in", sameMode.Select(static m => m.Function)))
-				: RejectIteration(node, node.BindingMode is { } bindingMode
-					? $"Cannot iterate over '{type.Name}' with '{bindingMode.Text}'"
-					: $"Cannot iterate over '{type.Name}' without 'mut'", location);
+		var modes = !bindsPointer && IsOwnedOutright(source)
+			? new[] { ParameterMode.Imm, ParameterMode.Value }
+			: IsWritableSource(source) && bindsPointer
+				? new[] { ParameterMode.Mut, ParameterMode.Imm }
+				: new[] { ParameterMode.Imm };
 		
-		if (sameMode.Count(other => CanAccess(type, other.Function)) > 1)
-			return RejectIteration(node, DescribeAmbiguousOperator("in", type), location);
+		if (modes is [ParameterMode.Imm, ParameterMode.Value] &&
+		    FindCollectionElement(type, accessible, ParameterMode.Imm) is { } shared && !_typePool.IsCopy(shared))
+			modes = [ParameterMode.Value, ParameterMode.Imm];
 		
-		var call = CallOperator(source, method, node.Source);
-		return ResolveCursor(node,
-			new LocalVariableSymbol(HiddenName(node.Binding, "cursor"), call.Type, true)
-				{ IsSynthesized = true, IsUnstored = true }, call,
-			elementMode);
+		if (!bindsPointer && IsWritableSource(source))
+			modes = [..modes, ParameterMode.Mut];
+		
+		foreach (var mode in modes)
+		{
+			var matching = accessible.Where(method => ReceiverMode(method, type) == mode).ToList();
+			if (matching.Count > 1)
+				return RejectIteration(node, DescribeAmbiguousOperator("in", type), location);
+			
+			if (matching is not [var method])
+				continue;
+			
+			var call = CallOperator(source, method, node.Source);
+			return ResolveCursor(node,
+				new LocalVariableSymbol(HiddenName(node.Binding, "cursor"), call.Type, true)
+					{ IsSynthesized = true }, call, bindsPointer);
+		}
+		
+		return RejectIteration(node, $"Cannot iterate over '{type.Name}'", location);
+	}
+	
+	private TypeSymbol? FindCollectionElement(TypeSymbol type, List<MethodSymbol> operators, ParameterMode mode)
+	{
+		if (operators.FirstOrDefault(method => ReceiverMode(method, type) == mode) is not { } method)
+			return null;
+		
+		var cursor = GetFunctionInfo(method, type).Signature.ReturnType;
+		return FindDereference(cursor, ParameterMode.Imm) is { } dereference
+			? GetFunctionInfo(dereference, cursor).Signature.ReturnType switch
+			{
+				PointerType pointer => pointer.BaseType,
+				var result => result
+			}
+			: null;
 	}
 	
 	private ForHeader ResolveCursor(ForStatementNode node, LocalVariableSymbol cursor,
-		IResolvedExpressionNode cursorValue, TokenType? elementMode)
+		IResolvedExpressionNode cursorValue, bool bindsPointer)
 	{
-		var isMut = elementMode == TokenType.KeywordMut;
 		var syntax = node.Source;
-		var type = cursor.Type is PointerType { BaseType: var target } && cursor.IsBorrowBinding ? target : cursor.Type;
+		var type = cursor.Type is PointerType { BaseType: var target } && cursor.IsAlias ? target : cursor.Type;
 		var steps = FindLoopOperators(type, "for");
 		if (steps.FirstOrDefault(method => CanAccess(type, method.Function)) is not { } step)
 			return steps.Count > 0
@@ -342,9 +345,10 @@ public sealed partial class Resolver
 				new ResolvedCursorForStatementNode(new(cursor, cursorValue), stepCall, null, body, label, node)
 					{ Index = position });
 		
-		var dereference = isMut
-			? FindDereference(type, ParameterMode.Mut) ?? FindDereference(type, ParameterMode.Value)
-			: FindDereference(type, ParameterMode.Value) ?? FindDereference(type, ParameterMode.Mut);
+		var dereference = bindsPointer
+			? FindDereference(type, ParameterMode.Mut) ?? FindDereference(type, ParameterMode.Imm)
+			: FindDereference(type, ParameterMode.Imm) ?? FindDereference(type, ParameterMode.Value) ??
+			FindDereference(type, ParameterMode.Mut);
 		
 		if (dereference is null)
 		{
@@ -358,38 +362,28 @@ public sealed partial class Resolver
 		if (IsAmbiguousOperator(type, dereference))
 			return RejectIteration(node, DescribeAmbiguousOperator("*", type), node.Binding.SourceLocation);
 		
-		var element = Decay(CallOperator(ReadCursor(), dereference, syntax, PlaceOperator.Dereference));
-		var lends = GetFunctionInfo(dereference, type).Signature.ReturnType is BorrowType;
-		if (isMut && !ReturnsWritable(dereference, type))
-			return RejectIteration(node, $"Cannot iterate over '{type.Name}' with 'mut'",
-				node.BindingMode!.Value.SourceLocation);
+		var result = GetFunctionInfo(dereference, type).Signature.ReturnType;
+		var element = AsPlace(CallOperator(ReadCursor(), dereference, syntax, PlaceOperator.Dereference));
+		if (bindsPointer && result is not PointerType)
+			return RejectIteration(node, "Cannot take the address of unstored values", node.Binding.SourceLocation);
 		
-		if (elementMode is null && !lends && !_typePool.IsCopy(element.Type))
-		{
-			var owned = new LocalVariableSymbol(node.Binding, element.Type, false);
-			return new(owned, (body, label, position) => new ResolvedCursorForStatementNode(new(cursor, cursorValue),
-				stepCall, new(owned, element), body, label, node) { Index = position });
-		}
+		if (!bindsPointer && result is PointerType && !_typePool.IsCopy(element.Type))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Binding.SourceLocation,
+				$"Cannot copy '{element.Type.Name}'"));
 		
-		var binding = CreateLoopBinding(node.Binding, element.Type,
-			lends && (elementMode is not null || !_typePool.IsCopy(element.Type)), isMut)!;
+		var binding = CreateLoopBinding(node.Binding, element.Type, bindsPointer,
+			result is PointerType { IsReadOnly: false })!;
 		
 		return new(binding, (body, label, position) => new ResolvedCursorForStatementNode(new(cursor, cursorValue),
 			stepCall, new(binding, element), body, label, node) { Index = position });
 		
-		IResolvedExpressionNode ReadCursor() => cursor.IsBorrowBinding
+		IResolvedExpressionNode ReadCursor() => cursor.IsAlias
 			? Dereference(cursor, syntax)
 			: new ResolvedVarExpressionNode(cursor, cursor.Type, syntax);
 	}
 	
 	private List<MethodSymbol> FindLoopOperators(TypeSymbol type, string name) =>
 		[..GetMethods(type, name).Where(static method => method.HasReceiver)];
-	
-	private bool LendsWritably(TypeSymbol cursor) =>
-		FindDereferences(cursor).Any(dereference => ReturnsWritable(dereference, cursor));
-	
-	private bool ReturnsWritable(MethodSymbol method, TypeSymbol type) =>
-		GetFunctionInfo(method, type).Signature.ReturnType is BorrowType { IsMutable: true };
 	
 	private ForHeader RejectIteration(ForStatementNode node, string message, SourceLocation location) =>
 		RejectIteration(node, new Diagnostic(DiagnosticSeverity.Error, location, message));
@@ -411,14 +405,15 @@ public sealed partial class Resolver
 			]
 		});
 	
-	private LocalVariableSymbol? CreateLoopBinding(Token token, TypeSymbol type, bool isBorrow, bool isMut) =>
+	private LocalVariableSymbol? CreateLoopBinding(Token token, TypeSymbol type, bool isPointer, bool isWritable) =>
 		token.Text == "_"
 			? null
-			: new(token, isBorrow && type is not InvalidType ? _typePool.GetPointerType(type) : type, false)
+			: new(token, isPointer && type is not InvalidType ? _typePool.GetPointerType(type, !isWritable) : type,
+				false)
 			{
 				IsLoopBinding = true,
-				IsBorrowBinding = isBorrow,
-				IsMutBinding = isMut
+				IsPointerBinding = isPointer,
+				IsMutBinding = isPointer && isWritable
 			};
 	
 	private static Token HiddenName(Token binding, string name) =>

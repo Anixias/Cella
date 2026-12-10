@@ -14,7 +14,7 @@ Result[T, E]: enum
 	ok(value: T)
 	err(error: E)
 
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		ok(val value) => value
 		err(val error) => ret Result.err(error)

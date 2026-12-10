@@ -28,9 +28,9 @@ Error at dyn_declarations.ce:33:21
 33 │ bad: fun(shape: dyn[Point]) -> i32 => 0
                          ╘═══╛ 'Point' is not a trait
 
-Error at dyn_declarations.ce:35:28
+Error at dyn_declarations.ce:35:24
 34 │ 
-35 │ reveal: pub fun(imm shape: dyn[Secret]) -> i32 => 0
-                                ╘═════════╛ 'dyn[Secret]' is less visible than 'reveal'
+35 │ reveal: pub fun(shape: imm[dyn[Secret]]) -> i32 => 0
+                            ╘══════════════╛ 'dyn[Secret]' is less visible than 'reveal'
 
 [compilation failed]

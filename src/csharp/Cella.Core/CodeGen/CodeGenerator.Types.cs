@@ -95,7 +95,7 @@ public sealed partial class CodeGenerator
 				return closureType;
 			}
 			
-			case PointerType or BorrowType:
+			case PointerType:
 			{
 				var pointerType = TypePool.IsFatPointer(symbol) ? FatPointerType : OpaquePointer;
 				current.Types[symbol] = pointerType;

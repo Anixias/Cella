@@ -28,12 +28,12 @@ Pair[A, B]: rec
 		self.id = id
 	}
 
-	sameId: fun(imm self, imm other: Pair[A, B]) -> bool => self.id == other.id
+	sameId: fun(self, other: Pair[A, B]) -> bool => self.id == other.id
 
-	flippedId: fun(imm self, imm other: Pair[B, A]) -> bool => self.id == other.id
+	flippedId: fun(self, other: Pair[B, A]) -> bool => self.id == other.id
 }
 
-Wrapper[T: noref]: rec
+Wrapper[T]: rec
 {
 	inner: util.Cell[T]
 
@@ -42,7 +42,7 @@ Wrapper[T: noref]: rec
 		self.inner = util.Cell[T](value)
 	}
 
-	hits: fun(imm self) -> i32 => self.inner.hits
+	hits: fun(self) -> i32 => self.inner.hits
 }
 
 peek: fun -> i32

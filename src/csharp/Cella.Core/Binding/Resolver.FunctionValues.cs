@@ -17,7 +17,7 @@ public sealed partial class Resolver
 		if (target.Type is UntypedType)
 			target = MaterializeAsDefault(target);
 		
-		var callee = Decay(target);
+		var callee = AsPlace(target);
 		target = ResolveCallTarget(callee);
 		ICallable[] candidates = target.Type is FunctionType type ? [new FunctionTypeCallable(type)] : [];
 		if (RejectSpread(node, candidates) is { } rejected)
@@ -36,17 +36,14 @@ public sealed partial class Resolver
 		
 		var resolutionSet = ResolveCallable(candidates, args, MaterializationMode.Overload);
 		
-		if (!resolutionSet.HasResult && ReportArgumentModes(candidates, args, null))
-			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
-		
 		if (!resolutionSet.HasResult && candidates is [var only] &&
 		    ReportSingleMismatch(node, node.Target is VarExpressionNode or AccessExpressionNode
 			    ? GetName(node.Target)
-			    : GetDisplayName(callee), only, only, args, node.Target.SourceLocation))
+			    : callee.Type.Name, only, only, args, node.Target.SourceLocation))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		if (!resolutionSet.HasResult)
-			return Error(node, $"'{GetDisplayName(callee)}' doesn't accept these arguments", CurrentTargetType,
+			return Error(node, $"'{callee.Type.Name}' doesn't accept these arguments", CurrentTargetType,
 				node.Target);
 		
 		var resolvedArgs = ApplyArgumentResolution(args, resolutionSet[0]);
@@ -197,7 +194,7 @@ public sealed partial class Resolver
 		
 		switch (symbol)
 		{
-			case LocalVariableSymbol { IsBorrowBinding: true, Type: PointerType } binding:
+			case LocalVariableSymbol { IsAlias: true, Type: PointerType } binding:
 				return ResolveDereference(TokenType.OpStar, new ResolvedVarExpressionNode(binding, binding.Type, node),
 					node);
 			
@@ -328,8 +325,7 @@ public sealed partial class Resolver
 	{
 		var signature = function.Signature;
 		return _typePool.GetFunctionType(function.Symbol.IsExternal, signature.ParameterTypes,
-			signature.ParameterTypes.Select((_, i) => signature.GetMode(i)), signature.ReturnType, false,
-			signature.IsVariadic, signature.HasVariadicParameter);
+			signature.ReturnType, false, signature.IsVariadic, signature.HasVariadicParameter);
 	}
 	
 	private IResolvedExpressionNode MaterializeFunction(ResolvedFunctionGroupExpressionNode node, TypeSymbol target)
@@ -377,15 +373,8 @@ public sealed partial class Resolver
 				continue;
 			
 			var instantiated = InstantiateDeclared(function, result.Arguments);
-			if (FunctionGroupType.Matches(instantiated, type, true) ||
-			    _typePool.CopiesForImm(GetNaturalType(instantiated), type))
+			if (FunctionGroupType.Matches(instantiated, type, true))
 				return instantiated;
-		}
-		
-		foreach (var function in group.Functions)
-		{
-			if (GetOpenTypeParameters(function).IsEmpty && _typePool.CopiesForImm(GetNaturalType(function), type))
-				return function;
 		}
 		
 		return null;

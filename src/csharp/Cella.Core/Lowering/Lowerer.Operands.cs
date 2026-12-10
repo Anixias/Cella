@@ -55,7 +55,7 @@ public sealed partial class Lowerer
 		{
 			name = $".t{NextTempId()}__{name}";
 			var symbol = new LocalVariableSymbol(new(TokenType.Identifier, SourceLocation.None, name), type, true)
-				{ IsSynthesized = true, IsUnstored = true };
+				{ IsSynthesized = true };
 			
 			_temporaries.Add(symbol);
 			return symbol;
@@ -64,7 +64,7 @@ public sealed partial class Lowerer
 		private enum Passing
 		{
 			Read,
-			Borrow,
+			Place,
 			Consume
 		}
 		
@@ -79,12 +79,12 @@ public sealed partial class Lowerer
 				var operand = operands[i];
 				passings.Add(passing?.Invoke(i) ?? Passing.Read);
 				deferred.Add(DefersAccess(operand, passings[i], i == 0 && isPlaceOperator));
-				if (MayEmit(operand) || passings[i] == Passing.Borrow && !IsPlace(operand))
+				if (MayEmit(operand) || passings[i] == Passing.Place && !IsPlace(operand))
 					SettleOperands(values, passings, deferred);
 				
 				values.Add(passings[i] switch
 				{
-					Passing.Borrow => LowerBorrow(operand),
+					Passing.Place => LowerAddress(operand),
 					Passing.Consume => Consume(VisitNode(operand)),
 					_ => VisitNode(operand)
 				});
@@ -98,7 +98,7 @@ public sealed partial class Lowerer
 		}
 		
 		private static bool DefersAccess(IResolvedExpressionNode operand, Passing passing, bool isReceiver) =>
-			isReceiver || passing == Passing.Borrow || operand is ResolvedMutArgumentExpressionNode;
+			isReceiver || passing == Passing.Place || operand is ResolvedMutArgumentExpressionNode;
 		
 		private void SettleOperands(List<Value> values, List<Passing> passings, List<bool> deferred)
 		{
@@ -123,7 +123,7 @@ public sealed partial class Lowerer
 			function.TypeArguments is [DynType, ..] && function.DeclaredSignature.GetMode(0) == ParameterMode.Value;
 		
 		private static Passing GetPassing(ParameterMode mode) =>
-			TypePool.PassesByPointer(mode) ? Passing.Borrow
+			TypePool.PassesByPointer(mode) ? Passing.Place
 			: mode == ParameterMode.Value ? Passing.Consume
 			: Passing.Read;
 		
@@ -142,11 +142,11 @@ public sealed partial class Lowerer
 			_ => false
 		};
 		
-		private UnaryOpValue LowerBorrow(IResolvedExpressionNode argument)
+		private UnaryOpValue LowerAddress(IResolvedExpressionNode argument)
 		{
 			var value = VisitNode(argument);
 			var location = argument.Syntax.SourceLocation;
-			var place = IsPlaceValue(value) ? value : StoreTemporary(value, "borrow", location);
+			var place = IsPlaceValue(value) ? value : StoreTemporary(value, "temporary", location);
 			return new UnaryOpValue(_typePool.GetPointerType(argument.Type), place, UnaryOperation.AddressOf, location);
 		}
 		
@@ -173,7 +173,7 @@ public sealed partial class Lowerer
 			                                   n.Target.Type is ArrayType && HasPlaceAccess(n.Target),
 			ResolvedUnaryOpExpressionNode n => MayEmit(n.Operand),
 			ResolvedMutArgumentExpressionNode n => MayEmit(n.Place),
-			ResolvedBorrowExpressionNode n => !IsPlace(n.Place) || MayEmit(n.Place),
+			ResolvedImplicitAddressExpressionNode n => !IsPlace(n.Place) || MayEmit(n.Place),
 			ResolvedOwnExpressionNode n => MayEmit(n.Value),
 			ResolvedBinaryOpExpressionNode n => IsShortCircuitOp(n.Operation) || MayEmit(n.Left) || MayEmit(n.Right),
 			ResolvedFunctionCallExpressionNode n => MayEmitOperands(n.Arguments, GetArgumentPassing(n.Function, 0),
@@ -189,7 +189,7 @@ public sealed partial class Lowerer
 		
 		private bool MayEmitOperands(IReadOnlyList<IResolvedExpressionNode> operands, Func<int, Passing> passing,
 			bool isPlaceOperator = false) => operands.Where((operand, i) =>
-			passing(i) == Passing.Borrow && !IsPlace(operand) || MayEmit(operand) ||
+			passing(i) == Passing.Place && !IsPlace(operand) || MayEmit(operand) ||
 			i < operands.Count - 1 && DefersAccess(operand, passing(i), i == 0 && isPlaceOperator) &&
 			HasPlaceAccess(operand)).Any();
 		
@@ -218,7 +218,7 @@ public sealed partial class Lowerer
 				var valueIndex = node.Setter.DeclaredSignature.ParameterTypes.Length - 1;
 				var passing = GetArgumentPassing(compound, 1);
 				var args = LowerArguments([node.Right], compound, 1)
-					.Select((value, i) => SettleOperand(value, passing(i), passing(i) == Passing.Borrow))
+					.Select((value, i) => SettleOperand(value, passing(i), passing(i) == Passing.Place))
 					.ToList();
 				
 				receiver = receiver is null ? null : StabilizeStorage(receiver);
@@ -254,7 +254,7 @@ public sealed partial class Lowerer
 			
 			var signature = accessor.DeclaredSignature;
 			var mode = signature.GetMode(0);
-			if (mode != ParameterMode.Mut && GetPassing(mode) != Passing.Borrow)
+			if (mode != ParameterMode.Mut && GetPassing(mode) != Passing.Place)
 				return [receiver];
 			
 			return

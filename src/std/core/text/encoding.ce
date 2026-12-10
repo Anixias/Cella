@@ -6,5 +6,5 @@ Encoding[T]: pub trait
 {
 	lengthOf: fun(codePoint: char) -> usize
 	encode: fun(codePoint: char, destination: Span[T]) -> usize
-	tryDecode: fun(source: View[T], mut codePoint: char, mut read: usize) -> bool
+	tryDecode: fun(source: View[T], codePoint: ptr[char], read: ptr[usize]) -> bool
 }

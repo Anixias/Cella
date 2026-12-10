@@ -30,7 +30,7 @@ Metadata: pub rec
 		self.node = node
 	}
 	
-	sameEntry: mod fun(imm self, other: Metadata) -> bool => self.device == other.device && self.node == other.node
+	sameEntry: mod fun(self, other: Metadata) -> bool => self.device == other.device && self.node == other.node
 }
 
 metadata: pub fun(path: Path, followLinks: bool = true) -> Result[Metadata, IoError] => pathMetadata(path, followLinks)

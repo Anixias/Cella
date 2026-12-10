@@ -10,7 +10,7 @@ Hint at game.ce:29:2
 
 Hint at game.ce:53:1
 52 │ 
-53 │ touch: fun(mut board: Board)
+53 │ touch: fun(board: ptr[Board])
      ╘═══╛ 'touch' is never used
 
 Error at main.ce:12:2
@@ -33,19 +33,14 @@ Error at main.ce:19:2
 19 │ grid[1, 0] += 1
      ╘════════╛ '[]' is read-only outside its type
 
-Error at main.ce:20:13
+Error at main.ce:20:9
 19 │ grid[1, 0] += 1
-20 │ addOne(mut grid[1, 1])
-                ╘════════╛ '[]' is read-only outside its type
+20 │ addOne(@grid[1, 1])
+            ╘═════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at main.ce:21:17
-20 │ addOne(mut grid[1, 1])
-21 │ val view = mut grid[0, 0]
-                    ╘════════╛ '[]' is read-only outside its type
-
-Error at main.ce:26:2
-25 │ {
-26 │     board[1] = 2
+Error at main.ce:25:2
+24 │ {
+25 │     board[1] = 2
          ╘══════╛ '[]' is read-only outside its module
 
 [compilation failed]

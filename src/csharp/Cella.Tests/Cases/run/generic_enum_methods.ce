@@ -10,9 +10,9 @@ Option[T]: enum
 	none
 	some(value: T)
 
-	isSome: get(imm self) -> bool => self is some(_)
+	isSome: get(self) -> bool => self is some(_)
 
-	orElse: fun(self, fallback: T) -> T
+	orElse: fun(own self, fallback: T) -> T
 	{
 		match self
 		{
@@ -21,7 +21,7 @@ Option[T]: enum
 		}
 	}
 
-	map[U]: fun(self, imm change: fun[T -> U]) -> Option[U]
+	map[U]: fun(own self, change: ref fun[T -> U]) -> Option[U]
 	{
 		match self
 		{
@@ -33,7 +33,7 @@ Option[T]: enum
 	empty: fun -> Option[T] => Option[T].none
 }
 
-Slot[T: noref]: enum
+Slot[T]: enum
 {
 	vacant
 	filled(value: T)
@@ -42,9 +42,9 @@ Slot[T: noref]: enum
 
 	put: fun(mut self, value: T)
 	{
-		match mut self
+		match self
 		{
-			filled(val current) => current = value
+			filled(@current) => *current = value
 			vacant => self = Slot.filled(value)
 		}
 	}

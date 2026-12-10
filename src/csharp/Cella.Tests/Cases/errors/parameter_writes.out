@@ -8,34 +8,34 @@ Hint at parameter_writes.ce:34:1
 34 │ owned: fun(p: Point, n: i32)
      ╘═══╛ 'owned' is never used
 
-Error at parameter_writes.ce:43:13
+Error at parameter_writes.ce:43:10
 42 │ {
-43 │     damage(mut 5, 3)
-                    ^ Cannot mutably borrow unstored values
+43 │     damage(@5, 3)
+                 ^ Cannot take the address of unstored values
 
-Error at parameter_writes.ce:44:13
-43 │ damage(mut 5, 3)
-44 │ damage(mut make(), 3)
-                ╘════╛ Cannot mutably borrow unstored values
+Error at parameter_writes.ce:44:10
+43 │ damage(@5, 3)
+44 │ damage(@make(), 3)
+             ╘════╛ Cannot take the address of unstored values
 
-Error at parameter_writes.ce:46:13
+Error at parameter_writes.ce:46:9
 45 │ val fixed = 10
-46 │ damage(mut fixed, 3)
-                ╘═══╛ Cannot mutably borrow values
+46 │ damage(@fixed, 3)
+            ╘════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at parameter_writes.ce:48:13
-47 │ damage(mut counter, 1)
-48 │ damage(mut limit, 1)
-                ╘═══╛ Cannot mutably borrow values
+Error at parameter_writes.ce:48:9
+47 │ damage(@counter, 1)
+48 │ damage(@limit, 1)
+            ╘════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at parameter_writes.ce:51:14
+Error at parameter_writes.ce:51:10
 50 │ if effect is hit(val n)
-51 │     damage(mut n, 1)
-                    ^ Cannot mutably borrow read-only pattern bindings
+51 │     damage(@n, 1)
+                ╘╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at parameter_writes.ce:54:13
+Error at parameter_writes.ce:54:11
 53 │ var hp = 1
-54 │ damage(mut hp + 1, 1)
-                ╘════╛ Cannot mutably borrow unstored values
+54 │ damage(@(hp + 1), 1)
+              ╘════╛ Cannot take the address of unstored values
 
 [compilation failed]

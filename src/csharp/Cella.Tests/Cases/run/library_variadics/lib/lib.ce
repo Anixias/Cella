@@ -1,6 +1,6 @@
 mod lib
 
-View[T]: pub ref rec
+View[T]: pub rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -11,7 +11,7 @@ View[T]: pub ref rec
 		self.length = length
 	}
 
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
 }
 
 total: pub fun(...values: View[i32]) -> i32

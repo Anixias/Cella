@@ -8,12 +8,12 @@ ext
 Cursor[T]: trait
 {
 	for: op(mut self) -> bool
-	*: op(imm self) -> imm[T]
+	*: op(self) -> imm[T]
 }
 
 Collection[T, C: Cursor[T]]: trait
 {
-	in: op(imm self) -> C
+	in: op(self) -> C
 }
 
 Name: own rec
@@ -35,7 +35,7 @@ Steps: own rec impl Cursor[i32]
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 
 	drop: op
 	{
@@ -46,10 +46,10 @@ Roster: own rec impl Collection[Name, RosterCursor]
 {
 	names: array[Name, 3]
 
-	in: op(imm self) -> RosterCursor => RosterCursor(imm self, 0, 0)
+	in: op(self) -> RosterCursor => RosterCursor(@self, 0, 0)
 }
 
-RosterCursor: ref rec impl Cursor[Name]
+RosterCursor: rec impl Cursor[Name]
 {
 	roster: imm[Roster]
 	current: usize
@@ -62,7 +62,7 @@ RosterCursor: ref rec impl Cursor[Name]
 		ret self.current < 3
 	}
 
-	*: op(self) -> imm[Name] => imm self.roster.names[self.current]
+	*: op(self) -> imm[Name] => @self.roster.names[self.current]
 }
 
 total[C: Cursor[i32]]: fun(cursor: C) -> i32
@@ -74,28 +74,28 @@ total[C: Cursor[i32]]: fun(cursor: C) -> i32
 	ret sum
 }
 
-drain[C: Cursor[i32]]: fun(mut cursor: C) -> i32
+drain[C: Cursor[i32]]: fun(cursor: ptr[C]) -> i32
 {
 	var count = 0
-	for _ in mut cursor
+	for _ in cursor
 		count += 1
 
 	ret count
 }
 
-walk: fun(mut cursor: dyn[Cursor[i32]]) -> i32
+walk: fun(cursor: ptr[dyn[Cursor[i32]]]) -> i32
 {
 	var sum = 0
-	for x in mut cursor
+	for x in cursor
 		sum += x * 10
 
 	ret sum
 }
 
-ids[S: Collection[Name, C], C: Cursor[Name]]: fun(imm collection: S) -> i32
+ids[S: Collection[Name, C], C: Cursor[Name]]: fun(collection: imm[S]) -> i32
 {
 	var sum = 0
-	for imm name in collection
+	for @name in *collection
 		sum = sum * 10 + name.id
 
 	ret sum
@@ -104,11 +104,11 @@ ids[S: Collection[Name, C], C: Cursor[Name]]: fun(imm collection: S) -> i32
 main: fun -> i32
 {
 	var steps = Steps(4)
-	val counted = drain(mut steps)
+	val counted = drain(@steps)
 	var other = Steps(3)
-	printf("%d %d %d %d\n", total(Steps(4)), counted, walk(mut other), steps.left)
+	printf("%d %d %d %d\n", total(Steps(4)), counted, walk(@other), steps.left)
 
 	val roster = Roster([Name(1), Name(2), Name(3)])
-	printf("%d\n", ids(imm roster))
+	printf("%d\n", ids(@roster))
 	ret 0
 }

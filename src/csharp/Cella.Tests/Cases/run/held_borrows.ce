@@ -15,7 +15,7 @@ Text: own rec
 	}
 }
 
-Holder: ref rec
+Holder: rec
 {
 	t: imm[Text]
 	k: i32
@@ -28,14 +28,14 @@ consume: fun(t: Text)
 main: fun -> i32
 {
 	val text = Text(1)
-	val r: imm[Text] = imm text
+	val r: imm[Text] = @text
 	val f = fun -> i32 => r.id
 	printf("%d\n", f())
-	var h = Holder(text, 5)
-	val q = imm h
+	var h = Holder(@text, 5)
+	val q = @h
 	printf("%d %d\n", q.t.id, q.k)
 	val other = Text(2)
-	h = Holder(other, 6)
+	h = Holder(@other, 6)
 	printf("%d\n", q.t.id)
 	consume(text)
 	ret 0

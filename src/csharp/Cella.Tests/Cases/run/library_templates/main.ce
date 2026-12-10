@@ -11,8 +11,11 @@ main: fun -> i32
 {
 	val p = Point(4)
 	lib.say("point {p} and {7}\n")
-	lib.log(imm p)
-	lib.log(3)
+	lib.log(@p)
+	{
+		val temporary1 = 3
+		lib.log(@temporary1)
+	}
 	val note = lib.Note("note {p}\n")
 	lib.read(note)
 	ret 0

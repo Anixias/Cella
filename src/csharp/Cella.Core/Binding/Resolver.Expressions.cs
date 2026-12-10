@@ -64,11 +64,10 @@ public sealed partial class Resolver
 		if (IsInvalid(target))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
-		target = Decay(target);
+		target = AsPlace(target);
 		var valueType = target.Type;
 		ProbeMember(node, () => GetValueMemberCandidates(valueType));
-		if (GetMemberOwner(target.Type, node.Member.Text) != target.Type)
-			target = ResolveDereference(TokenType.OpStar, target, node.Target);
+		target = DereferenceTo(GetMemberOwner(target.Type, node.Member.Text), target, node.Target);
 		
 		var memberName = node.Member.Text;
 		var resolutionContext = CurrentResolutionContext;
@@ -202,6 +201,7 @@ public sealed partial class Resolver
 				               .Intersect(GetOpenTypeParameters(info))
 				               .Any())
 			.Select(static info => ((ArrayType)info.Signature.GetDeclaredType(0)).ElementType)
+			.Concat(FindConvertibleArrays(target, length).Select(static array => array.ElementType))
 			.Distinct()
 			.ToList();
 		
@@ -250,11 +250,10 @@ public sealed partial class Resolver
 	
 	private bool HolesConform(ResolvedInterpolatedStringExpressionNode node, FStrType type)
 	{
-		var target = _typePool.GetBorrowType(type.Value, false);
-		return node.Values.All(hole => IsInvalid(hole) || hole.Type == target ||
+		return node.Values.All(hole => IsInvalid(hole) ||
 		                               CanConvertToDyn(
-			                               hole.Type is UntypedType ? GetDefaultType(hole) : Decay(hole).Type,
-			                               target));
+			                               hole.Type is UntypedType ? GetDefaultType(hole) : AsPlace(hole).Type,
+			                               type.Value));
 	}
 	
 	private IResolvedExpressionNode CreateTemplate(ResolvedInterpolatedStringExpressionNode node, FStrType type)
@@ -263,7 +262,6 @@ public sealed partial class Resolver
 			return existing;
 		
 		var syntax = node.Interpolation;
-		var target = _typePool.GetBorrowType(type.Value, false);
 		var values = new List<IResolvedExpressionNode>(node.Values.Length);
 		foreach (var hole in node.Values)
 		{
@@ -271,13 +269,11 @@ public sealed partial class Resolver
 			if (IsInvalid(value))
 				continue;
 			
-			if (value.Type == target)
-				values.Add(value);
-			else if (ConvertToDyn(value, target) is { } converted)
-				values.Add(converted);
+			if (ConvertToDyn(AsPlace(value), type.Value) is { } converted)
+				values.Add(TakeErasedAddress(converted));
 			else
 				Diagnostics.Add(new(DiagnosticSeverity.Error, hole.Syntax.SourceLocation,
-					$"'{Decay(value).Type.Name}' doesn't implement '{type.Value.TraitName}'"));
+					$"'{AsPlace(value).Type.Name}' doesn't implement '{type.Value.TraitName}'"));
 		}
 		
 		var texts = new List<string> { syntax.Segments[0] };
@@ -377,13 +373,13 @@ public sealed partial class Resolver
 				targetNode);
 		else
 		{
-			var value = Decay(MaterializeAsDefault(VisitNode(targetNode)));
+			var value = AsPlace(MaterializeAsDefault(VisitNode(targetNode)));
 			parts = [value];
 			if (value.Type is DynType)
 			{
-				var borrow = _typePool.GetBorrowType(value.Type, false);
-				return new ResolvedConversionExpressionNode(new ResolvedBorrowExpressionNode(value, borrow, true,
-					value.Syntax), new DynLayoutConversion(borrow, isAlignment), node);
+				var address = TakeImplicitAddress(value);
+				return new ResolvedConversionExpressionNode(address,
+					new DynLayoutConversion(address.Type, isAlignment), node);
 			}
 			
 			target = value.Type;
@@ -532,7 +528,7 @@ public sealed partial class Resolver
 				return RejectIndexer(indexer, parts);
 			
 			case AccessExpressionNode access:
-				var target = Decay(VisitNode(access.Target, null));
+				var target = AsPlace(VisitNode(access.Target, null));
 				parts.Add(target);
 				return !IsInvalid(target) &&
 				       HasMember(GetMemberOwner(target.Type, access.Member.Text), access.Member, named);

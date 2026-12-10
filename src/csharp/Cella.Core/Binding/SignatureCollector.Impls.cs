@@ -387,7 +387,10 @@ public sealed partial class SignatureCollector
 		if (node.IsBlanket)
 			return ResolveBlanketTarget(impl, node);
 		
-		var symbol = context.ResolveTypeName(node.Target, true);
+		var symbol = node.Target is IdentifierTypeNode { Token.Type: TokenType.KeywordImm }
+			? NativeSymbols.ReadOnlyVoidPtr
+			: context.ResolveTypeName(node.Target, true);
+		
 		if (TypeOverloads.FindFamily(symbol) is { } family)
 		{
 			List<GenericArgumentKind?> kinds = [..impl.TargetArguments.Select(GetTargetKind)];
@@ -424,17 +427,16 @@ public sealed partial class SignatureCollector
 				Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"'{name}' takes no generic arguments"));
 				return null;
 			
-			case PointerType when impl.TargetArguments.IsEmpty:
-				return NativeSymbols.VoidPtr;
+			case PointerType pointer when impl.TargetArguments.IsEmpty:
+				return pointer.IsReadOnly ? NativeSymbols.ReadOnlyVoidPtr : NativeSymbols.VoidPtr;
 			
-			case PointerType when impl.TargetArguments.Length == 1:
+			case PointerType pointer when impl.TargetArguments.Length == 1:
 				return ReportParameterViolations(NativeSymbols.GenericPointer.TypeParameters, impl, node)
-					? _typePool.GetPointerType(impl.TargetArguments[0])
+					? _typePool.GetPointerType(impl.TargetArguments[0], pointer.IsReadOnly)
 					: null;
 			
 			case PointerType:
-				Diagnostics.Add(ResolutionContext.ReportGenericArgumentCount(location,
-					NativeSymbols.GenericPointer.Name,
+				Diagnostics.Add(ResolutionContext.ReportGenericArgumentCount(location, name,
 					NativeSymbols.GenericPointer.TypeParameters.Length));
 				
 				return null;
@@ -699,7 +701,7 @@ public sealed partial class SignatureCollector
 	private bool AddsBound(TypeParameterSymbol declared, TypeParameterSymbol block,
 		Dictionary<TypeParameterSymbol, TypeSymbol> map) =>
 		block.IsValue && block.ValueType != declared.ValueType ||
-		block.IsNoref && !declared.IsNoref || block.HasNull && !declared.HasNull || block.IsCopy && !declared.IsCopy ||
+		block.HasNull && !declared.HasNull || block.IsCopy && !declared.IsCopy ||
 		block.HasDrop && !declared.HasDrop || block.HasNew && !_typePool.HasNew(declared) ||
 		block.HasDefault && !declared.HasDefault ||
 		block.IsAtomic && !declared.IsAtomic || block.IsExt && !declared.IsExt ||
@@ -747,7 +749,7 @@ public sealed partial class SignatureCollector
 					: DescribeConflict(member.Name.Text, GetDeclaredSignature(function, member.Block, declared),
 						others.Select(other => AlignTypeParameters(function, other.Function!,
 							GetDeclaredSignature(other.Function!, other.Block, declared))).OfType<FunctionSignature>(),
-						CountFixedModes(function, GetFunctionInfo(function).Signature));
+						function.Syntax is FunctionNode { Identifier.Type: TokenType.Identifier, Receiver: not null });
 				
 				if (message is null)
 					continue;

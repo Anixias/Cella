@@ -3,7 +3,7 @@ mod test
 Box[T]: rec
 {
 	value: T
-	deep: get(imm self) -> i32 => Box[ptr[T]](null).deep
+	deep: get(self) -> i32 => Box[ptr[T]](null).deep
 }
 
 count[const N: i32]: fun -> i32 => N
@@ -12,7 +12,7 @@ twice[const N: i32]: fun -> i32 => count[N - 1]()
 
 Option[T]: enum { none, some(value: T) }
 
-pick[T]: fun(imm a: T, imm b: T) -> i32 => 0
+pick[T]: fun(a: T, b: T) -> i32 => 0
 
 Thing: rec
 {

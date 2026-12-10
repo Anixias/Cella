@@ -4,13 +4,13 @@ use std.mem.[Bytes, getLittleBytes]
 
 Hash: pub trait
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H)
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H])
 }
 
 HashBuilder: pub trait
 {
 	writeBytes: fun(mut self, ...bytes: View[u8])
-	getHash: fun(imm self) -> u64
+	getHash: fun(self) -> u64
 }
 
 DefHashBuilder: pub rec impl HashBuilder
@@ -34,15 +34,15 @@ DefHashBuilder: pub rec impl HashBuilder
 		}
 	}
 	
-	getHash: fun(imm self) -> u64 => self.state
+	getHash: fun(self) -> u64 => self.state
 }
 
 [T: Bytes]: impl Hash
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H) => hashBuilder.writeBytes(...getLittleBytes(self))
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => hashBuilder.writeBytes(...getLittleBytes(self))
 }
 
 str: impl Hash
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H) => hashBuilder.writeBytes(...self)
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => hashBuilder.writeBytes(...self)
 }

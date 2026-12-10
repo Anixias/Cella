@@ -25,7 +25,7 @@ Pair: own rec
 
 	split: fun(p: Pair) -> Token => p.first
 
-	deep: fun(self) -> Token => self.inner.token
+	deep: fun(own self) -> Token => self.inner.token
 
 	drop: op
 	{

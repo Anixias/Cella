@@ -22,13 +22,13 @@ Big: rec
 
 read: fun(big: Big) -> i32 => big.tag
 
-aliased: fun(items: array[i32, 100], mut other: array[i32, 100]) -> i32
+aliased: fun(items: array[i32, 100], other: ptr[array[i32, 100]]) -> i32
 {
-	other[0] = 9
+	(*other)[0] = 9
 	ret items[0]
 }
 
-called: fun(items: array[i32, 100], imm change: fun[]) -> i32
+called: fun(items: array[i32, 100], change: ref fun[]) -> i32
 {
 	change()
 	ret items[0]
@@ -83,11 +83,11 @@ shifting: fun
 	printf("%d %d %d\n", x[0], x[1], x[499])
 }
 
-overwrite: fun(values: array[i32, 500], mut target: array[i32, 500]) -> array[i32, 500]
+overwrite: fun(values: array[i32, 500], target: ptr[array[i32, 500]]) -> array[i32, 500]
 {
-	target[0] = 100
+	(*target)[0] = 100
 	var result = values
-	result[1] = target[0]
+	result[1] = (*target)[0]
 	ret result
 }
 
@@ -95,7 +95,7 @@ overwriting: fun
 {
 	var x: array[i32, 500]
 	x[0] = 1
-	x = overwrite(x, mut x)
+	x = overwrite(x, @x)
 	printf("%d %d\n", x[0], x[1])
 }
 
@@ -109,7 +109,7 @@ main: fun -> i32
 
 	var a: array[i32, 100]
 	a[0] = 3
-	val fromAlias = aliased(a, mut a)
+	val fromAlias = aliased(a, @a)
 	printf("%d %d\n", fromAlias, a[0])
 
 	var b: array[i32, 100]

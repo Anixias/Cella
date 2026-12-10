@@ -8,79 +8,74 @@ Error at indexer_uses.ce:68:2
 68 │ grid[1, 1] += 1
      ╘════════╛ '[]' is read-only outside its type
 
-Error at indexer_uses.ce:69:13
+Error at indexer_uses.ce:69:9
 68 │ grid[1, 1] += 1
-69 │ addTen(mut grid[1, 0])
-                ╘════════╛ '[]' is read-only outside its type
+69 │ addTen(@grid[1, 0])
+            ╘═════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at indexer_uses.ce:70:21
-69 │ addTen(mut grid[1, 0])
-70 │ val borrowed = mut grid[0, 0]
-                        ╘════════╛ '[]' is read-only outside its type
-
-Error at indexer_uses.ce:71:14
-70 │ val borrowed = mut grid[0, 0]
-71 │ val count = grid[1]
+Error at indexer_uses.ce:70:14
+69 │ addTen(@grid[1, 0])
+70 │ val count = grid[1]
                  ╘═════╛ Indexing 'Grid' takes 2 arguments
 
-Error at indexer_uses.ce:72:19
-71 │ val count = grid[1]
-72 │ val typed = grid["a", 0]
+Error at indexer_uses.ce:71:19
+70 │ val count = grid[1]
+71 │ val typed = grid["a", 0]
                       ╘═╛ Cannot convert type 'string literal' to 'usize'
 
+Error at indexer_uses.ce:73:2
+72 │ var duo = Pair([1, 2])
+73 │ duo[0] = 5
+     ╘════╛ '[]' is read-only outside its type
+
 Error at indexer_uses.ce:74:2
-73 │ var duo = Pair([1, 2])
-74 │ duo[0] = 5
+73 │ duo[0] = 5
+74 │ duo[1] += 1
      ╘════╛ '[]' is read-only outside its type
 
-Error at indexer_uses.ce:75:2
-74 │ duo[0] = 5
-75 │ duo[1] += 1
-     ╘════╛ '[]' is read-only outside its type
-
-Error at indexer_uses.ce:77:15
-76 │ val hidden = Hidden([1, 2, 3, 4])
-77 │ val secret = hidden[0]
+Error at indexer_uses.ce:76:15
+75 │ val hidden = Hidden([1, 2, 3, 4])
+76 │ val secret = hidden[0]
                   ╘═══════╛ '[]' is private to its type
 
+Error at indexer_uses.ce:78:2
+77 │ var counters = Counters([Counter(0), Counter(1)])
+78 │ counters[0].bump()
+     ╘═════════╛ '[]' is read-only outside its type
+
 Error at indexer_uses.ce:79:2
-78 │ var counters = Counters([Counter(0), Counter(1)])
-79 │ counters[0].bump()
+78 │ counters[0].bump()
+79 │ counters[1].count = 2
      ╘═════════╛ '[]' is read-only outside its type
 
-Error at indexer_uses.ce:80:2
-79 │ counters[0].bump()
-80 │ counters[1].count = 2
-     ╘═════════╛ '[]' is read-only outside its type
-
-Error at indexer_uses.ce:82:14
-81 │ val number = 5
-82 │ val digit = number[0]
+Error at indexer_uses.ce:81:14
+80 │ val number = 5
+81 │ val digit = number[0]
                  ╘════╛ Cannot index into type 'i32'
 
-Error at indexer_uses.ce:84:13
-83 │ val raw: ptr = null
-84 │ val byte = raw[0]
+Error at indexer_uses.ce:83:13
+82 │ val raw: ptr = null
+83 │ val byte = raw[0]
                 ╘═╛ Cannot index into type 'ptr'
 
-Error at indexer_uses.ce:86:13
-85 │ var values = [1, 2, 3]
-86 │ val pair = values[0, 1]
+Error at indexer_uses.ce:85:13
+84 │ var values = [1, 2, 3]
+85 │ val pair = values[0, 1]
                 ╘══════════╛ Indexing 'array[i32, 3]' takes one argument
 
-Error at indexer_uses.ce:88:16
-87 │ val text = "abc"
-88 │ val letters = text[0, 1]
+Error at indexer_uses.ce:87:16
+86 │ val text = "abc"
+87 │ val letters = text[0, 1]
                    ╘════════╛ Indexing 'str' takes one argument
 
-Error at indexer_uses.ce:90:13
-89 │ val pointer = @values[0]
-90 │ val near = pointer[1, 2]
+Error at indexer_uses.ce:89:13
+88 │ val pointer = @values[0]
+89 │ val near = pointer[1, 2]
                 ╘═══════════╛ Indexing 'ptr[i32]' takes one argument
 
-Error at indexer_uses.ce:91:20
-90 │ val near = pointer[1, 2]
-91 │ val far = pointer[1.5]
+Error at indexer_uses.ce:90:20
+89 │ val near = pointer[1, 2]
+90 │ val far = pointer[1.5]
                        ╘═╛ Cannot convert type 'float literal' to 'isize'
 
 [compilation failed]

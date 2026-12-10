@@ -14,16 +14,16 @@ Ordering: pub enum
 
 Ord: pub trait
 {
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 
-	<: op(imm left: Self, imm right: Self) -> bool => match Self.compare(imm left, imm right) { less => true, else => false }
+	<: op(left: Self, right: Self) -> bool => match Self.compare(@left, @right) { less => true, else => false }
 }
 
 Ranked: pub trait req Ord
 {
-	rank: fun(imm self) -> i32
+	rank: fun(self) -> i32
 
-	compare: fun(imm left: Self, imm right: Self) -> Ordering
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	{
 		if left.rank() < right.rank()
 			ret Ordering.less
@@ -37,28 +37,32 @@ Card: rec impl Ranked
 {
 	value: i32
 
-	rank: fun(imm self) -> i32 => self.value
+	rank: fun(self) -> i32 => self.value
 }
 
 Reversed: rec impl Ranked
 {
 	value: i32
 
-	rank: fun(imm self) -> i32 => self.value
+	rank: fun(self) -> i32 => self.value
 
-	compare: fun(imm left: Reversed, imm right: Reversed) -> Ordering => Ordering.equal
+	compare: fun(left: Reversed, right: Reversed) -> Ordering => Ordering.equal
 }
 
 lowest[T: Ranked]: fun(a: T, b: T) -> T
 {
-	if T.compare(imm b, imm a) == Ordering.less
+	if T.compare(@b, @a) == Ordering.less
 		ret b
 	ret a
 }
 
 main: fun -> i32
 {
-	printf("card %d %d %d\n", i32(Card.compare(imm Card(1), imm Card(2))), i32(Card(5) < Card(3)), lowest(Card(9), Card(4)).value)
-	printf("reversed %d\n", i32(Reversed.compare(imm Reversed(1), imm Reversed(2))))
+	{
+		val temporary1 = Card(1)
+		val temporary2 = Card(2)
+		printf("card %d %d %d\n", i32(Card.compare(@temporary1, @temporary2)), i32(Card(5) < Card(3)), lowest(Card(9), Card(4)).value)
+	}
+	printf("reversed %d\n", i32(Reversed.compare(Reversed(1), Reversed(2))))
 	ret 0
 }

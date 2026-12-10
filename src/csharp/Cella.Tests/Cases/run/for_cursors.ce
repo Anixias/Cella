@@ -10,8 +10,8 @@ Bag: own rec
 	items: array[i32, 4]
 	count: usize
 
-	in: op(imm self) -> BagCursor => BagCursor(imm self, 0, 0)
-	in: op(mut self) -> BagEditor => BagEditor(mut self, 0, 0)
+	in: op(self) -> BagCursor => BagCursor(@self, 0, 0)
+	in: op(mut self) -> BagEditor => BagEditor(@self, 0, 0)
 
 	drop: op
 	{
@@ -19,7 +19,7 @@ Bag: own rec
 	}
 }
 
-BagCursor: ref rec
+BagCursor: rec
 {
 	bag: imm[Bag]
 	current: usize
@@ -32,12 +32,12 @@ BagCursor: ref rec
 		ret self.current < self.bag.count
 	}
 
-	*: op(self) -> imm[i32] => imm self.bag.items[self.current]
+	*: op(self) -> imm[i32] => @self.bag.items[self.current]
 }
 
-BagEditor: ref rec
+BagEditor: rec
 {
-	bag: mut[Bag]
+	bag: ptr[Bag]
 	current: usize
 	next: usize
 
@@ -48,8 +48,8 @@ BagEditor: ref rec
 		ret self.current < self.bag.count
 	}
 
-	*: op(self) -> imm[i32] => imm self.bag.items[self.current]
-	*: op(mut self) -> mut[i32] => mut self.bag.items[self.current]
+	*: op(self) -> imm[i32] => @self.bag.items[self.current]
+	*: op(mut self) -> ptr[i32] => @self.bag.items[self.current]
 }
 
 Countdown: own rec
@@ -62,7 +62,7 @@ Countdown: own rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 
 	drop: op
 	{
@@ -80,7 +80,7 @@ Steps: rec
 		ret self.left >= 0
 	}
 
-	*: op(mut self) -> mut[i32] => mut self.left
+	*: op(mut self) -> ptr[i32] => @self.left
 }
 
 make: fun -> Bag => Bag([1, 2, 3, 4], 4)
@@ -103,8 +103,8 @@ main: fun -> i32
 	for x in bag
 		total += x
 
-	for mut x in bag
-		x += 10
+	for @x in bag
+		*x += 10
 
 	for x in bag
 		printf("%d ", x)
@@ -135,7 +135,7 @@ main: fun -> i32
 	printf("\n%d\n", find(4))
 
 	var c = Countdown(6)
-	for x in mut c
+	for x in @c
 	{
 		if x == 4
 			break
@@ -143,7 +143,7 @@ main: fun -> i32
 
 	printf("\nleft %d\n", c.left)
 
-	for _ in mut c
+	for _ in @c
 		printf(".")
 
 	printf("\nleft %d\n", c.left)
@@ -154,9 +154,9 @@ main: fun -> i32
 		seen += x
 
 	var skipped = 0
-	for mut x in mut s
+	for @x in @s
 	{
-		x -= 1
+		*x -= 1
 		skipped += 1
 	}
 

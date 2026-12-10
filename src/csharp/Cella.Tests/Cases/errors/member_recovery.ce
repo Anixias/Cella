@@ -14,7 +14,7 @@ first: fun -> i32
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 	when (debug
 	{
 		extra: fun -> i32

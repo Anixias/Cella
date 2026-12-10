@@ -8,7 +8,6 @@ public sealed class EnumNode
 	Token identifier,
 	IEnumerable<Token> modifiers,
 	bool isExternal,
-	bool isRef,
 	ITypeNode? tagType,
 	IEnumerable<EnumCaseNode> cases,
 	IEnumerable<IDeclarationNode> members
@@ -20,7 +19,6 @@ public sealed class EnumNode
 	public ImmutableArray<Token> Modifiers { get; } = modifiers.ToImmutableArray();
 	public Token? Visibility { get; init; }
 	public bool IsExternal { get; } = isExternal;
-	public bool IsRef { get; } = isRef;
 	public bool IsOwn { get; init; }
 	public ITypeNode? TagType { get; } = tagType;
 	public ImmutableArray<EnumCaseNode> Cases { get; } = cases.ToImmutableArray();

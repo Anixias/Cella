@@ -1,6 +1,6 @@
 Hint at lib\lib.ce:11:2
 10 │ {
-11 │     internal: fun(imm self) -> i32 => 0
+11 │     internal: fun(self) -> i32 => 0
          ╘══════╛ 'internal' is never used
 
 20 5

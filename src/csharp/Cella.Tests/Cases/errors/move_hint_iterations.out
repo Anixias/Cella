@@ -3,14 +3,14 @@ Hint at move_hint_iterations.ce:22:1
 22 │ loopUse: fun -> i32
      ╘═════╛ 'loopUse' is never used
 
-Error at move_hint_iterations.ce:27:12
+Error at move_hint_iterations.ce:27:9
 26 │ {
-27 │     show(imm a)
-                  ^ Cannot use moved values
-                  | Moved on line 28 in an earlier iteration
+27 │     show(@a)
+               ^ Cannot use moved values
+               | Moved on line 28 in an earlier iteration
 
 Error at move_hint_iterations.ce:28:8
-27 │ show(imm a)
+27 │ show(@a)
 28 │ take(a)
           ^ Cannot use moved values
           | Moved here in an earlier iteration
@@ -20,22 +20,22 @@ Hint at move_hint_iterations.ce:34:1
 34 │ branches: fun(flag: bool) -> i32
      ╘══════╛ 'branches' is never used
 
-Error at move_hint_iterations.ce:42:16
+Error at move_hint_iterations.ce:42:13
 41 │ 
-42 │ ret showP(imm p)
-                   ^ Cannot use partly moved values
-                   | Moved on line 38
-                   | Moved on line 40
+42 │ ret showP(@p)
+                ^ Cannot use partly moved values
+                | Moved on line 38
+                | Moved on line 40
 
 Hint at move_hint_iterations.ce:45:1
 44 │ 
 45 │ maybe: fun(flag: bool) -> i32
      ╘═══╛ 'maybe' is never used
 
-Error at move_hint_iterations.ce:51:15
+Error at move_hint_iterations.ce:51:12
 50 │ 
-51 │ ret show(imm a)
-                  ^ Cannot use moved values
-                  | Moved on line 49
+51 │ ret show(@a)
+               ^ Cannot use moved values
+               | Moved on line 49
 
 [compilation failed]

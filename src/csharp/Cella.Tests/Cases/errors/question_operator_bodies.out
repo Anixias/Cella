@@ -1,8 +1,8 @@
-Error at question_operator_bodies.ce:23:44
+Error at question_operator_bodies.ce:23:48
 22 │ 
-23 │ ?: op(self) -> i32 => take(self.t) + take(self.t)
-                                               ╘════╛ Cannot use moved values
-                                                    | Moved on line 23
+23 │ ?: op(own self) -> i32 => take(self.t) + take(self.t)
+                                                   ╘════╛ Cannot use moved values
+                                                        | Moved on line 23
 
 Hint at question_operator_bodies.ce:55:1
 54 │ 

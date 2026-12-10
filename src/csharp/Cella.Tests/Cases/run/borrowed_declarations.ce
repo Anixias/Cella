@@ -27,7 +27,7 @@ TextureBox: own rec
 		own *self.pointer = texture
 	}
 
-	*: op(imm self) -> imm[Texture] => imm *self.pointer
+	*: op(self) -> imm[Texture] => @*self.pointer
 
 	drop: op
 	{
@@ -40,11 +40,11 @@ Shelf: own rec
 {
 	textures: array[Texture, 2]
 
-	[]: op(imm self, i: usize) -> imm[Texture] => imm self.textures[i]
+	[]: op(self, i: usize) -> imm[Texture] => @self.textures[i]
 
-	first: fun(imm self) -> i32
+	first: fun(self) -> i32
 	{
-		val texture = self.textures[0]
+		val texture = @self.textures[0]
 		ret texture.id
 	}
 }
@@ -57,31 +57,31 @@ Slot: own enum
 
 shared: val Texture = Texture(15)
 
-look: fun(imm texture: Texture) -> i32
+look: fun(texture: imm[Texture]) -> i32
 {
 	val same = texture
 	ret same.id
 }
 
-pick: fun(imm textures: array[Texture, 2], second: bool) -> i32
+pick: fun(textures: imm[array[Texture, 2]], second: bool) -> i32
 {
-	var chosen = textures[0]
+	var chosen = @(*textures)[0]
 	if second
-		chosen = textures[1]
+		chosen = @(*textures)[1]
 
 	ret chosen.id
 }
 
-measure[T]: fun(imm value: T) -> usize
+measure[T]: fun(value: imm[T]) -> usize
 {
 	val same = value
-	ret sizeOf(same)
+	ret sizeOf(*same)
 }
 
 boxes: fun
 {
 	val held = TextureBox(Texture(1))
-	val inside = *held
+	val inside = @*held
 	printf("box %d %d\n", inside.id, held.id)
 }
 
@@ -89,21 +89,21 @@ parameters: fun
 {
 	val texture = Texture(2)
 	val textures = [Texture(3), Texture(4)]
-	printf("parameters %d %d %d %d\n", look(imm texture), pick(imm textures, false), pick(imm textures, true),
-		i32(measure(imm texture)))
+	printf("parameters %d %d %d %d\n", look(@texture), pick(@textures, false), pick(@textures, true),
+		i32(measure(@texture)))
 }
 
 bindings: fun
 {
 	val textures = [Texture(5), Texture(6)]
-	for imm texture in textures
+	for @texture in textures
 	{
 		val same = texture
 		printf("loop %d\n", same.id)
 	}
 
 	var changed = [Texture(7), Texture(8)]
-	for mut texture in changed
+	for @texture in changed
 	{
 		texture.id += 10
 		val same = texture
@@ -127,7 +127,7 @@ captures: fun
 	val texture = Texture(10)
 	val show = fun
 	{
-		val same = texture
+		val same = @texture
 		printf("closure %d\n", same.id)
 	}
 
@@ -135,7 +135,7 @@ captures: fun
 	val owned = Texture(11)
 	val kept = own fun
 	{
-		val same = owned
+		val same = @owned
 		printf("own closure %d\n", same.id)
 	}
 
@@ -145,8 +145,8 @@ captures: fun
 others: fun
 {
 	val shelf = Shelf([Texture(12), Texture(13)])
-	val item = shelf[1]
-	val global = shared
+	val item = @shelf[1]
+	val global = @shared
 	printf("others %d %d %d\n", item.id, shelf.first(), global.id)
 }
 

@@ -7,12 +7,6 @@ ext
 
 Result[T, E]: enum { ok(value: T), err(error: E) }
 
-Nullable[T: null]: enum match T
-{
-	none = null
-	some(value) = else
-}
-
 Buffer: own rec
 {
 	id: i32
@@ -51,22 +45,6 @@ moved: fun
 	{
 		hold(val b) => printf("%d\n", b.id)
 		none => {}
-	}
-}
-
-dangling: fun
-{
-	var y = 0
-	var n: Nullable[imm[i32]] = some(imm y)
-	{
-		var x = 5
-		n = some(imm x)
-	}
-
-	match n
-	{
-		some(val v) => printf("%d\n", v)
-		none => printf("none\n")
 	}
 }
 

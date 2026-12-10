@@ -43,59 +43,49 @@ Error at property_declarations.ce:40:23
 40 │ set(self, value) => 0
                          ^ Cannot use values as statements
 
-Error at property_declarations.ce:43:26
-42 │ 
-43 │ borrowed: set(mut self, mut value: i32) => 0
-                             ╘═╛ Cannot take 'mut' parameters in setters
-
-Error at property_declarations.ce:47:16
-46 │ {
-47 │     get(self) -> i64 => 1
+Error at property_declarations.ce:45:16
+44 │ {
+45 │     get(self) -> i64 => 1
                       ╘═╛ 'get' must return 'i32'
 
-Error at property_declarations.ce:48:24
-47 │ get(self) -> i64 => 1
-48 │ set(mut self, value: u8) => 0
+Error at property_declarations.ce:46:24
+45 │ get(self) -> i64 => 1
+46 │ set(mut self, value: u8) => 0
                           ╘╛ 'value' must be 'i32'
+
+Error at property_declarations.ce:49:2
+48 │ 
+49 │ hp: get(self) -> i32 => 1
+     ╘╛ 'hp' is declared more than once in 'Unit'
 
 Error at property_declarations.ce:51:2
 50 │ 
-51 │ hp: get(self) -> i32 => 1
-     ╘╛ 'hp' is declared more than once in 'Unit'
+51 │ speed: get(self) -> i32 => 1
+     ╘═══╛ 'speed' is declared more than once in 'Unit'
 
 Error at property_declarations.ce:53:2
 52 │ 
-53 │ speed: get(self) -> i32 => 1
+53 │ speed: set(mut self, value: i32) => 0
      ╘═══╛ 'speed' is declared more than once in 'Unit'
 
-Error at property_declarations.ce:55:2
+Error at property_declarations.ce:55:15
 54 │ 
-55 │ speed: set(mut self, value: i32) => 0
-     ╘═══╛ 'speed' is declared more than once in 'Unit'
-
-Error at property_declarations.ce:57:15
-56 │ 
-57 │ secret: prop Node
+55 │ secret: prop Node
                   ╘══╛ 'Node' is less visible than 'secret'
 
-Error at property_declarations.ce:63:23
-62 │ 
-63 │ hidden: get(self) -> Node => Node(1)
+Error at property_declarations.ce:61:23
+60 │ 
+61 │ hidden: get(self) -> Node => Node(1)
                           ╘══╛ 'Node' is less visible than 'hidden'
 
-Error at property_declarations.ce:68:17
-67 │ get(self) => imm self.hp
-68 │ set(mut self, value) => 0
-                   ╘═══╛ Cannot use borrow types for parameters
-
-Error at property_declarations.ce:74:2
-73 │ {
-74 │     first
+Error at property_declarations.ce:66:2
+65 │ {
+66 │     first
          ╘═══╛ 'first' is declared more than once in 'Kind'
 
-Error at property_declarations.ce:75:2
-74 │ first
-75 │ first: get -> i32 => 1
+Error at property_declarations.ce:67:2
+66 │ first
+67 │ first: get -> i32 => 1
      ╘═══╛ 'first' is declared more than once in 'Kind'
 
 [compilation failed]

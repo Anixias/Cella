@@ -7,12 +7,12 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Ord: trait req Eq
 {
-	<: op(imm a: Self, imm b: Self) -> bool
+	<: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Ord
@@ -20,22 +20,22 @@ f64: impl Eq
 
 Describe: trait
 {
-	name: fun(imm self) -> cstr
+	name: fun(self) -> cstr
 }
 
 [T]: impl Describe
 {
-	name: fun(imm self) -> cstr => "anything"
+	name: fun(self) -> cstr => "anything"
 }
 
 [T: Eq]: impl Describe
 {
-	name: fun(imm self) -> cstr => "comparable"
+	name: fun(self) -> cstr => "comparable"
 }
 
 [T: Ord]: impl Describe
 {
-	name: fun(imm self) -> cstr => "ordered"
+	name: fun(self) -> cstr => "ordered"
 }
 
 Plain: rec
@@ -47,12 +47,12 @@ Named: rec impl Describe
 {
 	value: i32
 
-	name: fun(imm self) -> cstr => "named"
+	name: fun(self) -> cstr => "named"
 }
 
-describe[T]: fun(imm value: T) -> cstr => value.name()
-describeEq[T: Eq]: fun(imm value: T) -> cstr => value.name()
-describeDyn: fun(imm value: dyn[Describe]) -> cstr => value.name()
+describe[T]: fun(value: imm[T]) -> cstr => value.name()
+describeEq[T: Eq]: fun(value: imm[T]) -> cstr => value.name()
+describeDyn: fun(value: imm[dyn[Describe]]) -> cstr => value.name()
 
 main: fun -> i32
 {
@@ -61,9 +61,9 @@ main: fun -> i32
 	val plain = Plain(3)
 	val named = Named(4)
 	printf("%s %s %s %s\n", number.name(), real.name(), plain.name(), named.name())
-	printf("%s %s %s %s\n", describe(imm number), describe(imm real), describe(imm plain), describe(imm named))
-	printf("%s %s\n", describeEq(imm number), describeEq(imm real))
-	printf("%s %s %s %s\n", describeDyn(imm number), describeDyn(imm real), describeDyn(imm plain),
-		describeDyn(imm named))
+	printf("%s %s %s %s\n", describe(@number), describe(@real), describe(@plain), describe(@named))
+	printf("%s %s\n", describeEq(@number), describeEq(@real))
+	printf("%s %s %s %s\n", describeDyn(@number), describeDyn(@real), describeDyn(@plain),
+		describeDyn(@named))
 	ret 0
 }

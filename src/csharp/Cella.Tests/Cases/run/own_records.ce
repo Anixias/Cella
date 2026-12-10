@@ -15,7 +15,7 @@ Countdown: own rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 }
 
 Ticket: own enum
@@ -25,18 +25,18 @@ Ticket: own enum
 }
 
 finish: fun(c: Countdown) -> i32 => c.left
-peek: fun(imm c: Countdown) -> i32 => c.left
+peek: fun(c: imm[Countdown]) -> i32 => c.left
 
 main: fun -> i32
 {
 	var c = Countdown(4)
-	for x in mut c
+	for x in @c
 	{
 		if x == 2
 			break
 	}
 
-	printf("%d %d\n", peek(imm c), c.left)
+	printf("%d %d\n", peek(@c), c.left)
 	val d = c
 	for x in d
 		printf("%d ", x)

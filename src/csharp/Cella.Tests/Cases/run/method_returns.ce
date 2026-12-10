@@ -20,7 +20,7 @@ Enemy: own rec
 	hp: i32
 }
 
-Label: ref rec
+Label: rec
 {
 	buffer: imm[Buffer]
 }
@@ -30,37 +30,37 @@ Party: own rec
 	members: array[Enemy, 2]
 	leaderIndex: usize
 
-	leader: fun(imm self) -> imm[Enemy] => imm self.members[self.leaderIndex]
+	leader: fun(self) -> imm[Enemy] => @self.members[self.leaderIndex]
 
-	leaderMut: fun(mut self) -> mut[Enemy] => mut self.members[self.leaderIndex]
+	leaderMut: fun(mut self) -> ptr[Enemy] => @self.members[self.leaderIndex]
 
-	strongest: fun(imm self) -> imm[Enemy]
+	strongest: fun(self) -> imm[Enemy]
 	{
 		if self.members[0].hp >= self.members[1].hp
-			ret imm self.members[0]
-		ret imm self.members[1]
+			ret @self.members[0]
+		ret @self.members[1]
 	}
 
-	find: fun(imm self, imm key: Buffer) -> imm[Enemy] => imm self.members[usize(key.id)]
+	find: fun(self, key: imm[Buffer]) -> imm[Enemy] => @self.members[usize(key.id)]
 
-	findMut: fun(mut self, mut key: Buffer) -> mut[Enemy]
+	findMut: fun(mut self, key: ptr[Buffer]) -> ptr[Enemy]
 	{
 		key.id += 1
-		ret mut self.members[usize(key.id)]
+		ret @self.members[usize(key.id)]
 	}
 
-	bufferOf: fun(imm self, label: Label) -> imm[Buffer] => label.buffer
+	bufferOf: fun(self, label: Label) -> imm[Buffer] => label.buffer
 
-	stronger: fun(imm a: Enemy, imm b: Enemy) -> imm[Enemy]
+	stronger: fun(a: imm[Enemy], b: imm[Enemy]) -> imm[Enemy]
 	{
 		if a.hp >= b.hp
-			ret imm a
-		ret imm b
+			ret a
+		ret b
 	}
 
-	best: fun(imm self) -> imm[Enemy] => stronger(imm self.members[0], imm self.members[1])
+	best: fun(self) -> imm[Enemy] => stronger(@self.members[0], @self.members[1])
 
-	bestLeader: fun(imm self) -> imm[Enemy] => self.leader()
+	bestLeader: fun(self) -> imm[Enemy] => self.leader()
 }
 
 Slot: own enum
@@ -68,10 +68,10 @@ Slot: own enum
 	small(buffer: Buffer)
 	large(buffer: Buffer, extra: i32)
 
-	buffer: fun(imm self) -> imm[Buffer] => match self
+	buffer: fun(self) -> imm[Buffer] => match self
 	{
-		small(val buffer) => buffer
-		large(val buffer, val extra) => buffer
+		small(@buffer) => buffer
+		large(@buffer, val extra) => buffer
 	}
 }
 
@@ -84,15 +84,16 @@ main: fun -> i32
 	party.leaderMut().hp += 10
 	printf("%d %d ", party.strongest().name.id, party.members[0].hp)
 
-	val found = party.find(Buffer(1))
+	val temporary1 = Buffer(1)
+	val found = party.find(@temporary1)
 	var key = Buffer(0)
-	val again = party.findMut(mut key)
+	val again = party.findMut(@key)
 	key = Buffer(5)
 	again.hp += 1
 	printf("%d %d %d ", found.name.id, again.name.id, party.members[1].hp)
 
 	var buffer = Buffer(9)
-	val got = party.bufferOf(Label(imm buffer))
+	val got = party.bufferOf(Label(@buffer))
 	printf("%d %d %d ", got.id, party.best().name.id, party.bestLeader().name.id)
 
 	val slot = Slot.large(Buffer(7), 3)

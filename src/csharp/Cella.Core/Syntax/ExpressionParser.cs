@@ -39,7 +39,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		TokenType.KeywordAlignOf,
 		TokenType.KeywordNameOf,
 		TokenType.KeywordMatch,
-		TokenType.KeywordMut,
 		TokenType.KeywordOwn,
 		TokenType.KeywordImm,
 		TokenType.KeywordSelf,
@@ -140,8 +139,8 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	private static readonly HashSet<TokenType> _bindingModes =
 	[
 		TokenType.KeywordVal,
-		TokenType.KeywordMut,
-		TokenType.KeywordVar
+		TokenType.KeywordVar,
+		TokenType.OpAt
 	];
 	
 	private static readonly HashSet<TokenType> _relationalPatternOps =
@@ -257,9 +256,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	private OwnExpressionNode Own(Token keyword, IExpressionNode value) =>
 		new(keyword, value, Span(keyword.SourceLocation, Extent(value)));
 	
-	private BorrowExpressionNode Borrow(Token keyword, IExpressionNode value) =>
-		new(keyword, value, Span(keyword.SourceLocation, Extent(value)));
-	
 	private SpreadExpressionNode Spread(Token ellipsis, IExpressionNode value) =>
 		new(value, Span(ellipsis.SourceLocation, Extent(value)));
 	
@@ -303,27 +299,16 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	
 	private IExpressionNode ParseIs(ref int index)
 	{
-		var start = index;
-		if (Match(ref index, out var mode, TokenType.KeywordMut))
-		{
-			var value = ParseComparison(ref index);
-			if (!IsNextNewline(index) && Match(ref index, TokenType.KeywordIs))
-				return ParsePatternTest(ref index, mode, value);
-			
-			index = start;
-		}
-		
 		var node = ParseComparison(ref index);
 		return IsNextNewline(index) || !Match(ref index, TokenType.KeywordIs)
 			? node
-			: ParsePatternTest(ref index, null, node);
+			: ParsePatternTest(ref index, node);
 	}
 	
-	private IsExpressionNode ParsePatternTest(ref int index, Token? mode, IExpressionNode value)
+	private IsExpressionNode ParsePatternTest(ref int index, IExpressionNode value)
 	{
 		var pattern = ParsePattern(ref index);
-		return new IsExpressionNode(mode, value, pattern, Span(mode?.SourceLocation ?? Extent(value),
-			pattern.SourceLocation));
+		return new IsExpressionNode(value, pattern, Span(Extent(value), pattern.SourceLocation));
 	}
 	
 	public delegate bool? ConditionParser(ref int index);
@@ -334,20 +319,23 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	public PatternNode ParsePattern(ref int index)
 	{
 		var pattern = ParseUnboundPattern(ref index);
-		return !IsNextNewline(index) && Match(ref index, out var name, TokenType.Identifier)
+		if (IsNextNewline(index))
+			return pattern;
+		
+		if (Peek(index, TokenType.OpAt) && Peek(index + 1, TokenType.Identifier) &&
+		    Tokens[index + 1].Line == Tokens[index].Line)
+		{
+			var at = Tokens[index++];
+			return pattern.WithBinding(PatternNode.CreateBinding(at, Tokens[index++]));
+		}
+		
+		return Match(ref index, out var name, TokenType.Identifier)
 			? pattern.WithBinding(PatternNode.CreateBinding(null, name))
 			: pattern;
 	}
 	
 	private PatternNode ParseUnboundPattern(ref int index)
 	{
-		if (StartsBorrowType(index))
-		{
-			var borrow = ParseType(ref index);
-			throw new ParseException(new Diagnostic(DiagnosticSeverity.Error, borrow.SourceLocation,
-				"Cannot test for borrow types"));
-		}
-		
 		if (Match(ref index, out var relation, _relationalPatternOps))
 			return PatternNode.CreateRelational(relation, ParseBitwiseOr(ref index));
 		
@@ -625,10 +613,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		return node;
 	}
 	
-	private bool StartsBorrowType(int index) =>
-		(Peek(index, TokenType.KeywordImm) || Peek(index, TokenType.KeywordMut)) &&
-		Peek(index + 1, TokenType.OpOpenBracket);
-	
 	private IExpressionNode ParseUnary(ref int index)
 	{
 		EnsureStack(index);
@@ -638,10 +622,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 				throw new ParseException(new Diagnostic(DiagnosticSeverity.Error, ownKeyword.SourceLocation,
 					"Cannot name 'own fun' types"));
 			
-			if (Match(ref index, out var ownedBorrow, TokenSets.BorrowKeywords))
-				throw new ParseException(new Diagnostic(DiagnosticSeverity.Error, ownedBorrow.SourceLocation,
-					$"Cannot combine 'own' and '{ownedBorrow.Text}'"));
-			
 			return !Peek(index + 1, TokenType.OpOpenBracket) && Match(ref index, out var lambda, TokenType.KeywordFun)
 				? ParseLambda(ref index, lambda, ownKeyword)
 				: Own(ownKeyword, ParseOperand(ref index));
@@ -649,9 +629,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		
 		if (Match(ref index, out var atomicKeyword, TokenType.KeywordAtomic))
 			return ParseAtomic(ref index, atomicKeyword);
-		
-		if (!StartsBorrowType(index) && Match(ref index, out var borrowKeyword, TokenSets.BorrowKeywords))
-			return Borrow(borrowKeyword, ParseOperand(ref index));
 		
 		if (!Match(ref index, out var op, _unaryPrefixOps))
 			return ParsePrimary(ref index);
@@ -811,7 +788,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		}
 		else if (!Peek(index + 1, TokenType.OpOpenBracket) && Match(ref index, out var lambda, TokenType.KeywordFun))
 			return ParseLambda(ref index, lambda);
-		else if (StartsFunctionType(index) || StartsBorrowType(index) || Peek(index, TokenType.KeywordDyn))
+		else if (StartsFunctionType(index) || Peek(index, TokenType.KeywordImm) || Peek(index, TokenType.KeywordDyn))
 			node = new TypeExpressionNode(ParseType(ref index));
 		else if (Match(ref index, out var identifier, TokenType.Identifier))
 			node = new VarExpressionNode(identifier);
@@ -895,14 +872,13 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	
 	private LambdaParameterNode ParseLambdaParameter(ref int index)
 	{
-		Token? mode = Match(ref index, out var keyword, TokenSets.ParameterModes) ? keyword : null;
 		if (!Match(ref index, out var identifier, TokenType.Identifier))
 			throw IsReservedWord(index)
 				? new ParseException(new Diagnostic(DiagnosticSeverity.Error, Tokens[index].SourceLocation,
 					DescribeReservedWord(Tokens[index])))
 				: Expected(index, "a parameter name");
 		
-		return new(mode, identifier, Match(ref index, TokenType.OpColon) ? ParseType(ref index) : null);
+		return new(identifier, Match(ref index, TokenType.OpColon) ? ParseType(ref index) : null);
 	}
 	
 	private bool StartsFunctionType(int index) => Peek(index, TokenType.KeywordFun) ||
@@ -913,7 +889,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	
 	private MatchExpressionNode ParseMatch(ref int index, Token keyword)
 	{
-		Token? mode = Match(ref index, out var modeKeyword, TokenType.KeywordMut) ? modeKeyword : null;
 		var value = ParseExpression(ref index);
 		if (!Match(ref index, out var openBrace, TokenType.OpOpenBrace))
 		{
@@ -922,14 +897,14 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 			
 			Recover(Expected(index - 1, "'{'").Diagnostic);
 			var (start, end) = keyword.SourceLocation;
-			return new MatchExpressionNode(keyword, mode, value, [], new(start, end.Join(value.SourceLocation.Range)));
+			return new MatchExpressionNode(keyword, value, [], new(start, end.Join(value.SourceLocation.Range)));
 		}
 		
 		var arms = new List<MatchExpressionArmNode>();
 		var closeBrace = ParseMatchArms(ref index, openBrace, arms);
 		var (source, range) = keyword.SourceLocation;
 		range = range.Join(closeBrace.SourceLocation.Range);
-		return new MatchExpressionNode(keyword, mode, value, arms, new(source, range));
+		return new MatchExpressionNode(keyword, value, arms, new(source, range));
 	}
 	
 	private Token ParseMatchArms(ref int index, Token openBrace, List<MatchExpressionArmNode> arms)
@@ -1329,9 +1304,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	
 	private IExpressionNode ParseArgument(ref int index)
 	{
-		if (!StartsBorrowType(index) && Match(ref index, out var keyword, TokenType.KeywordMut))
-			return Borrow(keyword, ParseExpression(ref index));
-		
 		return Match(ref index, out var ellipsis, TokenType.OpDotDotDot)
 			? Spread(ellipsis, ParseExpression(ref index))
 			: ParseExpression(ref index);

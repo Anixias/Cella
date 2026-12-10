@@ -18,7 +18,7 @@ Readings: own rec
 {
 	values: array[i32, 2]
 
-	[]: op(imm self, i: usize) -> imm[i32] => imm self.values[i]
+	[]: op(self, i: usize) -> imm[i32] => @self.values[i]
 
 	drop: op
 	{
@@ -29,35 +29,46 @@ Slots: rec
 {
 	values: array[i32, 2]
 
-	[]: op(mut self, i: usize) -> mut[i32] => mut self.values[i]
+	[]: op(mut self, i: usize) -> ptr[i32] => @self.values[i]
 }
 
 Boxes: own rec
 {
 	values: array[Buffer, 2]
 
-	[]: op(imm self, i: usize) -> imm[Buffer] => imm self.values[i]
+	[]: op(self, i: usize) -> imm[Buffer] => @self.values[i]
 
 	drop: op
 	{
 	}
 }
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
-bump: fun(mut value: u8)
+bump: fun(value: ptr[u8])
 {
-	value += 1
+	*value += 1
+}
+
+addReading: fun
+{
+	var readings = Readings([1, 2])
+	addTen(@readings[1])
+}
+
+bumpText: fun
+{
+	var text = "abc"
+	bump(@text[1])
 }
 
 main: fun -> i32
 {
 	var readings = Readings([1, 2])
 	readings[0] = 5
-	addTen(mut readings[1])
 	val slots = Slots([1, 2])
 	val first = slots[0]
 	val boxes = Boxes([Buffer(1), Buffer(2)])
@@ -66,7 +77,6 @@ main: fun -> i32
 	var text = "abc"
 	text[0] = 65
 	text[1] += 1
-	bump(mut text[1])
 	const c: cstr = "xyz"
 	c[0] = 66
 	val past = "abc"[3]

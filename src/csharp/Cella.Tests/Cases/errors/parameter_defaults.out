@@ -1,10 +1,10 @@
-Error at parameter_defaults.ce:17:34
+Error at parameter_defaults.ce:17:30
 16 │ {
-17 │     log: fun(imm self, level: i32 = 0)
-                                         ^ Cannot declare defaults in traits
+17 │     log: fun(self, level: i32 = 0)
+                                     ^ Cannot declare defaults in traits
 
 Error at parameter_defaults.ce:18:22
-17 │ log: fun(imm self, level: i32 = 0)
+17 │ log: fun(self, level: i32 = 0)
 18 │ new: op(size: i32 = 0)
                          ^ Cannot declare defaults in traits
 
@@ -23,29 +23,24 @@ Error at parameter_defaults.ce:30:28
 30 │ order: fun(first: i32 = 0, second: i32) {}
                                 ╘════╛ Cannot take parameters without defaults after parameters with defaults
 
-Error at parameter_defaults.ce:31:30
+Error at parameter_defaults.ce:31:35
 30 │ order: fun(first: i32 = 0, second: i32) {}
-31 │ writes: fun(mut value: i32 = 0) {}
-                                  ^ Cannot declare defaults for 'mut' parameters
-
-Error at parameter_defaults.ce:32:35
-31 │ writes: fun(mut value: i32 = 0) {}
-32 │ packs: fun(...values: View[i32] = View[i32](null, 0)) {}
+31 │ packs: fun(...values: View[i32] = View[i32](null, 0)) {}
                                        ╘════════════════╛ Cannot declare defaults for variadic parameters
 
-Error at parameter_defaults.ce:33:26
-32 │ packs: fun(...values: View[i32] = View[i32](null, 0)) {}
-33 │ called: fun(value: i32 = make()) {}
+Error at parameter_defaults.ce:32:26
+31 │ packs: fun(...values: View[i32] = View[i32](null, 0)) {}
+32 │ called: fun(value: i32 = make()) {}
                               ╘════╛ The default value of 'value' must be a constant
 
-Error at parameter_defaults.ce:34:25
-33 │ called: fun(value: i32 = make()) {}
-34 │ wrong: fun(value: i32 = "text") {}
+Error at parameter_defaults.ce:33:25
+32 │ called: fun(value: i32 = make()) {}
+33 │ wrong: fun(value: i32 = "text") {}
                              ╘════╛ Cannot convert type 'string literal' to 'i32'
 
-Error at parameter_defaults.ce:35:32
-34 │ wrong: fun(value: i32 = "text") {}
-35 │ generic[T]: fun(imm value: T = 5) {}
-                                    ^ Cannot convert type 'integer literal' to 'T'
+Error at parameter_defaults.ce:34:28
+33 │ wrong: fun(value: i32 = "text") {}
+34 │ generic[T]: fun(value: T = 5) {}
+                                ^ Cannot convert type 'integer literal' to 'T'
 
 [compilation failed]

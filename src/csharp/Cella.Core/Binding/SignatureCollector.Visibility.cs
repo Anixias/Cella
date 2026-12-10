@@ -1,6 +1,5 @@
 ﻿using Cella.Core.Symbols;
 using Cella.Core.Syntax.Nodes;
-using Cella.Core.Text;
 using Cella.Diagnostics;
 
 namespace Cella.Core.Binding;
@@ -39,7 +38,6 @@ public sealed partial class SignatureCollector
 			trait.Trait.Visibility < visibility ? fstr : FindHiddenArgument(trait, visibility),
 		TraitType trait => trait.Trait.Visibility < visibility ? trait : FindHiddenArgument(trait, visibility),
 		PointerType pointer => FindHiddenType(pointer.BaseType, visibility),
-		BorrowType borrow => FindHiddenType(borrow.Target, visibility),
 		ArrayType array => FindHiddenType(array.ElementType, visibility),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType)
 			.Select(part => FindHiddenType(part, visibility))
@@ -77,14 +75,4 @@ public sealed partial class SignatureCollector
 	
 	private static Symbol? GetVisibilityOwner(ResolutionContext context) =>
 		context.ImplBlock is { IsExtension: true } ? null : (Symbol?)context.Trait ?? context.ContainingType;
-	
-	private static Diagnostic ReportStoredBorrow(ITypeNode type, Token name, IEnumerable<Token> modifiers,
-		string kinds, string keyword)
-	{
-		var prefix = string.Concat(modifiers.Select(static modifier => $"{modifier.Text} "));
-		return new(DiagnosticSeverity.Error, type.SourceLocation, $"Cannot store borrows in {kinds} that aren't 'ref'")
-		{
-			Hints = [$"Did you mean '{name.Text}: {prefix}ref {keyword}'?"]
-		};
-	}
 }

@@ -1,12 +1,12 @@
 Hint at atomic_generics.ce:12:2
 11 │ 
-12 │ bump: fun(self, amount: T) -> T => atomic *@self.value += amount
+12 │ bump: fun(mut self, amount: T) -> T => atomic *@self.value += amount
      ╘══╛ 'bump' is never used
 
-Error at atomic_generics.ce:19:37
+Error at atomic_generics.ce:19:33
 18 │ 
-19 │ load: fun(imm self) -> T => atomic *@self.value
-                                        ╘══════════╛ Cannot access 'T' values atomically
+19 │ load: fun(self) -> T => atomic *@self.value
+                                    ╘══════════╛ Cannot access 'T' values atomically
 
 Error at atomic_generics.ce:24:15
 23 │ {

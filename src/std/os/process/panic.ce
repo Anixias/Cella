@@ -4,7 +4,7 @@ when windows
 {
 	ext
 	{
-		write: ext("_write") fun(fd: i32, data: ptr, count: u32) -> i32
+		write: ext("_write") fun(fd: i32, data: imm, count: u32) -> i32
 		failFast: ext("RaiseFailFastException") fun(record: ptr, context: ptr, flags: u32) -> never
 	}
 	
@@ -30,7 +30,7 @@ else
 {
 	ext
 	{
-		write: fun(fd: i32, data: ptr, count: usize) -> isize
+		write: fun(fd: i32, data: imm, count: usize) -> isize
 		abort: fun -> never
 	}
 	

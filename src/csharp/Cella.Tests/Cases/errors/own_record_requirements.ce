@@ -61,14 +61,14 @@ Kept: rec
 	token: Token
 }
 
-Viewed: ref rec
+Viewed: rec
 {
 	value: imm[i32]
 
 	drop: op {}
 }
 
-Lent: own ref rec
+Lent: own rec
 {
 	value: imm[i32]
 	file: File

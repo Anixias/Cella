@@ -7,7 +7,7 @@ ext
 
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 	scale: fun(mut self, factor: f64)
 }
 
@@ -22,16 +22,19 @@ Circle: rec impl Shape
 	}
 }
 
-describe: fun(imm shape: dyn[Shape]) -> f64 => shape.area()
+describe: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area()
 
-grow: fun(mut shape: dyn[Shape]) => shape.scale(3.0)
+grow: fun(shape: ptr[dyn[Shape]]) => shape.scale(3.0)
 
 main: fun -> i32
 {
-	val measure: fun[imm dyn[Shape] -> f64] = describe
-	val stretch: fun[mut dyn[Shape]] = grow
+	val measure: fun[imm[dyn[Shape]] -> f64] = describe
+	val stretch: fun[ptr[dyn[Shape]]] = grow
 	var c = Circle(2.0)
-	stretch(mut c)
-	printf("%.1f %.1f %.1f\n", measure(imm c), describe(Circle(5.0)), dyn[Shape](Circle(7.0)).area())
+	stretch(@c)
+	{
+		val temporary1 = Circle(5.0)
+		printf("%.1f %.1f %.1f\n", measure(@c), describe(@temporary1), dyn[Shape](Circle(7.0)).area())
+	}
 	ret 0
 }

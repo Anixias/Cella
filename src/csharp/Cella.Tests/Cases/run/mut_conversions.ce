@@ -5,23 +5,23 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt set usize
 
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
 	}
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
+	as[const N: usize]: op(values: imm[array[T, N]]) -> View[T] => View[T](values, N)
 
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
 }
 
-Span[T]: ref rec
+Span[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -32,9 +32,9 @@ Span[T]: ref rec
 		self.length = length
 	}
 
-	as[const N: usize]: op(mut values: array[T, N]) -> Span[T] => Span[T](@values, N)
+	as[const N: usize]: op(values: ptr[array[T, N]]) -> Span[T] => Span[T](values, N)
 
-	[]: op(self, i: usize) -> mut[T] => mut self.data[i]
+	[]: op(self, i: usize) -> ptr[T] => @self.data[i]
 }
 
 fill: fun(values: Span[i32], value: i32)
@@ -60,26 +60,27 @@ Grid: rec
 	cells: array[i32, 4]
 }
 
-reset: fun(mut values: array[i32, 4]) => fill(mut values, 0)
+reset: fun(values: ptr[array[i32, 4]]) => fill(values, 0)
 
 main: fun -> i32
 {
 	var three = [1, 2, 3]
 	var five = [1, 2, 3, 4, 5]
-	fill(mut three, 7)
-	fill(mut five, 9)
+	fill(@three, 7)
+	fill(@five, 9)
 	printf("%d %d %d %d\n", three[0], three[2], five[0], five[4])
 
 	var four = [1, 2, 3, 4]
-	val s = Span[i32](mut four)
+	val s = Span[i32](@four)
 	s[1] = 20
 	printf("%d ", four[1])
 	var grid = Grid([1, 1, 1, 1])
-	fill(mut grid.cells, 5)
-	reset(mut four)
+	fill(@grid.cells, 5)
+	reset(@four)
 	printf("%d %d %d\n", s[1], four[3], grid.cells[2])
 
 	var pair = [8, 9]
-	printf("%d %d %d\n", process(pair), process(mut pair), pair[0])
+	val readOnly: imm[array[i32, 2]] = @pair
+	printf("%d %d %d\n", process(readOnly), process(@pair), pair[0])
 	ret 0
 }

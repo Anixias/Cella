@@ -19,7 +19,7 @@ Point: rec
 
 wrap[T: null]: fun(value: T) -> Nullable[T] => some(value)
 
-unwrap[T: null]: fun(imm n: Nullable[T]) -> T => T(n)
+unwrap[T: null]: fun(n: imm[Nullable[T]]) -> T => T(*n)
 
 describe: fun(s: Socket) -> i32 => match s { valid(val h) => h }
 
@@ -28,12 +28,16 @@ main: fun -> i32
 	val a = wrap(5)
 	val b = wrap[Point](Point(1))
 	var s = Socket(3)
-	match mut s
-	{
-		valid(val h) => h = 4
-		invalid => s = invalid
-	}
-
 	val raw = f32(s)
 	ret 0
+}
+
+writes: fun
+{
+	var s = Socket(3)
+	match s
+	{
+		valid(@h) => *h = 4
+		invalid => s = invalid
+	}
 }

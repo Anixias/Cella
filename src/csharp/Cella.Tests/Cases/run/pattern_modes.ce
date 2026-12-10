@@ -17,16 +17,16 @@ Unit: rec
 	effect: Effect
 }
 
-heal: fun(mut amount: i32)
+heal: fun(amount: ptr[i32])
 {
-	amount += 100
+	*amount += 100
 }
 
-boost: fun(mut e: Effect)
+boost: fun(e: ptr[Effect])
 {
-	match mut e
+	match *e
 	{
-		hit(val n) => n *= 2
+		hit(@n) => *n *= 2
 		else => {}
 	}
 }
@@ -41,53 +41,53 @@ describe: fun(e: Effect) -> i32 => match e
 main: fun -> i32
 {
 	var e = Effect.hit(5)
-	match mut e
+	match e
 	{
-		hit(val n) => n += 1
+		hit(@n) => *n += 1
 		else => {}
 	}
 	printf("%d\n", describe(e))
 
-	if mut e is hit(val n)
-		n += 10
+	if e is hit(@n)
+		*n += 10
 	printf("%d\n", describe(e))
 
 	var p = Effect.pair(1, 2)
-	if p is pair(mut a, val b)
-		a = b * 10
+	if p is pair(@a, val b)
+		*a = b * 10
 	printf("%d\n", describe(p))
 
 	var units = [Unit(Effect.hit(1)), Unit(Effect.none)]
-	match mut units[0].effect
+	match units[0].effect
 	{
-		hit(val n) => heal(mut n)
+		hit(@n) => heal(n)
 		else => {}
 	}
 	printf("%d\n", describe(units[0].effect))
 
-	boost(mut e)
+	boost(@e)
 	printf("%d\n", describe(e))
 
 	val pointer = @e
-	if mut *pointer is hit(val n)
-		n = 3
-	if mut (e) is hit(val n)
-		n += 1
+	if *pointer is hit(@n)
+		*n = 3
+	if (e) is hit(@n)
+		*n += 1
 	printf("%d\n", describe(e))
 
-	val total = match mut p
+	val total = match p
 	{
-		pair(val l, val r) => l + r
+		pair(@l, @r) => *l + *r
 		else => 0
 	}
 	printf("%d\n", total)
 
-	if mut p is pair(val l, val r) && l > 10
-		r = l + r
+	if p is pair(@l, @r) && *l > 10
+		*r = *l + *r
 	printf("%d\n", describe(p))
 
-	if p is pair(mut _, mut right)
-		right = 0
+	if p is pair(@_, @right)
+		*right = 0
 	printf("%d\n", describe(p))
 	ret 0
 }

@@ -16,9 +16,9 @@ Effect: enum
 	hit(amount: i32)
 }
 
-damage: fun(mut hp: i32, amount: i32)
+damage: fun(hp: ptr[i32], amount: i32)
 {
-	hp -= amount
+	*hp -= amount
 }
 
 show: fun(x: i32) {}
@@ -29,18 +29,16 @@ main: fun -> i32
 	var big: i64 = 5
 	damage(hp, 3)
 	damage(7, 3)
-	damage(mut big, 3)
-	show(mut hp)
-	val point = Point(mut hp)
-	val effect = Effect.hit(mut hp)
-	val converted = i32(mut hp)
-	printf("%d\n", mut hp)
+	damage(@big, 3)
+	show(@hp)
+	val point = Point(@hp)
+	val effect = Effect.hit(@hp)
+	val converted = i32(@hp)
 	var callback: fun[i32] = show
-	callback(mut hp)
+	callback(@hp)
 	val f = damage
 	f(hp, 3)
-	f(mut big, 3)
-	var g: fun[ptr[i32], i32] = damage
+	f(@big, 3)
 	var h: fun[i32, i32] = damage
 	ret 0
 }

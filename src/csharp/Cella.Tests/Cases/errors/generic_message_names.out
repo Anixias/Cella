@@ -1,7 +1,7 @@
-Error at generic_message_names.ce:6:32
+Error at generic_message_names.ce:6:28
 5 │ value: T
-6 │ deep: get(imm self) -> i32 => Box[ptr[T]](null).deep
-                                  ╘════════════════════╛ Instantiating 'Box.deep' never ends
+6 │ deep: get(self) -> i32 => Box[ptr[T]](null).deep
+                              ╘════════════════════╛ Instantiating 'Box.deep' never ends
 
 Hint at generic_message_names.ce:9:13
 8 │ 

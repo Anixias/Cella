@@ -5,7 +5,7 @@ Option[T]: enum
 	none
 	some(value: T)
 
-	?: op(self) -> T => match self
+	?: op(own self) -> T => match self
 	{
 		some(val value) => value
 		none => break

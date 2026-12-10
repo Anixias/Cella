@@ -27,8 +27,7 @@ public sealed partial class TypePool
 	private readonly Dictionary<(TypeSymbol, BigInteger), ArrayType> _arrayTypes = [];
 	private readonly Dictionary<(TypeSymbol, TypeParameterSymbol), ArrayType> _parametricArrayTypes = [];
 	private readonly Dictionary<BigInteger, ValueArgumentType> _valueArguments = [];
-	private readonly Dictionary<TypeSymbol, PointerType> _pointerTypes = [];
-	private readonly Dictionary<(TypeSymbol, bool), BorrowType> _borrowTypes = [];
+	private readonly Dictionary<(TypeSymbol, bool), PointerType> _pointerTypes = [];
 	private readonly Dictionary<TraitType, DynType> _dynTypes = [];
 	private readonly Dictionary<TypeParameterSymbol, DynType> _parameterDynTypes = [];
 	private readonly Dictionary<TraitSymbol, List<TraitType>> _traitTypes = [];
@@ -54,7 +53,6 @@ public sealed partial class TypePool
 	private readonly Dictionary<EnumCaseSymbol, ImmutableArray<BigInteger>> _matchValues = [];
 	private readonly Dictionary<NamedTypeSymbol, List<NamedTypeSymbol>> _instances = [];
 	private readonly HashSet<NamedTypeSymbol> _completedInstances = [];
-	private readonly HashSet<NamedTypeSymbol> _borrowChecks = [];
 	private readonly Dictionary<FunctionSymbol, List<FunctionInfo>> _functionInstances = [];
 	private readonly Dictionary<FunctionSymbol, FunctionInfo> _genericFunctions = [];
 	private readonly Dictionary<GlobalSymbol, GlobalInfo> _genericGlobals = [];
@@ -72,8 +70,6 @@ public sealed partial class TypePool
 	private readonly HashSet<TypeParameterSymbol> _blanketBoundsInProgress = [];
 	private readonly HashSet<(TypeSymbol Type, TraitSymbol Trait)> _blanketLookupsInProgress = [];
 	private readonly HashSet<(Conformance Template, TypeSymbol Type)> _instancesInProgress = [];
-	private readonly Dictionary<TraitSymbol, BorrowForwarding> _borrowForwarding = [];
-	private readonly Dictionary<BorrowType, IReadOnlyList<Conformance>> _forwardedConformances = [];
 	
 	private readonly Dictionary<(Conformance Template, TypeSymbol Type), IReadOnlyList<Conformance>>
 		_conformanceInstances = [];
@@ -110,12 +106,19 @@ public sealed partial class TypePool
 	
 	public void CreateNativeMembers()
 	{
-		// ptr <-> usize/isize
-		var ptr = NativeSymbols.VoidPtr;
-		ConversionTable.Add(new NativeConversion(ptr, NativeSymbols.UIntSize, ConversionKind.Explicit, 0));
-		ConversionTable.Add(new NativeConversion(NativeSymbols.UIntSize, ptr, ConversionKind.Explicit, 0));
-		ConversionTable.Add(new NativeConversion(ptr, NativeSymbols.IntSize, ConversionKind.Explicit, 0));
-		ConversionTable.Add(new NativeConversion(NativeSymbols.IntSize, ptr, ConversionKind.Explicit, 0));
+		foreach (var ptr in new[] { NativeSymbols.VoidPtr, NativeSymbols.ReadOnlyVoidPtr })
+		{
+			ConversionTable.Add(new NativeConversion(ptr, NativeSymbols.UIntSize, ConversionKind.Explicit, 0));
+			ConversionTable.Add(new NativeConversion(NativeSymbols.UIntSize, ptr, ConversionKind.Explicit, 0));
+			ConversionTable.Add(new NativeConversion(ptr, NativeSymbols.IntSize, ConversionKind.Explicit, 0));
+			ConversionTable.Add(new NativeConversion(NativeSymbols.IntSize, ptr, ConversionKind.Explicit, 0));
+		}
+		
+		ConversionTable.Add(new FreeConversion(NativeSymbols.VoidPtr, NativeSymbols.ReadOnlyVoidPtr,
+			ConversionKind.Implicit));
+		
+		ConversionTable.Add(new FreeConversion(NativeSymbols.ReadOnlyVoidPtr, NativeSymbols.VoidPtr,
+			ConversionKind.Explicit));
 		
 		// cstr <-> ptr[i8]/ptr[u8]/usize/isize
 		var cstr = NativeSymbols.CStr;
@@ -125,6 +128,13 @@ public sealed partial class TypePool
 		var ptrU8 = GetPointerType(NativeSymbols.UInt8);
 		ConversionTable.Add(new FreeConversion(cstr, ptrU8, ConversionKind.Implicit));
 		ConversionTable.Add(new FreeConversion(ptrU8, cstr, ConversionKind.Explicit));
+		foreach (var element in new[] { NativeSymbols.Int8, NativeSymbols.UInt8 })
+		{
+			var readOnly = GetPointerType(element, true);
+			ConversionTable.Add(new FreeConversion(cstr, readOnly, ConversionKind.Implicit));
+			ConversionTable.Add(new FreeConversion(readOnly, cstr, ConversionKind.Explicit));
+		}
+		
 		ConversionTable.Add(new NativeConversion(cstr, NativeSymbols.UIntSize, ConversionKind.Explicit, 0));
 		ConversionTable.Add(new NativeConversion(NativeSymbols.UIntSize, cstr, ConversionKind.Explicit, 0));
 		ConversionTable.Add(new NativeConversion(cstr, NativeSymbols.IntSize, ConversionKind.Explicit, 0));
@@ -134,6 +144,7 @@ public sealed partial class TypePool
 		
 		// Operations
 		CreatePointerArithmetic(NativeSymbols.VoidPtr);
+		CreatePointerArithmetic(NativeSymbols.ReadOnlyVoidPtr);
 		OperatorRegistry.CreatePointerComparisons(cstr);
 	}
 	
@@ -147,7 +158,7 @@ public sealed partial class TypePool
 		
 		RegisterMember(NativeSymbols.Str, length, lengthType);
 		
-		var ptrType = GetPointerType(NativeSymbols.UInt8);
+		var ptrType = GetPointerType(NativeSymbols.UInt8, true);
 		var data = new PropertySymbol("data")
 		{
 			Getter = new NativeAccessor(NativeMemberIntrinsic.StrData)

@@ -24,7 +24,7 @@ Hint at local_inference.ce:66:6
          ╘════╛ 'medium' is never changed
 
 Hint at local_inference.ce:99:6
-98 │ bump(mut count)
+98 │ bump(@count)
 99 │ var byte: u8 = 4
          ╘══╛ 'byte' is never changed
 

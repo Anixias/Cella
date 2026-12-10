@@ -109,7 +109,7 @@ printStack: fun
 	}
 }
 
-Pair[T: copy + noref]: rec
+Pair[T: copy]: rec
 {
 	left: T
 	right: T

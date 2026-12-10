@@ -10,9 +10,9 @@ ext
 main: fun -> i32
 {
 	var boxed = pointers.SlotBox(pointers.Slot.count(4))
-	match mut boxed.slot
+	match boxed.slot
 	{
-		count(val value) => value += 1
+		count(@value) => *value += 1
 		empty => {}
 	}
 

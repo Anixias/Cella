@@ -487,7 +487,7 @@ public readonly struct ResolutionContext
 				? GenericArgumentKind.Trait
 				: GenericArgumentKind.Type,
 		AccessExpressionNode access when FindQualifiedQuietly(access) is { } member => ClassifyName(member),
-		TypeExpressionNode or BorrowExpressionNode => GenericArgumentKind.Type,
+		TypeExpressionNode => GenericArgumentKind.Type,
 		_ => GenericArgumentKind.Value
 	};
 	
@@ -732,7 +732,8 @@ public readonly struct ResolutionContext
 		QualifiedTypeNode n => ResolveQualifiedType(n),
 		GenericTypeNode n => ResolveGenericType(n),
 		FunctionTypeNode n => ResolveFunctionType(n),
-		BorrowTypeNode n => ResolveBorrowType(ResolveType(n.Target), n.IsMutable),
+		ReadOnlyPointerTypeNode { Target: { } target } => ResolveReadOnlyPointer(ResolveType(target)),
+		ReadOnlyPointerTypeNode => NativeSymbols.ReadOnlyVoidPtr,
 		DynTypeNode { Trait: FunctionTypeNode } n => ReportFunctionDyn(n),
 		DynTypeNode n => ResolveTraitReference(n.Trait) switch
 		{
@@ -743,8 +744,8 @@ public readonly struct ResolutionContext
 		_ => NativeSymbols.Invalid
 	};
 	
-	private TypeSymbol ResolveBorrowType(TypeSymbol target, bool isMutable) =>
-		target is InvalidType ? target : TypePool.GetBorrowType(target, isMutable);
+	private TypeSymbol ResolveReadOnlyPointer(TypeSymbol target) =>
+		target is InvalidType ? target : TypePool.GetPointerType(target, true);
 	
 	private TypeSymbol ReportFunctionDyn(DynTypeNode node)
 	{
@@ -754,28 +755,12 @@ public readonly struct ResolutionContext
 	
 	private FunctionType ResolveFunctionType(FunctionTypeNode node)
 	{
-		var modes = node.ParameterModes.Select(SymbolCollector.GetMode).ToArray();
 		var parameterTypes = new TypeSymbol[node.ParameterTypes.Length];
 		for (var i = 0; i < parameterTypes.Length; i++)
-		{
-			var typeNode = node.ParameterTypes[i];
-			if (typeNode is BorrowTypeNode borrow)
-			{
-				Diagnostics.Add(DiagnosticReporter.ReportBorrowParameter(borrow, null,
-					node.ParameterModes[i] is not null, node.IsExternal));
-				
-				modes[i] = borrow.IsMutable ? ParameterMode.Mut : ParameterMode.Imm;
-				typeNode = borrow.Target;
-			}
-			else if (typeNode is FunctionTypeNode { IsRef: true } function)
-				Diagnostics.Add(DiagnosticReporter.ReportRefFunctionParameter(function, null,
-					node.ParameterModes[i] is not null, node.IsExternal));
-			
-			parameterTypes[i] = TypePool.GetPassedType(ResolveType(typeNode), modes[i]);
-		}
+			parameterTypes[i] = ResolveType(node.ParameterTypes[i]);
 		
 		var returnType = node.ReturnType is { } returnTypeNode ? ResolveReturnType(returnTypeNode) : NativeSymbols.Void;
-		var functionType = TypePool.GetFunctionType(node.IsExternal, parameterTypes, modes, returnType, node.IsRef,
+		var functionType = TypePool.GetFunctionType(node.IsExternal, parameterTypes, returnType, node.IsRef,
 			node.Variadic is not null, TakesVariadicParameter(node, parameterTypes));
 		
 		if (functionType.IsExternal && ExtSignatureTypes is { } signatureTypes)
@@ -783,9 +768,8 @@ public readonly struct ResolutionContext
 			for (var i = 0; i < node.ParameterTypes.Length; i++)
 			{
 				if (node.Ellipses[i] is null &&
-				    node.ParameterTypes[i] is not (BorrowTypeNode or FunctionTypeNode { IsRef: true }))
-					signatureTypes.Add(functionType.GetDeclaredType(i), node.ParameterTypes[i],
-						ExtSignatureTypes.PassesByValue(modes[i]));
+				    node.ParameterTypes[i] is not FunctionTypeNode { IsRef: true })
+					signatureTypes.Add(parameterTypes[i], node.ParameterTypes[i], true);
 			}
 			
 			if (node.ReturnType is not null)
@@ -815,14 +799,11 @@ public readonly struct ResolutionContext
 						: []
 				});
 			}
-			else if (node.ParameterModes[i] is { } mode)
-				Diagnostics.Add(new(DiagnosticSeverity.Error, mode.SourceLocation,
-					$"Cannot take '{mode.Text}' variadic parameters"));
 			
 			if (i + 1 < node.ParameterTypes.Length)
 				Diagnostics.Add(new(DiagnosticSeverity.Error, node.ParameterTypes[i + 1].SourceLocation,
 					"Cannot take parameters after variadic parameters"));
-			else if (!node.IsExternal && node.ParameterModes[i] is null)
+			else if (!node.IsExternal)
 				takesVariadic = ReportVariadicType(types[i], node.ParameterTypes[i]);
 		}
 		
@@ -836,9 +817,9 @@ public readonly struct ResolutionContext
 		
 		var message = TypePool.FindRunElements(type).Count switch
 		{
-			0 => $"'{type.Name}' doesn't meet 'new(ptr[T], usize)'",
+			0 => $"'{type.Name}' doesn't meet 'new(imm[T], usize)'",
 			1 => null,
-			_ => $"'{type.Name}' meets 'new(ptr[T], usize)' more than once"
+			_ => $"'{type.Name}' meets 'new(imm[T], usize)' more than once"
 		};
 		
 		if (message is null)
@@ -1019,8 +1000,6 @@ public readonly struct ResolutionContext
 	{
 		VarExpressionNode or AccessExpressionNode => AsType(FindNamed(expression)),
 		IndexerExpressionNode i => TryResolveGenericType(i),
-		BorrowExpressionNode { Value: ArrayExpressionNode { Values: [var element] } } b =>
-			TryResolveExpressionAsType(element) is { } target ? ResolveBorrowType(target, b.IsMutable) : null,
 		TypeExpressionNode t => ResolveType(t.Type),
 		_ => null
 	};
@@ -1108,7 +1087,7 @@ public readonly struct ResolutionContext
 			null when expression is AccessExpressionNode access && ResolveModule(access.Target) is { } module =>
 				ReportMissingMember(access, module),
 			_ when ResolveTraitArgument(expression) is { } trait => trait,
-			_ when expression is VarExpressionNode or TypeExpressionNode or BorrowExpressionNode =>
+			_ when expression is VarExpressionNode or TypeExpressionNode =>
 				ResolveTypeExpression(expression),
 			_ when expression is AccessExpressionNode or IndexerExpressionNode &&
 			       TryResolveExpressionAsType(expression) is { } type => CheckTypeExpression(expression, type),

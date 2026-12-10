@@ -4,38 +4,33 @@ Hint at property_writes.ce:24:1
      ╘════╛ 'writes' is never used
 
 Error at property_writes.ce:30:2
-29 │ val view = imm other
+29 │ val view: imm[Unit] = @other
 30 │ view.health = 2
-     ╘══╛ Cannot mutably borrow through read-only borrows
+     ╘══╛ Cannot write through read-only pointers
 
 Error at property_writes.ce:31:2
 30 │ view.health = 2
 31 │ make().health = 3
-     ╘════╛ Cannot mutably borrow unstored values
+     ╘════╛ Cannot modify unstored values
 
-Error at property_writes.ce:32:13
+Error at property_writes.ce:32:18
 31 │ make().health = 3
-32 │ addOne(mut unit.health)
-                ╘═════════╛ Cannot mutably borrow properties
-
-Error at property_writes.ce:33:17
-32 │ addOne(mut unit.health)
-33 │ val pointer = @unit.health
-                    ╘═════════╛ Cannot take the address of properties
-
-Error at property_writes.ce:34:21
-33 │ val pointer = @unit.health
-34 │ val borrowed = imm unit.health
-                        ╘═════════╛ Cannot borrow properties
-
-Error at property_writes.ce:35:18
-34 │ val borrowed = imm unit.health
-35 │ val moved = own unit.health
+32 │ val moved = own unit.health
                      ╘═════════╛ Cannot move properties
 
-Error at property_writes.ce:36:2
-35 │ val moved = own unit.health
-36 │ unit.health
+Error at property_writes.ce:33:2
+32 │ val moved = own unit.health
+33 │ unit.health
      ╘═════════╛ Cannot use values as statements
+
+Error at property_writes.ce:38:10
+37 │ {
+38 │     addOne(@unit.health)
+                 ╘═════════╛ Cannot take the address of properties
+
+Error at property_writes.ce:39:17
+38 │ addOne(@unit.health)
+39 │ val pointer = @unit.health
+                    ╘═════════╛ Cannot take the address of properties
 
 [compilation failed]

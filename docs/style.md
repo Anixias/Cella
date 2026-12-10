@@ -1,6 +1,6 @@
 # Cella Style Standard
 
-The standard library follows these rules, and they are the expected default for user code. Types are PascalCase and values are camelCase. The compiler checks none of these rules; the one exception is a hint on a `var` that never changes.
+The standard library follows these rules, and they are the expected default for user code. Types are PascalCase and values are camelCase. The compiler gives hints about casing and about a `var` that never changes, and doesn't check the rest.
 
 ## Names at a glance
 
@@ -9,7 +9,7 @@ The standard library follows these rules, and they are the expected default for 
 | Types (records, enums, unions) | PascalCase | `Enemy`, `List[T]`, `Option[T]` |
 | Built-in types | lowercase | `i32`, `f64`, `bool`, `str`, `ptr[T]`, `array[T, length]` |
 | Traits | PascalCase | `Hash`, `Eq`, `Iterator`, `Display` |
-| Built-in constraints | lowercase keywords | `copy`, `noref`, `default`, `ext` |
+| Built-in constraints | lowercase keywords | `copy`, `default`, `ext` |
 | Functions, methods, properties | camelCase | `addItem`, `isEmpty`, `withCapacity` |
 | Variables, parameters, fields | camelCase | `playerCount`, `isVisible` |
 | Constants | camelCase | `maxPlayers`, `gravity` |
@@ -25,19 +25,19 @@ The standard library follows these rules, and they are the expected default for 
 - **Built-in types keep their lowercase names:** `i32`, `f64`, `bool`, `str`, `cstr`, `ptr[T]`, `array[T, length]`.
 - **Every other type is PascalCase,** standard library included: `List`, `Option`, `String`, `Enemy`.
 - **Traits are bare capability or role words in PascalCase:** `Hash`, `Eq`, `Ord`, `Display`, `Iterator`, `Shape`. Abbreviations are fine, as the keywords are abbreviated too. No `-able` adjectives (`Hashable`) and no `I` prefix (`IShape`).
-- **Built-in constraints stay lowercase keywords:** `copy`, `noref`, `default`, `ext`, `atomic`.
+- **Built-in constraints stay lowercase keywords:** `copy`, `default`, `ext`, `atomic`.
 
 ```cella
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 }
 
 Circle: rec impl Shape
 {
 	radius: f64
 
-	area: fun(imm self) -> f64 => 3.14159 * self.radius * self.radius
+	area: fun(self) -> f64 => 3.14159 * self.radius * self.radius
 }
 ```
 
@@ -55,7 +55,7 @@ Buffer: rec
 	data: pvt ptr[i32]
 	length: pvt set i32
 
-	isEmpty: get(imm self) -> bool => self.length == 0
+	isEmpty: get(self) -> bool => self.length == 0
 
 	new: op(length: i32)
 	{
@@ -92,10 +92,10 @@ Command: enum
 ## Type and value parameters
 
 - **Type parameters are single uppercase letters:** `T`, `K` and `V` for keys and values, `T` and `E` for a result and its error. A descriptive PascalCase word is fine once letters stop being clear. No `T` prefix (`TKey`).
-- **Value parameters are values, so they're camelCase:** `capacity`, not `N`. The built-in array is `array[T, length: const usize]`.
+- **Value parameters are values, so they're camelCase:** `capacity`, not `N`. The built-in array is `array[T, const length: usize]`.
 
 ```cella
-Ring[T, capacity: const usize]: rec
+Ring[T, const capacity: usize]: rec
 {
 	items: array[T, capacity]
 	next: usize
@@ -144,7 +144,7 @@ area: fun(shape: Shape) -> f64 => match shape
 	rect(val w, val h) => w * h
 }
 
-grow: fun(mut counter: Counter) => counter.value += 10
+grow: fun(counter: ptr[Counter]) => counter.value += 10
 ```
 
 ## Local bindings
@@ -190,7 +190,7 @@ strike: fun(target: Point) -> i32 => area(target.x, target.y)
 
 1. **Use the narrowest level that works.** `pub` only for a library's API. Helpers used in one file are `pvt`. Everything else keeps the default, and `mod` is only for what a module's files share and the rest of the project shouldn't touch.
 2. **Fields are open unless the type keeps an invariant on them.** Use `pvt set` when outside code should read a field but not write it, and `pvt` when outside code shouldn't see it. Don't write a property that only returns a private field.
-3. **Write the visibility on each declaration.** Use a block (`pvt { … }`) only when about four or more neighbouring declarations share it.
+3. **Write the visibility on each declaration.** Use a block (`pvt { … }`) only when about four or more neighboring declarations share it.
 4. **Most visible first, least visible last:** `pub`, no mark, `pvt set`, `mod`, `pvt`. The next section applies this inside each group.
 
 ## Ordering
@@ -208,7 +208,7 @@ Group by kind first, then put the most visible first within each group, then bre
 
 **A type:**
 
-1. constants (constant functions after them, once those exist)
+1. constants, then constant functions
 2. static fields
 3. static properties and getters
 4. fields, in layout order; by visibility only where that costs no space, such as fields of the same size
@@ -235,7 +235,7 @@ Buffer: pub own rec
 	length: pvt set i32
 	capacity: pvt set i32
 
-	isEmpty: get(imm self) -> bool => self.length == 0
+	isEmpty: get(self) -> bool => self.length == 0
 
 	new: op(capacity: i32)
 	{
@@ -261,16 +261,16 @@ Buffer: pub own rec
 		self.length = self.capacity
 	}
 
-	clampIndex: pvt fun(imm self, index: i32) -> i32 => index % self.capacity
+	clampIndex: pvt fun(self, index: i32) -> i32 => index % self.capacity
 
-	==: op(imm a: Buffer, imm b: Buffer) -> bool => a.length == b.length
+	==: op(a: Buffer, b: Buffer) -> bool => a.length == b.length
 }
 ```
 
-**Receiver mode, the last tie-breaker:** by value (bare `self`), then `imm`, then `mut`. A member that takes its instance by value comes first, and of the borrowing ones, one that only looks at its instance comes before one that changes it. Static members have no instance, which is why their groups come first.
+**The receiver, the last tie-breaker:** `own self`, then `self`, then `mut self`. A member that consumes its instance comes first, then the ones that only look at it, then the ones that change it. Static members have no instance, which is why their groups come first.
 
-- A `prop` with both accessors is placed by its getter's mode.
-- An operator is placed by its first operand's mode, as in `==: op(imm a: Buffer, imm b: Buffer)`.
+- A `prop` with both accessors is placed by its getter's receiver.
+- An operator on two values only looks at them, as in `==: op(a: Buffer, b: Buffer)`, so it goes with the `self` members.
 
 ```cella
 Inventory: rec
@@ -284,11 +284,11 @@ Inventory: rec
 		self.count = 0
 	}
 
+	release: fun(own self) -> ptr[i32] => self.items
+
 	first: fun(self) -> i32 => self.items[0]
 
-	release: fun(self) -> ptr[i32] => self.items
-
-	total: fun(imm self) -> i32
+	total: fun(self) -> i32
 	{
 		var sum = 0
 		for i in 0..self.count

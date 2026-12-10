@@ -52,19 +52,19 @@ area: const fun(shape: Shape) -> i32 => match shape
 	none => 0
 }
 
-grow: const fun(mut shape: Shape)
+grow: const fun(shape: ptr[Shape])
 {
-	match mut shape
+	match *shape
 	{
-		square(mut side) => side += 1
-		rect(mut w, _) => w *= 2
+		square(@side) => *side += 1
+		rect(@w, _) => *w *= 2
 		none => {}
 	}
 }
 
-bump: const fun(mut value: i32, by: i32 = 1)
+bump: const fun(value: ptr[i32], by: i32 = 1)
 {
-	value += by
+	*value += by
 }
 
 fib: const fun(n: i32) -> i32
@@ -155,10 +155,10 @@ total: const fun -> i32
 	var p = Point(1, 2)
 	p.shift(10)
 	var n = 5
-	bump(mut n, 3)
-	bump(mut n)
+	bump(@n, 3)
+	bump(@n)
 	var shape = Shape.square(4)
-	grow(mut shape)
+	grow(@shape)
 	ret p.sum() + n + area(shape) + area(Shape.rect(2, 3))
 }
 

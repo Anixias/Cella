@@ -15,15 +15,15 @@ FileEncoding: pub enum
 	utf16BigEndian
 }
 
-readText[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator + noref + default = Heap]: pub fun(path: Path,
+readText[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator + default = Heap]: pub fun(path: Path,
 	source: FileEncoding = detect, malformed: Malformed = stop) -> Result[String[E, A], IoError] =>
 	decodeFile[E, A](path, A(), source, malformed)
 
-readText[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator + noref = Heap]: pub fun(path: Path, alloc: A,
+readText[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub fun(path: Path, alloc: A,
 	source: FileEncoding = detect, malformed: Malformed = stop) -> Result[String[E, A], IoError] =>
 	decodeFile[E, A](path, alloc, source, malformed)
 
-decodeFile[E: Encoding[T: copy + Eq + default], A: Allocator + noref]: pvt fun(path: Path, alloc: A,
+decodeFile[E: Encoding[T: copy + Eq + default], A: Allocator]: pvt fun(path: Path, alloc: A,
 	source: FileEncoding, malformed: Malformed) -> Result[String[E, A], IoError]
 {
 	val bytes = readBytes(path)?
@@ -63,7 +63,7 @@ skipOf: pvt fun(hasMark: bool, markLength: usize) -> usize
 	ret 0
 }
 
-decodeAs[F: Encoding[u8], E: Encoding[T: copy + Eq + default], A: Allocator + noref]: pvt fun(bytes: View[u8], alloc: A,
+decodeAs[F: Encoding[u8], E: Encoding[T: copy + Eq + default], A: Allocator]: pvt fun(bytes: View[u8], alloc: A,
 	malformed: Malformed) -> Result[String[E, A], IoError]
 {
 	if malformed is stop && findMalformed[F](bytes) is some(_)
@@ -79,11 +79,11 @@ writeText[To: Encoding[u8] = Utf8, F: Encoding[U] = Utf8]: pub fun(path: Path, t
 	if byteOrderMark
 	{
 		var mark: array[u8, 4]
-		val count = To.encode('\uFEFF', mut mark)
+		val count = To.encode('\uFEFF', mark)
 		file.writeAll(View[u8](@mark, count))?
 	}
 	
-	ret writeEncoded[To, F](mut file, text)
+	ret writeEncoded[To, F](@file, text)
 }
 
 appendText[F: Encoding[U] = Utf8]: pub fun(path: Path, text: Text[F], target: FileEncoding = detect)
@@ -94,25 +94,25 @@ appendText[F: Encoding[U] = Utf8]: pub fun(path: Path, text: Text[F], target: Fi
 	if encoding is detect
 	{
 		var start: array[u8, 3]
-		val count = file.readAll(mut start)?
+		val count = file.readAll(start)?
 		encoding = markedEncoding(View[u8](@start, count))
 	}
 	
 	ret match encoding
 	{
-		utf16LittleEndian => writeEncoded[Utf16Le, F](mut file, text)
-		utf16BigEndian => writeEncoded[Utf16Be, F](mut file, text)
-		else => writeEncoded[Utf8, F](mut file, text)
+		utf16LittleEndian => writeEncoded[Utf16Le, F](@file, text)
+		utf16BigEndian => writeEncoded[Utf16Be, F](@file, text)
+		else => writeEncoded[Utf8, F](@file, text)
 	}
 }
 
-writeEncoded[To: Encoding[u8], F: Encoding[U]]: pvt fun(mut file: File, text: Text[F]) -> Result[IoError]
+writeEncoded[To: Encoding[u8], F: Encoding[U]]: pvt fun(file: ptr[File], text: Text[F]) -> Result[IoError]
 {
 	var chunk: array[u8, 4096]
 	var rest: View[U] = text
 	while !rest.isEmpty
 	{
-		val result = transcode[F, To](rest, mut chunk)
+		val result = transcode[F, To](rest, chunk)
 		file.writeAll(View[u8](@chunk, result.written))?
 		rest = rest.slice(result.read, rest.length)
 	}

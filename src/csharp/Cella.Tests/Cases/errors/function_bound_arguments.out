@@ -1,7 +1,7 @@
-Error at function_bound_arguments.ce:31:55
+Error at function_bound_arguments.ce:31:51
 30 │ 
-31 │ misuse[F: fun[i32 -> i32]]: fun(imm f: F) -> i32 => f(true)
-                                                           ╘══╛ Cannot convert type 'bool' to 'i32'
+31 │ misuse[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(true)
+                                                       ╘══╛ Cannot convert type 'bool' to 'i32'
 
 Error at function_bound_arguments.ce:42:14
 41 │ {
@@ -19,20 +19,14 @@ Error at function_bound_arguments.ce:44:19
 44 │ val bad = Holder[ref fun[-> i32]](1)
                       ╘═════════════╛ 'ref fun[-> i32]' is not a trait
 
-Error at function_bound_arguments.ce:46:18
-45 │ var count = 0
-46 │ val borrowing = Boxed[fun[-> i32]].of(fun -> i32 => count)
-                     ╘═══════════════════╛ 'of' requires 'T: noref'
-                                         | 'ref fun[-> i32]' holds borrows
-
-Error at function_bound_arguments.ce:48:2
-47 │ val next = Boxed[fun[-> i32]].of(answer)
-48 │ next(5)
+Error at function_bound_arguments.ce:46:2
+45 │ val next = Boxed[fun[-> i32]].of(answer)
+46 │ next(5)
      ╘══╛ 'next' takes no arguments
 
-Error at function_bound_arguments.ce:49:15
-48 │ next(5)
-49 │ val n: i32 = *next
+Error at function_bound_arguments.ce:47:15
+46 │ next(5)
+47 │ val n: i32 = *next
                   ╘═══╛ Cannot convert type 'dyn[fun[-> i32]]' to 'i32'
 
 [compilation failed]

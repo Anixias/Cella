@@ -7,19 +7,19 @@ ext
 
 Allocator: trait
 {
-	tag: fun(imm self) -> i32
+	tag: fun(self) -> i32
 }
 
 Heap: rec impl Allocator
 {
-	tag: fun(imm self) -> i32 => 1
+	tag: fun(self) -> i32 => 1
 }
 
 Arena: rec impl Allocator
 {
 	id: i32
 
-	tag: fun(imm self) -> i32 => self.id
+	tag: fun(self) -> i32 => self.id
 }
 
 Box[T, A: Allocator = Heap]: rec
@@ -68,21 +68,21 @@ Pair[K, V = K]: rec
 
 Shown[Unit = i32]: trait
 {
-	unit: fun(imm self) -> Unit
+	unit: fun(self) -> Unit
 }
 
 i32: impl Shown
 {
-	unit: fun(imm self) -> i32 => self * 2
+	unit: fun(self) -> i32 => self * 2
 }
 
 Holder[T]: rec
 {
 	value: T
 
-	keep[R = T]: fun(self, other: R) -> R => other
+	keep[R = T]: fun(own self, other: R) -> R => other
 
-	width[R = T]: fun(self) -> usize => sizeOf(R)
+	width[R = T]: fun(own self) -> usize => sizeOf(R)
 
 	make[U: default = i64]: fun -> U
 	{

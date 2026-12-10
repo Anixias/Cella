@@ -3,10 +3,10 @@ Error at generic_function_bodies.ce:12:7
 12 │ ret Box(self).deeper(depth - 1)
          ╘══════════════╛ Instantiating 'Box.deeper' never ends
 
-Error at generic_function_bodies.ce:16:35
+Error at generic_function_bodies.ce:16:36
 15 │ 
-16 │ add[T]: fun(imm value: T) -> T => value + 1
-                                       ╘═══════╛ No operation defined for '+' between 'T' and 'integer literal'
+16 │ add[T]: fun(value: imm[T]) -> T => *value + 1
+                                        ╘════════╛ No operation defined for '+' between 'T' and 'integer literal'
 
 Error at generic_function_bodies.ce:23:6
 22 │ 

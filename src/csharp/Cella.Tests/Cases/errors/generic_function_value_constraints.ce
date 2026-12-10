@@ -2,7 +2,7 @@ mod test
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Point: rec
@@ -10,7 +10,7 @@ Point: rec
 	x: i32
 }
 
-h[T: Hash]: fun(imm x: T) -> i32 => 1
+h[T: Hash]: fun(x: imm[T]) -> i32 => 1
 
 keep[T: copy]: fun(x: T) -> T => x
 
@@ -25,7 +25,7 @@ Guard: own rec
 
 main: fun -> i32
 {
-	val g: fun[imm Point -> i32] = h
+	val g: fun[imm[Point] -> i32] = h
 	val k: fun[Guard -> Guard] = keep
 	ret 0
 }

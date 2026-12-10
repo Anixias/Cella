@@ -1,41 +1,41 @@
 Hint at dereference_writes.ce:60:1
 59 │ 
-60 │ writeShared: fun(mut shared: Shared)
+60 │ writeShared: fun(shared: ptr[Shared])
      ╘═════════╛ 'writeShared' is never used
 
 Error at dereference_writes.ce:62:2
 61 │ {
 62 │     shared.id = 5
-         ╘═══════╛ 'Shared' has no writable '*'
+         ╘═══════╛ Cannot write through read-only pointers
 
 Error at dereference_writes.ce:63:2
 62 │ shared.id = 5
 63 │ shared.bump()
-     ╘════╛ 'Shared' has no writable '*'
+     ╘════╛ Cannot write through read-only pointers
 
-Error at dereference_writes.ce:64:13
-63 │ shared.bump()
-64 │ addTen(mut shared.id)
-                ╘═══════╛ 'Shared' has no writable '*'
+Error at dereference_writes.ce:68:9
+67 │ {
+68 │     addTen(@shared.id)
+                ╘════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Hint at dereference_writes.ce:67:1
-66 │ 
-67 │ writeValue: fun -> i32
+Hint at dereference_writes.ce:71:1
+70 │ 
+71 │ writeValue: fun -> i32
      ╘════════╛ 'writeValue' is never used
 
-Error at dereference_writes.ce:70:2
-69 │ val boxed = BufferBox(Buffer(1))
-70 │ boxed.id = 2
-     ╘═══╛ Cannot mutably borrow values
+Error at dereference_writes.ce:74:2
+73 │ val boxed = BufferBox(Buffer(1))
+74 │ boxed.id = 2
+     ╘═══╛ Cannot modify values
 
-Hint at dereference_writes.ce:74:1
-73 │ 
-74 │ moveOut: fun(imm boxed: BufferBox) -> i32
+Hint at dereference_writes.ce:78:1
+77 │ 
+78 │ moveOut: fun(boxed: imm[BufferBox]) -> i32
      ╘═════╛ 'moveOut' is never used
 
-Error at dereference_writes.ce:76:23
-75 │ {
-76 │     val buffer: Buffer = *boxed
-                              ╘════╛ Cannot move borrowed values
+Error at dereference_writes.ce:80:23
+79 │ {
+80 │     val buffer: Buffer = **boxed
+                              ╘═════╛ Cannot move 'Buffer' values implicitly
 
 [compilation failed]

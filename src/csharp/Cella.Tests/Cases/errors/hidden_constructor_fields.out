@@ -1,6 +1,6 @@
 Hint at hidden_constructor_fields.ce:8:2
 7 │ 
-8 │ size: fun(imm self) -> usize => self.count
+8 │ size: fun(self) -> usize => self.count
     ╘══╛ 'size' is never used
 
 Error at hidden_constructor_fields.ce:22:15

@@ -4,7 +4,7 @@ takeSize: fun(value: usize) -> usize => value
 
 moded: fun
 {
-	for item, mut i in [1, 2, 3]
+	for item, @i in [1, 2, 3]
 		takeSize(i)
 }
 

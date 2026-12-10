@@ -5,13 +5,13 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-go[T: util.Hash]: fun(imm v: T) -> u64 => v.secret() + v.helper()
+go[T: util.Hash]: fun(v: imm[T]) -> u64 => v.secret() + v.helper()
 
-dgo: fun(imm v: dyn[util.Hash]) -> u64 => v.secret()
+dgo: fun(v: imm[dyn[util.Hash]]) -> u64 => v.secret()
 
 main: fun -> i32
 {
 	val p = util.Point(0)
-	printf("%llu %llu %llu %llu %llu\n", go(p), dgo(p), util.Hash(p).helper(), p.helper(), p.secret())
+	printf("%llu %llu %llu %llu %llu\n", go(@p), dgo(@p), util.Hash(p).helper(), p.helper(), p.secret())
 	ret 0
 }

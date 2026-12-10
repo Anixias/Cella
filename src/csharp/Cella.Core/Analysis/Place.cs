@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Cella.Core.Lowering;
 using Cella.Core.Symbols;
@@ -17,7 +18,9 @@ public sealed record IndexProjection(BigInteger? Index) : Projection
 	public override int GetHashCode() => Index.GetHashCode();
 }
 
+[SuppressMessage("ReSharper", "NotAccessedPositionalProperty.Global", Justification = "Compared by record equality")]
 public sealed record PayloadProjection(EnumCaseSymbol Case, int Index) : Projection;
+
 public sealed record DerefProjection : Projection;
 public sealed record CaptureProjection : Projection;
 

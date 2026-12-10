@@ -5,23 +5,26 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt set usize
 
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
 	}
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
-
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
 }
 
-Arg: ref enum
+array[T, const N: usize]: impl
+{
+	as: op(self) -> View[T] => View[T](@self, N)
+}
+
+Arg: enum
 {
 	int(value: i32)
 	text(value: str)

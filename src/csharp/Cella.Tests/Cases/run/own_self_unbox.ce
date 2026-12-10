@@ -31,7 +31,7 @@ Box[T]: own rec
 		own *self.target = value
 	}
 
-	unbox: fun(self) -> T
+	unbox: fun(own self) -> T
 	{
 		val target = own self.target
 		val value = own *target

@@ -76,12 +76,6 @@ Plain: enum
 	high = else
 }
 
-Borrowed: enum match imm[i32]
-{
-	none = null
-	some(value) = else
-}
-
 Nullable[T: null]: enum match T
 {
 	none = null

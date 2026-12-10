@@ -20,7 +20,7 @@ invert: fun -> i32
 borrow: fun -> i32
 {
 	var a = 1
-	val b = imm
+	val b = @
 	a = 2
 	ret 0
 }

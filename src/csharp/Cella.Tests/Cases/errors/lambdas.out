@@ -1,7 +1,7 @@
-Error at lambdas.ce:7:70
-6 │ choose: fun(imm f: fun[i64 -> i64]) -> i32 => 2
-7 │ transform[T, U]: fun(imm value: T, imm f: fun[imm T -> U]) -> U => f(value)
-                                                                         ╘═══╛ Cannot borrow arguments implicitly
+Error at lambdas.ce:7:67
+6 │ choose: fun(f: ref fun[i64 -> i64]) -> i32 => 2
+7 │ transform[T, U]: fun(value: T, f: ref fun[imm[T] -> U]) -> U => f(value)
+                                                                      ╘═══╛ Cannot convert type 'T' to 'imm[T]'
 
 Hint at lambdas.ce:14:2
 13 │ 
@@ -52,27 +52,22 @@ Error at lambdas.ce:42:15
 
 Error at lambdas.ce:43:8
 42 │ transform(1, fun(x) { ret x })
-43 │ apply(fun(mut x) { x += 1 }, 1)
-           ╘═══════════════════╛ Cannot convert type 'fun[mut i32]' to 'ref fun[i32 -> i32]'
-
-Error at lambdas.ce:44:8
-43 │ apply(fun(mut x) { x += 1 }, 1)
-44 │ apply(fun(x: i64) => x, 1)
+43 │ apply(fun(x: i64) => x, 1)
            ╘══════════════╛ Cannot convert type 'fun[i64]' to 'ref fun[i32 -> i32]'
 
-Error at lambdas.ce:45:23
-44 │ apply(fun(x: i64) => x, 1)
-45 │ val unknown = fun(x: Missing) => x
+Error at lambdas.ce:44:23
+43 │ apply(fun(x: i64) => x, 1)
+44 │ val unknown = fun(x: Missing) => x
                           ╘═════╛ Type 'Missing' not found in this scope
 
-Error at lambdas.ce:46:18
-45 │ val unknown = fun(x: Missing) => x
-46 │ apply(fun(x) => x > 0, 1)
+Error at lambdas.ce:45:18
+44 │ val unknown = fun(x: Missing) => x
+45 │ apply(fun(x) => x > 0, 1)
                      ╘═══╛ Cannot convert type 'bool' to 'i32'
 
-Error at lambdas.ce:47:2
-46 │ apply(fun(x) => x > 0, 1)
-47 │ missing(fun(x) => x)
+Error at lambdas.ce:46:2
+45 │ apply(fun(x) => x > 0, 1)
+46 │ missing(fun(x) => x)
      ╘══════════════════╛ Symbol 'missing' not found in this scope
 
 [compilation failed]

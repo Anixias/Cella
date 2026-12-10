@@ -45,9 +45,9 @@ Box[E: Holds[T], X: default]: impl
 		self = Box[E, X](count, X())
 	}
 	
-	unit: get(imm self) -> usize => sizeOf(T)
+	unit: get(self) -> usize => sizeOf(T)
 	
-	scaled: fun(imm self, by: usize) -> usize => self.width * by + sizeOf(T)
+	scaled: fun(self, by: usize) -> usize => self.width * by + sizeOf(T)
 	
 	unitOf: fun -> usize => sizeOf(T)
 }

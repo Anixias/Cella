@@ -13,6 +13,6 @@ P: rec
 main: fun -> i32
 {
 	val p = P(1)
-	printf("%d %d\n", alpha.describe(imm p), beta.describe(imm p))
+	printf("%d %d\n", alpha.describe(@p), beta.describe(@p))
 	ret 0
 }

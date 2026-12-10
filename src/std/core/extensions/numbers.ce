@@ -120,10 +120,10 @@ usize: impl const UnsignedInteger
 
 f32: impl
 {
-	bits: pvt const get(imm self) -> u32 => Bitcast[f32, u32](self).to
-	sign: pvt const get(imm self) -> u32 => self.bits >> 31
-	exponentBits: pvt const get(imm self) -> u32 => (self.bits >> 23) & 0xFF
-	fractionBits: pvt const get(imm self) -> u32 => self.bits & 0x7FFFFF
+	bits: pvt const get(self) -> u32 => Bitcast[f32, u32](self).to
+	sign: pvt const get(self) -> u32 => self.bits >> 31
+	exponentBits: pvt const get(self) -> u32 => (self.bits >> 23) & 0xFF
+	fractionBits: pvt const get(self) -> u32 => self.bits & 0x7FFFFF
 	fromBits: pvt const fun(bits: u32) -> f32 => Bitcast[u32, f32](bits).to
 }
 
@@ -369,10 +369,10 @@ f32: impl const Float
 
 f64: impl
 {
-	bits: pvt const get(imm self) -> u64 => Bitcast[f64, u64](self).to
-	sign: pvt const get(imm self) -> u64 => self.bits >> 63
-	exponentBits: pvt const get(imm self) -> u64 => (self.bits >> 52) & 0x7FF
-	fractionBits: pvt const get(imm self) -> u64 => self.bits & 0xFFFFFFFFFFFFF
+	bits: pvt const get(self) -> u64 => Bitcast[f64, u64](self).to
+	sign: pvt const get(self) -> u64 => self.bits >> 63
+	exponentBits: pvt const get(self) -> u64 => (self.bits >> 52) & 0x7FF
+	fractionBits: pvt const get(self) -> u64 => self.bits & 0xFFFFFFFFFFFFF
 	fromBits: pvt const fun(bits: u64) -> f64 => Bitcast[u64, f64](bits).to
 }
 

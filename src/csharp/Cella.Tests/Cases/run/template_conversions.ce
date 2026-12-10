@@ -7,7 +7,7 @@ ext
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 str: impl Display
@@ -47,12 +47,12 @@ Line: rec
 	}
 }
 
-Message: ref rec
+Message: rec
 {
 	text: fstr[Display]
 }
 
-Label: ref rec
+Label: rec
 {
 	text: str
 }

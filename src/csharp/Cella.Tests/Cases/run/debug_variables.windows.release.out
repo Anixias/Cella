@@ -51,7 +51,7 @@ inspect
   local node: test.Node {value: i32 @0, next: ptr test.Node {value: i32 @0, next: ptr test.Node @8} @8}
   local text: str {length: u64 @0, data: ptr u8 @8}
   local numbers: array[i32, 3]
-  local first: ref i32
+  local first: ptr i32
   local total: i32
   local scale: i32
   local owned: own fun[i32 -> i32] {scale: i32 @0}

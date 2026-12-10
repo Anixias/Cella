@@ -5,7 +5,7 @@ Pair: rec
 	first: i32
 	second: i32
 
-	firstOf: fun(self) -> ptr[i32] => @self.first
+	firstOf: fun(own self) -> ptr[i32] => @self.first
 	held: fun(mut self) -> ptr[i32] => @self.second
 }
 
@@ -37,7 +37,7 @@ untyped: fun -> ptr
 	ret @value
 }
 
-lent: fun(mut value: i32) -> ptr[i32] => @value
+lent: fun(value: ptr[i32]) -> ptr[i32] => value
 
 through: fun(pointer: ptr[Pair]) -> ptr[i32] => @pointer.first
 
@@ -56,6 +56,6 @@ main: fun -> i32
 {
 	var pair = Pair(1, 2)
 	var number = 3
-	ret *local() + *field() + *element() + *parameter(1) + *ptr[i32](untyped()) + *lent(mut number) +
+	ret *local() + *field() + *element() + *parameter(1) + *ptr[i32](untyped()) + *lent(@number) +
 		*through(@pair) + *indexed(@number) + *global() + *copied() + *pair.firstOf() + *pair.held()
 }

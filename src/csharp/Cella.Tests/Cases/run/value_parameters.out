@@ -1,12 +1,12 @@
-Hint at value_parameters.ce:10:22
+Hint at value_parameters.ce:10:15
  9 │ 
-10 │ Ring[T: noref, const N: usize]: rec
-                          ^ 'N' doesn't match {camelCase}
+10 │ Ring[T, const N: usize]: rec
+                   ^ 'N' doesn't match {camelCase}
 
-Hint at value_parameters.ce:24:22
+Hint at value_parameters.ce:24:15
 23 │ 
-24 │ Ring[T: noref, const N: u8]: impl
-                          ^ 'N' doesn't match {camelCase}
+24 │ Ring[T, const N: u8]: impl
+                   ^ 'N' doesn't match {camelCase}
 
 Hint at value_parameters.ce:29:14
 28 │ 

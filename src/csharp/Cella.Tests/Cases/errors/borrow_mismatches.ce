@@ -1,27 +1,19 @@
 mod test
 
-Tally: ref rec
+inc: fun(counter: ptr[i32])
 {
-	count: mut[i32]
-}
-
-inc: fun(mut counter: i32)
-{
-	counter += 1
+	*counter += 1
 }
 
 main: fun -> i32
 {
 	var x = 1
 	var big: i64 = 2
-	val r = imm x
-	val m = mut x
+	val r: imm[i32] = @x
 	inc(x)
 	inc(r)
-	inc(mut big)
-	inc(m)
-	val t = Tally()
-	val w: mut[i32] = r
-	val z: i32 = imm x
+	inc(@big)
+	val w: ptr[i32] = r
+	val z: i32 = @x
 	ret 0
 }

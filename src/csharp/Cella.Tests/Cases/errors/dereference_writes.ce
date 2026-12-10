@@ -30,9 +30,9 @@ BufferBox: own rec
 		own *self.pointer = buffer
 	}
 
-	*: op(imm self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 
-	*: op(mut self) -> mut[Buffer] => mut *self.pointer
+	*: op(mut self) -> ptr[Buffer] => @*self.pointer
 
 	drop: op
 	{
@@ -45,23 +45,27 @@ Shared: own rec
 {
 	pointer: req ptr[Buffer]
 
-	*: op(imm self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 
 	drop: op
 	{
 	}
 }
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
-writeShared: fun(mut shared: Shared)
+writeShared: fun(shared: ptr[Shared])
 {
 	shared.id = 5
 	shared.bump()
-	addTen(mut shared.id)
+}
+
+addShared: fun(shared: ptr[Shared])
+{
+	addTen(@shared.id)
 }
 
 writeValue: fun -> i32
@@ -71,9 +75,9 @@ writeValue: fun -> i32
 	ret boxed.id
 }
 
-moveOut: fun(imm boxed: BufferBox) -> i32
+moveOut: fun(boxed: imm[BufferBox]) -> i32
 {
-	val buffer: Buffer = *boxed
+	val buffer: Buffer = **boxed
 	ret buffer.id
 }
 

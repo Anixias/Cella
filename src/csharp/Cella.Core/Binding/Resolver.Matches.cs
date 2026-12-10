@@ -13,8 +13,9 @@ public sealed partial class Resolver
 {
 	public IResolvedExpressionNode Visit(IsExpressionNode node)
 	{
-		var isMut = node.Mode is not null;
 		var (value, _) = ResolveMatchedValue(node.Value);
+		RejectUnstoredBindings(value, [node.Pattern]);
+		var isMut = BindsPointers(node.Pattern) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut, [node.Pattern]);
 		var ownsValue = OwnsValue(value);
 		if (ResolveTopPattern(node.Pattern, value.Type, isMut, ownsValue) is { } pattern)
@@ -23,6 +24,13 @@ public sealed partial class Resolver
 		var invalid = new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		_failedPatterns[invalid] = [..CreateBindings(node.Pattern, isMut, ownsValue)];
 		return invalid;
+	}
+	
+	private void RejectUnstoredBindings(IResolvedExpressionNode value, IEnumerable<PatternNode> patterns)
+	{
+		if (!IsInvalid(value) && patterns.Any(BindsPointers) && !IsAddressable(value))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
+				"Cannot take the address of unstored values"));
 	}
 	
 	private (List<ResolvedPattern> Patterns, List<LocalVariableSymbol?> Bindings) ResolveArmPatterns(
@@ -60,7 +68,7 @@ public sealed partial class Resolver
 		
 		foreach (var binding in bindings.OfType<LocalVariableSymbol>())
 		{
-			if (!binding.IsBorrowBinding && !_typePool.IsCopy(binding.Type))
+			if (!binding.IsAlias && !_typePool.IsCopy(binding.Type))
 				Diagnostics.Add(new(DiagnosticSeverity.Error, binding.Identifier.SourceLocation,
 					"Cannot move values in arms with 'if'"));
 		}
@@ -70,8 +78,9 @@ public sealed partial class Resolver
 	
 	public IResolvedStatementNode Visit(MatchStatementNode node)
 	{
-		var isMut = node.Mode is not null;
 		var (value, enumType) = ResolveMatchedValue(node.Value);
+		RejectUnstoredBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
+		var isMut = node.Arms.SelectMany(static arm => arm.Patterns).Any(BindsPointers) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut,
 			node.Arms.SelectMany(static arm => arm.Patterns));
 		
@@ -91,16 +100,17 @@ public sealed partial class Resolver
 		ReportUnreachableElse(value.Type, summaries,
 			arms.Where(static arm => arm.Guard is null).SelectMany(static arm => arm.Patterns));
 		
-		var borrowsMut = isMut || arms.Any(static arm => arm.Patterns.Any(static pattern => pattern.HasMutBindings));
-		return new ResolvedMatchStatementNode(value, arms, borrowsMut, ownsValue, node);
+		var bindsMut = isMut || arms.Any(static arm => arm.Patterns.Any(static pattern => pattern.HasMutBindings));
+		return new ResolvedMatchStatementNode(value, arms, bindsMut, ownsValue, node);
 	}
 	
 	public IResolvedExpressionNode Visit(MatchExpressionNode node)
 	{
 		var target = CurrentTargetType;
 		var hint = target is null ? ExpectedType : null;
-		var isMut = node.Mode is not null;
 		var (value, enumType) = ResolveMatchedValue(node.Value);
+		RejectUnstoredBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
+		var isMut = node.Arms.SelectMany(static arm => arm.Patterns).Any(BindsPointers) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut,
 			node.Arms.SelectMany(static arm => arm.Patterns));
 		
@@ -171,8 +181,8 @@ public sealed partial class Resolver
 		var resolved = arms.Select((v, i) =>
 			new ResolvedMatchExpressionArm(patterns[i], guards[i], CoerceToType(v, type)));
 		
-		var borrowsMut = isMut || patterns.Any(static armPatterns => armPatterns.Any(static p => p.HasMutBindings));
-		return new ResolvedMatchExpressionNode(value, resolved, borrowsMut, ownsValue, type, node);
+		var bindsMut = isMut || patterns.Any(static armPatterns => armPatterns.Any(static p => p.HasMutBindings));
+		return new ResolvedMatchExpressionNode(value, resolved, bindsMut, ownsValue, type, node);
 	}
 	
 	private readonly record struct MatchArmSummary

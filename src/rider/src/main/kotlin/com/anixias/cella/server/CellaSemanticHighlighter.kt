@@ -33,11 +33,7 @@ class CellaSemanticHighlighter(private val project: Project, private val server:
 			?.firstOrNull { it.start == range.startOffset && it.end == range.endOffset }
 		
 		fun colorOf(type: String, modifiers: Set<String>, text: String): TextAttributesKey? = when (type) {
-			"struct" -> when {
-				"own" in modifiers -> CellaColors.OWN_RECORD
-				"ref" in modifiers -> CellaColors.REF_RECORD
-				else -> CellaColors.RECORD
-			}
+			"struct" -> if ("own" in modifiers) CellaColors.OWN_RECORD else CellaColors.RECORD
 			
 			"enum" -> if ("own" in modifiers) CellaColors.OWN_ENUM else CellaColors.ENUM
 			"interface" -> CellaColors.TRAIT

@@ -2,7 +2,7 @@ mod test
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Box[T]: rec
@@ -12,12 +12,12 @@ Box[T]: rec
 
 Box[T: Hash]: impl
 {
-	digest: fun(imm self) -> u64 => self.value.hash()
+	digest: fun(self) -> u64 => self.value.hash()
 }
 
 Box[T: Hash]: impl Hash
 {
-	hash: fun(imm self) -> u64 => self.value.hash()
+	hash: fun(self) -> u64 => self.value.hash()
 }
 
 Plain: rec

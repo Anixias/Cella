@@ -1,8 +1,8 @@
-Error at constraint_uses.ce:49:85
+Error at constraint_uses.ce:49:42
 48 │ 
-49 │ forward[T]: fun(imm value: T) -> i32 => imm imm imm imm imm imm imm imm imm imm imm twin(value)
-                                                                                         ╘══╛ 'twin' requires 'T: copy'
-                                                                                            | 'T' can't be copied
+49 │ forward[T]: fun(value: imm[T]) -> i32 => twin(*value)
+                                              ╘══╛ 'twin' requires 'T: copy'
+                                                 | 'T' can't be copied
 
 Error at constraint_uses.ce:51:35
 50 │ 
@@ -21,20 +21,20 @@ Error at constraint_uses.ce:55:23
 55 │ blank[T]: fun -> T => T()
                            ╘═╛ No constructor for 'T' accepts these arguments
 
-Error at constraint_uses.ce:59:46
+Error at constraint_uses.ce:59:2
 58 │ {
-59 │     imm imm imm imm imm imm imm imm imm imm imm twin(Text(1))
-                                                     ╘══╛ 'twin' requires 'T: copy'
-                                                        | 'Text' can't be copied
+59 │     twin(Text(1))
+         ╘══╛ 'twin' requires 'T: copy'
+            | 'Text' can't be copied
 
-Error at constraint_uses.ce:60:46
-59 │ imm imm imm imm imm imm imm imm imm imm imm twin(Text(1))
-60 │ imm imm imm imm imm imm imm imm imm imm imm twin(Pair(Text(1), 2))
-                                                 ╘══╛ 'twin' requires 'T: copy'
-                                                    | 'Pair[Text, i32]' can't be copied
+Error at constraint_uses.ce:60:2
+59 │ twin(Text(1))
+60 │ twin(Pair(Text(1), 2))
+     ╘══╛ 'twin' requires 'T: copy'
+        | 'Pair[Text, i32]' can't be copied
 
 Error at constraint_uses.ce:61:2
-60 │ imm imm imm imm imm imm imm imm imm imm imm twin(Pair(Text(1), 2))
+60 │ twin(Pair(Text(1), 2))
 61 │ hold(5)
      ╘══╛ 'hold' requires 'T: drop'
         | 'i32' has no destructor

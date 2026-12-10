@@ -2,12 +2,12 @@ mod test
 
 Widen: trait
 {
-	as: op(imm self) -> i64
+	as: op(self) -> i64
 }
 
 ToWide: trait
 {
-	new: op(imm self) -> i64
+	new: op(self) -> i64
 }
 
 i32: impl ToWide

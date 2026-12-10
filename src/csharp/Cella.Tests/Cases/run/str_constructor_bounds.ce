@@ -7,7 +7,7 @@ ext
 
 FromParts: trait
 {
-	new: op(data: ptr[u8], byteLength: usize)
+	new: op(data: imm[u8], byteLength: usize)
 }
 
 FromSelf: trait
@@ -19,9 +19,9 @@ str: impl FromParts + FromSelf
 {
 }
 
-build[T: new(ptr[u8], usize)]: fun(data: ptr[u8], length: usize) -> T => T(data, length)
+build[T: new(imm[u8], usize)]: fun(data: imm[u8], length: usize) -> T => T(data, length)
 
-viaTrait[T: FromParts]: fun(data: ptr[u8], length: usize) -> T => T(data, length)
+viaTrait[T: FromParts]: fun(data: imm[u8], length: usize) -> T => T(data, length)
 
 same[T: new(T)]: fun(value: T) -> T => T(value)
 

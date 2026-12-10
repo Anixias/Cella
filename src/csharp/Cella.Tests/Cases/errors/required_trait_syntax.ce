@@ -15,7 +15,7 @@ Trailing: trait req Eq +
 
 main: fun -> i32 => 0
 
-constrained[T: Trailing + Empty]: fun(imm value: T) -> i32 => 0
+constrained[T: Trailing + Empty]: fun(value: imm[T]) -> i32 => 0
 
 Ord: trait impl Eq
 {

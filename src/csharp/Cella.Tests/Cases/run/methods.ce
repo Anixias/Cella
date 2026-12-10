@@ -23,7 +23,7 @@ Unit: own rec
 
 	make: fun(hp: i32) -> Unit => Unit(hp, hp, Buffer(hp))
 
-	isAlive: fun(imm self) -> bool => self.hp > 0
+	isAlive: fun(self) -> bool => self.hp > 0
 
 	takeDamage: fun(mut self, amount: i32) -> i32
 	{
@@ -38,9 +38,9 @@ Unit: own rec
 			self.hp = self.maxHp
 	}
 
-	health: fun(mut self) -> mut[i32] => mut self.hp
+	health: fun(mut self) -> ptr[i32] => @self.hp
 
-	release: fun(self) -> i32 => self.buffer.id
+	release: fun(own self) -> i32 => self.buffer.id
 }
 
 Point: rec
@@ -90,9 +90,9 @@ Counter: own rec
 		self.value += 1
 	}
 
-	get: fun(imm self) -> i32 => self.value
+	get: fun(self) -> i32 => self.value
 
-	log: fun(imm self) => printf("[%d] ", self.value)
+	log: fun(self) => printf("[%d] ", self.value)
 
 	drop: op
 	{
@@ -106,15 +106,15 @@ Holder: own enum
 	held(counter: Counter)
 }
 
-apply: fun(imm make: fun[-> Point]) -> i32 => make().sum()
+apply: fun(make: ref fun[-> Point]) -> i32 => make().sum()
 
 main: fun -> i32
 {
 	var unit = Unit.make(10)
 	val dealt = unit.takeDamage(4)
 	unit.restore(1)
-	val health = mut unit.health()
-	health -= 2
+	val health = unit.health()
+	*health -= 2
 	printf("%d %d ", dealt, unit.hp)
 	if unit.isAlive()
 		printf("alive ")
@@ -128,16 +128,16 @@ main: fun -> i32
 	counter.bump()
 	val pointer = @counter
 	pointer.bump()
-	val borrow = mut counter
+	val borrow = @counter
 	borrow.bump()
 	var counters = [Counter(5), Counter(7)]
 	counters[1].bump()
 	printf("%d %d %d ", counter.get(), counters[0].get(), counters[1].get())
 
 	var holder = Holder.held(Counter(20))
-	match mut holder
+	match holder
 	{
-		held(val inner) => inner.bump()
+		held(@inner) => inner.bump()
 		none => {}
 	}
 	match holder

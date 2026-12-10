@@ -121,12 +121,12 @@ Hint at trait_self_constraints.ce:61:30
 
 Hint at trait_self_constraints.ce:63:1
 62 │ 
-63 │ indirect[T: Limited + copy + noref]: fun -> i32 => 0
+63 │ indirect[T: Limited + copy]: fun -> i32 => 0
      ╘══════╛ 'indirect' is never used
 
 Hint at trait_self_constraints.ce:63:23
 62 │ 
-63 │ indirect[T: Limited + copy + noref]: fun -> i32 => 0
+63 │ indirect[T: Limited + copy]: fun -> i32 => 0
                            ╘══╛ Redundant 'copy'
                               | Required by 'Limited'
 

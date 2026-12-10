@@ -9,7 +9,7 @@ Sized: trait
 {
 	limit: prop i32
 	{
-		get(imm self)
+		get(self)
 		set(mut self, value)
 		{
 		}
@@ -20,7 +20,7 @@ Limited: trait
 {
 	cap: prop i32
 	{
-		get(imm self) => 3
+		get(self) => 3
 		set(mut self, value)
 	}
 }
@@ -29,7 +29,7 @@ P: rec impl Sized
 {
 	x: i32
 
-	limit: get(imm self) -> i32 => self.x
+	limit: get(self) -> i32 => self.x
 }
 
 Q: rec impl Limited
@@ -42,12 +42,12 @@ Q: rec impl Limited
 	}
 }
 
-setIt[T: Sized]: fun(mut v: T) => v.limit = 5
+setIt[T: Sized]: fun(v: ptr[T]) => v.limit = 5
 
 main: fun -> i32
 {
 	var p = P(1)
-	setIt(mut p)
+	setIt(@p)
 	p.limit = 9
 	p.limit += 1
 	printf("%d %d\n", p.x, p.limit)

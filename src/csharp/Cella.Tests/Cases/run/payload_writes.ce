@@ -20,24 +20,24 @@ Box: rec
 main: fun -> i32
 {
 	var e = Effect.hit(1)
-	match mut e
+	match e
 	{
-		hit(val n) =>
+		hit(@n) =>
 		{
-			n = 5
-			printf("%d\n", n)
+			*n = 5
+			printf("%d\n", (*n))
 			e = Effect.none
 		}
 		else => {}
 	}
 
 	var b = Box(Effect.hit(2), 3)
-	match mut b.e
+	match b.e
 	{
-		hit(val n) =>
+		hit(@n) =>
 		{
 			b.k = 4
-			printf("%d %d\n", n, b.k)
+			printf("%d %d\n", (*n), b.k)
 		}
 		else => {}
 	}

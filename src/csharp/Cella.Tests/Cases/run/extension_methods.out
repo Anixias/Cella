@@ -1,6 +1,6 @@
 Hint at mathx.ce:34:2
-33 │ lengthSquared: fun(imm self) -> i32 => self.x * self.x + self.y * self.y
-34 │ sum: fun(imm self) -> i32 => 0
+33 │ lengthSquared: fun(self) -> i32 => self.x * self.x + self.y * self.y
+34 │ sum: fun(self) -> i32 => 0
      ╘═╛ 'sum' is never used
 
 10 0 7

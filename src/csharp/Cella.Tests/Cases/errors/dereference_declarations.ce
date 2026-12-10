@@ -9,21 +9,21 @@ Static: rec
 {
 	pointer: req ptr[Buffer]
 
-	*: op -> imm[Buffer] => imm *ptr[Buffer](null)
+	*: op -> imm[Buffer] => @*ptr[Buffer](null)
 }
 
 Owned: rec
 {
 	pointer: req ptr[Buffer]
 
-	*: op(self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 }
 
 Indexed: rec
 {
 	pointer: req ptr[Buffer]
 
-	*: op(self, index: i32) -> imm[Buffer] => imm *self.pointer
+	*: op(self, index: i32) -> imm[Buffer] => @*self.pointer
 }
 
 Plain: rec
@@ -37,18 +37,18 @@ Swapped: rec
 {
 	pointer: req ptr[Buffer]
 
-	*: op(self) -> mut[Buffer] => mut *self.pointer
+	*: op(self) -> ptr[Buffer] => @*self.pointer
 
-	*: op(mut self) -> imm[Buffer] => imm *self.pointer
+	*: op(mut self) -> imm[Buffer] => @*self.pointer
 }
 
 Twice: rec
 {
 	pointer: req ptr[Buffer]
 
-	*: op(self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 
-	*: op(self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 }
 
 Mixed: rec
@@ -56,9 +56,9 @@ Mixed: rec
 	pointer: req ptr[Buffer]
 	count: i32
 
-	*: op(self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 
-	*: op(mut self) -> mut[i32] => mut self.count
+	*: op(mut self) -> ptr[i32] => @self.count
 }
 
 main: fun -> i32 => 0

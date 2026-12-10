@@ -17,12 +17,12 @@ Token: own rec
 	}
 }
 
-Pair[A: noref, B: noref]: rec
+Pair[A, B]: rec
 {
 	first: A
 	second: B
 
-	left: get(imm self) -> imm[A] => imm self.first
+	left: get(self) -> imm[A] => @self.first
 
 	swapFirst: fun(mut self, value: A) -> A
 	{
@@ -44,9 +44,9 @@ Box[T]: own rec
 		own *self.pointer = value
 	}
 
-	*: op(imm self) -> imm[T] => imm *self.pointer
+	*: op(self) -> imm[T] => @*self.pointer
 
-	*: op(mut self) -> mut[T] => mut *self.pointer
+	*: op(mut self) -> ptr[T] => @*self.pointer
 
 	drop: op
 	{
@@ -71,9 +71,9 @@ Buffer[T]: own rec
 		own *(self.start + index) = value
 	}
 
-	get: fun(imm self, index: usize) -> imm[T] => imm *(self.start + index)
+	get: fun(self, index: usize) -> imm[T] => @*(self.start + index)
 
-	span: fun(imm self) -> isize => (self.start + self.length) - self.start
+	span: fun(self) -> isize => (self.start + self.length) - self.start
 
 	bytes: get -> usize => sizeOf(array[T, 3])
 
@@ -100,6 +100,6 @@ main: fun -> i32
 	var values = Buffer[i16](4)
 	values.set(0, 3)
 	values.set(3, 9)
-	printf("%d %d %lld %zu\n", values.get(0), values.get(3), values.span(), Buffer[i64].bytes)
+	printf("%d %d %lld %zu\n", (*values.get(0)), (*values.get(3)), values.span(), Buffer[i64].bytes)
 	ret 0
 }

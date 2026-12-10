@@ -11,18 +11,18 @@ Table: rec
 {
 	n: i32
 
-	[]: op(self, imm key: Key) -> i32 => self.n
+	[]: op(self, key: imm[Key]) -> i32 => self.n
 
-	+: op(imm a: Table, imm b: Key) -> i32 => a.n
+	+: op(a: Table, b: Key) -> i32 => a.n
 }
 
-show: fun(imm key: Key) -> i32 => 0
+show: fun(key: imm[Key]) -> i32 => 0
 
 main: fun -> i32
 {
 	var t = Table(1)
 	var k = Key(0)
-	val a = t[k]
+	val a = t[@k]
 	var k2 = Key(1)
 	val b = t + k2
 	ret a

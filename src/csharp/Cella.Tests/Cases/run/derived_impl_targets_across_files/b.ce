@@ -9,7 +9,7 @@ Words: rec impl Holds[i32]
 {
 	value: i32
 	
-	get: fun(self) -> i32 => self.value
+	get: fun(own self) -> i32 => self.value
 }
 
 Spare: rec
@@ -19,12 +19,12 @@ Spare: rec
 
 Spare: impl Holds[i64]
 {
-	get: fun(self) -> i64 => self.value
+	get: fun(own self) -> i64 => self.value
 }
 
 Pair[A]: impl Holds[i32]
 {
-	get: fun(self) -> i32 => 5
+	get: fun(own self) -> i32 => 5
 }
 
 counted[C: Counts]: fun(counter: C) -> i32 => counter.count()

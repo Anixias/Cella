@@ -2,17 +2,17 @@ mod test
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Ord: trait req Eq
 {
-	<: op(imm a: Self, imm b: Self) -> bool
+	<: op(a: Self, b: Self) -> bool
 }
 
 Plain: rec impl Ord
@@ -31,12 +31,12 @@ Box[T]: rec
 
 Box[T: Ord]: impl Ord
 {
-	<: op(imm a: Box[T], imm b: Box[T]) -> bool => a.value < b.value
+	<: op(a: Box[T], b: Box[T]) -> bool => a.value < b.value
 }
 
 Box[T: Hash]: impl Eq
 {
-	==: op(imm a: Box[T], imm b: Box[T]) -> bool => true
+	==: op(a: Box[T], b: Box[T]) -> bool => true
 }
 
 Even: trait req Odd
@@ -47,7 +47,7 @@ Shown: pub trait req Eq
 
 Twice: trait req Eq + Eq
 
-twice[T: Eq + Eq]: fun(imm a: T, imm b: T) -> bool => a == b
+twice[T: Eq + Eq]: fun(a: imm[T], b: imm[T]) -> bool => *a == *b
 
 Missing: trait req Unknown
 NotTrait: trait req i32
@@ -59,7 +59,7 @@ List[T: Ord]: rec
 
 List[T: Eq + Ord]: impl
 {
-	same: fun(imm self, imm other: T) -> bool => self.value == other
+	same: fun(self, other: imm[T]) -> bool => self.value == *other
 }
 
 main: fun -> i32 => 0

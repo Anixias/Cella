@@ -3,9 +3,9 @@ Error at value_dereference_writes.ce:13:2
 13 │ *counter = 5
      ╘══════╛ Cannot assign to unstored values
 
-Error at value_dereference_writes.ce:14:12
-13 │ *counter = 5
-14 │ val p = @(*counter)
+Error at value_dereference_writes.ce:20:12
+19 │ var counter = Counter(1)
+20 │ val p = @(*counter)
                ╘══════╛ Cannot take the address of unstored values
 
 [compilation failed]

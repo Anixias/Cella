@@ -18,7 +18,7 @@ Point: rec
 	{
 	}
 
-	y: get(imm self) -> i32 when debug => self.x
+	y: get(self) -> i32 when debug => self.x
 
 	z: set(mut self, value: i32) when release
 	{

@@ -1,7 +1,7 @@
 Error at generic_union_members.ce:11:9
 10 │ {
 11 │     value: T
-                ^ Cannot store borrows in unions
+                ^ Cannot store values with destructors in unions
 
 Error at generic_union_members.ce:16:9
 15 │ {

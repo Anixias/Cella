@@ -11,7 +11,7 @@ class CellaIndenterTest {
 	
 	@Test
 	fun indentsAfterExpressionArrows() {
-		assertEquals("\t", indentAfter("describe: fun(imm enemy: Enemy) -> str =>\n"))
+		assertEquals("\t", indentAfter("describe: fun(enemy: imm[Enemy]) -> str =>\n"))
 		assertEquals("\t\t\t", indentAfter("main: fun\n{\n\tmatch slot\n\t{\n\t\tfull(val texture) =>\n"))
 	}
 	
@@ -42,6 +42,15 @@ class CellaIndenterTest {
 		assertEquals("\t\t", indentAfter("main: fun\n{\n\touter: while running\n"))
 		assertEquals("\t", indentAfter("main: fun\n{\n\tdo\n\t\tstep()\n\twhile running\n"))
 		assertEquals("\t", indentAfter("main: fun\n{\n\tmatch slot\n"))
+	}
+	
+	@Test
+	fun endsStatementsThatShareTheirKeywordsLine() {
+		assertEquals("\t", indentAfter("main: fun\n{\n\tdefer close(a)\n"))
+		assertEquals("\t", indentAfter("main: fun\n{\n\tif a\n\t\tshow(a)\n\telse hide(a)\n"))
+		assertEquals("\t\t", indentAfter("main: fun\n{\n\tdefer\n"))
+		assertEquals("\t\t", indentAfter("main: fun\n{\n\tdefer if a\n"))
+		assertEquals("\t\t", indentAfter("main: fun\n{\n\tif a\n\t\tshow(a)\n\telse if b\n"))
 	}
 	
 	@Test

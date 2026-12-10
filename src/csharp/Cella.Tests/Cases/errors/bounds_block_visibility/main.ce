@@ -2,7 +2,7 @@ mod test
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Eq
@@ -14,12 +14,12 @@ Box[T]: rec
 
 Box[T: Eq]: pub impl
 {
-	same: fun(imm self, imm other: Box[T]) -> bool => self.value == other.value
+	same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
 }
 
 Box[T: Eq]: mod impl
 {
-	equalTo: fun(imm self, imm value: T) -> bool => self.value == value
+	equalTo: fun(self, value: imm[T]) -> bool => self.value == *value
 }
 
 main: fun -> i32 => 0

@@ -15,7 +15,7 @@ Down: own rec impl lib.Cursor[i32]
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 
 	drop: op
 	{
@@ -25,14 +25,14 @@ Down: own rec impl lib.Cursor[i32]
 main: fun -> i32
 {
 	var bag = lib.make()
-	for mut x in bag
-		x *= 3
+	for @x in bag
+		*x *= 3
 
 	var total = 0
 	for x in bag
 		total += x
 
 	var down = Down(5)
-	printf("%d %d %d %d\n", total, lib.view(imm bag), lib.sum(Down(4)), lib.count(mut down))
+	printf("%d %d %d %d\n", total, lib.view(@bag), lib.sum(Down(4)), lib.count(@down))
 	ret 0
 }

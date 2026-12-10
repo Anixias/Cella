@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-Span[T]: ref rec
+Span[T]: rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
@@ -16,12 +16,12 @@ Span[T]: ref rec
 		self.length = length
 	}
 
-	[]: op(self, i: usize) -> mut[T] => mut self.data[i]
+	[]: op(self, i: usize) -> ptr[T] => @self.data[i]
 
 	in: op(self) -> SpanCursor[T] => SpanCursor[T](self.data, self.length)
 }
 
-SpanCursor[T]: ref rec
+SpanCursor[T]: rec
 {
 	data: pvt ptr[T]
 	left: pvt usize
@@ -46,10 +46,10 @@ SpanCursor[T]: ref rec
 		ret self.left > 0
 	}
 
-	*: op(self) -> mut[T] => mut *self.data
+	*: op(self) -> ptr[T] => @*self.data
 }
 
-Handle[T]: ref rec
+Handle[T]: rec
 {
 	target: pvt ptr[T]
 
@@ -58,10 +58,10 @@ Handle[T]: ref rec
 		self.target = target
 	}
 
-	*: op(self) -> mut[T] => mut *self.target
+	*: op(self) -> ptr[T] => @*self.target
 }
 
-Cell[T]: ref rec
+Cell[T]: rec
 {
 	target: pvt ptr[T]
 	writes: usize
@@ -72,12 +72,12 @@ Cell[T]: ref rec
 		self.writes = 0
 	}
 
-	*: op(self) -> mut[T] => mut *self.target
+	*: op(self) -> ptr[T] => @*self.target
 
-	*: op(mut self) -> mut[T]
+	*: op(mut self) -> ptr[T]
 	{
 		self.writes += 1
-		ret mut *self.target
+		ret @*self.target
 	}
 }
 
@@ -102,15 +102,15 @@ double: fun(values: Span[i32])
 	}
 }
 
-set: fun(mut target: i32, value: i32)
+set: fun(target: ptr[i32], value: i32)
 {
-	target = value
+	*target = value
 }
 
 zero: fun(values: Span[i32])
 {
-	for mut value in values
-		value = 0
+	for @value in values
+		*value = 0
 }
 
 sum: fun(values: Span[i32]) -> i32
@@ -122,7 +122,7 @@ sum: fun(values: Span[i32]) -> i32
 	ret total
 }
 
-first: fun(values: Span[i32]) -> mut[i32] => mut values[0]
+first: fun(values: Span[i32]) -> ptr[i32] => @values[0]
 
 move: fun(at: Handle[Point])
 {
@@ -136,11 +136,11 @@ main: fun -> i32
 	val s = Span[i32](@four, 4)
 	s[0] = 10
 	double(s)
-	set(mut s[3], 77)
+	set(@s[3], 77)
 	printf("%d %d %d %d %d\n", four[0], four[1], s[2], four[3], sum(s))
 
-	val x = mut first(s)
-	x = 8
+	val x = first(s)
+	*x = 8
 	printf("%d %d\n", four[0], s[0])
 
 	zero(s)

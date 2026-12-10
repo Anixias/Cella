@@ -2,7 +2,7 @@ mod test
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 i32: impl Eq
@@ -119,7 +119,7 @@ Point: impl Eq
 	{
 	}
 
-	==: op(imm a: Point, imm b: Point) -> bool => a.x == b.x
+	==: op(a: Point, b: Point) -> bool => a.x == b.x
 }
 
 i32: impl

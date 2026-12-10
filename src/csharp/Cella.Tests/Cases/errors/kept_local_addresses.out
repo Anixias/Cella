@@ -1,0 +1,96 @@
+Hint at kept_local_addresses.ce:3:1
+2 │ 
+3 │ viewed: fun -> Window
+    ╘════╛ 'viewed' is never used
+
+Hint at kept_local_addresses.ce:5:6
+4 │ {
+5 │     var items = [1, 2, 3]
+            ╘═══╛ 'items' is never changed
+
+Error at kept_local_addresses.ce:6:6
+5 │ var items = [1, 2, 3]
+6 │ ret items
+        ╘═══╛ Cannot return addresses of locals
+
+Hint at kept_local_addresses.ce:9:1
+8 │ 
+9 │ built: fun(value: i32) -> Window => Window(@value, 1)
+    ╘═══╛ 'built' is never used
+
+Error at kept_local_addresses.ce:9:44
+8 │ 
+9 │ built: fun(value: i32) -> Window => Window(@value, 1)
+                                               ╘════╛ Cannot return addresses of locals
+
+Hint at kept_local_addresses.ce:10:1
+ 9 │ built: fun(value: i32) -> Window => Window(@value, 1)
+10 │ nested: fun(value: i32) -> Holder => Holder(@value)
+     ╘════╛ 'nested' is never used
+
+Error at kept_local_addresses.ce:10:45
+ 9 │ built: fun(value: i32) -> Window => Window(@value, 1)
+10 │ nested: fun(value: i32) -> Holder => Holder(@value)
+                                                 ╘════╛ Cannot return addresses of locals
+
+Hint at kept_local_addresses.ce:11:1
+10 │ nested: fun(value: i32) -> Holder => Holder(@value)
+11 │ listed: fun(value: i32) -> array[Window, 1] => [Window(@value, 1)]
+     ╘════╛ 'listed' is never used
+
+Error at kept_local_addresses.ce:11:56
+10 │ nested: fun(value: i32) -> Holder => Holder(@value)
+11 │ listed: fun(value: i32) -> array[Window, 1] => [Window(@value, 1)]
+                                                            ╘════╛ Cannot return addresses of locals
+
+Hint at kept_local_addresses.ce:12:1
+11 │ listed: fun(value: i32) -> array[Window, 1] => [Window(@value, 1)]
+12 │ converted: fun(value: i32) -> Window => @value
+     ╘═══════╛ 'converted' is never used
+
+Error at kept_local_addresses.ce:12:41
+11 │ listed: fun(value: i32) -> array[Window, 1] => [Window(@value, 1)]
+12 │ converted: fun(value: i32) -> Window => @value
+                                             ╘════╛ Cannot return addresses of locals
+
+Hint at kept_local_addresses.ce:14:1
+13 │ 
+14 │ wrapped: fun(value: i32) -> Optional[imm[i32]] => @value
+     ╘═════╛ 'wrapped' is never used
+
+Error at kept_local_addresses.ce:14:51
+13 │ 
+14 │ wrapped: fun(value: i32) -> Optional[imm[i32]] => @value
+                                                       ╘════╛ Cannot return addresses of locals
+
+Hint at kept_local_addresses.ce:16:1
+15 │ 
+16 │ lent: fun(value: i32) -> Reset => Reset(@value)
+     ╘══╛ 'lent' is never used
+
+Hint at kept_local_addresses.ce:17:1
+16 │ lent: fun(value: i32) -> Reset => Reset(@value)
+17 │ sometimes: fun(value: i32) -> Picky => Picky(@value, false)
+     ╘═══════╛ 'sometimes' is never used
+
+Hint at kept_local_addresses.ce:18:1
+17 │ sometimes: fun(value: i32) -> Picky => Picky(@value, false)
+18 │ replaced: fun(value: i32) -> Replaced => Replaced(@value)
+     ╘══════╛ 'replaced' is never used
+
+Hint at kept_local_addresses.ce:19:1
+18 │ replaced: fun(value: i32) -> Replaced => Replaced(@value)
+19 │ early: fun(value: i32) -> Early => Early(@value)
+     ╘═══╛ 'early' is never used
+
+Hint at kept_local_addresses.ce:20:1
+19 │ early: fun(value: i32) -> Early => Early(@value)
+20 │ copied: fun(value: i32) -> Copied => Copied(@value)
+     ╘════╛ 'copied' is never used
+
+Hint at kept_local_addresses.ce:21:1
+20 │ copied: fun(value: i32) -> Copied => Copied(@value)
+21 │ passed: fun(value: imm[i32]) -> Window => Window(value, 1)
+     ╘════╛ 'passed' is never used
+
+[compilation failed]

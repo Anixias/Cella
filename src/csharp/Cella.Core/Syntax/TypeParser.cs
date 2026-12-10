@@ -22,8 +22,8 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 	private ITypeNode ParseType(ref int index)
 	{
 		EnsureStack(index);
-		if (Match(ref index, out var borrowKeyword, TokenSets.BorrowKeywords))
-			return ParseBorrowType(ref index, borrowKeyword);
+		if (Match(ref index, out var immKeyword, TokenType.KeywordImm))
+			return ParseReadOnlyPointerType(ref index, immKeyword);
 		
 		if (Match(ref index, out var dynKeyword, TokenType.KeywordDyn))
 			return ParseDynType(ref index, dynKeyword);
@@ -100,14 +100,18 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		};
 	}
 	
-	private BorrowTypeNode ParseBorrowType(ref int index, Token keyword)
+	private ReadOnlyPointerTypeNode ParseReadOnlyPointerType(ref int index, Token keyword)
 	{
+		if (!Peek(index, TokenType.OpOpenBracket) || Tokens[index].Line != keyword.Line)
+			return new ReadOnlyPointerTypeNode(keyword, null, keyword.SourceLocation);
+		
 		var openBracket = MatchOpenBracket(ref index);
 		var target = ParseType(ref index);
 		if (!Match(ref index, out var closeBracket, TokenType.OpCloseBracket))
 			throw ExpectedClose(index, openBracket);
 		
-		return new BorrowTypeNode(keyword, target, closeBracket);
+		var (source, range) = keyword.SourceLocation;
+		return new ReadOnlyPointerTypeNode(keyword, target, new(source, range.Join(closeBracket.SourceLocation.Range)));
 	}
 	
 	private DynTypeNode ParseDynType(ref int index, Token keyword)
@@ -193,7 +197,6 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		}
 		
 		MatchOpenBracket(ref index);
-		var parameterModes = new List<Token?>();
 		var parameterTypes = new List<ITypeNode>();
 		var ellipses = new List<Token?>();
 		Token? variadic = null;
@@ -212,13 +215,6 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 					break;
 				}
 				
-				var isBorrowType = (Peek(index, TokenType.KeywordMut) || Peek(index, TokenType.KeywordImm)) &&
-				                   Peek(index + 1, TokenType.OpOpenBracket);
-				
-				parameterModes.Add(!isBorrowType && Match(ref index, out var mode, TokenSets.ParameterModes)
-					? mode
-					: null);
-				
 				ellipses.Add(Match(ref index, out var ellipsis, TokenType.OpDotDotDot) ? ellipsis : null);
 				parameterTypes.Add(ParseType(ref index));
 			} while (MatchSeparator(ref index, TokenType.OpCloseBracket, TokenType.OpArrow));
@@ -230,8 +226,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		
 		var (source, range) = first.SourceLocation;
 		range = range.Join(closeBracket.SourceLocation.Range);
-		return new FunctionTypeNode(new(source, range), keyword, isExternal, isRef, parameterModes, parameterTypes,
-			returnType)
+		return new FunctionTypeNode(new(source, range), keyword, isExternal, isRef, parameterTypes, returnType)
 		{
 			Ellipses = [..ellipses],
 			Variadic = variadic
@@ -249,7 +244,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 			return new DeclaredArgumentNode(parameter.Identifier);
 		}
 		
-		if (Peek(index, TokenType.KeywordImm) || Peek(index, TokenType.KeywordMut) || Peek(index, TokenType.KeywordDyn))
+		if (Peek(index, TokenType.KeywordImm) || Peek(index, TokenType.KeywordDyn))
 			return new TypeArgumentNode(ParseType(ref index));
 		
 		if (TryParseFunctionType(ref index) is { } functionType)

@@ -2,7 +2,7 @@ mod test
 
 Hash: trait
 {
-	hash: fun(self) -> u64
+	hash: fun(own self) -> u64
 }
 
 Point: rec
@@ -22,4 +22,4 @@ Other: rec impl
 
 main: fun -> i32 => 0
 
-takesOther: fun(imm value: Other) -> i32 => 0
+takesOther: fun(value: Other) -> i32 => 0

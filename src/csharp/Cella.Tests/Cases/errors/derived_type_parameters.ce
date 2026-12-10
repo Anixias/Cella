@@ -2,26 +2,26 @@ mod test
 
 Holds[T]: trait
 {
-	get: fun(self) -> T
+	get: fun(own self) -> T
 }
 
 Box: rec impl Holds[i32]
 {
 	value: i32
 	
-	get: fun(self) -> i32 => self.value
+	get: fun(own self) -> i32 => self.value
 }
 
 Both: rec impl Holds[i32]
 {
 	value: i32
 	
-	get: fun(self) -> i32 => self.value
+	get: fun(own self) -> i32 => self.value
 }
 
 Both: impl Holds[u8]
 {
-	get: fun(self) -> u8 => 1
+	get: fun(own self) -> u8 => 1
 }
 
 first[H: Holds[T]]: fun(holder: H) -> T => holder.get()

@@ -21,14 +21,14 @@ Builder[T]: rec
 {
 	value: T
 
-	new: op(self) -> Fixed[T, i64] => Fixed[T, i64](self.value, 64)
+	new: op(own self) -> Fixed[T, i64] => Fixed[T, i64](self.value, 64)
 }
 
 Shown[T: copy]: rec
 {
 	value: T
 
-	as: op(imm self) -> Fixed[T] => Fixed(self.value, 32)
+	as: op(self) -> Fixed[T] => Fixed(self.value, 32)
 }
 
 main: fun -> i32

@@ -16,15 +16,15 @@ P: own rec
 }
 
 take: fun(n: N) -> i32 => n.id
-show: fun(imm n: N) -> i32 => n.id
-showP: fun(imm p: P) -> i32 => 0
+show: fun(n: imm[N]) -> i32 => n.id
+showP: fun(p: imm[P]) -> i32 => 0
 
 loopUse: fun -> i32
 {
 	val a = N(1)
 	for i in 0..3
 	{
-		show(imm a)
+		show(@a)
 		take(a)
 	}
 
@@ -39,7 +39,7 @@ branches: fun(flag: bool) -> i32
 	else
 		take(p.right)
 
-	ret showP(imm p)
+	ret showP(@p)
 }
 
 maybe: fun(flag: bool) -> i32
@@ -48,7 +48,7 @@ maybe: fun(flag: bool) -> i32
 	if flag
 		take(a)
 
-	ret show(imm a)
+	ret show(@a)
 }
 
 main: fun -> i32 => 0

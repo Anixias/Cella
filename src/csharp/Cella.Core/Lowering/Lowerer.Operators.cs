@@ -212,8 +212,8 @@ public sealed partial class Lowerer
 			
 			return _typePool.IsCopy(conversion.To) ||
 			       link.Function is { } function && next.Function is { } nextFunction &&
-			       GetPassing(function.DeclaredSignature.GetMode(1)) == Passing.Borrow &&
-			       GetPassing(nextFunction.DeclaredSignature.GetMode(0)) == Passing.Borrow;
+			       GetPassing(function.DeclaredSignature.GetMode(1)) == Passing.Place &&
+			       GetPassing(nextFunction.DeclaredSignature.GetMode(0)) == Passing.Place;
 		}
 		
 		private Value HoldConvertedOperand(Value converted)
@@ -250,8 +250,8 @@ public sealed partial class Lowerer
 			var signature = function.DeclaredSignature;
 			return GetPassing(signature.GetMode(index)) switch
 			{
-				Passing.Borrow => new UnaryOpValue(_typePool.GetPointerType(value.Type),
-					IsPlaceValue(value) ? value : StoreTemporary(value, "borrow"), UnaryOperation.AddressOf,
+				Passing.Place => new UnaryOpValue(_typePool.GetPointerType(value.Type),
+					IsPlaceValue(value) ? value : StoreTemporary(value, "temporary"), UnaryOperation.AddressOf,
 					value.SourceLocation),
 				Passing.Consume => Consume(value),
 				_ => value
@@ -296,6 +296,7 @@ public sealed partial class Lowerer
 			IndexerValue v => new IndexerValue(v.Type, StabilizeStorageBase(v.Target),
 				CaptureAsAtomic(v.Index, "index"), v.SourceLocation),
 			AccessValue v => new AccessValue(v.Type, StabilizeStorageBase(v.Target), v.Member, v.SourceLocation),
+			UnaryOpValue { Op: UnaryOperation.Dereference, Operand: VariableValue { Type: PointerType } } => value,
 			UnaryOpValue { Op: UnaryOperation.Dereference } v => new UnaryOpValue(v.Type,
 				CaptureAsAtomic(v.Operand, "addr"), UnaryOperation.Dereference, v.SourceLocation),
 			_ => value
@@ -329,7 +330,7 @@ public sealed partial class Lowerer
 		{
 			var passing = GetArgumentPassing(call.Function, 0);
 			return new CallValue(call.Function, call.Arguments.Select((argument, i) => SettleOperand(argument,
-				passing(i), i == 0 || passing(i) == Passing.Borrow || argument is UnaryOpValue
+				passing(i), i == 0 || passing(i) == Passing.Place || argument is UnaryOpValue
 				{
 					Op: UnaryOperation.AddressOf
 				})), call.SourceLocation) { IsPlaceOperator = call.IsPlaceOperator };

@@ -7,7 +7,7 @@ ext
 
 Shape: trait
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 }
 
 Mixed: rec
@@ -45,7 +45,7 @@ Small: enum
 	green
 }
 
-View: ref rec
+View: rec
 {
 	shape: imm[dyn[Shape]]
 }

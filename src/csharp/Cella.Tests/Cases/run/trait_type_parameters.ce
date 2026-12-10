@@ -28,7 +28,7 @@ Iterator[T]: trait
 Num: trait
 {
 	zero: fun -> Self
-	+: op(imm a: Self, imm b: Self) -> Self
+	+: op(a: Self, b: Self) -> Self
 }
 
 i32: impl Num
@@ -84,7 +84,7 @@ Span[T: copy]: rec impl Iterator[T]
 	}
 }
 
-sum[T: Num + noref, I: Iterator[T]]: fun(mut items: I) -> T
+sum[T: Num, I: Iterator[T]]: fun(items: ptr[I]) -> T
 {
 	var total = T.zero()
 	loop
@@ -97,7 +97,7 @@ sum[T: Num + noref, I: Iterator[T]]: fun(mut items: I) -> T
 	}
 }
 
-countAll[T, I: Iterator[T]]: fun(mut items: I) -> i32
+countAll[T, I: Iterator[T]]: fun(items: ptr[I]) -> i32
 {
 	var count = 0
 	while items.next() is some(_)
@@ -106,12 +106,12 @@ countAll[T, I: Iterator[T]]: fun(mut items: I) -> i32
 	ret count
 }
 
-first[T, I: Iterator[T]]: fun(mut items: I) -> Option[T] => items.next()
+first[T, I: Iterator[T]]: fun(items: ptr[I]) -> Option[T] => items.next()
 
-second[I: Iterator[i32]]: fun(mut items: I) -> i32
+second[I: Iterator[i32]]: fun(items: ptr[I]) -> i32
 {
-	first(mut items)
-	ret match first(mut items)
+	first(items)
+	ret match first(items)
 	{
 		some(val value) => value
 		none => -1
@@ -120,7 +120,7 @@ second[I: Iterator[i32]]: fun(mut items: I) -> i32
 
 Write[T]: trait
 {
-	write: fun(mut self, imm value: T)
+	write: fun(mut self, value: T)
 }
 
 Console: rec impl Write[str] + Write[i32]
@@ -140,17 +140,17 @@ Console: rec impl Write[str] + Write[i32]
 	}
 }
 
-report[W: Write[str] + Write[i32]]: fun(mut out: W, score: i32)
+report[W: Write[str] + Write[i32]]: fun(out: ptr[W], score: i32)
 {
 	out.write("score: ")
-	out.write(imm score)
+	out.write(score)
 }
 
-send[E, W: Write[E]]: fun(mut out: W, imm value: E) => out.write(imm value)
+send[E, W: Write[E]]: fun(out: ptr[W], value: E) => out.write(value)
 
 From[T]: trait
 {
-	new: op(imm value: T)
+	new: op(value: T)
 }
 
 Celsius: rec impl From[f32] + From[i32]
@@ -168,7 +168,7 @@ Celsius: rec impl From[f32] + From[i32]
 	}
 }
 
-convert[T, U: From[T]]: fun(imm value: T) -> U => U(value)
+convert[T, U: From[T]]: fun(value: T) -> U => U(value)
 
 Point: rec
 {
@@ -195,12 +195,12 @@ main: fun -> i32
 	c.skip(1)
 	var s = Span(2.5, 3)
 	var more = Countdown(5)
-	printf("%d %d %d %d %d\n", sum(mut steps), second(mut c), countAll(mut c), countAll(mut s), second(mut more))
+	printf("%d %d %d %d %d\n", sum(@steps), second(@c), countAll(@c), countAll(@s), second(@more))
 
 	var console = Console(0)
-	report(mut console, 42)
-	send(mut console, " sent ")
-	send(mut console, 7)
+	report(@console, 42)
+	send(@console, " sent ")
+	send(@console, 7)
 	Write[str](console).write(" picked\n")
 
 	val a = convert[f32, Celsius](1.5)

@@ -16,10 +16,10 @@ Cell[T]: own rec
 
 	drop: op
 	{
-		val next = deeper(self)
+		val next = deeper(@self)
 	}
 }
 
-deeper[T]: fun(imm c: Cell[T]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
+deeper[T]: fun(c: imm[Cell[T]]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
 
 main: fun -> i32 => 0

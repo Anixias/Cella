@@ -16,9 +16,9 @@ Unit: rec
 
 make: fun -> Unit => Unit(1)
 
-addOne: fun(mut value: i32)
+addOne: fun(value: ptr[i32])
 {
-	value += 1
+	*value += 1
 }
 
 writes: fun(unit: Unit)
@@ -26,14 +26,17 @@ writes: fun(unit: Unit)
 	unit.health = 1
 	unit.health += 1
 	var other = Unit(2)
-	val view = imm other
+	val view: imm[Unit] = @other
 	view.health = 2
 	make().health = 3
-	addOne(mut unit.health)
-	val pointer = @unit.health
-	val borrowed = imm unit.health
 	val moved = own unit.health
 	unit.health
+}
+
+addresses: fun(unit: Unit)
+{
+	addOne(@unit.health)
+	val pointer = @unit.health
 }
 
 main: fun -> i32 => 0

@@ -8,7 +8,7 @@ ext
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 str: impl Display
@@ -21,7 +21,7 @@ i32: impl Display
 	print: fun(self) => printf("%d", self)
 }
 
-panic[T: Display]: op(imm message: T, location: str) -> never
+panic[T: Display]: op(message: T, location: str) -> never
 {
 	printf("Panic at %.*s: ", i32(location.byteLength), location.data)
 	message.print()

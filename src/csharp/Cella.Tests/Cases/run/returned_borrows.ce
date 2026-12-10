@@ -26,9 +26,9 @@ Stats: rec
 	deaths: i32
 }
 
-Tally: ref rec
+Tally: rec
 {
-	count: mut[i32]
+	count: ptr[i32]
 	step: i32
 }
 
@@ -38,48 +38,48 @@ Effect: own enum
 	hold(buffer: Buffer)
 }
 
-Scope: own ref rec
+Scope: own rec
 {
-	depth: mut[i32]
+	depth: ptr[i32]
 
-	new: op(mut depth: i32)
+	new: op(depth: ptr[i32])
 	{
-		depth += 1
-		self.depth = mut depth
+		*depth += 1
+		self.depth = depth
 	}
 
 	drop: op
 	{
-		self.depth -= 1
+		*self.depth -= 1
 	}
 }
 
 base: val i32 = 3
 
-kills: fun(mut stats: Stats) -> mut[i32] => mut stats.kills
+kills: fun(stats: ptr[Stats]) -> ptr[i32] => @stats.kills
 
-forward: fun(mut stats: Stats) -> mut[i32] => kills(mut stats)
+forward: fun(stats: ptr[Stats]) -> ptr[i32] => kills(stats)
 
-apply: fun(imm get: fun[mut Stats -> mut[i32]], mut stats: Stats) -> mut[i32] => get(mut stats)
+apply: fun(get: ref fun[ptr[Stats] -> ptr[i32]], stats: ptr[Stats]) -> ptr[i32] => get(stats)
 
-stronger: fun(imm a: Enemy, imm b: Enemy) -> imm[Enemy]
+stronger: fun(a: imm[Enemy], b: imm[Enemy]) -> imm[Enemy]
 {
 	if a.hp >= b.hp
-		ret imm a
-	ret imm b
+		ret a
+	ret b
 }
 
-name: fun(imm enemy: Enemy) -> imm[Buffer]
+name: fun(enemy: imm[Enemy]) -> imm[Buffer]
 {
-	val view = imm enemy
-	ret imm view.name
+	val view = enemy
+	ret @view.name
 }
 
-count: fun(tally: Tally) -> mut[i32] => tally.count
+count: fun(tally: Tally) -> ptr[i32] => tally.count
 
 pass: fun(tally: Tally) -> Tally => tally
 
-either: fun(mut a: i32, mut b: i32, flag: bool) -> imm[i32]
+either: fun(a: ptr[i32], b: ptr[i32], flag: bool) -> imm[i32]
 {
 	var view: imm[i32] = a
 	if flag
@@ -87,56 +87,56 @@ either: fun(mut a: i32, mut b: i32, flag: bool) -> imm[i32]
 	ret view
 }
 
-payload: fun(mut effect: Effect, mut fallback: Buffer) -> imm[Buffer]
+payload: fun(effect: ptr[Effect], fallback: ptr[Buffer]) -> imm[Buffer]
 {
-	match effect
+	match *effect
 	{
-		hold(val buffer) => ret buffer
+		hold(@buffer) => ret buffer
 		none => ret fallback
 	}
 }
 
-enter: fun(mut depth: i32) -> Scope => Scope(mut depth)
+enter: fun(depth: ptr[i32]) -> Scope => Scope(depth)
 
-limit: fun -> imm[i32] => imm base
+limit: fun -> imm[i32] => @base
 
 greeting: fun -> str => "hello"
 
 main: fun -> i32
 {
 	var stats = Stats(1, 2)
-	val total = mut forward(mut stats)
-	total += 4
-	val again = mut apply(kills, mut stats)
-	again += 1
+	val total = forward(@stats)
+	*total += 4
+	val again = apply(kills, @stats)
+	*again += 1
 	printf("%d ", stats.kills)
 
 	val first = Enemy(Buffer(1), 3)
 	val second = Enemy(Buffer(2), 5)
-	val best = stronger(imm first, imm second)
-	printf("%d %d ", best.name.id, name(imm first).id)
+	val best = stronger(@first, @second)
+	printf("%d %d ", best.name.id, name(@first).id)
 
 	var x = 10
-	val tally = Tally(mut x, 2)
-	val counter = mut count(pass(tally))
-	counter += 1
+	val tally = Tally(@x, 2)
+	val counter = count(pass(tally))
+	*counter += 1
 	printf("%d ", x)
 
 	var a = 1
 	var b = 2
-	printf("%d ", either(mut a, mut b, true))
+	printf("%d ", *either(@a, @b, true))
 
 	var effect = Effect.hold(Buffer(7))
 	var fallback = Buffer(9)
-	printf("%d ", payload(mut effect, mut fallback).id)
+	printf("%d ", payload(@effect, @fallback).id)
 
 	var depth = 0
 	{
-		val scope = enter(mut depth)
+		val scope = enter(@depth)
 		printf("%d ", depth)
 	}
 
 	val text = greeting()
-	printf("%d %d %.*s\n", depth, limit(), i32(text.byteLength), text.data)
+	printf("%d %d %.*s\n", depth, *limit(), i32(text.byteLength), text.data)
 	ret 0
 }

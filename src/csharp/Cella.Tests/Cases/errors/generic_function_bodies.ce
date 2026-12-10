@@ -4,7 +4,7 @@ Box[T]: rec
 {
 	value: T
 
-	deeper: fun(self, depth: i32) -> i32
+	deeper: fun(own self, depth: i32) -> i32
 	{
 		if depth == 0
 			ret 0
@@ -13,7 +13,7 @@ Box[T]: rec
 	}
 }
 
-add[T]: fun(imm value: T) -> T => value + 1
+add[T]: fun(value: imm[T]) -> T => *value + 1
 
 grow[T]: fun(value: T, depth: i32) -> i32
 {

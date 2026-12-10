@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 	malloc: fun(size: usize) -> ptr[u8]
 	free: fun(memory: ptr[u8])
-	memcpy: fun(target: ptr[u8], source: ptr[u8], size: usize) -> ptr[u8]
+	memcpy: fun(target: ptr[u8], source: imm[u8], size: usize) -> ptr[u8]
 }
 
 String: own rec
@@ -20,7 +20,7 @@ String: own rec
 		memcpy(self.data, text.data, text.byteLength)
 	}
 
-	as: op(imm self) -> str => str(self.data, self.length)
+	as: op(self) -> str => str(self.data, self.length)
 
 	drop: op
 	{
@@ -54,7 +54,7 @@ Feet: rec
 	new: op(self) -> Meters => Meters(self.value * 0.5)
 }
 
-Arg: ref enum
+Arg: enum
 {
 	int(value: i64)
 	text(value: str)
@@ -77,7 +77,7 @@ Flag: rec
 	as: op(self) -> bool => self.on
 }
 
-Line: ref rec
+Line: rec
 {
 	text: str
 }

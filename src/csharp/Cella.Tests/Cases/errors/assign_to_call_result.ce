@@ -21,6 +21,10 @@ main: fun -> i32
 {
 	make().x = 1
 	numbers()[0] = 2
-	var address = @make().x
 	ret 0
+}
+
+addresses: fun
+{
+	var address = @make().x
 }

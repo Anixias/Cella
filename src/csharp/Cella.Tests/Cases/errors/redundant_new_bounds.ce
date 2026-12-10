@@ -17,7 +17,7 @@ a[T: Empty]: rec
 
 a[T: Empty + new]: impl
 {
-	f: fun(imm self) -> i32 => 0
+	f: fun(self) -> i32 => 0
 }
 
 b[T: Make]: rec
@@ -27,7 +27,7 @@ b[T: Make]: rec
 
 b[T: Make + new(i32)]: impl
 {
-	g: fun(imm self) -> i32 => 0
+	g: fun(self) -> i32 => 0
 }
 
 c[T: default]: rec
@@ -37,7 +37,7 @@ c[T: default]: rec
 
 c[T: default + new]: impl
 {
-	h: fun(imm self) -> i32 => 0
+	h: fun(self) -> i32 => 0
 }
 
 main: fun -> i32 => 0

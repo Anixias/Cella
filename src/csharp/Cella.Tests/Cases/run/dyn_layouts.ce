@@ -9,12 +9,12 @@ ext
 
 Named: trait
 {
-	name: fun(imm self) -> i32
+	name: fun(self) -> i32
 }
 
 Shape: trait req Named
 {
-	area: fun(imm self) -> f64
+	area: fun(self) -> f64
 }
 
 Big: rec impl Shape
@@ -37,18 +37,19 @@ Cell[K: trait]: rec
 {
 	object: ptr[dyn[K]]
 
-	*: op(self) -> imm[dyn[K]] => imm *self.object
+	*: op(self) -> imm[dyn[K]] => @*self.object
 }
 
-measure: fun(imm shape: dyn[Shape]) -> usize => sizeOf(shape) * 100 + alignOf(shape)
+measure: fun(shape: imm[dyn[Shape]]) -> usize => sizeOf(*shape) * 100 + alignOf(*shape)
 
-named: fun(imm item: dyn[Named]) -> usize => sizeOf(item)
+named: fun(item: imm[dyn[Named]]) -> usize => sizeOf(*item)
 
 main: fun -> i32
 {
 	val big = Big([1, 2, 3, 4, 5])
 	val small = Small(7)
-	printf("%zu %zu %zu %zu\n", measure(imm big), measure(imm small), named(dyn[Shape](big)), usize(sizeOf(Big)))
+	val bigShape: imm[dyn[Shape]] = @big
+	printf("%zu %zu %zu %zu\n", measure(@big), measure(@small), named(bigShape), usize(sizeOf(Big)))
 	val memory = ptr[Small](malloc(sizeOf(Small)))
 	*memory = small
 	val shape: ptr[dyn[Shape]] = memory

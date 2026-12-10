@@ -2,12 +2,12 @@ mod test
 
 Size: trait
 {
-	size: fun(imm self) -> usize
+	size: fun(self) -> usize
 }
 
 [T]: pub impl Size
 {
-	size: fun(imm self) -> usize => sizeOf(T)
+	size: fun(self) -> usize => sizeOf(T)
 }
 
 main: fun -> i32 => 0

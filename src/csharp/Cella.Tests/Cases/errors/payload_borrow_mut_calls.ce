@@ -31,12 +31,12 @@ Holder: own rec
 	effect: Effect
 }
 
-clear: fun(mut e: Effect)
+clear: fun(e: ptr[Effect])
 {
-	e = Effect.none
+	*e = Effect.none
 }
 
-reset: fun(mut holder: Holder)
+reset: fun(holder: ptr[Holder])
 {
 	holder.effect = Effect.none
 }
@@ -48,7 +48,7 @@ main: fun -> i32
 	{
 		hold(val b) =>
 		{
-			clear(mut e)
+			clear(@e)
 			printf("%d\n", b.id)
 		}
 		else => {}
@@ -63,7 +63,7 @@ main: fun -> i32
 	var holder = Holder(Effect.hold(Buffer(2)))
 	if holder.effect is hold(val b)
 	{
-		reset(mut holder)
+		reset(@holder)
 		printf("%d\n", b.id)
 	}
 

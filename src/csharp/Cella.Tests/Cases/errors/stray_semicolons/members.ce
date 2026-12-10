@@ -8,7 +8,7 @@ Point: rec
 
 Shape: trait
 {
-	area: fun(self) -> i32;
+	area: fun(own self) -> i32;
 }
 
 Point: impl

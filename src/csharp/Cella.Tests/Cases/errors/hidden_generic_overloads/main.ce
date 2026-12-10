@@ -1,11 +1,12 @@
 mod test
 
 show: fun(x: str) -> i32 => 0
-showTwo[T]: fun(imm x: T, y: str) -> i32 => 0
+showTwo[T]: fun(x: imm[T], y: str) -> i32 => 0
 
 main: fun -> i32
 {
-	val a = show(1)
-	val b = showTwo[i32](1)
+	val one = 1
+	val a = show(@one)
+	val b = showTwo[i32](@one)
 	ret 0
 }

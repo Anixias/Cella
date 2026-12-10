@@ -1,21 +1,21 @@
 Hint at dyn_mutation.ce:20:1
 19 │ 
-20 │ describe: fun(imm shape: dyn[Shape]) -> f64
+20 │ describe: fun(shape: imm[dyn[Shape]]) -> f64
      ╘══════╛ 'describe' is never used
 
 Error at dyn_mutation.ce:22:2
 21 │ {
 22 │     shape.scale(2.0)
-         ╘═══╛ Cannot mutably borrow read-only parameters
+         ╘═══╛ Cannot write through read-only pointers
 
-Error at dyn_mutation.ce:30:2
-29 │ val b: imm[dyn[Shape]] = c
-30 │ b.scale(2.0)
-     ^ Cannot mutably borrow through read-only borrows
+Error at dyn_mutation.ce:28:31
+27 │ {
+28 │     val shape: ptr[dyn[Shape]] = circle
+                                      ╘════╛ Cannot convert type 'imm[Circle]' to 'ptr[dyn[Shape]]'
 
-Error at dyn_mutation.ce:31:17
-30 │ b.scale(2.0)
-31 │ dyn[Shape](mut c).scale(1.0)
-                    ^ Cannot mutably borrow values
+Error at dyn_mutation.ce:36:2
+35 │ val b: imm[dyn[Shape]] = @c
+36 │ b.scale(2.0)
+     ^ Cannot write through read-only pointers
 
 [compilation failed]

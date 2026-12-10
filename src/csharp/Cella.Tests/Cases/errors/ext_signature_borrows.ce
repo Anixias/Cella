@@ -2,7 +2,7 @@ mod test
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 }
 
 Holder: rec
@@ -13,11 +13,6 @@ Holder: rec
 Wrap: ext enum
 {
 	one(p: ptr[dyn[Shape]])
-}
-
-View: ref rec
-{
-	p: ptr[i32]
 }
 
 Outer: rec
@@ -36,15 +31,12 @@ ext
 	take: fun(h: Holder) -> i32
 	takeWrap: fun(w: Wrap)
 	getenv: fun(name: cstr) -> imm[u8]
-	look: fun(v: View)
 	numbers: fun(list: array[i32, 2])
 	make: fun -> array[u8, 4]
-	read: fun(imm data: array[u8, 8]) -> usize
+	read: fun(data: imm[array[u8, 8]]) -> usize
 	outer: fun(o: Outer)
 	calls: fun(c: Callbacks)
 	keep: fun(p: ptr[Holder])
 }
-
-visit: ext fun(v: View) -> i32 => 0
 
 main: fun -> i32 => 0

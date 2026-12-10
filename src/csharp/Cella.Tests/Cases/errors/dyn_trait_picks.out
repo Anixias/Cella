@@ -1,17 +1,17 @@
 Hint at dyn_trait_picks.ce:10:2
  9 │ {
-10 │     name: fun(imm self) -> i32
+10 │     name: fun(self) -> i32
          ╘══╛ Redundant 'name'
             | Declared in 'Named'
 
-Error at dyn_trait_picks.ce:18:43
+Error at dyn_trait_picks.ce:18:44
 17 │ 
-18 │ g: fun(imm s: dyn[Shape]) -> i32 => Other(s).name()
-                                               ^ 'dyn[Shape]' doesn't implement 'Other'
+18 │ g: fun(s: imm[dyn[Shape]]) -> i32 => Other(*s).name()
+                                                ╘╛ 'dyn[Shape]' doesn't implement 'Other'
 
 Hint at dyn_trait_picks.ce:20:1
 19 │ 
-20 │ h: fun(imm s: dyn[Shape]) -> i32 => s.name()
+20 │ h: fun(s: imm[dyn[Shape]]) -> i32 => s.name()
      ^ 'h' is never used
 
 [compilation failed]

@@ -8,79 +8,79 @@ use std.text.[CString, Encoding, String, Text, Utf8, untilZero]
 
 i8: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeSigned(mut out, i128(self))
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i16: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeSigned(mut out, i128(self))
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i32: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeSigned(mut out, i128(self))
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i64: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeSigned(mut out, i128(self))
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i128: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeSigned(mut out, self)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, self)
 }
 
 isize: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeSigned(mut out, i128(self))
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 u8: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeInteger(mut out, u128(self), false)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u16: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeInteger(mut out, u128(self), false)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u32: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeInteger(mut out, u128(self), false)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u64: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeInteger(mut out, u128(self), false)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u128: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeInteger(mut out, self, false)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, self, false)
 }
 
 usize: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeInteger(mut out, u128(self), false)
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 bool: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeLimited(mut out, match self
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeLimited(out, match self
 	{
 		true => "true"
 		else => "false"
@@ -89,56 +89,56 @@ bool: impl Display
 
 char: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => out.write(self)
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => out.write(self)
 }
 
 str: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeLimited(mut out, self)
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeLimited(out, self)
 }
 
 cstr: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError]
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError]
 	{
 		if self == null
 			ret ok
 		
 		val bytes = untilZero(ptr[u8](self))
-		ret writeLimited(mut out, str(bytes.data, bytes.length))
+		ret writeLimited(out, str(bytes.data, bytes.length))
 	}
 }
 
 ptr: impl Display
 {
-	alignment: get(imm self) -> Align => right
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeAddress(mut out, usize(self))
+	alignment: get(self) -> Align => right
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeAddress(out, usize(self))
 }
 
 Text[E: Encoding[T]]: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeText[E](mut out, self)
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
 }
 
 String[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeText[E](mut out, self)
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
 }
 
 CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Display
 {
-	display: fun(imm self, mut out: Formatter) -> Result[IoError] => writeText[E](mut out, self)
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
 }
 
-writeSigned: pvt fun(mut out: Formatter, value: i128) -> Result[IoError] => match value < 0
+writeSigned: pvt fun(out: ptr[Formatter], value: i128) -> Result[IoError] => match value < 0
 {
-	true => writeInteger(mut out, u128(-(value + 1)) + 1, true)
-	else => writeInteger(mut out, u128(value), false)
+	true => writeInteger(out, u128(-(value + 1)) + 1, true)
+	else => writeInteger(out, u128(value), false)
 }
 
-writeInteger: pvt fun(mut out: Formatter, magnitude: u128, isNegative: bool) -> Result[IoError]
+writeInteger: pvt fun(out: ptr[Formatter], magnitude: u128, isNegative: bool) -> Result[IoError]
 {
-	val spec = imm out.spec
+	val spec = @out.spec
 	val radix: u64 = match spec.kind
 	{
 		"x", "X" => 16
@@ -229,7 +229,7 @@ digitOf: pvt fun(digit: u64, kind: str) -> u8
 	ret 'a'u8 + u8(digit - 10)
 }
 
-writeAddress: pvt fun(mut out: Formatter, address: usize) -> Result[IoError]
+writeAddress: pvt fun(out: ptr[Formatter], address: usize) -> Result[IoError]
 {
 	var text: array[u8, 18]
 	text[0] = '0'u8
@@ -252,7 +252,7 @@ writeAddress: pvt fun(mut out: Formatter, address: usize) -> Result[IoError]
 	ret out.write(str(@text, 2 + count))
 }
 
-writeLimited: pvt fun(mut out: Formatter, text: str) -> Result[IoError]
+writeLimited: pvt fun(out: ptr[Formatter], text: str) -> Result[IoError]
 {
 	if !out.spec.precision.hasValue
 		ret out.write(text)
@@ -266,7 +266,7 @@ writeLimited: pvt fun(mut out: Formatter, text: str) -> Result[IoError]
 	{
 		var codePoint: char
 		var count: usize
-		Utf8.tryDecode(bytes.slice(end, bytes.length), mut codePoint, mut count)
+		Utf8.tryDecode(bytes.slice(end, bytes.length), @codePoint, @count)
 		end += count
 		taken += 1
 	}
@@ -274,7 +274,7 @@ writeLimited: pvt fun(mut out: Formatter, text: str) -> Result[IoError]
 	ret out.write(str(text.data, end))
 }
 
-writeText[E: Encoding[T]]: pvt fun(mut out: Formatter, text: Text[E]) -> Result[IoError]
+writeText[E: Encoding[T]]: pvt fun(out: ptr[Formatter], text: Text[E]) -> Result[IoError]
 {
 	val limit = out.spec.precision.valueOr(usize.maxValue)
 	var taken: usize = 0

@@ -21,16 +21,16 @@ Logged: own rec
 {
 	values: array[i32, 2]
 
-	[]: op(imm self, i: usize) -> imm[i32]
+	[]: op(self, i: usize) -> imm[i32]
 	{
 		printf("read ")
-		ret imm self.values[i]
+		ret @self.values[i]
 	}
 
-	[]: op(mut self, i: usize) -> mut[i32]
+	[]: op(mut self, i: usize) -> ptr[i32]
 	{
 		printf("write ")
-		ret mut self.values[i]
+		ret @self.values[i]
 	}
 
 	drop: op
@@ -42,16 +42,16 @@ Counters: own rec
 {
 	values: array[Counter, 2]
 
-	[]: op(imm self, i: usize) -> imm[Counter]
+	[]: op(self, i: usize) -> imm[Counter]
 	{
 		printf("read ")
-		ret imm self.values[i]
+		ret @self.values[i]
 	}
 
-	[]: op(mut self, i: usize) -> mut[Counter]
+	[]: op(mut self, i: usize) -> ptr[Counter]
 	{
 		printf("write ")
-		ret mut self.values[i]
+		ret @self.values[i]
 	}
 
 	drop: op
@@ -69,10 +69,10 @@ Pair: rec
 		ret self.values[i]
 	}
 
-	[]: op(mut self, i: usize) -> mut[i32]
+	[]: op(mut self, i: usize) -> ptr[i32]
 	{
 		printf("write ")
-		ret mut self.values[i]
+		ret @self.values[i]
 	}
 }
 
@@ -80,10 +80,10 @@ Slots: rec
 {
 	values: array[i32, 2]
 
-	[]: op(mut self, i: usize) -> mut[i32]
+	[]: op(mut self, i: usize) -> ptr[i32]
 	{
 		printf("write ")
-		ret mut self.values[i]
+		ret @self.values[i]
 	}
 }
 
@@ -91,16 +91,16 @@ Scores: own rec
 {
 	values: array[i32, 3]
 
-	[]: op(imm self, i: usize) -> imm[i32]
+	[]: op(self, i: usize) -> imm[i32]
 	{
 		printf("read ")
-		ret imm self.values[i]
+		ret @self.values[i]
 	}
 
-	[]: pvt op(mut self, i: usize) -> mut[i32]
+	[]: pvt op(mut self, i: usize) -> ptr[i32]
 	{
 		printf("write ")
-		ret mut self.values[i]
+		ret @self.values[i]
 	}
 
 	reset: fun(mut self, i: usize)
@@ -113,9 +113,9 @@ Scores: own rec
 	}
 }
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
 main: fun -> i32
@@ -127,13 +127,13 @@ main: fun -> i32
 	printf("| ")
 	logged[1] += 4
 	printf("| ")
-	addTen(mut logged[0])
+	addTen(@logged[0])
 	printf("| ")
-	val b = imm logged[1]
-	val borrowed: i32 = b
+	val b = @logged[1]
+	val borrowed: i32 = *b
 	printf("| ")
-	val c = mut logged[0]
-	val changed: i32 = c
+	val c = @logged[0]
+	val changed: i32 = *c
 	printf("\n")
 
 	var counters = Counters([Counter(0), Counter(5)])
@@ -153,10 +153,10 @@ main: fun -> i32
 	printf("| ")
 	pair[1] += 4
 	printf("| ")
-	addTen(mut pair[0])
+	addTen(@pair[0])
 	printf("| ")
-	val i = mut pair[1]
-	val viewed: i32 = i
+	val i = @pair[1]
+	val viewed: i32 = *i
 	printf("\n")
 
 	var slots = Slots([1, 2])

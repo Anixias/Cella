@@ -15,12 +15,12 @@ Error at generic_enum_declarations.ce:14:9
 
 Hint at generic_enum_declarations.ce:18:2
 17 │ 
-18 │ pick[T]: fun(imm self, imm other: T) -> i32 => 0
+18 │ pick[T]: fun(self, other: imm[T]) -> i32 => 0
      ╘══╛ 'pick' is never used
 
 Error at generic_enum_declarations.ce:18:7
 17 │ 
-18 │ pick[T]: fun(imm self, imm other: T) -> i32 => 0
+18 │ pick[T]: fun(self, other: imm[T]) -> i32 => 0
           ^ Type parameter 'T' is declared more than once
 
 Error at generic_enum_declarations.ce:24:13
@@ -38,21 +38,9 @@ Error at generic_enum_declarations.ce:30:13
 30 │ more(next: Growing[ptr[T]])
                 ╘═════════════╛ Payload 'next' of type 'Growing[ptr[T]]' causes a cycle in the memory layout
 
-Error at generic_enum_declarations.ce:35:8
-34 │ {
-35 │     name: Option[imm[i32]]
-               ╘══════════════╛ Cannot store borrows in records that aren't 'ref'
-                              | Did you mean 'Holder: ref rec'?
-
-Error at generic_enum_declarations.ce:41:14
-40 │ nothing
-41 │ held(value: Option[str])
-                 ╘═════════╛ Cannot store borrows in enums that aren't 'ref'
-                           | Did you mean 'Plain: ref enum'?
-
-Error at generic_enum_declarations.ce:44:14
-43 │ 
-44 │ bare: fun(o: Option) -> i32 => 0
+Error at generic_enum_declarations.ce:33:14
+32 │ 
+33 │ bare: fun(o: Option) -> i32 => 0
                   ╘════╛ 'Option' takes one generic argument
 
 [compilation failed]

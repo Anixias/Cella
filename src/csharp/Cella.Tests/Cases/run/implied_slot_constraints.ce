@@ -14,24 +14,24 @@ i32: impl Eq
 
 Copies[T: copy]: trait
 {
-	first: fun(self) -> T
+	first: fun(own self) -> T
 }
 
 Box: rec impl Copies[i32]
 {
 	value: i32
 	
-	first: fun(self) -> i32 => self.value
+	first: fun(own self) -> i32 => self.value
 }
 
 Compares[T: Eq]: trait
 {
-	pick: fun(self) -> T
+	pick: fun(own self) -> T
 }
 
 Box: impl Compares[i32]
 {
-	pick: fun(self) -> i32 => self.value
+	pick: fun(own self) -> i32 => self.value
 }
 
 doubled[C: Copies[T]]: fun(source: C) -> array[T, 2]
@@ -46,7 +46,7 @@ Holder[C: Copies[T]]: rec
 {
 	source: C
 	
-	both: fun(self) -> array[T, 2]
+	both: fun(own self) -> array[T, 2]
 	{
 		val value = self.source.first()
 		ret [value, value]
@@ -61,7 +61,7 @@ Pair[L, R]: rec
 
 Pair[L: Compares[T], R]: impl
 {
-	same: fun(self, other: T) -> bool => self.left.pick() == other
+	same: fun(own self, other: T) -> bool => self.left.pick() == other
 }
 
 main: fun

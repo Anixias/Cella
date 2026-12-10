@@ -1,16 +1,16 @@
-Error at blanket_impl_uses.ce:28:51
+Error at blanket_impl_uses.ce:28:47
 27 │ 
-28 │ plainName: fun(imm plain: Plain) -> cstr => plain.name()
-                                                       ╘══╛ Type 'Plain' has no member 'name'
+28 │ plainName: fun(plain: Plain) -> cstr => plain.name()
+                                                   ╘══╛ Type 'Plain' has no member 'name'
 
-Error at blanket_impl_uses.ce:29:48
-28 │ plainName: fun(imm plain: Plain) -> cstr => plain.name()
-29 │ anyName[T]: fun(imm value: T) -> cstr => value.name()
-                                                    ╘══╛ Type 'T' has no member 'name'
+Error at blanket_impl_uses.ce:29:49
+28 │ plainName: fun(plain: Plain) -> cstr => plain.name()
+29 │ anyName[T]: fun(value: imm[T]) -> cstr => value.name()
+                                                     ╘══╛ Type 'T' has no member 'name'
 
 Error at blanket_impl_uses.ce:33:33
 32 │ {
-33 │     val view: imm[dyn[Describe]] = imm plain
-                                        ╘═══════╛ Cannot convert type 'imm[Plain]' to 'imm[dyn[Describe]]'
+33 │     val view: imm[dyn[Describe]] = @plain
+                                        ╘════╛ Cannot convert type 'ptr[Plain]' to 'imm[dyn[Describe]]'
 
 [compilation failed]

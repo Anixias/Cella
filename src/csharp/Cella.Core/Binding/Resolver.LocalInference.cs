@@ -86,7 +86,6 @@ public sealed partial class Resolver
 	{
 		UntypedType => true,
 		PointerType pointer => ContainsUntyped(pointer.BaseType),
-		BorrowType borrow => ContainsUntyped(borrow.Target),
 		ArrayType array => ContainsUntyped(array.ElementType),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType).Any(ContainsUntyped),
 		_ => type.TypeArguments.Any(ContainsUntyped)
@@ -97,7 +96,14 @@ public sealed partial class Resolver
 		if (survey is not { } activeSurvey || activeSurvey.IsDefaulted(node))
 			return;
 		
-		var type = target is BorrowType { IsMutable: false } borrow ? borrow.Target : target;
+		if (node is ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt } address &&
+		    target is PointerType { BaseType: var pointee })
+		{
+			RecordMaterialization(address.Operand, pointee);
+			return;
+		}
+		
+		var type = target;
 		if (!CouldBecome(node, type))
 			return;
 		
@@ -238,7 +244,7 @@ public sealed partial class Resolver
 		if (linked.IsEmpty && !IsInvalid(value))
 		{
 			foreach (var place in places)
-				RecordUse(place.Local, Wrap(Decay(value).Type, place.Lengths), LocalUseKind.Write);
+				RecordUse(place.Local, Wrap(AsPlace(value).Type, place.Lengths), LocalUseKind.Write);
 		}
 		
 		return new ResolvedInvalidExpressionNode(node, CurrentTargetType);

@@ -21,7 +21,7 @@ Maybe: own enum
 	none
 }
 
-Ticker: ref rec
+Ticker: rec
 {
 	next: ref fun[-> i32]
 }
@@ -52,23 +52,23 @@ Doubled: rec
 	}
 }
 
-each: fun(values: array[i32, 3], imm visit: fun[i32])
+each: fun(values: array[i32, 3], visit: ref fun[i32])
 {
 	for value in values
 		visit(value)
 }
 
-apply: fun(imm f: fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
 
-call: fun(imm f: fun[-> i32]) -> i32 => f()
+call: fun(f: ref fun[-> i32]) -> i32 => f()
 
-generic[T]: fun(imm f: fun[-> T]) -> T => f()
+generic[T]: fun(f: ref fun[-> T]) -> T => f()
 
-repeat[T: copy + noref]: fun(value: T) -> T => generic(fun => value)
+repeat[T: copy]: fun(value: T) -> T => generic(fun => value)
 
-bump: fun(mut value: i32)
+bump: fun(value: ptr[i32])
 {
-	value += 1
+	*value += 1
 }
 
 triple: fun(x: i32) -> i32 => x * 3
@@ -82,7 +82,7 @@ main: fun -> i32
 	val tick = fun
 	{
 		total += 1
-		bump(mut total)
+		bump(@total)
 	}
 
 	tick()
@@ -135,7 +135,7 @@ main: fun -> i32
 
 	val texts = [Text(6), Text(7)]
 	var sum = 0
-	for imm text in texts
+	for @text in texts
 		sum += call(fun => text.id * 10)
 
 	printf("%d %d %f\n", sum, repeat(4), repeat(2.5))

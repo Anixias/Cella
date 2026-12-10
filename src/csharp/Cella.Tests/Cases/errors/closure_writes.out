@@ -3,24 +3,19 @@ Hint at closure_writes.ce:10:1
 10 │ watch: fun(limit: i32) -> i32 => call(fun -> i32
      ╘═══╛ 'watch' is never used
 
-Error at closure_writes.ce:12:2
-11 │ {
-12 │     limit = 2
-         ╘═══╛ Cannot reassign read-only parameters
-
-Error at closure_writes.ce:21:3
+Error at closure_writes.ce:21:8
 20 │ {
-21 │     base = 5
+21 │     bump(@base)
+              ╘═══╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at closure_writes.ce:32:3
+31 │ {
+32 │     base = 5
          ╘══╛ Cannot reassign values
 
-Error at closure_writes.ce:22:12
-21 │ base = 5
-22 │ bump(mut base)
-              ╘══╛ Cannot mutably borrow values
-
-Error at closure_writes.ce:29:4
-28 │ {
-29 │     i += 1
+Error at closure_writes.ce:39:4
+38 │ {
+39 │     i += 1
          ^ Cannot reassign read-only loop variables
 
 [compilation failed]

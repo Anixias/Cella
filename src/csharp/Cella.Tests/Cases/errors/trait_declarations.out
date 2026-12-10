@@ -20,17 +20,17 @@ Error at trait_declarations.ce:8:2
 
 Error at trait_declarations.ce:9:2
 8 │ drop: op { }
-9 │ helper: pvt fun(imm self) -> i32
+9 │ helper: pvt fun(self) -> i32
     ╘════╛ 'pvt' members need a body
 
 Error at trait_declarations.ce:10:2
- 9 │ helper: pvt fun(imm self) -> i32
-10 │ hash: fun(imm self) -> u64
+ 9 │ helper: pvt fun(self) -> i32
+10 │ hash: fun(self) -> u64
      ╘══╛ 'Hash.hash' is declared more than once with the same signature
 
 Error at trait_declarations.ce:11:2
-10 │ hash: fun(imm self) -> u64
-11 │ hash: fun(imm self) -> u64
+10 │ hash: fun(self) -> u64
+11 │ hash: fun(self) -> u64
      ╘══╛ 'Hash.hash' is declared more than once with the same signature
 
 Error at trait_declarations.ce:33:2

@@ -1,12 +1,12 @@
 Hint at method_receivers.ce:26:2
 25 │ 
-26 │ heal: fun(imm self)
+26 │ heal: fun(self)
      ╘══╛ 'heal' is never used
 
 Error at method_receivers.ce:28:3
 27 │ {
 28 │     self.restore(1)
-         ╘══╛ Cannot mutably borrow read-only parameters
+         ╘══╛ Cannot modify read-only parameters
 
 Error at method_receivers.ce:29:3
 28 │ self.restore(1)
@@ -15,32 +15,32 @@ Error at method_receivers.ce:29:3
 
 Hint at method_receivers.ce:33:1
 32 │ 
-33 │ restoreCopy: fun(imm unit: Unit)
+33 │ restoreCopy: fun(unit: imm[Unit])
      ╘═════════╛ 'restoreCopy' is never used
 
 Error at method_receivers.ce:35:2
 34 │ {
 35 │     unit.restore(1)
-         ╘══╛ Cannot mutably borrow read-only parameters
+         ╘══╛ Cannot write through read-only pointers
 
 Error at method_receivers.ce:41:2
 40 │ val unit = Unit.make(1)
 41 │ unit.restore(1)
-     ╘══╛ Cannot mutably borrow values
+     ╘══╛ Cannot modify values
 
 Error at method_receivers.ce:42:2
 41 │ unit.restore(1)
 42 │ Unit.make(2).restore(1)
-     ╘══════════╛ Cannot mutably borrow unstored values
+     ╘══════════╛ Cannot modify unstored values
 
 Error at method_receivers.ce:45:2
-44 │ val view = imm other
+44 │ val view: imm[Unit] = @other
 45 │ view.restore(1)
-     ╘══╛ Cannot mutably borrow through read-only borrows
+     ╘══╛ Cannot write through read-only pointers
 
 Error at method_receivers.ce:46:2
 45 │ view.restore(1)
 46 │ view.release()
-     ╘══╛ Cannot move borrowed values
+     ╘══╛ Cannot move 'Unit' values implicitly
 
 [compilation failed]

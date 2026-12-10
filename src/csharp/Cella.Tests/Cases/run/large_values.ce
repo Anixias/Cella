@@ -54,7 +54,7 @@ Grid: rec
 	cells: array[u8, 64]
 }
 
-clear: fun(mut grid: Grid)
+clear: fun(grid: ptr[Grid])
 {
 	grid.cells[1] = 0
 }
@@ -138,7 +138,7 @@ main: fun -> i32
 	grid.cells[1] = 7
 	printf("%d ", touch(grid))
 	printf("%d ", grid.cells[1])
-	clear(mut grid)
+	clear(@grid)
 	printf("%d\n", grid.cells[1])
 
 	describe(make(0))

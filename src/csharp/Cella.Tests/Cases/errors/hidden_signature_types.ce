@@ -39,7 +39,7 @@ Holder: rec
 	{
 	}
 
-	*: op(self) -> imm[Node] => imm self.node
+	*: op(self) -> imm[Node] => @self.node
 	read: fun(self, secret: Secret) -> i32 => 0
 	make: fun -> Node => Node(1)
 	peek: mod fun(secret: Secret) -> i32 => 0

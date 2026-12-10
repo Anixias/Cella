@@ -6,6 +6,7 @@ import com.anixias.cella.lexer.CellaToken
 object CellaIndenter {
 	private val headerKeywords = setOf("if", "else", "while", "for", "loop", "do", "defer")
 	private val loopKeywords = setOf("while", "for", "loop", "do")
+	private val bareKeywords = setOf("else", "loop", "do", "defer")
 	private val blockKeywords = setOf("match", "when")
 	private val continuingWords = setOf("is", "in", "as")
 	private val skipped = setOf(CellaToken.WHITESPACE, CellaToken.LINE_COMMENT, CellaToken.BLOCK_COMMENT)
@@ -193,6 +194,10 @@ object CellaIndenter {
 			return null
 		
 		if (keyword.text == "while" && endsDoLoop(scan, start))
+			return null
+		
+		if (keyword.text in bareKeywords && token !== keyword &&
+			scan.tokens.getOrNull(keyword.index + 1)?.text !in headerKeywords)
 			return null
 		
 		return start

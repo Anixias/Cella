@@ -29,12 +29,12 @@ Mirror: rec
 	}
 }
 
-rev: fun(mut p: Point) -> Point => Point(p.y, p.x)
+rev: fun(p: ptr[Point]) -> Point => Point(p.y, p.x)
 
 main: fun -> i32
 {
 	var a = Point(1, 2)
-	a = rev(mut a)
+	a = rev(@a)
 	var m = Mirror(5, 6)
 	m = Mirror(@m)
 	printf("%d %d %d %d\n", a.x, a.y, m.x, m.y)

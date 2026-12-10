@@ -12,7 +12,7 @@ pvt ext
 	GetConsoleMode: fun(console: ptr, mode: ptr[u32]) -> i32
 	WriteConsoleW: fun(console: ptr, buffer: ptr[u16], count: u32, written: ptr[u32], reserved: ptr) -> i32
 	ReadConsoleW: fun(console: ptr, buffer: ptr[u16], count: u32, read: ptr[u32], control: ptr) -> i32
-	WriteFile: fun(file: ptr, buffer: ptr, count: u32, written: ptr[u32], overlapped: ptr) -> i32
+	WriteFile: fun(file: ptr, buffer: imm, count: u32, written: ptr[u32], overlapped: ptr) -> i32
 	ReadFile: fun(file: ptr, buffer: ptr, count: u32, read: ptr[u32], overlapped: ptr) -> i32
 	GetLastError: fun -> u32
 	ExitProcess: fun(code: u32) -> never
@@ -88,7 +88,7 @@ writeConsole: pvt fun(handle: ptr, data: View[u8]) -> Result[IoError]
 	var rest = data
 	while !rest.isEmpty
 	{
-		val converted = transcode[Utf8, Utf16](rest, mut units)
+		val converted = transcode[Utf8, Utf16](rest, units)
 		var sent: usize = 0
 		while sent < converted.written
 		{

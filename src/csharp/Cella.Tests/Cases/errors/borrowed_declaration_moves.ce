@@ -26,7 +26,7 @@ TextureBox: own rec
 		own *self.pointer = texture
 	}
 
-	*: op(imm self) -> imm[Texture] => imm *self.pointer
+	*: op(self) -> imm[Texture] => @*self.pointer
 
 	drop: op
 	{
@@ -39,10 +39,14 @@ keep: fun(box: TextureBox)
 {
 }
 
-typed: fun(imm texture: Texture)
+typed: fun(texture: imm[Texture])
 {
-	val same: Texture = texture
-	val moved = own texture
+	val same: Texture = *texture
+}
+
+taken: fun(texture: imm[Texture])
+{
+	val moved = own *texture
 }
 
 reassigned: fun -> i32
@@ -53,18 +57,9 @@ reassigned: fun -> i32
 	ret viewed.id
 }
 
-leak: fun -> imm[Texture]
-{
-	val held = TextureBox(Texture(1))
-	val inside = *held
-	ret inside
-}
-
 main: fun -> i32
 {
 	val held = TextureBox(Texture(2))
-	val inside = *held
 	keep(held)
-	printf("%d\n", inside.id)
 	ret 0
 }

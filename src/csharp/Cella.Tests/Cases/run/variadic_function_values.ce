@@ -5,23 +5,26 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
-	data: pvt ptr[T]
+	data: pvt imm[T]
 	length: pvt set usize
 
-	new: op(data: ptr[T], length: usize)
+	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
 	}
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View[T](@values, N)
-
-	[]: op(self, i: usize) -> imm[T] => imm self.data[i]
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
 }
 
-Arg: ref enum
+array[T, const N: usize]: impl
+{
+	as: op(self) -> View[T] => View[T](@self, N)
+}
+
+Arg: enum
 {
 	int(value: i32)
 	text(value: str)
@@ -54,15 +57,15 @@ sum: fun(...values: View[i32]) -> i32
 	ret total
 }
 
-forward: fun(imm sink: fun[str, ...View[Arg]], template: str, ...args: View[Arg])
+forward: fun(sink: ref fun[str, ...View[Arg]], template: str, ...args: View[Arg])
 {
 	sink(template, ...args)
 	sink("extra", 7)
 }
 
-apply[T: copy + noref]: fun(imm f: fun[...View[T] -> T], a: T, b: T) -> T => f(a, b)
+apply[T: copy]: fun(f: ref fun[...View[T] -> T], a: T, b: T) -> T => f(a, b)
 
-bound[F: fun[...View[i32] -> i32]]: fun(imm f: F) -> i32 => f(4, 5, 6)
+bound[F: fun[...View[i32] -> i32]]: fun(f: F) -> i32 => f(4, 5, 6)
 
 main: fun -> i32
 {

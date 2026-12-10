@@ -5,12 +5,12 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-View[T]: ref rec
+View[T]: rec
 {
-	data: ptr[T]
+	data: imm[T]
 	length: usize
 
-	as[const N: usize]: op(imm values: array[T, N]) -> View[T] => View(@values[0], N)
+	as[const N: usize]: op(values: imm[array[T, N]]) -> View[T] => View(@(*values)[0], N)
 }
 
 same: fun(xs: View[i32]) -> usize
@@ -43,7 +43,7 @@ Bag: rec
 main: fun -> i32
 {
 	val numbers = [1, 2, 3]
-	val v: View[i32] = numbers
+	val v: View[i32] = @numbers
 	same(v)
 	same(1, 2)
 	same(...v)

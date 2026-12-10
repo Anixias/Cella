@@ -5,10 +5,11 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-go[T: lib.Hash]: fun(imm v: T) -> u64 => v.helper()
+go[T: lib.Hash]: fun(v: imm[T]) -> u64 => v.helper()
 
 main: fun -> i32
 {
-	printf("%llu\n", go(lib.Point(0)))
+	val point = lib.Point(0)
+	printf("%llu\n", go(@point))
 	ret 0
 }

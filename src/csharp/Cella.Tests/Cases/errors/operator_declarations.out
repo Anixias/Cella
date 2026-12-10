@@ -23,10 +23,10 @@ Error at operator_declarations.ce:11:2
 11 │ +: op(a: i32, b: i32) -> i32 => a
      ^ '+' operators need a 'Point' parameter
 
-Error at operator_declarations.ce:12:12
+Error at operator_declarations.ce:12:8
 11 │ +: op(a: i32, b: i32) -> i32 => a
 12 │ *: op(mut a: Point, b: Point) -> Point => b
-               ^ Cannot take 'mut' parameters in '*' operators
+           ╘═╛ 'mut' is a keyword
 
 Error at operator_declarations.ce:13:8
 12 │ *: op(mut a: Point, b: Point) -> Point => b
@@ -73,14 +73,14 @@ Error at operator_declarations.ce:22:36
 22 │ %=: op(mut self, other: Point) -> Point => other
                                        ╘═══╛ Cannot return values from '%=' operators
 
-Error at operator_declarations.ce:23:23
+Error at operator_declarations.ce:23:19
 22 │ %=: op(mut self, other: Point) -> Point => other
 23 │ &=: op(mut self, mut other: Point) { }
-                          ╘═══╛ Cannot take 'mut' parameters in '&=' operators
+                      ╘═╛ 'mut' is a keyword
 
 Error at operator_declarations.ce:24:14
 23 │ &=: op(mut self, mut other: Point) { }
-24 │ *: op(self, other: Point) -> imm[i32] => self.x
+24 │ *: op(self, other: Point) -> imm[i32] => @self.x
                  ╘═══╛ Cannot take parameters in '*' operators with 'self'
 
 Error at operator_declarations.ce:32:2

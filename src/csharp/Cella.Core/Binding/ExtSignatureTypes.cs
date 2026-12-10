@@ -98,7 +98,6 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 	{
 		TypeParameterSymbol { IsValue: false, IsExt: false } parameter => parameter,
 		PointerType pointer => FindUnconstrained(pointer.BaseType),
-		BorrowType borrow => FindUnconstrained(borrow.Target),
 		ArrayType array => FindUnconstrained(array.ElementType),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType)
 			.Select(FindUnconstrained)
@@ -134,7 +133,7 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 		{
 			case (FunctionType function, FunctionTypeNode syntax):
 				for (var i = 0; i < syntax.ParameterTypes.Length && i < function.ParameterTypes.Length; i++)
-					yield return (function.GetDeclaredType(i), syntax.ParameterTypes[i],
+					yield return (function.ParameterTypes[i], syntax.ParameterTypes[i],
 						syntax.ParameterTypes[i].SourceLocation);
 				
 				if (syntax.ReturnType is { } returnType)
@@ -148,6 +147,10 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 			
 			case (PointerType pointer, GenericTypeNode { Arguments: [var target] }):
 				yield return (pointer.BaseType, (target as TypeArgumentNode)?.Type, target.SourceLocation);
+				break;
+			
+			case (PointerType pointer, ReadOnlyPointerTypeNode { Target: { } target }):
+				yield return (pointer.BaseType, target, target.SourceLocation);
 				break;
 			
 			case (NamedTypeSymbol named, GenericTypeNode generic):

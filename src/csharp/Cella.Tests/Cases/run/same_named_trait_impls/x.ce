@@ -4,5 +4,5 @@ use alpha.Show
 
 P: impl Show
 {
-	show: fun(imm self) -> i32 => 1
+	show: fun(self) -> i32 => 1
 }

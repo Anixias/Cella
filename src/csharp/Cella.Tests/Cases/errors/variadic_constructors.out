@@ -3,14 +3,9 @@ Error at variadic_constructors.ce:24:2
 24 │ new: op(values: View[i32])
      ╘═╛ 'new' doesn't match 'Maker.new'
 
-Error at variadic_constructors.ce:41:10
-40 │ 
-41 │ new: op(mut ...values: View[i32])
-             ╘═╛ Cannot take 'mut' variadic parameters
-
-Error at variadic_constructors.ce:60:25
-59 │ 
-60 │ takes: fun(needs: Needs[Packs]) {}
+Error at variadic_constructors.ce:56:25
+55 │ 
+56 │ takes: fun(needs: Needs[Packs]) {}
                              ╘═══╛ 'Needs' requires 'T: new(View[i32])'
                                  | 'Packs' has no constructor taking 'View[i32]'
 

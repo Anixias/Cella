@@ -1,11 +1,11 @@
 Error at method_static_pairs.ce:7:2
 6 │ 
-7 │ f: fun(imm self)
+7 │ f: fun(self)
     ^ 'P.f' is declared more than once with the same signature
 
 Error at method_static_pairs.ce:11:2
 10 │ 
-11 │ f: fun(imm self)
+11 │ f: fun(self)
      ^ 'P.f' is declared more than once with the same signature
 
 Error at method_static_pairs.ce:15:2

@@ -133,7 +133,7 @@ public sealed partial class Lowerer
 			{
 				var address = source.Type is not PointerType || sourceValue is ResolvedMutArgumentExpressionNode
 					? VisitNode(sourceValue)
-					: LowerBorrow(sourceValue);
+					: LowerAddress(sourceValue);
 				
 				Declare(GetOrMakeBlock(), new LocalVarInstruction(source, address, location, scope.Id));
 			}
@@ -238,7 +238,7 @@ public sealed partial class Lowerer
 			var (cursor, cursorValue) = node.Cursor;
 			var value = VisitNode(cursorValue);
 			Declare(GetOrMakeBlock(), new LocalVarInstruction(cursor,
-				cursor.IsBorrowBinding ? value : Consume(value), location, scope.Id));
+				cursor.IsAlias ? value : Consume(value), location, scope.Id));
 			
 			DeclareIndex(node.Index, location, scope.Id);
 			var condBlock = CreateBlock($"for{id}_cond");
@@ -283,7 +283,7 @@ public sealed partial class Lowerer
 			var location = symbol.Identifier.SourceLocation;
 			var scope = BeginScope(location);
 			var value = VisitNode(place);
-			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, symbol.IsBorrowBinding
+			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, symbol.IsAlias || symbol.IsPointerBinding
 				? new UnaryOpValue(symbol.Type, value, UnaryOperation.AddressOf, location)
 				: value, location, scope.Id));
 			

@@ -7,7 +7,7 @@ ext
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 str: impl Display
@@ -34,7 +34,7 @@ say: fun(message: fstr[Display])
 	printf("\n")
 }
 
-show: fun(imm value: usize) => printf("%zu\n", value)
+show: fun(value: usize) => printf("%zu\n", value)
 
 main: fun -> i32
 {
@@ -42,7 +42,7 @@ main: fun -> i32
 	val text = "hello"
 	say("length {a.length}")
 	say("bytes {text.byteLength}")
-	show(imm a.length)
-	show(imm text.byteLength)
+	show(a.length)
+	show(text.byteLength)
 	ret 0
 }

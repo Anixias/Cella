@@ -1,6 +1,6 @@
 ﻿mod std.text
 
-use std.[Hash, HashBuilder, Result, Shows, Span, View]
+use std.[Hash, HashBuilder, Result, Span, View]
 use std.cmp.Eq
 use std.mem.[Allocator, Heap, Layout]
 
@@ -15,7 +15,7 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 	length: pvt set usize
 	alloc: pvt req A
 	
-	isEmpty: get(imm self) -> bool => self.length == 0
+	isEmpty: get(self) -> bool => self.length == 0
 	
 	new: mod op(data: ptr[T], length: usize, allocator: A)
 	{
@@ -31,7 +31,7 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 	{
 		var alloc = allocator
 		val length = measure[F, E](source)
-		val data = allocateUnits(mut alloc, length + 1)
+		val data = allocateUnits(@alloc, length + 1)
 		transcode[F, E](source, Span[T](data, length))
 		data[length] = T()
 		for i in 0..length
@@ -66,12 +66,12 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 		self.alloc.release(self.data, Layout.arrayOf[T](self.length + 1))
 	}
 	
-	as: op(imm self) -> Text[E] => Text[E](View[T](self.data, self.length))
-	as: op(imm self) -> View[T] => View[T](self.data, self.length)
+	as: op(self) -> Text[E] => Text[E](View[T](self.data, self.length))
+	as: op(self) -> View[T] => View[T](self.data, self.length)
 	
-	chars: fun(imm self) -> CharCursor[E] => CharCursor[E](View[T](self.data, self.length))
+	chars: fun(self) -> CharCursor[E] => CharCursor[E](View[T](self.data, self.length))
 	
-	==[B: Allocator]: op(imm left: CString[E, A], imm right: CString[E, B]) -> bool
+	==[B: Allocator]: op(left: CString[E, A], right: CString[E, B]) -> bool
 	{
 		if left.length != right.length
 			ret false
@@ -85,9 +85,9 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 		ret true
 	}
 	
-	!=[B: Allocator]: op(imm left: CString[E, A], imm right: CString[E, B]) -> bool => !(left == right)
+	!=[B: Allocator]: op(left: CString[E, A], right: CString[E, B]) -> bool => !(left == right)
 	
-	allocateUnits: pvt fun(mut alloc: A, length: usize) -> ptr[T]
+	allocateUnits: pvt fun(alloc: ptr[A], length: usize) -> ptr[T]
 	{
 		val memory = alloc.allocate(Layout.arrayOf[T](length))
 		if memory == null
@@ -106,7 +106,7 @@ CString[E: Encoding[T: copy + Eq + default], A: Allocator + default]: impl
 
 CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Eq
 {
-	==: op(imm left: CString[E, A], imm right: CString[E, A]) -> bool
+	==: op(left: CString[E, A], right: CString[E, A]) -> bool
 	{
 		if left.length != right.length
 			ret false
@@ -120,12 +120,12 @@ CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Eq
 		ret true
 	}
 	
-	!=: op(imm left: CString[E, A], imm right: CString[E, A]) -> bool => !(left == right)
+	!=: op(left: CString[E, A], right: CString[E, A]) -> bool => !(left == right)
 }
 
 CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Hash
 {
-	hash[H: HashBuilder]: fun(imm self, mut hashBuilder: H) =>
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) =>
 		hashBuilder.writeBytes(...View[u8](ptr[u8](self.data), self.length * sizeOf(T)))
 }
 
@@ -149,8 +149,8 @@ CString[Utf8, A: Allocator]: impl
 		self.data[self.length] = 0
 	}
 	
-	as: op(imm self) -> str => str(self.data, self.length)
-	as: op(imm self) -> cstr => cstr(ptr(self.data))
+	as: op(self) -> str => str(self.data, self.length)
+	as: op(self) -> cstr => cstr(ptr(self.data))
 }
 
 CString[Utf8, A: Allocator + default]: impl
@@ -161,11 +161,13 @@ CString[Utf8, A: Allocator + default]: impl
 	}
 }
 
-CString[Utf8, A: Allocator]: impl Shows[str]
+CString[Utf8, A: Allocator]: impl Eq[str]
 {
-	show[F: fun[imm str -> bool]]: fun(imm value: CString[Utf8, A], imm check: F) -> bool
+	==: op(left: CString[Utf8, A], right: str) -> bool
 	{
-		val text: str = value
-		ret check(imm text)
+		val text: str = left
+		ret text == right
 	}
+	
+	!=: op(left: CString[Utf8, A], right: str) -> bool => !(left == right)
 }

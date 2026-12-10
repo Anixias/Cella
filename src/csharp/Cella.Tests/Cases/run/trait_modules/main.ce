@@ -24,6 +24,10 @@ Hidden: impl util.Hash
 
 main: fun -> i32
 {
-	printf("%llu %llu\n", util.describe(Secret(5)), util.describe(Hidden(2)))
+	{
+		val temporary1 = Secret(5)
+		val temporary2 = Hidden(2)
+		printf("%llu %llu\n", util.describe(@temporary1), util.describe(@temporary2))
+	}
 	ret 0
 }

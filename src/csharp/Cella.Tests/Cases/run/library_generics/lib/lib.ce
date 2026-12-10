@@ -33,7 +33,7 @@ Box[T]: pub own rec
 		own *self.pointer = value
 	}
 
-	*: op(imm self) -> imm[T] => imm *self.pointer
+	*: op(self) -> imm[T] => @*self.pointer
 
 	drop: op
 	{

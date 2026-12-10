@@ -1,9 +1,9 @@
 mod test
 
-pick[T]: fun(imm value: T) -> i32 => 0
+pick[T]: fun(value: imm[T]) -> i32 => 0
 
-choose[T]: fun(imm value: T) -> i32 => 0
-choose[T, U]: fun(imm value: T, imm other: U) -> i32 => 1
+choose[T]: fun(value: imm[T]) -> i32 => 0
+choose[T, U]: fun(value: imm[T], other: imm[U]) -> i32 => 1
 
 first: fun -> i32 => pick[i32, i64](1)
 

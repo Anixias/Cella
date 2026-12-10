@@ -9,6 +9,6 @@ Box[T]: rec
 	value: T
 }
 
-Box[T: noref]: impl ,
+Box[T]: impl ,
 
 main: fun -> i32 => 0

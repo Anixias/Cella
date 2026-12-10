@@ -10,8 +10,8 @@ Error at prefix_operator_line_end.ce:15:11
 
 Error at prefix_operator_line_end.ce:23:10
 22 │ var a = 1
-23 │ val b = imm
-             ╘═╛ Expected an expression
+23 │ val b = @
+             ^ Expected an expression
 
 Error at prefix_operator_line_end.ce:30:12
 29 │ {

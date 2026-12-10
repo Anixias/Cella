@@ -9,7 +9,7 @@ Size[T]: pub rec
 {
 	value: T
 
-	doubled: fun(self) -> i32 => 2
+	doubled: fun(own self) -> i32 => 2
 }
 
 Holder[T]: pub rec

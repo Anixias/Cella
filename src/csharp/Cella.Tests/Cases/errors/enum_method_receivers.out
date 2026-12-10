@@ -1,16 +1,16 @@
 Hint at enum_method_receivers.ce:13:2
 12 │ 
-13 │ peek: fun(self)
+13 │ peek: fun(own self)
      ╘══╛ 'peek' is never used
 
 Error at enum_method_receivers.ce:22:2
 21 │ val effect = Effect.hit(1)
 22 │ effect.bump()
-     ╘════╛ Cannot mutably borrow values
+     ╘════╛ Cannot modify values
 
 Error at enum_method_receivers.ce:23:2
 22 │ effect.bump()
 23 │ Effect.hit(2).bump()
-     ╘═══════════╛ Cannot mutably borrow unstored values
+     ╘═══════════╛ Cannot modify unstored values
 
 [compilation failed]

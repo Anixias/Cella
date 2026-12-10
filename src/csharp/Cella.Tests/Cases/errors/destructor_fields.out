@@ -45,7 +45,7 @@ Hint at destructor_fields.ce:63:1
 
 Hint at destructor_fields.ce:71:1
 70 │ 
-71 │ refilled: fun(mut holder: Holder) -> i32
+71 │ refilled: fun(holder: ptr[Holder]) -> i32
      ╘══════╛ 'refilled' is never used
 
 [compilation failed]

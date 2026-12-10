@@ -1,8 +1,8 @@
 mod test
 
-addOne: fun(mut value: i32)
+addOne: fun(value: ptr[i32])
 {
-	value += 1
+	*value += 1
 }
 
 Unit: rec
@@ -22,9 +22,9 @@ writes: fun
 	Unit.maxHp = 1
 	Unit.created = 5
 	Unit.created += 1
-	addOne(mut Unit.total)
+	addOne(@Unit.total)
 	val pointer = @Unit.total
-	val view = imm Unit.total
+	val view = @Unit.total
 	val moved = Unit.origin
 	Unit.total += 1
 }

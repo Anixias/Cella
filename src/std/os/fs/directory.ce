@@ -6,7 +6,7 @@ use std.io.IoError
 use std.mem.[Allocator, Heap]
 use std.path.[Path, PathBuffer]
 
-Entry: pub ref rec
+Entry: pub rec
 {
 	name: pvt set Path
 	kind: pvt set EntryKind
@@ -62,7 +62,7 @@ Entries[F: fun[Entry -> bool]]: pub own rec impl Cursor[Result[Entry, IoError]]
 		ret false
 	}
 	
-	*: op(imm self) -> Result[Entry, IoError]
+	*: op(self) -> Result[Entry, IoError]
 	{
 		if self.failed
 			ret err(self.failure)
@@ -88,7 +88,7 @@ WalkOrder: pub enum
 	childrenFirst
 }
 
-WalkEntry: pub ref rec
+WalkEntry: pub rec
 {
 	path: pvt set Path
 	name: pvt set Path
@@ -244,13 +244,13 @@ Walk[F: fun[WalkEntry -> bool], A: Allocator + copy]: pub own rec impl Cursor[Re
 		self.failure = error
 	}
 	
-	current: pvt fun(imm self) -> WalkEntry
+	current: pvt fun(self) -> WalkEntry
 	{
 		val bytes: View[u8] = self.path
 		ret WalkEntry(Path(bytes), Path(bytes.slice(self.nameStart, bytes.length)), self.kind, self.depth)
 	}
 	
-	*: op(imm self) -> Result[WalkEntry, IoError]
+	*: op(self) -> Result[WalkEntry, IoError]
 	{
 		if self.failed
 			ret err(self.failure)
@@ -284,10 +284,10 @@ LinkCopy: pub enum
 copyDirectory: pub fun(from: Path, to: Path, replace: bool = false, links: LinkCopy = recreate) -> Result[IoError]
 {
 	var chain = List[Metadata]()
-	ret copyTree(from, to, replace, links, mut chain)
+	ret copyTree(from, to, replace, links, @chain)
 }
 
-copyTree: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, mut chain: List[Metadata]) -> Result[IoError]
+copyTree: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, chain: ptr[List[Metadata]]) -> Result[IoError]
 {
 	val source = metadata(from)?
 	if !(source.kind is directory)
@@ -298,12 +298,12 @@ copyTree: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, mut chai
 		ret created
 	
 	chain.add(source)
-	val result = copyContents(from, to, replace, links, mut chain)
+	val result = copyContents(from, to, replace, links, chain)
 	chain.truncate(chain.count - 1)
 	ret result
 }
 
-copyContents: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, mut chain: List[Metadata]) -> Result[IoError]
+copyContents: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, chain: ptr[List[Metadata]]) -> Result[IoError]
 {
 	for item in entries(from)?
 	{
@@ -311,11 +311,11 @@ copyContents: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, mut 
 		val source = from.join(entry.name)
 		val target = to.join(entry.name)
 		if entry.kind is directory
-			copyTree(source, target, replace, links, mut chain)?
+			copyTree(source, target, replace, links, chain)?
 		else if entry.kind is file
 			copyReplacing(source, target, replace)?
 		else if entry.kind is symbolicLink
-			copyLinkEntry(source, target, replace, links, mut chain)?
+			copyLinkEntry(source, target, replace, links, chain)?
 		else
 			ret err(IoError(invalidInput, 0))
 	}
@@ -323,7 +323,7 @@ copyContents: pvt fun(from: Path, to: Path, replace: bool, links: LinkCopy, mut 
 	ret ok
 }
 
-copyLinkEntry: pvt fun(source: Path, target: Path, replace: bool, links: LinkCopy, mut chain: List[Metadata])
+copyLinkEntry: pvt fun(source: Path, target: Path, replace: bool, links: LinkCopy, chain: ptr[List[Metadata]])
 	-> Result[IoError]
 {
 	if links is skip
@@ -339,13 +339,13 @@ copyLinkEntry: pvt fun(source: Path, target: Path, replace: bool, links: LinkCop
 	if !(resolved.kind is directory)
 		ret copyReplacing(source, target, replace)
 	
-	for ancestor in chain
+	for ancestor in *chain
 	{
 		if ancestor.sameEntry(resolved)
 			ret err(IoError(linkLoop, 0))
 	}
 	
-	ret copyTree(source, target, replace, links, mut chain)
+	ret copyTree(source, target, replace, links, chain)
 }
 
 copyReplacing: pvt fun(source: Path, target: Path, replace: bool) -> Result[IoError]
@@ -372,17 +372,17 @@ createHardLink: pub fun(target: Path, link: Path) -> Result[IoError] => createHa
 
 readLink: pub fun(path: Path) -> Result[PathBuffer, IoError] => readLinkPath(path, Heap())
 
-readLink[A: Allocator + noref]: pub fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError] =>
+readLink[A: Allocator]: pub fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError] =>
 	readLinkPath(path, alloc)
 
-removeContents: mod fun(mut listing: NativeListing) -> Result[IoError]
+removeContents: mod fun(listing: ptr[NativeListing]) -> Result[IoError]
 {
 	while listing.next()?
 	{
 		if listing.kind is directory
 		{
 			var child = listing.openChild()?
-			val result = removeContents(mut child)
+			val result = removeContents(@child)
 			child.close()
 			result?
 		}

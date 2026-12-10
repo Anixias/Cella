@@ -68,14 +68,14 @@ class CellaScannerTest {
 	fun leavesContextualKeywordsToTheServer() {
 		assertEquals(
 			listOf(
-				"Point:IDENTIFIER", "::COLON", "ref:MODIFIER_KEYWORD", "rec:IDENTIFIER",
+				"Point:IDENTIFIER", "::COLON", "own:MODIFIER_KEYWORD", "rec:IDENTIFIER",
 				"scale:IDENTIFIER", "[:LEFT_BRACKET", "T:IDENTIFIER", "::COLON", "copy:IDENTIFIER",
-				"+:OPERATOR", "noref:IDENTIFIER", "]:RIGHT_BRACKET", "::COLON", "pub:IDENTIFIER",
-				"fun:DECLARATION_KEYWORD", "->:ARROW", "Self:BUILTIN_TYPE",
+				"+:OPERATOR", "ext:IDENTIFIER", "]:RIGHT_BRACKET", "::COLON", "pub:IDENTIFIER",
+				"fun:DECLARATION_KEYWORD", "->:ARROW", "imm:BUILTIN_TYPE", "[:LEFT_BRACKET", "Self:BUILTIN_TYPE", "]:RIGHT_BRACKET",
 				"pub:IDENTIFIER", "ext:IDENTIFIER", "{:LEFT_BRACE", "}:RIGHT_BRACE",
 				"val:MODIFIER_KEYWORD", "rec:IDENTIFIER", "=:OPERATOR", "255:INTEGER", "u8:LITERAL_SUFFIX"
 			),
-			describe("Point: ref rec\nscale[T: copy + noref]: pub fun -> Self\npub ext { }\nval rec = 255u8\n")
+			describe("Point: own rec\nscale[T: copy + ext]: pub fun -> imm[Self]\npub ext { }\nval rec = 255u8\n")
 		)
 	}
 

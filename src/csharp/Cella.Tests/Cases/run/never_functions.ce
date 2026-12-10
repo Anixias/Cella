@@ -15,7 +15,7 @@ Choice: enum
 
 Failure: trait
 {
-	fail: fun(imm self, message: str) -> never
+	fail: fun(self, message: str) -> never
 }
 
 Loud: rec impl Failure
@@ -78,7 +78,7 @@ firstPositive: fun(values: array[i32, 3]) -> i32
 	}
 }
 
-failWith[T: Failure]: fun(imm handler: T) -> i32
+failWith[T: Failure]: fun(handler: imm[T]) -> i32
 {
 	handler.fail("generic failure")
 }
@@ -100,7 +100,10 @@ main: fun -> i32
 
 	if counter > 2
 	{
-		failWith(Loud(1))
+		{
+			val temporary1 = Loud(1)
+			failWith(@temporary1)
+		}
 	}
 
 	spin()

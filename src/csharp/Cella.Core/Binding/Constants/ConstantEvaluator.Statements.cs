@@ -236,7 +236,7 @@ public sealed partial class ConstantEvaluator
 	private Flow Iterate(ResolvedLoopVariable? element, IResolvedStatementNode body)
 	{
 		if (element is { Symbol: var symbol, Value: var place })
-			Declare(symbol, symbol.IsBorrowBinding ? Reference(place) : Value(place));
+			Declare(symbol, symbol.IsAlias || symbol.IsPointerBinding ? Reference(place) : Value(place));
 		
 		return Execute(body);
 	}
@@ -282,7 +282,8 @@ public sealed partial class ConstantEvaluator
 	
 	private void Bind(ResolvedPattern pattern, Constant value, Place? place)
 	{
-		if (place is null || !pattern.HasMutBindings)
+		if (place is null ||
+		    !pattern.AllBindings.Any(static binding => binding.IsMutBinding || binding.IsPointerBinding))
 		{
 			Bind(pattern, value);
 			return;
@@ -304,7 +305,9 @@ public sealed partial class ConstantEvaluator
 			if (pattern.Bindings[i] is not { } binding)
 				continue;
 			
-			if (binding.IsMutBinding)
+			if (binding.IsPointerBinding)
+				_bindings[binding] = new ReferenceConstant(binding.Type, slot);
+			else if (binding.IsMutBinding)
 				Declare(binding, new ReferenceConstant(binding.Type, slot));
 			else
 				_bindings[binding] = Read(slot);
@@ -476,7 +479,7 @@ public sealed partial class ConstantEvaluator
 	private Constant ReadVariable(Cell cell, TypeSymbol type) => cell.Value switch
 	{
 		null => throw new AbortedEvaluation(),
-		ReferenceConstant reference when type is not (BorrowType or PointerType) => Read(reference.Place),
+		ReferenceConstant reference when type is not PointerType => Read(reference.Place),
 		var value => value
 	};
 	
@@ -500,7 +503,7 @@ public sealed partial class ConstantEvaluator
 		switch (node)
 		{
 			case ResolvedVarExpressionNode variable when FindCell(variable.Symbol) is { } cell:
-				return cell.Value is ReferenceConstant reference && variable.Type is not (BorrowType or PointerType)
+				return cell.Value is ReferenceConstant reference && variable.Type is not PointerType
 					? reference.Place
 					: new Place(cell, []);
 			
@@ -529,7 +532,7 @@ public sealed partial class ConstantEvaluator
 	}
 	
 	private Place Through(Place place, TypeSymbol type) =>
-		type is BorrowType or PointerType && Read(place) is ReferenceConstant reference ? reference.Place : place;
+		type is PointerType && Read(place) is ReferenceConstant reference ? reference.Place : place;
 	
 	private Place IndexPlace(ResolvedIndexerExpressionNode node)
 	{
@@ -545,7 +548,6 @@ public sealed partial class ConstantEvaluator
 	private static TypeSymbol ArrayOf(TypeSymbol type) => type switch
 	{
 		PointerType { BaseType: var target } => target,
-		BorrowType { Target: var target } => target,
 		_ => type
 	};
 	

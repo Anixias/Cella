@@ -1,7 +1,7 @@
-Error at match_enum_uses.ce:22:50
+Error at match_enum_uses.ce:22:51
 21 │ 
-22 │ unwrap[T: null]: fun(imm n: Nullable[T]) -> T => T(n)
-                                                      ╘══╛ No constructor for 'T' accepts argument of type 'Nullable[T]'
+22 │ unwrap[T: null]: fun(n: imm[Nullable[T]]) -> T => T(*n)
+                                                       ╘═══╛ No constructor for 'T' accepts argument of type 'Nullable[T]'
 
 Error at match_enum_uses.ce:24:36
 23 │ 
@@ -20,14 +20,19 @@ Error at match_enum_uses.ce:29:15
                   ╘═══╛ 'wrap' requires 'T: null'
                       | 'Point' has no null
 
-Error at match_enum_uses.ce:33:13
-32 │ {
-33 │     valid(val h) => h = 4
-                   ^ Cannot mutably borrow 'Socket' payloads
-
-Error at match_enum_uses.ce:37:12
-36 │ 
-37 │ val raw = f32(s)
+Error at match_enum_uses.ce:31:12
+30 │ var s = Socket(3)
+31 │ val raw = f32(s)
                ╘════╛ No constructor for 'f32' accepts argument of type 'Socket'
+
+Hint at match_enum_uses.ce:35:1
+34 │ 
+35 │ writes: fun
+     ╘════╛ 'writes' is never used
+
+Error at match_enum_uses.ce:40:16
+39 │ {
+40 │     valid(@h) => *h = 4
+                      ╘╛ Cannot write through read-only pointers
 
 [compilation failed]

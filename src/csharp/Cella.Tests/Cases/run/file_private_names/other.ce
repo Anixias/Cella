@@ -16,7 +16,7 @@ Node: pvt own rec
 		self.label = value * 100
 	}
 
-	describe: fun(imm self) -> i32 => self.value + self.label
+	describe: fun(self) -> i32 => self.value + self.label
 
 	drop: op
 	{

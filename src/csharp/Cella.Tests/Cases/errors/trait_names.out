@@ -40,7 +40,7 @@ Error at trait_names.ce:44:21
 
 Error at trait_names.ce:46:10
 45 │ 
-46 │ check[T: Shape]: fun(imm value: T) -> i32 => 0
+46 │ check[T: Shape]: fun(value: imm[T]) -> i32 => 0
               ╘═══╛ 'Shape' is not a trait
 
 [compilation failed]

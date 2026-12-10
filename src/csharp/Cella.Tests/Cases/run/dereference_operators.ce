@@ -16,7 +16,7 @@ Buffer: own rec
 		self.id += 1
 	}
 
-	get: fun(imm self) -> i32 => self.id
+	get: fun(self) -> i32 => self.id
 
 	drop: op
 	{
@@ -34,11 +34,11 @@ BufferBox: own rec
 		own *self.pointer = buffer
 	}
 
-	*: op(imm self) -> imm[Buffer] => imm *self.pointer
+	*: op(self) -> imm[Buffer] => @*self.pointer
 
-	*: op(mut self) -> mut[Buffer] => mut *self.pointer
+	*: op(mut self) -> ptr[Buffer] => @*self.pointer
 
-	get: fun(imm self) -> i32 => -1
+	get: fun(self) -> i32 => -1
 
 	drop: op
 	{
@@ -57,7 +57,7 @@ Outer: own rec
 		own *self.pointer = inner
 	}
 
-	*: op(imm self) -> imm[BufferBox] => imm *self.pointer
+	*: op(self) -> imm[BufferBox] => @*self.pointer
 
 	drop: op
 	{
@@ -66,12 +66,12 @@ Outer: own rec
 	}
 }
 
-addTen: fun(mut value: i32)
+addTen: fun(value: ptr[i32])
 {
-	value += 10
+	*value += 10
 }
 
-read: fun(imm boxed: BufferBox) -> i32 => boxed.id + (*boxed).get()
+read: fun(boxed: imm[BufferBox]) -> i32 => boxed.id + (**boxed).get()
 
 main: fun -> i32
 {
@@ -80,8 +80,8 @@ main: fun -> i32
 	b.id = 5
 	b.id += 1
 	b.bump()
-	addTen(mut b.id)
-	printf("%d %d ", (*b).get(), read(imm b))
+	addTen(@b.id)
+	printf("%d %d ", (*b).get(), read(@b))
 	*b = Buffer(9)
 	printf("%d ", b.id)
 

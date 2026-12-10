@@ -1,14 +1,14 @@
 ﻿using Cella.Core.Binding.Conversions;
 using Cella.Core.Binding.Nodes;
 using Cella.Core.Symbols;
+using Cella.Core.Text;
 
 namespace Cella.Core.Binding;
 
 public sealed partial class Resolver
 {
 	private ResolutionSet ResolveCallable(IEnumerable<ICallable> candidates,
-		IReadOnlyList<IResolvedExpressionNode> args, MaterializationMode mode, TypeSymbol? target = null,
-		bool ignoreModes = false)
+		IReadOnlyList<IResolvedExpressionNode> args, MaterializationMode mode, TypeSymbol? target = null)
 	{
 		var options = new List<CallableResolution>();
 		
@@ -18,8 +18,7 @@ public sealed partial class Resolver
 			if (candidate.IsVariadic ? args.Count < parameterCount : args.Count != parameterCount)
 				continue;
 			
-			if (!ignoreModes && args.Skip(parameterCount).Any(static arg => arg is ResolvedMutArgumentExpressionNode) ||
-			    !candidate.Accepts(args))
+			if (!candidate.Accepts(args))
 				continue;
 			
 			var conversionCost = 0;
@@ -30,10 +29,11 @@ public sealed partial class Resolver
 			
 			for (var i = 0; i < parameterCount; i++)
 			{
-				var (cost, conversion) = MatchArg(args[i], candidate.ParameterTypes[i], candidate.GetMode(i), mode,
-					ignoreModes);
+				var (cost, conversion) = MatchArg(args[i], candidate.ParameterTypes[i], candidate.GetMode(i), mode);
 				
-				if (cost == int.MaxValue || candidate is ConversionCallable && conversion is not null)
+				if (cost == int.MaxValue || conversion is not null &&
+				    candidate is ConversionCallable { Info: var info } &&
+				    ToConversionSource(info, conversion.From) != conversion.To)
 				{
 					valid = false;
 					break;
@@ -73,7 +73,7 @@ public sealed partial class Resolver
 				resultConversion = conversion;
 			}
 			
-			var totalCost = new CallableCost(ignoreModes ? 0 : CountModeMismatches(candidate, args), resultRank,
+			var totalCost = new CallableCost(resultRank,
 				conversionCost, distance, materializationCost, resultCost,
 				candidate.IsGeneric ? 1 : 0);
 			
@@ -93,16 +93,6 @@ public sealed partial class Resolver
 		};
 	}
 	
-	private static int CountModeMismatches(ICallable candidate, IReadOnlyList<IResolvedExpressionNode> args) =>
-		candidate is FunctionCallable or ReceiverCallable
-			? args.Take(candidate.ParameterTypes.Length).Where((arg, i) => !MatchesMark(candidate.GetMode(i), arg))
-				.Count()
-			: 0;
-	
-	private static bool MatchesMark(ParameterMode mode, IResolvedExpressionNode arg) =>
-		mode == ParameterMode.Mut ||
-		(mode == ParameterMode.Imm) == arg is ResolvedBorrowExpressionNode { IsMutable: false, IsImplicit: false };
-	
 	private List<IResolvedExpressionNode> ApplyArgumentResolution(IReadOnlyList<IResolvedExpressionNode> args,
 		CallableResolution resolution)
 	{
@@ -118,15 +108,14 @@ public sealed partial class Resolver
 			}
 			
 			var target = resolution.Callable.ParameterTypes[i];
-			if (resolution.Callable.GetMode(i) == ParameterMode.Imm && target is not BorrowType &&
-			    arg is ResolvedBorrowExpressionNode { IsMutable: false, IsImplicit: false } written)
-				arg = written.Place;
-			
 			if (resolution.ArgumentConversions[i] is FunctionConversion userConversion)
 			{
-				result.Add(ApplyArgumentConversion(arg, userConversion, target));
+				result.Add(ApplyArgumentConversion(arg, userConversion));
 				continue;
 			}
+			
+			if (resolution.Callable.GetMode(i) == ParameterMode.Mut && LendOperand(arg) is { } lent)
+				arg = lent;
 			
 			if (arg is ResolvedMutArgumentExpressionNode argument)
 			{
@@ -134,9 +123,15 @@ public sealed partial class Resolver
 				continue;
 			}
 			
+			if (FindOpenAddress(arg) is var (open, _) && target is PointerType { BaseType: var pointee })
+			{
+				var stored = FindOpenConformer(open, pointee) ?? pointee;
+				RecordUse(open, stored, LocalUseKind.Read);
+				RecordUse(open, stored, LocalUseKind.Write);
+			}
+			
 			if (arg is ResolvedCaseNameExpressionNode caseName)
-				arg = ResolveCaseName(caseName,
-					target is BorrowType { IsMutable: false, Target: var readTarget } ? readTarget : target);
+				arg = ResolveCaseName(caseName, target);
 			
 			if (IsDynTarget(target) && arg.Type != target && ConvertToDyn(arg, target) is { } erased)
 			{
@@ -144,20 +139,11 @@ public sealed partial class Resolver
 				continue;
 			}
 			
-			var borrowed = target is BorrowType { IsMutable: false } borrow && arg.Type is not BorrowType
-				? borrow
-				: null;
-			
 			if (arg.Type is UntypedType)
-				arg = MaterializeExpression(arg, borrowed?.Target ?? target);
+				arg = MaterializeExpression(arg, target);
 			
 			if (arg.Type is UntypedType)
 				arg = MaterializeAsDefault(arg);
-			
-			if (borrowed is not null)
-				arg = new ResolvedBorrowExpressionNode(arg, borrowed, true, arg.Syntax);
-			else if (arg.Type is BorrowType && target is not BorrowType)
-				arg = Decay(arg);
 			
 			if (target is FStrType fstr && arg.Type == NativeSymbols.Str)
 				arg = CreateTextTemplate(arg, fstr);
@@ -173,12 +159,7 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode ApplyMutArgument(ResolvedMutArgumentExpressionNode argument, TypeSymbol target)
 	{
-		var declared = target switch
-		{
-			PointerType { BaseType: var baseType } => baseType,
-			BorrowType { Target: var borrowed } => borrowed,
-			_ => argument.Place.Type
-		};
+		var declared = target is PointerType { BaseType: var baseType } ? baseType : argument.Place.Type;
 		
 		if (FindOpenPlace(argument.Place) is { } open)
 		{
@@ -186,17 +167,10 @@ public sealed partial class Resolver
 			RecordUse(open, declared, LocalUseKind.Write);
 		}
 		
-		var place = argument.Place.Type == declared ? argument.Place : Decay(argument.Place);
+		var place = argument.Place.Type == declared ? argument.Place : AsPlace(argument.Place);
 		if (declared is DynType && place.Type != declared && !IsInvalid(place))
-			return Erase(target is BorrowType
-					? new ResolvedBorrowExpressionNode(place, _typePool.GetBorrowType(place.Type, true), false,
-						argument.Syntax)
-					: new ResolvedMutArgumentExpressionNode(place, _typePool.GetPointerType(place.Type),
-						argument.Syntax),
-				target);
-		
-		if (target is BorrowType borrow)
-			return new ResolvedBorrowExpressionNode(place, borrow, false, argument.Syntax);
+			return Erase(new ResolvedMutArgumentExpressionNode(place, _typePool.GetPointerType(place.Type),
+				argument.Syntax), target);
 		
 		return place == argument.Place
 			? argument
@@ -211,7 +185,7 @@ public sealed partial class Resolver
 		if (arg.Type is UntypedType)
 			arg = MaterializeAsDefault(arg);
 		
-		arg = Decay(arg);
+		arg = AsPlace(arg);
 		switch (arg.Type)
 		{
 			case NeverType:
@@ -270,11 +244,14 @@ public sealed partial class Resolver
 	};
 	
 	private (int Cost, Conversion? Conversion) MatchArg(IResolvedExpressionNode arg, TypeSymbol target,
-		ParameterMode parameterMode, MaterializationMode mode, bool ignoreModes)
+		ParameterMode parameterMode, MaterializationMode mode)
 	{
-		var mutTarget = arg.Type is BorrowType ? null : GetMutTarget(target, parameterMode);
+		var mutTarget = GetMutTarget(target, parameterMode);
 		if (parameterMode == ParameterMode.Mut || mutTarget is not null)
 		{
+			if (parameterMode == ParameterMode.Mut && LendOperand(arg) is { } lent)
+				arg = lent;
+			
 			if (arg is ResolvedMutArgumentExpressionNode { Place: var place } && mutTarget is not null &&
 			    FindOpenPlace(place) is { } open)
 				return (MatchOpenPlace(open, mutTarget), null);
@@ -287,23 +264,52 @@ public sealed partial class Resolver
 			    FindUserConversion(arg, mutTarget) is { } mutConversion)
 				return (mutConversion.Cost, mutConversion);
 			
-			return ignoreModes ? (0, null) : (int.MaxValue, null);
+			return (int.MaxValue, null);
 		}
 		
-		if ((parameterMode == ParameterMode.Imm || ignoreModes) && target is not BorrowType &&
-		    arg is ResolvedBorrowExpressionNode { IsMutable: false, IsImplicit: false } borrowed)
-			return MatchArg(borrowed.Place, target, mode);
+		if (FindOpenAddress(arg) is var (addressed, isReadOnly) && target is PointerType pointer)
+			return (isReadOnly && !pointer.IsReadOnly ? int.MaxValue : MatchOpenAddress(addressed, pointer.BaseType),
+				null);
 		
 		if (arg is not ResolvedMutArgumentExpressionNode argument)
-			return ignoreModes && NeedsLending(arg, target, parameterMode)
-				? (FindLendingConversion(arg, target)!.Cost, null)
+			return NeedsLending(arg, target, parameterMode) && IsStored(arg) && IsWritablePlace(arg)
+				? FindLendingConversion(arg, target) is var lent ? (lent!.Cost, lent) : default
 				: MatchArg(arg, target, mode);
 		
 		if (parameterMode.IsReadOnly() && FindLendingConversion(argument.Place, target) is { } lending)
 			return (lending.Cost, lending);
 		
-		return ignoreModes ? MatchArg(argument.Place, target, mode) : (int.MaxValue, null);
+		return (int.MaxValue, null);
 	}
+	
+	private ResolvedMutArgumentExpressionNode? LendOperand(IResolvedExpressionNode arg)
+	{
+		if (arg is ResolvedMutArgumentExpressionNode || IsInvalid(arg))
+			return null;
+		
+		var place = AsPlace(arg);
+		return IsAddressable(place) && IsWritablePlace(place)
+			? new ResolvedMutArgumentExpressionNode(MakeWritable(place), _typePool.GetPointerType(place.Type),
+				arg.Syntax)
+			: null;
+	}
+	
+	private (OpenLocal Open, bool IsReadOnly)? FindOpenAddress(IResolvedExpressionNode arg) =>
+		arg is ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt, Type: PointerType pointer } address &&
+		FindOpenPlace(address.Operand) is { } open
+			? (open, pointer.IsReadOnly)
+			: null;
+	
+	private int MatchOpenAddress(OpenLocal open, TypeSymbol pointee) =>
+		FindOpenConformer(open, pointee) is { } conformer && MatchOpenPlace(open, conformer) is var cost &&
+		cost < int.MaxValue
+			? cost + 1
+			: MatchOpenPlace(open, pointee);
+	
+	private TypeSymbol? FindOpenConformer(OpenLocal open, TypeSymbol pointee) =>
+		pointee is DynType dyn && open.Value is ResolvedLiteralExpressionNode { Type: UntypedType } literal
+			? FindLiteralConformer(literal, dyn)
+			: null;
 	
 	private int MatchOpenPlace(OpenLocal open, TypeSymbol target) => open.Value switch
 	{
@@ -320,11 +326,11 @@ public sealed partial class Resolver
 	
 	private FunctionConversion? FindLendingConversion(IResolvedExpressionNode place, TypeSymbol target)
 	{
-		var type = Decay(place).Type;
+		var type = AsPlace(place).Type;
 		if (IsInvalid(type) || IsInvalid(target) || type is UntypedType)
 			return null;
 		
-		var isOpen = FindOpenPlace(Decay(place)) is not null;
+		var isOpen = FindOpenPlace(AsPlace(place)) is not null;
 		var conversions = GetInwardConversions(target)
 			.Where(static info => info.Signature.GetMode(0) == ParameterMode.Mut)
 			.Select(info => InferConversion(info, type, null))
@@ -343,7 +349,7 @@ public sealed partial class Resolver
 	}
 	
 	private IEnumerable<FunctionInfo> FindWritableViews(TypeSymbol type, TypeSymbol target) =>
-		target is NamedTypeSymbol { IsRef: true }
+		target is NamedTypeSymbol or PointerType
 			? GetMethods(type, "as")
 				.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Method } &&
 				                 CanAccess(type, method.Function))
@@ -373,23 +379,15 @@ public sealed partial class Resolver
 			return CanConvertToDyn(arg.Type is UntypedType ? GetDefaultType(arg) : arg.Type, target)
 				? (1, null)
 				: arg is ResolvedLiteralExpressionNode { Type: UntypedType untyped } literal &&
-				  (target is BorrowType { IsMutable: false, Target: DynType inner } ? inner : target) is DynType dyn &&
+				  target is DynType dyn &&
 				  FindLiteralConformer(literal, dyn) is { } conformer
 					? (2 + untyped.MaterializationCost(conformer, MaterializationMode.Overload), null)
 					: (int.MaxValue, null);
 		
-		if (target is BorrowType { IsMutable: false } borrow && arg.Type is not BorrowType)
+		if (AsPlace(arg) is var placeArg && placeArg != arg)
 		{
-			var (cost, _) = MatchArg(arg, borrow.Target, mode);
-			return arg.Type == borrow.Target || arg.Type is UntypedType && cost != int.MaxValue
-				? (cost + 1, null)
-				: (int.MaxValue, null);
-		}
-		
-		if (target is not BorrowType && Decay(arg) is var decayedArg && decayedArg != arg)
-		{
-			var (cost, decayedConversion) = MatchArg(decayedArg, target, mode);
-			return cost == int.MaxValue ? (cost, null) : (cost + 1, decayedConversion);
+			var (cost, placeConversion) = MatchArg(placeArg, target, mode);
+			return cost == int.MaxValue ? (cost, null) : (cost + 1, placeConversion);
 		}
 		
 		if (arg is ResolvedFunctionGroupExpressionNode group && target is FunctionType functionType)
@@ -429,15 +427,6 @@ public sealed partial class Resolver
 		if (IsDynTarget(target))
 			return CanConvertToDyn(source, target) ? (1, null) : (int.MaxValue, null);
 		
-		if (target is BorrowType { IsMutable: false } borrow && source is not BorrowType)
-			return source == borrow.Target ? (1, null) : (int.MaxValue, null);
-		
-		if (target is not BorrowType && source is BorrowType { Target: var lent })
-		{
-			var (cost, _) = MatchResult(lent, target);
-			return (cost == int.MaxValue ? cost : cost + 1, null);
-		}
-		
 		if (IsTemplateSource(source, target))
 			return (1, null);
 		
@@ -452,9 +441,8 @@ public sealed partial class Resolver
 	private (int Cost, Conversion? Conversion) MatchCaseName(ResolvedCaseNameExpressionNode caseName,
 		TypeSymbol target, MaterializationMode mode)
 	{
-		var (read, borrowCost) = target is BorrowType { IsMutable: false } borrow ? (borrow.Target, 1) : (target, 0);
-		if (read is EnumSymbol enumType && ChooseCase(enumType, caseName) != CaseChoice.Symbol)
-			return (borrowCost + (IsViableCase(enumType, caseName) ? 0 : 1), null);
+		if (target is EnumSymbol enumType && ChooseCase(enumType, caseName) != CaseChoice.Symbol)
+			return (IsViableCase(enumType, caseName) ? 0 : 1, null);
 		
 		return caseName.Symbol is null ? (int.MaxValue, null) : MatchArg(GetFallback(caseName), target, mode);
 	}

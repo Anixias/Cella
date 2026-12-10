@@ -76,7 +76,6 @@ public enum TokenType
 	KeywordSet,
 	KeywordGet,
 	KeywordProp,
-	KeywordNoref,
 	KeywordCopy,
 	KeywordTrait,
 	KeywordImpl,
@@ -228,7 +227,6 @@ public static class TokenTypeInfo
 			[TokenType.KeywordSet] = new("set", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordGet] = new("get", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordProp] = new("prop", IsKeyword: true, IsContextual: true),
-			[TokenType.KeywordNoref] = new("noref", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordCopy] = new("copy", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordTrait] = new("trait", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordImpl] = new("impl", IsKeyword: true, IsContextual: true),
@@ -311,6 +309,7 @@ public static class TokenTypeInfo
 		public string Representation => _metadata[t].Representation;
 		public bool IsContextual => _metadata[t].IsContextual;
 		public bool IsFiltered => _metadata[t].IsFiltered;
+		public bool IsOperator => _metadata[t].IsOperator;
 		
 		public static TokenType? GetKeyword(string text) => _keywords.TryGetValue(text, out var type) ? type : null;
 		public static TokenType? GetOperator(string text) => _operators.TryGetValue(text, out var type) ? type : null;

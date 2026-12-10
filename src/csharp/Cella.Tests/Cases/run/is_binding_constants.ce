@@ -24,7 +24,7 @@ either: const bool = quiet is hit(val n) || hitting is hit(val m) && m == 3
 held: const Boxed = Boxed.full(P(5))
 debugOn: const bool = false
 
-show: fun(imm p: P) -> i32 => p.x
+show: fun(p: P) -> i32 => p.x
 
 make: fun -> Boxed => Boxed.full(P(4))
 
@@ -32,7 +32,7 @@ main: fun -> i32
 {
 	printf("%d %d %d\n", i32(strong), i32(weak), i32(either))
 	if held is full(val p) && p.x > 2
-		printf("%d %d\n", p.get(), show(imm p))
+		printf("%d %d\n", p.get(), show(p))
 
 	val local = make()
 	if debugOn && local is full(val q)

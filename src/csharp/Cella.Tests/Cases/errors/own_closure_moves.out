@@ -1,69 +1,39 @@
-Hint at own_closure_moves.ce:24:1
-23 │ 
-24 │ show: fun(imm texture: Texture)
-     ╘══╛ 'show' is never used
-
-Error at own_closure_moves.ce:26:39
-25 │ {
-26 │     val shown = own fun { printf("%d\n", texture.id) }
-                                              ╘═════╛ Cannot move read-only parameters
-
-Hint at own_closure_moves.ce:30:1
-29 │ 
-30 │ bump: fun(mut count: i32) -> i32
-     ╘══╛ 'bump' is never used
-
-Error at own_closure_moves.ce:34:3
-33 │ {
-34 │     count += 1
-         ╘═══╛ Cannot leave 'mut' parameters moved
-
-Hint at own_closure_moves.ce:41:1
-40 │ 
-41 │ adder: fun(bonus: i32) -> ref fun[i32 -> i32]
-     ╘═══╛ 'adder' is never used
-
-Error at own_closure_moves.ce:43:6
-42 │ {
-43 │     ret own fun(x) => x + bonus
-             ╘═════════════════════╛ Cannot return borrows of unstored values
-
-Error at own_closure_moves.ce:51:17
-50 │ add(5)
-51 │ printf("%d\n", total)
+Error at own_closure_moves.ce:29:17
+28 │ add(5)
+29 │ printf("%d\n", total)
                     ╘═══╛ Cannot use moved values
-                        | Moved on line 49
+                        | Moved on line 27
 
-Error at own_closure_moves.ce:54:44
-53 │ val grass = Texture(1)
-54 │ val take = own fun { val moved: Texture = grass }
+Error at own_closure_moves.ce:32:44
+31 │ val grass = Texture(1)
+32 │ val take = own fun { val moved: Texture = grass }
                                                ╘═══╛ Cannot move captured variables
 
-Hint at own_closure_moves.ce:59:7
-58 │ {
-59 │     val next = own fun { count += value }
+Hint at own_closure_moves.ce:37:7
+36 │ {
+37 │     val next = own fun { count += value }
              ╘══╛ 'next' is never used
 
-Error at own_closure_moves.ce:59:24
-58 │ {
-59 │     val next = own fun { count += value }
+Error at own_closure_moves.ce:37:24
+36 │ {
+37 │     val next = own fun { count += value }
                               ╘═══╛ Cannot move captured variables
 
-Error at own_closure_moves.ce:65:23
-64 │ {
-65 │     val hit = own fun { hits += 1 }
+Error at own_closure_moves.ce:43:23
+42 │ {
+43 │     val hit = own fun { hits += 1 }
                              ╘══╛ Cannot use moved values
                                 | Moved here in an earlier iteration
 
-Hint at own_closure_moves.ce:71:6
-70 │ val first = own fun(x: i32) -> i32 => x + step
-71 │ val second = first
+Hint at own_closure_moves.ce:49:6
+48 │ val first = own fun(x: i32) -> i32 => x + step
+49 │ val second = first
          ╘════╛ 'second' is never used
 
-Error at own_closure_moves.ce:72:6
-71 │ val second = first
-72 │ ret first(1)
+Error at own_closure_moves.ce:50:6
+49 │ val second = first
+50 │ ret first(1)
          ╘═══╛ Cannot use moved values
-             | Moved on line 71
+             | Moved on line 49
 
 [compilation failed]

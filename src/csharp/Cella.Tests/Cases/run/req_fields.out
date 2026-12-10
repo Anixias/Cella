@@ -3,16 +3,6 @@ Hint at req_fields.ce:91:7
 91 │     run: req fun[i32 -> i32]
               ╘═╛ Redundant 'req'
 
-Hint at req_fields.ce:96:9
-95 │ {
-96 │     value: req imm[i32]
-                ╘═╛ Redundant 'req'
-
-Hint at req_fields.ce:97:8
-96 │ value: req imm[i32]
-97 │ slot: req mut[i32]
-           ╘═╛ Redundant 'req'
-
 Hint at req_fields.ce:117:1
 116 │ 
 117 │ req: rec

@@ -17,7 +17,7 @@ elements: fun(values: array[never, 2])
 {
 }
 
-callback: fun(imm handler: fun[never])
+callback: fun(handler: ref fun[never])
 {
 }
 

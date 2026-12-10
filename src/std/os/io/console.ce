@@ -30,7 +30,7 @@ Stdin: pub rec impl Read
 	
 	readLine: fun(self) -> Result[Option[String], IoError] => self.readLine(Heap())
 	
-	readLine[A: Allocator + noref]: fun(self, alloc: A) -> Result[Option[String[Utf8, A]], IoError]
+	readLine[A: Allocator]: fun(self, alloc: A) -> Result[Option[String[Utf8, A]], IoError]
 	{
 		var line = List[u8]()
 		var hasData = false
@@ -48,7 +48,7 @@ Stdin: pub rec impl Read
 			if end < input.end
 			{
 				input.start = end + 1
-				ret ok(some(finishLine(imm line, true, alloc)))
+				ret ok(some(finishLine(@line, true, alloc)))
 			}
 			
 			input.start = end
@@ -57,7 +57,7 @@ Stdin: pub rec impl Read
 		if !hasData
 			ret ok(none)
 		
-		ret ok(some(finishLine(imm line, false, alloc)))
+		ret ok(some(finishLine(@line, false, alloc)))
 	}
 	
 	read: fun(mut self, destination: Span[u8]) -> Result[usize, IoError]
@@ -179,13 +179,13 @@ printLine: pub fun(text: fstr[Display]) -> Result[IoError] => stdout.printLine(t
 
 readLine: pub fun -> Result[Option[String], IoError] => stdin.readLine()
 
-readLine[A: Allocator + noref]: pub fun(alloc: A) -> Result[Option[String[Utf8, A]], IoError] =>
+readLine[A: Allocator]: pub fun(alloc: A) -> Result[Option[String[Utf8, A]], IoError] =>
 	stdin.readLine(alloc)
 
 printTo: pvt fun(stream: Stream, text: fstr[Display], isLine: bool) -> Result[IoError]
 {
 	var writer = ConsoleWriter(stream)
-	format(mut writer, text)?
+	format(@writer, text)?
 	if isLine
 		writer.write("\n")?
 	
@@ -201,9 +201,9 @@ fillInput: pvt fun -> Result[usize, IoError]
 	ret ok(count)
 }
 
-finishLine[A: Allocator + noref]: pvt fun(imm line: List[u8], hasNewline: bool, alloc: A) -> String[Utf8, A]
+finishLine[A: Allocator]: pvt fun(line: imm[List[u8]], hasNewline: bool, alloc: A) -> String[Utf8, A]
 {
-	var bytes: View[u8] = line
+	var bytes: View[u8] = *line
 	if hasNewline && !bytes.isEmpty && bytes[bytes.length - 1] == '\r'u8
 		bytes = bytes.slice(0, bytes.length - 1)
 	

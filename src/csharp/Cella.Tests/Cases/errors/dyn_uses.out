@@ -1,96 +1,91 @@
-Error at dyn_uses.ce:46:8
-45 │ {
-46 │     shape.label()
+Error at dyn_uses.ce:44:8
+43 │ {
+44 │     shape.label()
                ╘═══╛ Cannot use static functions through values
 
-Error at dyn_uses.ce:47:8
-46 │ shape.label()
-47 │ shape.same(shape)
+Error at dyn_uses.ce:45:8
+44 │ shape.label()
+45 │ shape.same(shape)
            ╘══╛ Cannot call 'same' through 'dyn[Shape]'
 
-Error at dyn_uses.ce:48:8
-47 │ shape.same(shape)
-48 │ shape.map(1)
+Error at dyn_uses.ce:46:8
+45 │ shape.same(shape)
+46 │ shape.map(1)
            ╘═╛ Cannot call 'map' through 'dyn[Shape]'
 
-Error at dyn_uses.ce:49:8
-48 │ shape.map(1)
-49 │ shape.take()
+Error at dyn_uses.ce:47:8
+46 │ shape.map(1)
+47 │ shape.take()
            ╘══╛ Cannot call 'take' through 'dyn[Shape]'
 
-Error at dyn_uses.ce:50:16
-49 │ shape.take()
-50 │ val t = shape.twin
+Error at dyn_uses.ce:48:16
+47 │ shape.take()
+48 │ val t = shape.twin
                    ╘══╛ Cannot use 'twin' through 'dyn[Shape]'
 
-Error at dyn_uses.ce:51:8
-50 │ val t = shape.twin
-51 │ shape.mix()
+Error at dyn_uses.ce:49:8
+48 │ val t = shape.twin
+49 │ shape.mix()
            ╘═╛ 'mix' is private to its trait
 
-Error at dyn_uses.ce:53:8
-52 │ shape.scale(2.0)
-53 │ shape.missing()
+Error at dyn_uses.ce:51:8
+50 │ shape.scale(2.0)
+51 │ shape.missing()
            ╘═════╛ Type 'dyn[Shape]' has no member 'missing'
 
-Error at dyn_uses.ce:54:12
-53 │ shape.missing()
-54 │ val copy: dyn[Shape] = shape
+Error at dyn_uses.ce:52:12
+51 │ shape.missing()
+52 │ val copy: dyn[Shape] = *shape
                ╘════════╛ Cannot use 'dyn[Shape]' by value
 
-Error at dyn_uses.ce:55:10
-54 │ val copy: dyn[Shape] = shape
-55 │ val n = sizeOf(dyn[Shape])
+Error at dyn_uses.ce:53:10
+52 │ val copy: dyn[Shape] = *shape
+53 │ val n = sizeOf(dyn[Shape])
              ╘════════════════╛ Cannot use 'dyn[Shape]' by value
 
-Error at dyn_uses.ce:56:14
-55 │ val n = sizeOf(dyn[Shape])
-56 │ val items = [shape]
-                 ╘═════╛ Cannot use 'dyn[Shape]' by value
+Error at dyn_uses.ce:54:14
+53 │ val n = sizeOf(dyn[Shape])
+54 │ val items = [*shape]
+                 ╘══════╛ Cannot use 'dyn[Shape]' by value
 
-Error at dyn_uses.ce:57:14
-56 │ val items = [shape]
-57 │ if shape is Plain p
-                 ╘═══╛ 'Plain' doesn't implement 'Shape'
+Error at dyn_uses.ce:55:15
+54 │ val items = [*shape]
+55 │ if *shape is Plain p
+                  ╘═══╛ 'Plain' doesn't implement 'Shape'
 
-Error at dyn_uses.ce:60:14
-59 │ 
-60 │ if shape is dyn[Shape] d
-                 ╘════════╛ Cannot test for 'dyn[Shape]'
+Error at dyn_uses.ce:58:15
+57 │ 
+58 │ if *shape is dyn[Shape] d
+                  ╘════════╛ Cannot test for 'dyn[Shape]'
 
-Error at dyn_uses.ce:69:11
-68 │ val p = Plain(1)
-69 │ describe(p)
-              ^ Cannot convert type 'Plain' to 'dyn[Shape]'
+Error at dyn_uses.ce:67:11
+66 │ val p = Plain(1)
+67 │ describe(@p)
+              ╘╛ Cannot convert type 'imm[Plain]' to 'imm[dyn[Shape]]'
 
-Error at dyn_uses.ce:70:22
-69 │ describe(p)
-70 │ describe(dyn[Shape](p))
-                         ^ 'Plain' doesn't implement 'Shape'
+Error at dyn_uses.ce:68:13
+67 │ describe(@p)
+68 │ dyn[Shape](p).area()
+                ^ 'Plain' doesn't implement 'Shape'
 
-Error at dyn_uses.ce:72:7
-71 │ val c = Circle(1.0)
-72 │ grow(c)
-          ^ Cannot mutably borrow arguments implicitly
-
-Error at dyn_uses.ce:73:10
-72 │ grow(c)
-73 │ val m = match dyn[Shape](c)
+Error at dyn_uses.ce:70:10
+69 │ val c = Circle(1.0)
+70 │ val m = match dyn[Shape](c)
              ╘═══╛ This match doesn't handle every value of 'dyn[Shape]'
 
-Error at dyn_uses.ce:80:3
-79 │ {
-80 │     Circle => {}
+Error at dyn_uses.ce:77:3
+76 │ {
+77 │     Circle => {}
          ╘════╛ 'Circle' is matched more than once
 
-Error at dyn_uses.ce:81:3
-80 │ Circle => {}
-81 │ Circle x => {}
+Error at dyn_uses.ce:78:3
+77 │ Circle => {}
+78 │ Circle x => {}
      ╘════╛ 'Circle' is matched more than once
 
-Error at dyn_uses.ce:85:13
-84 │ 
-85 │ val b: Box[dyn[Shape]] = Box(c)
+Error at dyn_uses.ce:82:13
+81 │ 
+82 │ val b: Box[dyn[Shape]] = Box(c)
                 ╘════════╛ Cannot use 'dyn[Shape]' by value
 
 [compilation failed]

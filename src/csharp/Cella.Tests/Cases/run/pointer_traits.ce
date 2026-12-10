@@ -7,17 +7,17 @@ ext
 
 Eq: trait
 {
-	==: op(imm a: Self, imm b: Self) -> bool
+	==: op(a: Self, b: Self) -> bool
 }
 
 Hash: trait
 {
-	hash: fun(imm self) -> u64
+	hash: fun(self) -> u64
 }
 
 Named: trait
 {
-	label: fun(imm self) -> i32
+	label: fun(self) -> i32
 }
 
 ptr[T]: impl Eq
@@ -26,30 +26,30 @@ ptr: impl Eq
 
 ptr[i32]: impl Hash
 {
-	hash: fun(imm self) -> u64 => 7
+	hash: fun(self) -> u64 => 7
 }
 
 ptr[T]: impl Named
 {
-	label: fun(imm self) -> i32 => 3
+	label: fun(self) -> i32 => 3
 }
 
-contains[T: Eq]: fun(imm values: array[T, 3], imm item: T) -> bool
+contains[T: Eq]: fun(values: imm[array[T, 3]], item: imm[T]) -> bool
 {
-	for imm value in values
+	for @value in *values
 	{
-		if value == item
+		if *value == *item
 			ret true
 	}
 
 	ret false
 }
 
-hashOf[T: Hash]: fun(imm value: T) -> u64 => value.hash()
+hashOf[T: Hash]: fun(value: imm[T]) -> u64 => value.hash()
 
-labelOf[T: Named]: fun(imm value: T) -> i32 => value.label()
+labelOf[T: Named]: fun(value: imm[T]) -> i32 => value.label()
 
-same[T: Eq]: fun(imm a: T, imm b: T) -> bool => a == b
+same[T: Eq]: fun(a: imm[T], b: imm[T]) -> bool => *a == *b
 
 main: fun -> i32
 {
@@ -62,6 +62,6 @@ main: fun -> i32
 	val q: ptr[i64] = null
 	val pb: ptr[i32] = @b
 	val none: ptr[i32] = null
-	printf("%d %d %d %d %d\n", contains(imm values, imm pb), contains(imm values, imm none), hashOf(imm p), labelOf(imm q), same(imm raw, imm raw))
+	printf("%d %d %d %d %d\n", contains(@values, @pb), contains(@values, @none), hashOf(@p), labelOf(@q), same(@raw, @raw))
 	ret 0
 }

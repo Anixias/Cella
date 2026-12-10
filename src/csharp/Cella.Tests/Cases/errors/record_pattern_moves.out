@@ -3,14 +3,9 @@ Hint at record_pattern_moves.ce:25:1
 25 │ destructor: fun -> i32
      ╘════════╛ 'destructor' is never used
 
-Hint at record_pattern_moves.ce:27:6
-26 │ {
-27 │     var h = Holder(Name(1))
-             ^ 'h' is never changed
-
 Hint at record_pattern_moves.ce:36:1
 35 │ 
-36 │ borrowed: fun(imm p: Pair) -> i32
+36 │ borrowed: fun(p: imm[Pair]) -> i32
      ╘══════╛ 'borrowed' is never used
 
 Hint at record_pattern_moves.ce:46:1

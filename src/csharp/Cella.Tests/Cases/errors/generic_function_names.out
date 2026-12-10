@@ -5,22 +5,22 @@ Error at generic_function_names.ce:3:5
 
 Hint at generic_function_names.ce:7:2
 6 │ 
-7 │ map[T]: fun(imm self) -> i32 => 0
+7 │ map[T]: fun(self) -> i32 => 0
     ╘═╛ 'map' is never used
 
 Error at generic_function_names.ce:7:6
 6 │ 
-7 │ map[T]: fun(imm self) -> i32 => 0
+7 │ map[T]: fun(self) -> i32 => 0
         ^ Type parameter 'T' is declared more than once
 
 Error at generic_function_names.ce:9:8
 8 │ 
-9 │ other[U, U]: fun(imm self) -> i32 => 0
+9 │ other[U, U]: fun(self) -> i32 => 0
           ^ Type parameter 'U' is declared more than once
 
 Error at generic_function_names.ce:9:11
 8 │ 
-9 │ other[U, U]: fun(imm self) -> i32 => 0
+9 │ other[U, U]: fun(self) -> i32 => 0
              ^ Type parameter 'U' is declared more than once
 
 Error at generic_function_names.ce:12:7

@@ -91,7 +91,6 @@ public sealed partial class SignatureCollector
 		ErrorContainment.Owner Owner)> _constrainedParameters = [];
 	
 	private readonly List<(FieldNode, TypeSymbol)> _requiredFields = [];
-	private readonly List<(GlobalSymbol Global, ITypeNode Node, TypeSymbol Type)> _variables = [];
 	private readonly List<(TypeSymbol Type, ITypeNode Node, ErrorContainment.Owner Owner)> _variadicTypes = [];
 	private readonly HashSet<FunctionSymbol> _lambdas = [];
 	private IConstantResolver? constants;
@@ -193,11 +192,9 @@ public sealed partial class SignatureCollector
 		ReportRedundantRequirements();
 		CheckDefaults();
 		ReportDeferredChecks();
-		ReportBorrowingVariables();
 		LinkRefinedDefaults(files);
 		CheckConformances();
 		CompleteDeferredGlobals();
-		RecordBorrowForwarding();
 		CheckImplBlocks();
 		ReportVariadicTypes();
 		_typePool.TypeCompleter = null;
@@ -369,9 +366,6 @@ public sealed partial class SignatureCollector
 			: global.Visibility;
 		
 		ReportHiddenType(node.Type, type, visibility, global.Name);
-		if (node.IsMutable)
-			_variables.Add((global, node.Type, type));
-		
 		_globalTypes[global] = type;
 		Exit();
 		return type;
@@ -525,20 +519,6 @@ public sealed partial class SignatureCollector
 	
 	public IDeclarationNode? GetDeclaration(Symbol symbol) =>
 		_declarations.TryGetValue(symbol, out var declaration) ? declaration.Node : null;
-	
-	private void ReportBorrowingVariables()
-	{
-		foreach (var (global, node, type) in _variables)
-		{
-			if (!_typePool.HoldsBorrows(type))
-				continue;
-			
-			using var frame = Own(global);
-			var kind = global.ContainingType is null ? "module" : "static";
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation,
-				$"Cannot store borrows in {kind} variables"));
-		}
-	}
 	
 	private void RecordModuleName(ImmutableArray<Token> parts)
 	{

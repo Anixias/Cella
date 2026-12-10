@@ -51,7 +51,7 @@ removeDirectory: pub fun(path: Path, recursive: bool = false) -> Result[IoError]
 	if recursive
 	{
 		var listing = NativeListing.open(path, false)?
-		val result = removeContents(mut listing)
+		val result = removeContents(@listing)
 		listing.close()
 		result?
 	}
@@ -61,12 +61,12 @@ removeDirectory: pub fun(path: Path, recursive: bool = false) -> Result[IoError]
 
 canonical: pub fun(path: Path) -> Result[PathBuffer, IoError] => canonicalPath(path, Heap())
 
-canonical[A: Allocator + noref]: pub fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError] =>
+canonical[A: Allocator]: pub fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError] =>
 	canonicalPath(path, alloc)
 
 tempDirectory: pub fun -> Result[PathBuffer, IoError] => tempDirectory(Heap())
 
-tempDirectory[A: Allocator + noref]: pub fun(alloc: A) -> Result[PathBuffer[A], IoError]
+tempDirectory[A: Allocator]: pub fun(alloc: A) -> Result[PathBuffer[A], IoError]
 {
 	val found = tempDirectoryPath()?
 	ret ok(withoutTrailingSeparator(found, alloc))
@@ -74,13 +74,13 @@ tempDirectory[A: Allocator + noref]: pub fun(alloc: A) -> Result[PathBuffer[A], 
 
 homeDirectory: pub fun -> Result[PathBuffer, IoError] => homeDirectory(Heap())
 
-homeDirectory[A: Allocator + noref]: pub fun(alloc: A) -> Result[PathBuffer[A], IoError]
+homeDirectory[A: Allocator]: pub fun(alloc: A) -> Result[PathBuffer[A], IoError]
 {
 	val found = homeDirectoryPath()?
 	ret ok(withoutTrailingSeparator(found, alloc))
 }
 
-withoutTrailingSeparator[A: Allocator + noref]: pvt fun(path: Path, alloc: A) -> PathBuffer[A]
+withoutTrailingSeparator[A: Allocator]: pvt fun(path: Path, alloc: A) -> PathBuffer[A]
 {
 	var bytes = path.bytes
 	while bytes.length > 1 && isSeparator(bytes[bytes.length - 1]) && Path(bytes).parent is some(_)

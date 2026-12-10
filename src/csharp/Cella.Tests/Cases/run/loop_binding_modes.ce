@@ -30,7 +30,7 @@ Countdown: rec
 		ret self.left >= 0
 	}
 
-	*: op(imm self) -> imm[i32] => imm self.left
+	*: op(self) -> imm[i32] => @self.left
 }
 
 Slots: rec
@@ -53,7 +53,7 @@ SlotCursor: rec
 		ret self.current < 3
 	}
 
-	*: op(mut self) -> mut[i32] => mut self.data[self.current]
+	*: op(mut self) -> ptr[i32] => @self.data[self.current]
 }
 
 Counted: rec
@@ -74,15 +74,15 @@ main: fun -> i32
 	for c in counts
 		printf("%d ", c)
 
-	for mut c in counts
-		c *= 10
+	for @c in counts
+		*c *= 10
 
-	for imm c in counts
-		printf("%d ", c)
+	for @c in counts
+		printf("%d ", (*c))
 
 	printf("\n")
 	val names = [Name(1), Name(2), Name(3), Name(4)]
-	for imm n in names
+	for @n in names
 		printf("n%d ", n.id)
 
 	printf("\n")
@@ -97,7 +97,7 @@ main: fun -> i32
 
 	printf("\n")
 	var down = Countdown(5)
-	for x in mut down
+	for x in @down
 	{
 		printf("%d ", x)
 		if x == 2
@@ -110,15 +110,15 @@ main: fun -> i32
 
 	printf("| %d\n", down.left)
 	var slots = Slots([4, 5, 6])
-	for mut s in slots
-		s += 100
+	for @s in slots
+		*s += 100
 
-	for s in mut slots
+	for s in slots
 		printf("%d ", s)
 
 	var counted = Counted([7, 8, 9], 0)
-	for imm v in mut counted
-		printf("%d ", v)
+	for @v in counted
+		printf("%d ", (*v))
 
 	printf("| %d\n", counted.opened)
 	ret 0

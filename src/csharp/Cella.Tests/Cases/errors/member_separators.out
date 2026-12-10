@@ -33,10 +33,10 @@ Error at member_separators.ce:19:28
 19 │ pub { one: fun -> i32 => 1 two: fun -> i32 => 2 }
                                 ╘═╛ Expected ',' or a new line before the next declaration
 
-Error at member_separators.ce:25:54
+Error at member_separators.ce:25:50
 24 │ 
-25 │ doubled: prop i32 { get(imm self) => self.value * 2 set(mut self, next) { self.value = next / 2 } }
-                                                         ╘═╛ Expected ',' or a new line before the next accessor
+25 │ doubled: prop i32 { get(self) => self.value * 2 set(mut self, next) { self.value = next / 2 } }
+                                                     ╘═╛ Expected ',' or a new line before the next accessor
 
 Hint at member_separators.ce:28:1
 27 │ 

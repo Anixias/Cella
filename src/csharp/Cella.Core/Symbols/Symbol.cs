@@ -151,6 +151,7 @@ public sealed class FunctionSymbol
 	public ImmutableArray<TypeParameterSymbol> DeclaredTypeParameters { get; internal set; } = [];
 	public ImmutableArray<NamePart> QualifiedName { get; internal set; } = [];
 	public ImmutableArray<LocalVariableSymbol> Captures { get; internal set; } = [];
+	public ImmutableArray<ParameterSymbol> KeptParameters { get; internal set; } = [];
 	public bool OwnsCaptures { get; internal set; }
 }
 
@@ -174,7 +175,6 @@ public sealed class TypeParameterSymbol(string name, IEnumerable<Token> keywords
 {
 	private readonly ImmutableArray<Token> _keywords = keywords.ToImmutableArray();
 	
-	public bool IsNoref => Has(TokenType.KeywordNoref) || IsAtomic || IsExt || IsEnum;
 	public bool HasNull => Has(TokenType.KeywordNull);
 	public bool IsCopy => Has(TokenType.KeywordCopy) || IsAtomic || IsExt || IsEnum;
 	public bool IsAtomic => Has(TokenType.KeywordAtomic);
@@ -456,22 +456,16 @@ public sealed class FunctionGroupType(string functionName, IEnumerable<FunctionI
 		       signature.HasVariadicParameter == type.HasVariadicParameter &&
 		       signature.ParameterTypes.Length == type.ParameterTypes.Length &&
 		       (signature.ReturnType == type.ReturnType ||
-		        adapts && FunctionType.CanAdapt(signature.ReturnType, type.ReturnType)) &&
-		       Enumerable.Range(0, type.ParameterTypes.Length).All(i => ParameterMatches(signature, type, i,
-			       allowsStandIns, adapts));
+		        adapts && (signature.ReturnType is NeverType ||
+		                   FunctionType.CanAdapt(signature.ReturnType, type.ReturnType))) &&
+		       Enumerable.Range(0, type.ParameterTypes.Length).All(i => ParameterMatches(signature, type, i, adapts));
 	}
 	
-	private static bool ParameterMatches(FunctionSignature signature, FunctionType type, int index,
-		bool allowsStandIns, bool adapts)
+	private static bool ParameterMatches(FunctionSignature signature, FunctionType type, int index, bool adapts)
 	{
-		var mode = signature.GetMode(index);
 		var parameter = signature.ParameterTypes[index];
-		if (!allowsStandIns)
-			return mode == type.ParameterModes[index] && parameter == type.ParameterTypes[index];
-		
-		return adapts
-			? mode.CanStandInOrAdapt(parameter, type.ParameterModes[index], type.ParameterTypes[index])
-			: mode.CanStandIn(parameter, type.ParameterModes[index], type.ParameterTypes[index]);
+		return parameter == type.ParameterTypes[index] ||
+		       adapts && FunctionType.CanAdapt(type.ParameterTypes[index], parameter);
 	}
 	
 	public override int MaterializationCost(TypeSymbol target, MaterializationMode mode) =>
@@ -486,7 +480,6 @@ public sealed class FunctionType : TypeSymbol
 	public bool IsExternal { get; }
 	public bool IsRef { get; }
 	public ImmutableArray<TypeSymbol> ParameterTypes { get; }
-	public ImmutableArray<ParameterMode> ParameterModes { get; }
 	public TypeSymbol ReturnType { get; }
 	public bool IsVariadic { get; }
 	public bool HasVariadicParameter { get; }
@@ -495,25 +488,20 @@ public sealed class FunctionType : TypeSymbol
 	public FunctionType? Shared { get; init; }
 	public string? LambdaName { get; init; }
 	
-	public FunctionType(bool isExternal, bool isRef, ImmutableArray<TypeSymbol> parameterTypes,
-		ImmutableArray<ParameterMode> parameterModes, TypeSymbol returnType, bool isVariadic = false,
-		bool hasVariadicParameter = false)
-		: base(BuildName(isExternal, isRef, parameterTypes, parameterModes, returnType, isVariadic,
-			hasVariadicParameter))
+	public FunctionType(bool isExternal, bool isRef, ImmutableArray<TypeSymbol> parameterTypes, TypeSymbol returnType,
+		bool isVariadic = false, bool hasVariadicParameter = false)
+		: base(BuildName(isExternal, isRef, parameterTypes, returnType, isVariadic, hasVariadicParameter))
 	{
 		IsExternal = isExternal;
 		IsRef = isRef;
 		ParameterTypes = parameterTypes;
-		ParameterModes = parameterModes;
 		ReturnType = returnType;
 		IsVariadic = isVariadic;
 		HasVariadicParameter = hasVariadicParameter;
 		PlainName = isRef
-			? BuildName(isExternal, false, parameterTypes, parameterModes, returnType, isVariadic, hasVariadicParameter)
+			? BuildName(isExternal, false, parameterTypes, returnType, isVariadic, hasVariadicParameter)
 			: Name;
 	}
-	
-	public TypeSymbol GetDeclaredType(int index) => ParameterModes[index].GetDeclaredType(ParameterTypes[index]);
 	
 	public static bool CanStandIn(FunctionType source, FunctionType target) =>
 		!source.IsExternal && !target.IsExternal && (!source.IsRef || target.IsRef) &&
@@ -525,21 +513,18 @@ public sealed class FunctionType : TypeSymbol
 	
 	public static bool SignatureStandsIn(FunctionType source, FunctionType target) =>
 		source.IsVariadic == target.IsVariadic && source.HasVariadicParameter == target.HasVariadicParameter &&
-		ReturnStandsIn(source, target) && source.ParameterTypes.Length == target.ParameterTypes.Length &&
-		Enumerable.Range(0, source.ParameterTypes.Length).All(i => source.ParameterModes[i]
-			.CanStandIn(source.ParameterTypes[i], target.ParameterModes[i], target.ParameterTypes[i]));
+		ReturnStandsIn(source, target) && source.ParameterTypes.SequenceEqual(target.ParameterTypes);
 	
 	public static bool ReturnStandsIn(FunctionType source, FunctionType target) =>
 		source.ReturnType == target.ReturnType || source.ReturnType is NeverType && !target.IsExternal;
 	
 	private static string BuildName(bool isExternal, bool isRef, ImmutableArray<TypeSymbol> parameterTypes,
-		ImmutableArray<ParameterMode> parameterModes, TypeSymbol returnType, bool isVariadic,
-		bool hasVariadicParameter)
+		TypeSymbol returnType, bool isVariadic, bool hasVariadicParameter)
 	{
 		var prefix = isExternal ? "ext fun" : isRef ? "ref fun" : "fun";
 		var last = hasVariadicParameter ? parameterTypes.Length - 1 : -1;
 		var parameters = string.Join(", ", parameterTypes
-			.Select((type, i) => (i == last ? "..." : "") + parameterModes[i].Describe(type))
+			.Select((type, i) => (i == last ? "..." : "") + type.Name)
 			.Concat(isVariadic ? ["..."] : []));
 		
 		var signature = returnType == NativeSymbols.Void ? parameters
@@ -566,26 +551,23 @@ public sealed class ClosureType
 
 public sealed class PointerType : TypeSymbol, IPrimitiveType
 {
-	public static PointerType VoidPtr { get; } = new("ptr", NativeSymbols.Void);
+	public static PointerType VoidPtr { get; } = new("ptr", NativeSymbols.Void, false);
+	public static PointerType ReadOnlyVoidPtr { get; } = new("imm", NativeSymbols.Void, true);
 	
-	private PointerType(string name, TypeSymbol baseType) : base(name)
+	private PointerType(string name, TypeSymbol baseType, bool isReadOnly) : base(name)
 	{
 		BaseType = baseType;
+		IsReadOnly = isReadOnly;
 	}
 	
-	public PointerType(TypeSymbol baseType) : this($"ptr[{baseType.Name}]", baseType)
+	public PointerType(TypeSymbol baseType, bool isReadOnly) : this(
+		$"{(isReadOnly ? "imm" : "ptr")}[{baseType.Name}]", baseType, isReadOnly)
 	{
 	}
 	
 	public TypeSymbol BaseType { get; }
+	public bool IsReadOnly { get; }
 	public PrimitiveTypeKind Kind { get; } = PrimitiveTypeKind.Pointer;
-}
-
-public sealed class BorrowType(TypeSymbol target, bool isMutable)
-	: TypeSymbol($"{(isMutable ? "mut" : "imm")}[{target.Name}]")
-{
-	public TypeSymbol Target { get; } = target;
-	public bool IsMutable { get; } = isMutable;
 }
 
 public sealed class DynType : TypeSymbol
@@ -656,17 +638,15 @@ public sealed class LocalVariableSymbol(Token identifier, TypeSymbol type, bool 
 	public TypeSymbol Type { get; } = type;
 	public bool IsMutable { get; } = isMutable;
 	public bool IsSynthesized { get; init; }
-	public bool IsUnstored { get; init; }
 	public bool IsPatternBinding { get; init; }
-	public bool IsBorrowBinding { get; init; }
+	public bool IsAlias { get; init; }
+	public bool IsPointerBinding { get; init; }
 	public bool IsMutBinding { get; init; }
 	public bool IsLoopBinding { get; init; }
-	public bool IsLoopSource { get; init; }
 	public bool StartsZeroed { get; init; }
 	public bool IsFilledInPlace { get; init; }
 	public bool IsDeferred { get; init; }
 	public bool IsConstant { get; init; }
-	public bool IsClosureEnvironment { get; init; }
 	public VariableSymbol? Captured { get; init; }
 	public Constant? ConstantValue { get; init; }
 }
@@ -705,18 +685,9 @@ public static class ParameterModeExtensions
 	public static TypeSymbol GetDeclaredType(this ParameterMode mode, TypeSymbol passedType) =>
 		mode == ParameterMode.Mut && passedType is PointerType pointer ? pointer.BaseType : passedType;
 	
-	public static bool CanStandIn(this ParameterMode mode, TypeSymbol type, ParameterMode expectedMode,
-		TypeSymbol expectedType) =>
-		mode == expectedMode && type == expectedType ||
-		mode == ParameterMode.Imm && expectedMode == ParameterMode.Value &&
-		type is FunctionType { IsRef: true, IsExternal: false } borrowed &&
-		expectedType is FunctionType { IsRef: false, IsExternal: false } owned &&
-		borrowed.ReturnType == owned.ReturnType && borrowed.ParameterTypes.SequenceEqual(owned.ParameterTypes) &&
-		borrowed.ParameterModes.SequenceEqual(owned.ParameterModes);
-	
 	public static bool CanStandInOrAdapt(this ParameterMode mode, TypeSymbol type, ParameterMode expectedMode,
 		TypeSymbol expectedType) =>
-		mode.CanStandIn(type, expectedMode, expectedType) || mode != ParameterMode.Mut &&
+		mode == expectedMode && type == expectedType || mode != ParameterMode.Mut &&
 		expectedMode != ParameterMode.Mut && FunctionType.CanAdapt(expectedType, type);
 	
 	public static bool IsReadOnly(this ParameterMode mode) => mode is ParameterMode.Value or ParameterMode.Imm;
@@ -768,7 +739,6 @@ public abstract class NamedTypeSymbol : TypeSymbol, IExportable
 	public ImmutableArray<GlobalSymbol> StaticFields { get; init; } = [];
 	public ImmutableArray<PropertySymbol> Properties { get; init; } = [];
 	public Visibility Visibility { get; }
-	public abstract bool IsRef { get; }
 	public abstract bool IsOwn { get; }
 	
 	public override GlobalSymbol? GetStaticField(string name) => StaticFields.FirstOrDefault(f => f.Name == name);
@@ -814,7 +784,6 @@ public sealed class RecordSymbol : NamedTypeSymbol
 	public ImmutableArray<MemberSymbol> Members { get; }
 	public bool HasDestructor => Members.Any(static m => m is MethodSymbol { Function.Kind: FunctionKind.Destructor });
 	public bool IsUnion => Node.IsUnion;
-	public override bool IsRef => Node.IsRef;
 	public override bool IsOwn => Node.IsOwn;
 	
 	public override IEnumerable<MethodSymbol> GetFunctions(string name) => Members
@@ -846,7 +815,6 @@ public sealed class EnumSymbol : NamedTypeSymbol
 	public bool HasPayload => Cases.Any(static c => c.Fields.Length > 0);
 	public bool IsExternal => Node.IsExternal;
 	public bool IsMatch => Node.IsMatch;
-	public override bool IsRef => Node.IsRef;
 	public override bool IsOwn => Node.IsOwn;
 	
 	public EnumSymbol(EnumNode node, IEnumerable<EnumCaseSymbol> cases, IEnumerable<MethodSymbol> functions,

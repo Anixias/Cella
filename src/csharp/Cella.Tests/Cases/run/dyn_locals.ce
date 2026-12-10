@@ -9,7 +9,7 @@ ext
 
 Shape: trait
 {
-	area: fun(imm self) -> i32
+	area: fun(self) -> i32
 }
 
 Square: rec impl Shape
@@ -23,14 +23,14 @@ Boxed[K: trait]: own rec
 {
 	object: pvt ptr[dyn[K]]
 
-	of[T: K + noref]: fun(value: T) -> Boxed[K]
+	of[T: K]: fun(value: T) -> Boxed[K]
 	{
 		val memory = ptr[T](malloc(sizeOf(T)))
 		own *memory = value
 		ret Boxed[K](memory)
 	}
 
-	*: op(imm self) -> imm[dyn[K]] => imm *self.object
+	*: op(self) -> imm[dyn[K]] => @*self.object
 
 	drop: op
 	{
@@ -46,7 +46,7 @@ Point: rec
 	z: i32
 }
 
-describe: fun(imm shape: dyn[Shape]) -> i32
+describe: fun(shape: imm[dyn[Shape]]) -> i32
 {
 	val same = shape
 	ret same.area()
@@ -56,31 +56,34 @@ shapes: fun
 {
 	val box = Boxed[Shape].of(Square(3))
 	val other = Boxed[Shape].of(Square(4))
-	val shape = *box
-	var current = *box
-	printf("shapes %d %d %d\n", shape.area(), current.area(), describe(imm shape))
-	current = *other
-	printf("shapes %d %d\n", current.area(), describe(Square(5)))
+	val shape = @*box
+	var current = @*box
+	printf("shapes %d %d %d\n", shape.area(), current.area(), describe(shape))
+	current = @*other
+	{
+		val temporary1 = Square(5)
+		printf("shapes %d %d\n", current.area(), describe(@temporary1))
+	}
 }
 
 functions: fun
 {
 	val step = 2
-	val bump = Boxed[fun[mut i32]].of(own fun(mut value: i32) { value += step })
-	val target = *bump
+	val bump = Boxed[fun[ptr[i32]]].of(own fun(value: ptr[i32]) { *value += step })
+	val target = @*bump
 	var v = 1
-	target(mut v)
-	bump(mut v)
+	(*target)(@v)
+	bump(@v)
 	printf("functions %d\n", v)
 }
 
 sizes: fun
 {
 	val box = Boxed[Shape].of(Square(3))
-	val shape = *box
+	val shape = @*box
 	val point = Point(1, 2, 3)
-	val looked = imm point
-	printf("sizes %d %d %d\n", i32(sizeOf(shape)), i32(sizeOf(point)), i32(sizeOf(looked)))
+	val looked = @point
+	printf("sizes %d %d %d\n", i32(sizeOf(*shape)), i32(sizeOf(point)), i32(sizeOf(*looked)))
 }
 
 main: fun -> i32

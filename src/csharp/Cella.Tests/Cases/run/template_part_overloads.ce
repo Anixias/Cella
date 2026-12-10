@@ -7,18 +7,18 @@ ext
 
 Display: trait
 {
-	print: fun(imm self)
+	print: fun(self)
 }
 
 i32: impl Display
 {
-	print: fun(imm self) => printf("%d", self)
+	print: fun(self) => printf("%d", self)
 }
 
 [T]: impl
 {
-	value: fun(imm self) -> i32 => 7
-	label: fun(imm self) -> i32 => 8
+	value: fun(self) -> i32 => 7
+	label: fun(self) -> i32 => 8
 }
 
 show: fun(text: fstr[Display]) -> i32

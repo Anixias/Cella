@@ -2,12 +2,12 @@ mod test
 
 Keyed: trait
 {
-	key: fun(imm self) -> i32
+	key: fun(self) -> i32
 }
 
 i32: impl Keyed
 {
-	key: fun(imm self) -> i32 => self
+	key: fun(self) -> i32 => self
 }
 
 Plain[T = u8]: rec

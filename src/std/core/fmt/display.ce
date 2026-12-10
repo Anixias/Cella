@@ -5,23 +5,23 @@ use std.io.IoError
 
 Display: pub trait
 {
-	alignment: get(imm self) -> Align => left
+	alignment: get(self) -> Align => left
 	
-	display: fun(imm self, mut out: Formatter) -> Result[IoError]
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError]
 }
 
-Formatter: pub ref rec impl TextWrite
+Formatter: pub rec impl TextWrite
 {
 	spec: pvt set Spec
-	out: pvt mut[dyn[TextWrite]]
+	out: pvt ptr[dyn[TextWrite]]
 	
-	new: op(mut out: dyn[TextWrite], spec: Spec)
+	new: op(out: ptr[dyn[TextWrite]], spec: Spec)
 	{
 		self.spec = spec
-		self.out = mut out
+		self.out = out
 	}
 	
 	write: fun(mut self, text: str) -> Result[IoError] => self.out.write(text)
 	write: fun(mut self, character: char) -> Result[IoError] => self.out.write(character)
-	write: fun(mut self, text: fstr[Display]) -> Result[IoError] => format(mut self.out, text)
+	write: fun(mut self, text: fstr[Display]) -> Result[IoError] => format(self.out, text)
 }

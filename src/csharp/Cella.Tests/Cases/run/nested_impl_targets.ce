@@ -7,17 +7,17 @@ ext
 
 Alloc: trait
 {
-	tag: fun(imm self) -> i32
+	tag: fun(self) -> i32
 }
 
 Heap: rec impl Alloc
 {
-	tag: fun(imm self) -> i32 => 1
+	tag: fun(self) -> i32 => 1
 }
 
 Arena: rec impl Alloc
 {
-	tag: fun(imm self) -> i32 => 2
+	tag: fun(self) -> i32 => 2
 }
 
 Text[A: Alloc = Heap]: rec
@@ -46,24 +46,24 @@ Map[K, V]: rec
 
 Map[Text[S: Alloc], V]: impl
 {
-	keyLength: fun(imm self) -> i32 => self.key.length
-	keyTag: fun(imm self) -> i32 => self.key.alloc.tag()
-	allocSize: fun(imm self) -> usize => sizeOf(S)
+	keyLength: fun(self) -> i32 => self.key.length
+	keyTag: fun(self) -> i32 => self.key.alloc.tag()
+	allocSize: fun(self) -> usize => sizeOf(S)
 }
 
 Map[Pair[i32, R], V]: impl
 {
-	leftKey: fun(imm self) -> i32 => self.key.left
+	leftKey: fun(self) -> i32 => self.key.left
 }
 
 Show: trait
 {
-	show: fun(imm self) -> i32
+	show: fun(self) -> i32
 }
 
 Map[Text[S: Alloc], V]: impl Show
 {
-	show: fun(imm self) -> i32 => self.key.length * 100 + self.key.alloc.tag()
+	show: fun(self) -> i32 => self.key.length * 100 + self.key.alloc.tag()
 }
 
 Map[Text[S: Alloc + default], V: default]: impl
@@ -77,9 +77,9 @@ Map[Text[S: Alloc + default], V: default]: impl
 	}
 }
 
-lengthOf[X: Alloc]: fun(imm map: Map[Text[X], i32]) -> i32 => map.keyLength() + map.keyTag() * 10
+lengthOf[X: Alloc]: fun(map: imm[Map[Text[X], i32]]) -> i32 => map.keyLength() + map.keyTag() * 10
 
-display[T: Show]: fun(imm value: T) -> i32 => value.show()
+display[T: Show]: fun(value: imm[T]) -> i32 => value.show()
 
 main: fun -> i32
 {
@@ -89,8 +89,8 @@ main: fun -> i32
 	printf("%d %d %zu | %d %d | %d\n", heapKey.keyLength(), heapKey.keyTag(), heapKey.allocSize(),
 		arenaKey.keyLength(), arenaKey.keyTag(), paired.leftKey())
 
-	printf("%d %d\n", display(imm heapKey), display(imm arenaKey))
+	printf("%d %d\n", display(@heapKey), display(@arenaKey))
 	val made = Map[Text[Arena], i32](4)
-	printf("%d %d %d\n", lengthOf(imm heapKey), lengthOf(imm made), made.value)
+	printf("%d %d %d\n", lengthOf(@heapKey), lengthOf(@made), made.value)
 	ret 0
 }

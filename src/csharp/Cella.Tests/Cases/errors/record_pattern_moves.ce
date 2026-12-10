@@ -27,17 +27,17 @@ destructor: fun -> i32
 	var h = Holder(Name(1))
 	match h
 	{
-		Holder(val name) => {}
+		Holder(@name) => {}
 	}
 
 	ret 0
 }
 
-borrowed: fun(imm p: Pair) -> i32
+borrowed: fun(p: imm[Pair]) -> i32
 {
-	match p
+	match *p
 	{
-		Pair(val first) => {}
+		Pair(@first) => {}
 	}
 
 	ret 0

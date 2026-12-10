@@ -36,7 +36,7 @@ Error at generic_default_errors.ce:64:2
 
 Error at generic_default_errors.ce:67:28
 66 │ 
-67 │ holder: fun(imm value: dyn[Combine]) -> i32 => 0
+67 │ holder: fun(value: imm[dyn[Combine]]) -> i32 => 0
                                 ╘═════╛ 'Combine' needs an argument for 'Rhs'
 
 Error at generic_default_errors.ce:69:1
