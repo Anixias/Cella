@@ -1,0 +1,31 @@
+Error at returned_local_addresses.ce:8:36
+7 │ 
+8 │ firstOf: fun(self) -> ptr[i32] => @self.first
+                                      ╘═════════╛ Cannot return addresses of locals
+
+Error at returned_local_addresses.ce:17:6
+16 │ var value = 1
+17 │ ret @value
+         ╘════╛ Cannot return addresses of locals
+
+Error at returned_local_addresses.ce:23:6
+22 │ var pair = Pair(1, 2)
+23 │ ret @pair.second
+         ╘══════════╛ Cannot return addresses of locals
+
+Error at returned_local_addresses.ce:29:6
+28 │ var values = [1, 2, 3]
+29 │ ret @values[1]
+         ╘════════╛ Cannot return addresses of locals
+
+Error at returned_local_addresses.ce:32:43
+31 │ 
+32 │ parameter: fun(value: i32) -> ptr[i32] => @value
+                                               ╘════╛ Cannot return addresses of locals
+
+Error at returned_local_addresses.ce:37:6
+36 │ var value = 4
+37 │ ret @value
+         ╘════╛ Cannot return addresses of locals
+
+[compilation failed]

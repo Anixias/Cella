@@ -1,0 +1,61 @@
+mod test
+
+Pair: rec
+{
+	first: i32
+	second: i32
+
+	firstOf: fun(self) -> ptr[i32] => @self.first
+	held: fun(mut self) -> ptr[i32] => @self.second
+}
+
+counter: var i32 = 0
+
+local: fun -> ptr[i32]
+{
+	var value = 1
+	ret @value
+}
+
+field: fun -> ptr[i32]
+{
+	var pair = Pair(1, 2)
+	ret @pair.second
+}
+
+element: fun -> ptr[i32]
+{
+	var values = [1, 2, 3]
+	ret @values[1]
+}
+
+parameter: fun(value: i32) -> ptr[i32] => @value
+
+untyped: fun -> ptr
+{
+	var value = 4
+	ret @value
+}
+
+lent: fun(mut value: i32) -> ptr[i32] => @value
+
+through: fun(pointer: ptr[Pair]) -> ptr[i32] => @pointer.first
+
+indexed: fun(pointer: ptr[i32]) -> ptr[i32] => @pointer[2]
+
+global: fun -> ptr[i32] => @counter
+
+copied: fun -> ptr[i32]
+{
+	var value = 5
+	val pointer = @value
+	ret pointer
+}
+
+main: fun -> i32
+{
+	var pair = Pair(1, 2)
+	var number = 3
+	ret *local() + *field() + *element() + *parameter(1) + *ptr[i32](untyped()) + *lent(mut number) +
+		*through(@pair) + *indexed(@number) + *global() + *copied() + *pair.firstOf() + *pair.held()
+}

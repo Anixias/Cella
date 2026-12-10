@@ -460,10 +460,33 @@ public sealed class TypeChecker
 		if (node.Value is not { } value)
 			return;
 		
+		if (AddressesLocal(value))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
+				"Cannot return addresses of locals"));
+		
 		VisitNode(value);
 		CheckConsumed(value);
 		CheckBorrowedTemporary(value);
 	}
+	
+	private static bool AddressesLocal(IResolvedExpressionNode value) => value switch
+	{
+		ResolvedConversionExpressionNode { Source.Type: PointerType } conversion => AddressesLocal(conversion.Source),
+		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt } address => IsLocalStorage(address.Operand),
+		_ => false
+	};
+	
+	private static bool IsLocalStorage(IResolvedExpressionNode place) => place switch
+	{
+		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol local } => local is
+			{ IsBorrowBinding: false, IsMutBinding: false, IsConstant: false },
+		ResolvedVarExpressionNode { Symbol: ParameterSymbol parameter } => parameter is
+			{ Mode: ParameterMode.Value, IsDestructorSelf: false },
+		ResolvedAccessExpressionNode { Member: FieldSymbol, Target: var target } => target.Type is not
+			(PointerType or BorrowType) && IsLocalStorage(target),
+		ResolvedIndexerExpressionNode { Target: { Type: ArrayType } target } => IsLocalStorage(target),
+		_ => false
+	};
 	
 	private void ReportRedundantOwn(IResolvedExpressionNode value)
 	{
