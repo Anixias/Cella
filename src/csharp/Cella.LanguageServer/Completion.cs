@@ -34,7 +34,7 @@ public static class Completion
 	private static readonly string[] _statementKeywords =
 	[
 		"val", "var", "const", "ret", "if", "else", "for", "loop", "while", "do", "break", "cont", "match", "when",
-		"atomic", "panic", "drop"
+		"atomic", "panic", "drop", "defer"
 	];
 	
 	private static readonly string[] _expressionKeywords =

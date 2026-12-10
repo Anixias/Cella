@@ -632,11 +632,14 @@ public sealed partial class Resolver
 			_ => []
 		};
 	
-	private void ReportDeclarationBody(IStatementNode body)
+	private void ReportWholeBody(IStatementNode body)
 	{
 		if (body is VarStatementNode declaration)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, declaration.SourceLocation,
 				"Cannot use declarations as whole bodies"));
+		else if (body is DeferStatementNode deferred)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, deferred.SourceLocation,
+				"Cannot use 'defer' as whole bodies"));
 	}
 	
 	private Scope CreateScope(IEnumerable<LocalVariableSymbol?> bindings)

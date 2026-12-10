@@ -252,7 +252,7 @@
 			"patterns": [
 				{
 					"name": "keyword.control.cella",
-					"match": "\\b(?:if|else|for|in|loop|while|do|break|cont|ret|match|is|when|panic|atomic)\\b"
+					"match": "\\b(?:if|else|for|in|loop|while|do|break|cont|ret|match|is|when|panic|atomic|defer)\\b"
 				},
 				{
 					"name": "keyword.other.drop.cella",

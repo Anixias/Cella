@@ -96,8 +96,11 @@ public sealed class ControlFlowAnalyzer(DiagnosticList diagnostics)
 	private void DetectUnreachableCode(LoweredFunction function)
 	{
 		var reachableBlocks = FindLiveBlocks(function);
-		var unreachable = function.Statements.Where(statement => !reachableBlocks.Contains(statement.Block))
+		var reached = function.Statements.Where(statement => reachableBlocks.Contains(statement.Block))
+			.Select(static statement => statement.Location)
 			.ToHashSet();
+		
+		var unreachable = function.Statements.Where(statement => !reached.Contains(statement.Location)).ToHashSet();
 		
 		var next = function.Statements.Where(static statement => statement.Previous is not null)
 			.ToDictionary(static statement => statement.Previous!);

@@ -39,6 +39,7 @@ public sealed class TypeChecker
 	private bool sawInvalid;
 	private int continueDepth;
 	private int breakDepth;
+	private HashSet<LabelSymbol>? deferLabels;
 	private FileSymbol currentFile = null!;
 	private TypeSymbol? currentType;
 	
@@ -308,18 +309,27 @@ public sealed class TypeChecker
 			VisitNode(statement);
 	}
 	
-	public void Visit(ResolvedBreakExpressionNode node)
+	public void Visit(ResolvedDeferStatementNode node)
 	{
-		if (breakDepth <= 0)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
-				"Cannot use 'break' outside loops"));
+		var outer = (breakDepth, continueDepth, deferLabels);
+		(breakDepth, continueDepth, deferLabels) = (0, 0, []);
+		VisitNode(node.Body);
+		(breakDepth, continueDepth, deferLabels) = outer;
 	}
 	
-	public void Visit(ResolvedContinueExpressionNode node)
+	public void Visit(ResolvedBreakExpressionNode node) => CheckJump(node, node.Label, breakDepth, "break");
+	
+	public void Visit(ResolvedContinueExpressionNode node) => CheckJump(node, node.Label, continueDepth, "cont");
+	
+	private void CheckJump(IResolvedExpressionNode node, LabelSymbol? label, int depth, string keyword)
 	{
-		if (continueDepth <= 0)
+		var leavesDefer = deferLabels is not null && (label is null ? depth <= 0 : !deferLabels.Contains(label));
+		if (leavesDefer)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
-				"Cannot use 'cont' outside loops"));
+				$"Cannot use '{keyword}' to leave 'defer'"));
+		else if (depth <= 0)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
+				$"Cannot use '{keyword}' outside loops"));
 	}
 	
 	public void Visit(ResolvedExpressionStatementNode node)
@@ -410,6 +420,12 @@ public sealed class TypeChecker
 	{
 		VisitNode(node.Operand);
 		CheckConsumed(node.Operand);
+		if (deferLabels is not null)
+		{
+			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation, "Cannot use '?' in 'defer'"));
+			return;
+		}
+		
 		var (breaks, continues) = (breakDepth, continueDepth);
 		(breakDepth, continueDepth) = (0, 0);
 		var captured = new List<Diagnostic>();
@@ -429,6 +445,9 @@ public sealed class TypeChecker
 	{
 		if (node.HasUnknownTarget)
 			return;
+		
+		if (deferLabels is not null)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation, "Cannot use 'ret' in 'defer'"));
 		
 		var (expected, function) = _returns.Peek();
 		var actual = node.Value?.Type ?? NativeSymbols.Void;
@@ -490,16 +509,16 @@ public sealed class TypeChecker
 	public void Visit(ResolvedWhileStatementNode node)
 	{
 		VisitNode(node.Condition);
-		VisitLoopBody(node.Body);
+		VisitLoopBody(node.Body, node.Label);
 	}
 	
 	public void Visit(ResolvedDoWhileStatementNode node)
 	{
 		VisitNode(node.Condition);
-		VisitLoopBody(node.Body);
+		VisitLoopBody(node.Body, node.Label);
 	}
 	
-	public void Visit(ResolvedLoopStatementNode node) => VisitLoopBody(node.Body);
+	public void Visit(ResolvedLoopStatementNode node) => VisitLoopBody(node.Body, node.Label);
 	
 	public void Visit(ResolvedRangeForStatementNode node)
 	{
@@ -511,7 +530,7 @@ public sealed class TypeChecker
 		if (node.Element is { } element)
 			VisitNode(element.Value);
 		
-		VisitLoopBody(node.Body);
+		VisitLoopBody(node.Body, node.Label);
 	}
 	
 	public void Visit(ResolvedCursorForStatementNode node)
@@ -522,11 +541,14 @@ public sealed class TypeChecker
 		if (node.Element is { } element)
 			VisitNode(element.Value);
 		
-		VisitLoopBody(node.Body);
+		VisitLoopBody(node.Body, node.Label);
 	}
 	
-	private void VisitLoopBody(IResolvedStatementNode body)
+	private void VisitLoopBody(IResolvedStatementNode body, LabelSymbol? label)
 	{
+		if (label is not null)
+			deferLabels?.Add(label);
+		
 		continueDepth++;
 		breakDepth++;
 		VisitNode(body);

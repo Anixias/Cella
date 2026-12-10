@@ -1,0 +1,96 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Choice: enum
+{
+	none
+	some(value: i32)
+
+	?: op(self) -> i32 => match self
+	{
+		some(val value) => value
+		none => ret none
+	}
+}
+
+consume: fun(buffer: Buffer)
+{
+}
+
+returns: fun -> i32
+{
+	defer ret 1
+	ret 0
+}
+
+breaks: fun
+{
+	defer break
+	outer: loop
+	{
+		defer break outer
+		defer cont
+		defer
+		{
+			for i in 0..3
+			{
+				if i == 1
+					cont
+
+				break
+			}
+		}
+
+		break
+	}
+}
+
+questions: fun(choice: Choice) -> Choice
+{
+	defer
+	{
+		val value = choice?
+	}
+
+	ret none
+}
+
+placement: fun(flag: bool)
+{
+	if flag
+		defer consume(Buffer(1))
+
+	defer val x = 1
+}
+
+moved: fun
+{
+	val buffer = Buffer(2)
+	defer consume(buffer)
+	consume(buffer)
+}
+
+later: fun
+{
+	defer consume(after)
+	val after = Buffer(3)
+}
+
+main: fun -> i32
+{
+	returns()
+	breaks()
+	questions(none)
+	placement(true)
+	moved()
+	later()
+	ret 0
+}

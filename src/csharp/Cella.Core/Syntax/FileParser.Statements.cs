@@ -217,6 +217,9 @@ public sealed partial class FileParser
 		if (Match(ref index, out var dropToken, TokenType.KeywordDrop))
 			return ParseDropStatement(ref index, dropToken);
 		
+		if (Match(ref index, out var deferToken, TokenType.KeywordDefer))
+			return ParseDeferStatement(ref index, deferToken);
+		
 		if (index > 0 && !IsOnSameLine(index) && ExpressionParser.ContinuesExpression(Tokens[index].Type))
 		{
 			Report(Tokens[index], $"Cannot start a line with '{Tokens[index].Text}'");
@@ -256,6 +259,15 @@ public sealed partial class FileParser
 		var target = ParseExpression(ref index);
 		var (source, range) = keyword.SourceLocation;
 		return new(target, new(source, range.Join(target.SourceLocation.Range)));
+	}
+	
+	private DeferStatementNode? ParseDeferStatement(ref int index, Token keyword)
+	{
+		if (ParseBody(ref index) is not { } body)
+			return null;
+		
+		var (source, range) = keyword.SourceLocation;
+		return new(body, new(source, range.Join(body.SourceLocation.Range)));
 	}
 	
 	private IStatementNode? ParseLoop(ref int index, Token keyword, Token? label) => keyword.Type switch

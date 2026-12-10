@@ -1,0 +1,153 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Choice: enum
+{
+	none
+	some(value: i32)
+
+	?: op(self) -> i32 => match self
+	{
+		some(val value) => value
+		none => ret none
+	}
+}
+
+consume: fun(buffer: Buffer)
+{
+	printf("consume %d\n", buffer.id)
+}
+
+order: fun
+{
+	val first = Buffer(1)
+	defer printf("defer a\n")
+	val second = Buffer(2)
+	defer
+	{
+		printf("defer b %d\n", first.id)
+	}
+
+	val third = Buffer(3)
+	printf("body\n")
+}
+
+early: fun(stop: bool) -> i32
+{
+	var count = 1
+	defer printf("leave %d\n", count)
+	val kept = Buffer(10)
+	if stop
+		ret count
+
+	count = 5
+	ret count + 1
+}
+
+loops: fun
+{
+	for i in 0..4
+	{
+		defer printf("iteration %d done\n", i)
+		if i == 1
+			cont
+
+		if i == 3
+			break
+
+		printf("iteration %d\n", i)
+	}
+}
+
+nested: fun
+{
+	defer printf("outer\n")
+	{
+		defer printf("inner\n")
+		printf("block\n")
+	}
+
+	printf("after block\n")
+}
+
+loopInside: fun
+{
+	defer
+	{
+		var total = 0
+		for i in 0..10
+		{
+			if i == 3
+				break
+
+			total += i
+		}
+
+		printf("deferred total %d\n", total)
+	}
+
+	printf("loop inside\n")
+}
+
+moves: fun
+{
+	val buffer = Buffer(20)
+	defer consume(buffer)
+	printf("moves\n")
+}
+
+question: fun(choice: Choice) -> Choice
+{
+	defer printf("question done\n")
+	val value = choice?
+	printf("value %d\n", value)
+	ret some(value * 2)
+}
+
+counted: const fun -> i32
+{
+	var total = 1
+	defer total += 100
+	ret total
+}
+
+lambdas: fun
+{
+	val run = fun
+	{
+		defer printf("lambda defer\n")
+		printf("lambda body\n")
+	}
+
+	run()
+}
+
+main: fun -> i32
+{
+	order()
+	printf("%d\n", early(true))
+	printf("%d\n", early(false))
+	loops()
+	nested()
+	loopInside()
+	moves()
+	question(none)
+	question(some(4))
+	printf("counted %d\n", counted())
+	lambdas()
+	ret 0
+}

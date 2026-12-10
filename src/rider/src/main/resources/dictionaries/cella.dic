@@ -10,6 +10,7 @@ cont
 copy
 cstr
 default
+defer
 do
 drop
 dyn

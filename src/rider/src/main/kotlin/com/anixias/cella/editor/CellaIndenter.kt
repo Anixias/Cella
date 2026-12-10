@@ -4,7 +4,7 @@ import com.anixias.cella.lexer.CellaScanner
 import com.anixias.cella.lexer.CellaToken
 
 object CellaIndenter {
-	private val headerKeywords = setOf("if", "else", "while", "for", "loop", "do")
+	private val headerKeywords = setOf("if", "else", "while", "for", "loop", "do", "defer")
 	private val loopKeywords = setOf("while", "for", "loop", "do")
 	private val blockKeywords = setOf("match", "when")
 	private val continuingWords = setOf("is", "in", "as")

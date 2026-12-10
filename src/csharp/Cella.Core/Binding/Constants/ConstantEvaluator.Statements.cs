@@ -41,13 +41,7 @@ public sealed partial class ConstantEvaluator
 		switch (statement)
 		{
 			case ResolvedBlockStatementNode block:
-				foreach (var inner in block.Statements)
-				{
-					if (Execute(inner) is { Kind: not FlowKind.Normal } flow)
-						return flow;
-				}
-				
-				return default;
+				return ExecuteBlock(block);
 			
 			case ResolvedExpressionStatementNode { Expression: var expression }:
 				return ExecuteExpression(expression);
@@ -118,6 +112,27 @@ public sealed partial class ConstantEvaluator
 					Function = _frames.Peek().Function.Symbol.Name
 				};
 		}
+	}
+	
+	private Flow ExecuteBlock(ResolvedBlockStatementNode block)
+	{
+		var deferred = new Stack<IResolvedStatementNode>();
+		var flow = default(Flow);
+		foreach (var inner in block.Statements)
+		{
+			if (inner is ResolvedDeferStatementNode defer)
+				deferred.Push(defer.Body);
+			else if (Execute(inner) is { Kind: not FlowKind.Normal } exit)
+			{
+				flow = exit;
+				break;
+			}
+		}
+		
+		while (deferred.TryPop(out var body))
+			Execute(body);
+		
+		return flow;
 	}
 	
 	private Flow ExecuteExpression(IResolvedExpressionNode expression)

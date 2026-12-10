@@ -109,6 +109,15 @@ public sealed partial class Resolver
 	public IResolvedStatementNode Visit(DropStatementNode node) =>
 		new ResolvedDropStatementNode(VisitNode(node.Target, null), node);
 	
+	public IResolvedStatementNode Visit(DeferStatementNode node)
+	{
+		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope?.CreateChild() });
+		ReportWholeBody(node.Body);
+		var body = VisitNode(node.Body);
+		_resolutionContexts.Pop();
+		return new ResolvedDeferStatementNode(body, node);
+	}
+	
 	public IResolvedExpressionNode Visit(CallExpressionNode node)
 	{
 		ProbeCall(node);
@@ -171,11 +180,11 @@ public sealed partial class Resolver
 	{
 		var condition = VisitNode(node.Condition, NativeSymbols.Bool);
 		
-		ReportDeclarationBody(node.Then);
+		ReportWholeBody(node.Then);
 		var then = VisitInScope(node.Then, GetTrueBindings(condition));
 		
 		if (node.Else is { } elseNode)
-			ReportDeclarationBody(elseNode);
+			ReportWholeBody(elseNode);
 		
 		var @else = node.Else is null ? null : VisitInScope(node.Else, []);
 		
@@ -330,7 +339,7 @@ public sealed partial class Resolver
 			symbol = null;
 		
 		_resolutionContexts.Push(resolutionContext);
-		ReportDeclarationBody(node.Body);
+		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
 		
@@ -355,7 +364,7 @@ public sealed partial class Resolver
 			symbol = null;
 		
 		_resolutionContexts.Push(resolutionContext);
-		ReportDeclarationBody(node.Body);
+		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
 		
@@ -376,7 +385,7 @@ public sealed partial class Resolver
 			scope.Define(label);
 		
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = scope });
-		ReportDeclarationBody(node.Body);
+		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
 		return header.Build(body, label, index);
@@ -398,7 +407,7 @@ public sealed partial class Resolver
 			symbol = null;
 		
 		_resolutionContexts.Push(resolutionContext);
-		ReportDeclarationBody(node.Body);
+		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
 		

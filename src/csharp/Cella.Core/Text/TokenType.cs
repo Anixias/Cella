@@ -58,6 +58,7 @@ public enum TokenType
 	KeywordNew,
 	KeywordDefault,
 	KeywordDrop,
+	KeywordDefer,
 	KeywordPanic,
 	KeywordRef,
 	
@@ -210,6 +211,7 @@ public static class TokenTypeInfo
 			[TokenType.KeywordNew] = new("new", IsKeyword: true),
 			[TokenType.KeywordDefault] = new("default", IsKeyword: true),
 			[TokenType.KeywordDrop] = new("drop", IsKeyword: true),
+			[TokenType.KeywordDefer] = new("defer", IsKeyword: true),
 			[TokenType.KeywordPanic] = new("panic", IsKeyword: true),
 			[TokenType.KeywordRef] = new("ref", IsKeyword: true),
 			

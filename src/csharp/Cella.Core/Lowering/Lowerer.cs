@@ -118,7 +118,7 @@ public sealed partial class Lowerer
 		private readonly Dictionary<LabelSymbol, LoopContext> _loopsByLabel = [];
 		private readonly Stack<ActiveScope> _activeScopes = [];
 		private readonly HashSet<int> _temporaryScopes = [];
-		private readonly Dictionary<int, List<VariableInfo>> _scopeDrops = [];
+		private readonly Dictionary<int, List<ScopeExit>> _scopeExits = [];
 		private readonly HashSet<LocalVariableSymbol> _temporaries = [];
 		private readonly HashSet<ResolvedPattern> _heldSlots = new(ReferenceEqualityComparer.Instance);
 		private BasicBlock? currentBlock;
@@ -129,6 +129,8 @@ public sealed partial class Lowerer
 		private int BlockScopeId => _activeScopes.FirstOrDefault(static scope => !scope.IsTemporary).Id;
 		
 		private readonly record struct ActiveScope(int Id, SourceLocation Location, bool IsTemporary);
+		
+		private readonly record struct ScopeExit(VariableInfo? Dropped, IResolvedStatementNode? Deferred);
 		
 		private FunctionLowerer(LoweredFunction function, ConstantEvaluator evaluator, TypePool typePool,
 			Func<GlobalSymbol, GlobalInfo> getGlobalInfo)
@@ -225,7 +227,7 @@ public sealed partial class Lowerer
 			}
 			
 			var scope = BeginScope(node.Syntax.SourceLocation);
-			_scopeDrops[scope.Id].AddRange(parameters);
+			_scopeExits[scope.Id].AddRange(parameters.Select(static parameter => new ScopeExit(parameter, null)));
 			VisitNode(body);
 			EndCurrentScope();
 		}
@@ -254,7 +256,7 @@ public sealed partial class Lowerer
 			var scope = new ActiveScope(++nextScopeId, location, isTemporary);
 			GetOrMakeBlock().Instructions.Add(new BeginScopeInstruction(scope.Id, location));
 			_activeScopes.Push(scope);
-			_scopeDrops[scope.Id] = [];
+			_scopeExits[scope.Id] = [];
 			if (isTemporary)
 				_temporaryScopes.Add(scope.Id);
 			
@@ -270,18 +272,41 @@ public sealed partial class Lowerer
 		private void EndScope(BasicBlock block, ActiveScope scope)
 		{
 			var location = scope.Location.End;
-			foreach (var variable in Enumerable.Reverse(_scopeDrops[scope.Id]))
-				block.Instructions.Add(new DropInstruction(new VariableValue(variable, location), location));
+			foreach (var exit in Enumerable.Reverse(_scopeExits[scope.Id]).ToList())
+			{
+				if (exit.Dropped is { } variable)
+				{
+					block.Instructions.Add(new DropInstruction(new VariableValue(variable, location), location));
+					continue;
+				}
+				
+				currentBlock = block;
+				LowerDeferred(exit.Deferred!);
+				if (currentBlock is not { } next)
+					return;
+				
+				block = next;
+			}
 			
 			block.Instructions.Add(new EndScopeInstruction(scope.Id, location));
+		}
+		
+		private void LowerDeferred(IResolvedStatementNode body)
+		{
+			var statement = currentStatement;
+			currentStatement = null;
+			BeginScope(body.Syntax.SourceLocation);
+			VisitNode(body);
+			EndCurrentScope();
+			currentStatement = statement;
 		}
 		
 		private void Declare(BasicBlock block, LocalVarInstruction declaration)
 		{
 			block.Instructions.Add(declaration);
 			var symbol = declaration.Symbol;
-			if (_typePool.NeedsDrop(symbol.Type) && _scopeDrops.TryGetValue(declaration.ScopeId, out var drops))
-				drops.Add(new(symbol, symbol.Type));
+			if (_typePool.NeedsDrop(symbol.Type) && _scopeExits.TryGetValue(declaration.ScopeId, out var exits))
+				exits.Add(new(new VariableInfo(symbol, symbol.Type), null));
 		}
 		
 		private void PruneEmptyScopes()
@@ -315,9 +340,8 @@ public sealed partial class Lowerer
 		
 		private void EmitScopeEndsToDepth(int targetDepth)
 		{
-			var block = GetOrMakeBlock();
-			foreach (var scope in _activeScopes.Take(Math.Max(0, _activeScopes.Count - targetDepth)))
-				EndScope(block, scope);
+			foreach (var scope in _activeScopes.Take(Math.Max(0, _activeScopes.Count - targetDepth)).ToList())
+				EndScope(GetOrMakeBlock(), scope);
 		}
 		
 		public void Visit(ResolvedBlockStatementNode node)
@@ -379,6 +403,8 @@ public sealed partial class Lowerer
 			
 			EndCurrentScope();
 		}
+		
+		public void Visit(ResolvedDeferStatementNode node) => _scopeExits[BlockScopeId].Add(new(null, node.Body));
 		
 		public void Visit(ResolvedDropStatementNode node)
 		{

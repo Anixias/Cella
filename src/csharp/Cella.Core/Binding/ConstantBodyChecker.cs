@@ -150,6 +150,8 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	public void Visit(ResolvedDropStatementNode node) =>
 		Report(node.Syntax.SourceLocation, "Cannot use 'drop' in constant functions");
 	
+	public void Visit(ResolvedDeferStatementNode node) => VisitNode(node.Body);
+	
 	public void Visit(ResolvedExpressionStatementNode node) => VisitNode(node.Expression);
 	
 	public void Visit(ResolvedRangeForStatementNode node)

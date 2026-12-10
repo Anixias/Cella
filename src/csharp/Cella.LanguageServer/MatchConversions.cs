@@ -81,6 +81,10 @@ public static class MatchConversions
 				VisitBody(loop.Body, search);
 				break;
 			
+			case DeferStatementNode deferred:
+				VisitBody(deferred.Body, search);
+				break;
+			
 			case DoWhileStatementNode loop:
 				VisitBody(loop.Body, search);
 				break;

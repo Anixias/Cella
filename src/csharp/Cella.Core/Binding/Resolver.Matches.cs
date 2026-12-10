@@ -82,7 +82,7 @@ public sealed partial class Resolver
 		{
 			var (patterns, bindings) = ResolveArmPatterns(arm.Patterns, value.Type, isMut, ownsValue);
 			var guard = ResolveGuard(arm.Guard, bindings);
-			ReportDeclarationBody(arm.Body);
+			ReportWholeBody(arm.Body);
 			arms.Add(new ResolvedMatchArm(patterns, guard, VisitInScope(arm.Body, bindings)));
 			summaries.AddRange(SummarizeArm(arm.Patterns, patterns, guard, enumType, arm.SourceLocation));
 		}
