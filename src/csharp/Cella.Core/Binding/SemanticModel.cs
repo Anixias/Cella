@@ -186,6 +186,7 @@ public sealed class SemanticModel
 			MethodSymbol method => FindDeclaration(method.Function),
 			GlobalSymbol global => global.Syntax.Identifier.SourceLocation,
 			LocalVariableSymbol local => local.Identifier.SourceLocation,
+			LabelSymbol label => label.Identifier.SourceLocation,
 			ParameterSymbol { IsWritten: true } parameter => parameter.Definition,
 			FieldSymbol { Node: { } field } => field.Identifier.SourceLocation,
 			PropertySymbol { Node: { } property } => property.Identifier.SourceLocation,
@@ -315,6 +316,7 @@ public sealed class SemanticModel
 		if (node is IResolvedExpressionNode { Syntax: var syntax } && FindAccess(syntax) is { } accessed)
 			_accesses[accessed.Target] = accessed;
 		
+		AddLabel(node);
 		switch (node)
 		{
 			case ResolvedVarExpressionNode n:
@@ -358,6 +360,10 @@ public sealed class SemanticModel
 				Add(groupName.SourceLocation, first.Symbol, string.Join('\n', functions.Select(DescribeFunction)),
 					functions.Skip(1).Select(static function => function.Symbol));
 				
+				break;
+			
+			case ResolvedFStrPartExpressionNode n:
+				Add(FindName(n.Syntax), n.Function.Symbol, DescribeFunction(n.Function));
 				break;
 			
 			case ResolvedQuestionExpressionNode { Syntax: QuestionExpressionNode question } n:
@@ -525,6 +531,26 @@ public sealed class SemanticModel
 		}
 	}
 	
+	private void AddLabel(object node)
+	{
+		var (label, name) = node switch
+		{
+			ResolvedWhileStatementNode n => (n.Label, n.Label?.Identifier),
+			ResolvedDoWhileStatementNode n => (n.Label, n.Label?.Identifier),
+			ResolvedLoopStatementNode n => (n.Label, n.Label?.Identifier),
+			ResolvedRangeForStatementNode n => (n.Label, n.Label?.Identifier),
+			ResolvedCursorForStatementNode n => (n.Label, n.Label?.Identifier),
+			ResolvedBreakExpressionNode { Syntax: BreakExpressionNode { Label: { } target } } n =>
+				(n.Label, FindName(target)),
+			ResolvedContinueExpressionNode { Syntax: ContinueExpressionNode { Label: { } target } } n =>
+				(n.Label, FindName(target)),
+			_ => default
+		};
+		
+		if (label is not null)
+			Add(name, label, $"{label.Name}: label");
+	}
+	
 	private void AddLoopOperator(Token keyword, IResolvedExpressionNode call, TokenType kind)
 	{
 		if (call is ResolvedFunctionCallExpressionNode { Function: var info } &&
@@ -538,7 +564,11 @@ public sealed class SemanticModel
 			return;
 		
 		if (pattern is { Case: { } enumCase, EnumType: { } enumType })
+		{
 			Add(syntax.CaseName, enumCase, DescribeCase(enumType, enumCase));
+			if (syntax.TypePath is [.., var typeName])
+				Add(typeName, enumType, DescribeType(enumType));
+		}
 		
 		foreach (var element in syntax.Elements)
 		{
@@ -563,6 +593,13 @@ public sealed class SemanticModel
 		{
 			if (property.Node is { } node)
 				Add(node.Identifier, property, DescribeProperty(property));
+			
+			foreach (var accessor in new[] { property.Getter, property.Setter }.OfType<FunctionAccessor>())
+			{
+				if (accessor.Function.Syntax is FunctionNode { Body: null } &&
+				    _functions?.Invoke(accessor.Function) is { } info)
+					AddParameters(info);
+			}
 		}
 	}
 	
@@ -640,6 +677,8 @@ public sealed class SemanticModel
 		BinaryOpExpressionNode binary => IsOperator(function) ? binary.Op : null,
 		UnaryOpExpressionNode unary => IsOperator(function) ? unary.Op : null,
 		IndexerExpressionNode => null,
+		CallExpressionNode { Target: AccessExpressionNode { Member: var member } } when
+			member.Text == function.DeclaredName => member,
 		_ => IsOperator(function) ? null : FindName(syntax)
 	};
 	

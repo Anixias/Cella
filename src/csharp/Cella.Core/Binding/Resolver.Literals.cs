@@ -435,7 +435,10 @@ public sealed partial class Resolver
 		var byteCount = Encoding.UTF8.GetByteCount(text);
 		var bytes = new byte[byteCount];
 		Encoding.UTF8.GetBytes(text, bytes);
-		return new ResolvedLiteralExpressionNode(NativeSymbols.Str, new StrValue((ulong)byteCount, bytes), node.Syntax);
+		return new ResolvedLiteralExpressionNode(NativeSymbols.Str, new StrValue((ulong)byteCount, bytes), node.Syntax)
+		{
+			Parts = node.Parts
+		};
 	}
 	
 	private ResolvedLiteralExpressionNode MaterializeCStr(ResolvedLiteralExpressionNode node)
@@ -447,6 +450,6 @@ public sealed partial class Resolver
 		var byteCount = Encoding.UTF8.GetByteCount(text);
 		var bytes = new byte[byteCount + 1];
 		Encoding.UTF8.GetBytes(text, bytes);
-		return new ResolvedLiteralExpressionNode(NativeSymbols.CStr, bytes, node.Syntax);
+		return new ResolvedLiteralExpressionNode(NativeSymbols.CStr, bytes, node.Syntax) { Parts = node.Parts };
 	}
 }

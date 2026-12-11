@@ -58,6 +58,7 @@ object CellaColors {
 	val PROPERTY = key("PROPERTY", Rider.PROPERTY)
 	val ENUM_CASE = key("ENUM_CASE", Rider.CONSTANT)
 	val MODULE = key("MODULE", Rider.NAMESPACE)
+	val LABEL = key("LABEL", Default.LABEL)
 	
 	private fun key(name: String, fallback: TextAttributesKey) = createTextAttributesKey("CELLA_$name", fallback)
 }

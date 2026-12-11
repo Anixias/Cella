@@ -502,9 +502,14 @@ public sealed partial class SignatureCollector
 			return null;
 		}
 		
-		return ReportParameterViolations(declared, impl, node)
-			? _typePool.GetArrayType(impl.TargetArguments[0], impl.TargetArguments[1])
-			: null;
+		if (!ReportParameterViolations(declared, impl, node))
+			return null;
+		
+		var type = _typePool.GetArrayType(impl.TargetArguments[0], impl.TargetArguments[1]);
+		if (node.Target is IdentifierTypeNode { Token: var name })
+			RecordName?.Invoke(name, type);
+		
+		return type;
 	}
 	
 	private void RegisterImplMembers(ImplSymbol impl)

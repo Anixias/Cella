@@ -265,7 +265,7 @@ public sealed partial class Resolver
 			? ConvertLength(new ResolvedValueParameterExpressionNode(length, syntax))
 			: MaterializeLiteral(syntax, NativeSymbols.UIntSize, array.Length);
 		
-		var binding = node.Binding.Text == "_" ? null : new LocalVariableSymbol(node.Binding, array.ElementType, false);
+		var binding = CreateLoopBinding(node.Binding, array.ElementType, false, false);
 		var element = binding is null
 			? null
 			: new ResolvedLoopVariable(binding, new ResolvedOwnExpressionNode(new ResolvedIndexerExpressionNode(

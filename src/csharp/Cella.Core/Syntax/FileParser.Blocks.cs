@@ -180,7 +180,10 @@ public sealed partial class FileParser
 		}
 		
 		if (flags.TryGetValue(name.Text, out var flag))
+		{
+			ContextualKeywords.Add(name);
 			return flag;
+		}
 		
 		Diagnostics.Add(DiagnosticReporter.WithSuggestion(
 			new(DiagnosticSeverity.Error, name.SourceLocation, $"Flag '{name.Text}' not found"),

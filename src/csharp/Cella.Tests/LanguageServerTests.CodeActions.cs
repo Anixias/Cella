@@ -699,6 +699,18 @@ public sealed partial class LanguageServerTests
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
+	[Theory]
+	[InlineData("ti‸tle: const str = \"a\"\nboth: const str = \"{title}\" + title\n", 3)]
+	[InlineData("run: fun\n{\n\tou‸ter: loop\n\t\tloop\n\t\t\tbreak outer\n}\n", 2)]
+	public async Task RenamesEveryUse(string declarations, int count)
+	{
+		var renamed = await RequestAtCursorAsync("textDocument/rename", $"mod test\n\n{declarations}",
+			new JsonObject { ["newName"] = "other" });
+		
+		Assert.Equal(count, ((JsonArray)renamed["result"]!["changes"]![SourceUri]!).Count);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task RenamesCapturedNames()
 	{

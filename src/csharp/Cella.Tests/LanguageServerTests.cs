@@ -978,6 +978,37 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
+	[Theory]
+	[InlineData("title: const str = \"a\"\nbanner: const str = \"{title}!\" + title", "3:22:5 variable readonly static",
+		"3:33:5 variable readonly static")]
+	[InlineData("stop: fun -> never => panic", "2:13:5 keyword defaultLibrary")]
+	[InlineData("run: fun(a: imm[i32]) -> i32 => atomic acquire *a", "2:39:7 keyword")]
+	[InlineData("run: fun when windows || !windows => ret", "2:14:7 keyword", "2:26:7 keyword")]
+	[InlineData("run: fun\n{\n\touter: loop\n\t\tbreak outer\n}", "4:1:5 label declaration", "5:8:5 label")]
+	[InlineData("run: fun -> usize => sizeOf(ptr[array[u8, 4]])", "2:28:3 keyword defaultLibrary",
+		"2:32:5 keyword defaultLibrary")]
+	[InlineData("run: fun\n{\n\tconst n = 2\n\tvar a: array[u8, n + 1] = undef\n}", "5:18:1 variable readonly static")]
+	[InlineData("run[const n: usize]: fun\n{\n\tconst m = n\n\tvar a: array[u8, m]\n}",
+		"5:18:1 variable readonly static")]
+	[InlineData("Kind: enum\n{\n\tlow\n}\n\nrun: fun(k: Kind) -> bool => k is Kind.low", "7:34:4 enum",
+		"7:39:3 enumMember")]
+	[InlineData("A: rec\n{\n\tx: i32\n}\n\nrun: fun(a: A) -> str => nameOf(a.x)", "7:32:1 parameter",
+		"7:34:1 property")]
+	[InlineData("A: trait\n{\n\tx: prop i32\n\t{\n\t\tget(self)\n\t\tset(mut self, value)\n\t}\n}",
+		"7:16:5 parameter declaration")]
+	[InlineData("array[T, const n: usize]: impl\n{\n\tfirst: fun(self) -> usize => n\n}",
+		"2:0:5 keyword defaultLibrary")]
+	[InlineData("A: rec\n{\n\t[]: op(self, i: i32) -> i32 => i\n\t-: op(a: A, b: A) -> i32 => 1\n}\n\n" +
+	            "run: fun(a: A) -> i32 => A.-(a, a)", "4:1:2 method declaration", "8:27:1 method")]
+	public async Task ClassifiesNamesInEveryPosition(string declarations, params string[] expected)
+	{
+		var tokens = await ClassifyAsync($"mod test\n\n{declarations}\n");
+		foreach (var token in expected)
+			Assert.Contains(token, tokens);
+		
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task ClassifiesContextualKeywordsTheParserReads()
 	{

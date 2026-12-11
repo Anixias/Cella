@@ -139,8 +139,9 @@ public readonly struct ResolutionContext
 	
 	private Symbol? Record(Token name, Symbol? symbol)
 	{
-		if (symbol is TypeSymbol or TraitSymbol or ModulePathSymbol)
-			RecordName?.Invoke(name, symbol);
+		var named = symbol is AmbiguousSymbol ? TypeOverloads.FindFamily(symbol)?.FirstOrDefault() : symbol;
+		if (named is TypeSymbol or TraitSymbol or ModulePathSymbol)
+			RecordName?.Invoke(name, named);
 		
 		return symbol;
 	}
@@ -701,10 +702,14 @@ public readonly struct ResolutionContext
 				yield return module;
 	}
 	
-	public TypeSymbol ResolveReturnType(ITypeNode node) =>
-		node is IdentifierTypeNode { Token.Text: "never" } && Resolve("never") is null
-			? NativeSymbols.Never
-			: ResolveType(node);
+	public TypeSymbol ResolveReturnType(ITypeNode node)
+	{
+		if (node is not IdentifierTypeNode { Token: { Text: "never" } name } || Resolve(name.Text) is not null)
+			return ResolveType(node);
+		
+		Record(name, NativeSymbols.Never);
+		return NativeSymbols.Never;
+	}
 	
 	public TypeSymbol ResolveType(ITypeNode node)
 	{
@@ -1085,7 +1090,8 @@ public readonly struct ResolutionContext
 		return named switch
 		{
 			TypeParameterSymbol { IsValue: true } value => value,
-			LocalVariableSymbol local when UseParametricArgument(local) is { } argument => argument,
+			LocalVariableSymbol local when UseParametricArgument(local, FindNamedToken(expression)) is { } argument =>
+				argument,
 			VariableSymbol => ResolveValueExpression(expression, parameter),
 			null when expression is AccessExpressionNode access && ResolveModule(access.Target) is { } module =>
 				ReportMissingMember(access, module),
@@ -1098,12 +1104,15 @@ public readonly struct ResolutionContext
 		};
 	}
 	
-	private TypeParameterSymbol? UseParametricArgument(LocalVariableSymbol local)
+	private TypeParameterSymbol? UseParametricArgument(LocalVariableSymbol local, Token? name)
 	{
 		if (FindParametricArgument(local) is not { } argument)
 			return null;
 		
 		MarkUsed?.Invoke(local);
+		if (name is { } written)
+			RecordName?.Invoke(written, local);
+		
 		return argument;
 	}
 	
@@ -1187,6 +1196,10 @@ public readonly struct ResolutionContext
 			return cached;
 		
 		var result = ResolveGenericExpression(node);
+		if (result is not null and not InvalidType && node.Target is VarExpressionNode { Identifier: var name } &&
+		    NativeSymbols.FindGeneric(name.Text) is not null)
+			Record(name, result);
+		
 		if (GenericTypes is not { } genericTypes)
 			return result;
 		
@@ -1410,7 +1423,8 @@ public readonly struct ResolutionContext
 			IdentifierArgumentNode argument => Resolve(argument.Identifier) switch
 			{
 				TypeParameterSymbol { IsValue: true } value => value,
-				LocalVariableSymbol local when UseParametricArgument(local) is { } parametric => parametric,
+				LocalVariableSymbol local when UseParametricArgument(local, argument.Identifier) is { } parametric =>
+					parametric,
 				VariableSymbol => ResolveValueExpression(new VarExpressionNode(argument.Identifier), parameter),
 				var symbol => AsTraitArgument(symbol, argument.SourceLocation) ?? ResolveNamedType(argument.Identifier)
 			},

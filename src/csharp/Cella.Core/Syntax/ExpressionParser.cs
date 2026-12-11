@@ -694,20 +694,20 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		switch (first.Text)
 		{
 			case "relaxed":
-				index++;
+				ContextualKeywords.Add(Tokens[index++]);
 				return (AtomicOrdering.Relaxed, first.SourceLocation);
 			
 			case "release":
-				index++;
+				ContextualKeywords.Add(Tokens[index++]);
 				return (AtomicOrdering.Release, first.SourceLocation);
 			
 			case "acquire":
-				index++;
+				ContextualKeywords.Add(Tokens[index++]);
 				if (AtEnd(index) || IsNextNewline(index) ||
 				    Tokens[index] is not { Type: TokenType.Identifier, Text: "release" } second)
 					return (AtomicOrdering.Acquire, first.SourceLocation);
 				
-				index++;
+				ContextualKeywords.Add(Tokens[index++]);
 				return (AtomicOrdering.AcquireRelease, first.SourceLocation with
 				{
 					Range = first.SourceLocation.Range.Join(second.SourceLocation.Range)

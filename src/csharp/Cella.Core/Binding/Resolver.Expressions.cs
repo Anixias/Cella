@@ -253,6 +253,9 @@ public sealed partial class Resolver
 		
 		folded = isValid
 			? new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, text.ToString(), syntax)
+			{
+				Parts = node.Values
+			}
 			: new ResolvedInvalidExpressionNode(syntax);
 		
 		_foldedStrings[node] = folded;
@@ -354,7 +357,10 @@ public sealed partial class Resolver
 		if (leftText is null || rightText is null)
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
-		return new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, leftText + rightText, node);
+		return new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, leftText + rightText, node)
+		{
+			Parts = [left, right]
+		};
 	}
 	
 	public IResolvedExpressionNode Visit(UndefExpressionNode node)

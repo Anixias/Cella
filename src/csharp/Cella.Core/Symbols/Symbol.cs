@@ -714,7 +714,10 @@ public sealed class ParameterSymbol : VariableSymbol
 	}
 }
 
-public sealed class LabelSymbol(Token identifier) : Symbol(identifier.Text);
+public sealed class LabelSymbol(Token identifier) : Symbol(identifier.Text)
+{
+	public Token Identifier { get; } = identifier;
+}
 
 public abstract class NamedTypeSymbol : TypeSymbol, IExportable
 {

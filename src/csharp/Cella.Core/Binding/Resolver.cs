@@ -119,7 +119,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private IResolvedExpressionNode KeepSignatureExpression(IExpressionNode syntax, IResolvedExpressionNode resolved)
 	{
 		if (RecordName is not null)
-			_signatureExpressions.TryAdd(syntax, resolved);
+			_signatureExpressions[syntax] = resolved;
 		
 		return resolved;
 	}

@@ -24,7 +24,8 @@ public static class SemanticTokens
 		Property,
 		EnumMember,
 		Keyword,
-		Namespace
+		Namespace,
+		Label
 	}
 	
 	[Flags]
@@ -139,7 +140,7 @@ public static class SemanticTokens
 	{
 		var (source, range) = reference.Location;
 		var text = reference.Location.GetText().ToString();
-		var isOperator = TokenTypeInfo.GetOperator(text) is not null &&
+		var isOperator = (text == "[]" || TokenTypeInfo.GetOperator(text) is not null) &&
 			reference.Symbol is FunctionSymbol or MethodSymbol || IsKeywordOperator(reference.Symbol);
 		
 		if (!isOperator && !IsName(text) && !NamesProjectEntry(reference, text) ||
@@ -198,6 +199,7 @@ public static class SemanticTokens
 		NamedTypeSymbol => (Kind.Type, Modifiers.None),
 		TypeSymbol => (Kind.Keyword, Modifiers.DefaultLibrary),
 		ModulePathSymbol => (Kind.Namespace, Modifiers.None),
+		LabelSymbol => (Kind.Label, Modifiers.None),
 		_ => null
 	};
 }

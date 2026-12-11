@@ -52,9 +52,11 @@ class CellaSemanticHighlighter(private val project: Project, private val server:
 			"property" -> if ("accessor" in modifiers) CellaColors.PROPERTY else CellaColors.FIELD
 			"enumMember" -> CellaColors.ENUM_CASE
 			"namespace" -> CellaColors.MODULE
+			"label" -> CellaColors.LABEL
 			"keyword" -> when {
 				"defaultLibrary" in modifiers -> CellaColors.BUILTIN_TYPE
 				else -> CellaScanner.keywordCategory(text)?.let(CellaHighlighter::colorOf)
+					?: CellaColors.MODIFIER_KEYWORD
 			}
 			else -> null
 		}

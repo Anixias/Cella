@@ -255,7 +255,7 @@ public sealed partial class Resolver
 		};
 		
 		if (info.Symbol.Syntax is NativeFStrPartNode fstrPart && receiver is not null)
-			return new ResolvedFStrPartExpressionNode(info.Signature.ReturnType, receiver, fstrPart.Part,
+			return new ResolvedFStrPartExpressionNode(info.Signature.ReturnType, receiver, info, fstrPart.Part,
 				ApplyArgumentResolution(args, resolution)[0], node);
 		
 		var isErased = info.Symbol.Syntax is FunctionNode { When.IsActive: false };

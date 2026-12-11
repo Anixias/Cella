@@ -25,6 +25,7 @@ class CellaColorSettingsPage : ColorSettingsPage {
 		AttributesDescriptor("Comments//Block comment", CellaColors.BLOCK_COMMENT),
 		AttributesDescriptor("Identifier", CellaColors.IDENTIFIER),
 		AttributesDescriptor("Module", CellaColors.MODULE),
+		AttributesDescriptor("Label", CellaColors.LABEL),
 		AttributesDescriptor("Punctuation//Braces", CellaColors.BRACES),
 		AttributesDescriptor("Punctuation//Parentheses", CellaColors.PARENTHESES),
 		AttributesDescriptor("Punctuation//Brackets", CellaColors.BRACKETS),
@@ -72,7 +73,8 @@ class CellaColorSettingsPage : ColorSettingsPage {
 		"case" to CellaColors.ENUM_CASE,
 		"declaration" to CellaColors.DECLARATION_KEYWORD,
 		"modifier" to CellaColors.MODIFIER_KEYWORD,
-		"module" to CellaColors.MODULE
+		"module" to CellaColors.MODULE,
+		"label" to CellaColors.LABEL
 	)
 	
 	override fun getDisplayName() = "Cella"
@@ -139,6 +141,9 @@ class CellaColorSettingsPage : ColorSettingsPage {
 			{
 				ret true
 			}
+
+			<label>outer</label>: while <var>size</var> > 8
+				break <label>outer</label>
 
 			ret false
 		}
