@@ -173,7 +173,7 @@ public sealed partial class TypePool
 		];
 		
 		var constructor = new FunctionSymbol("str.new", new NativeConstructorNode(NativeMemberIntrinsic.StrNew),
-			Visibility.Public, null, parameters, FunctionKind.Constructor);
+			Visibility.Public, null, parameters, FunctionKind.Constructor) { KeptParameters = [parameters[1]] };
 		
 		var signature = new FunctionSignature([GetPointerType(NativeSymbols.Str), ptrType, lengthType],
 			NativeSymbols.Void, false, [ParameterMode.Mut, ParameterMode.Value, ParameterMode.Value]);

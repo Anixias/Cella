@@ -1,0 +1,42 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Holder: rec
+{
+	first: imm
+	small: u8
+	second: imm
+}
+
+Slot: enum
+{
+	none
+	some(value: imm)
+}
+
+Word: union
+{
+	address: imm
+	bits: u64
+}
+
+main: fun -> i32
+{
+	val n = 5
+	var list: array[imm, 3]
+	list[1] = @n
+	val holder = Holder(@n, 3, null)
+	val slot = Slot.some(@n)
+	printf("%zu %zu %zu\n", sizeOf(imm), alignOf(imm), sizeOf(list))
+	printf("%zu %zu %zu\n", sizeOf(Holder), sizeOf(Slot), sizeOf(Word))
+	printf("%d %d\n", *imm[i32](holder.first), *imm[i32](list[1]))
+	printf("%d %d\n", holder.second == null, list[0] == null)
+	if slot is some(val value)
+		printf("%d\n", *imm[i32](value))
+
+	ret 0
+}

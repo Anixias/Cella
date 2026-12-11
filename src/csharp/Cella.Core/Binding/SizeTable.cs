@@ -12,6 +12,7 @@ public sealed class SizeTable
 		[NativeSymbols.UntypedUnsignedInteger] = StorageSize.Const(0),
 		[NativeSymbols.UntypedFloat] = StorageSize.Const(0),
 		[NativeSymbols.VoidPtr] = StorageSize.Ptr,
+		[NativeSymbols.ReadOnlyVoidPtr] = StorageSize.Ptr,
 		[NativeSymbols.Void] = StorageSize.Const(0),
 		[NativeSymbols.Int8] = StorageSize.Const(1),
 		[NativeSymbols.Int16] = StorageSize.Const(2),
