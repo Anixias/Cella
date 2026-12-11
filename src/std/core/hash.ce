@@ -13,7 +13,7 @@ HashBuilder: pub trait
 	getHash: fun(self) -> u64
 }
 
-DefHashBuilder: pub rec impl HashBuilder
+Fnv1a: pub rec impl HashBuilder
 {
 	initialState: pvt const u64 = 0xCBF29CE484222325
 	shift: pvt const u64 = 0x100000001B3
@@ -36,6 +36,136 @@ DefHashBuilder: pub rec impl HashBuilder
 	
 	getHash: fun(self) -> u64 => self.state
 }
+
+Rapidhash: pub rec impl HashBuilder
+{
+	secret0: pvt const u64 = 0x2D358DCCAA6C78A5
+	secret1: pvt const u64 = 0x8BB84B93962EACC9
+	secret2: pvt const u64 = 0x4B33A62ED433D4A3
+	secret3: pvt const u64 = 0x4D5A2DA51DE1AA47
+	secret4: pvt const u64 = 0xA0761D6478BD642F
+	secret5: pvt const u64 = 0xE7037ED1A0B428DB
+	secret6: pvt const u64 = 0x90ED1765281C388C
+	secret7: pvt const u64 = 0xAAAAAAAAAAAAAAAA
+	start: pvt const usize = 16
+	block: pvt const usize = 112
+	
+	seed: pvt u64
+	lanes: pvt array[u64, 6]
+	buffer: pvt array[u8, 128]
+	buffered: pvt usize
+	total: pvt usize
+	
+	new: op
+	{
+		self = Rapidhash(0)
+	}
+	
+	new: op(seed: u64)
+	{
+		self.seed = seed ^ mix(seed ^ secret2, secret1)
+		for i in 0..6
+			self.lanes[i] = self.seed
+	}
+	
+	writeBytes: fun(mut self, ...bytes: View[u8])
+	{
+		for b in bytes
+		{
+			if self.buffered == block
+				self.round()
+			
+			self.buffer[start + self.buffered] = b
+			self.buffered += 1
+			self.total += 1
+		}
+	}
+	
+	round: pvt fun(mut self)
+	{
+		self.seed = mix(self.read64(start) ^ secret0, self.read64(start + 8) ^ self.seed)
+		self.lanes[0] = mix(self.read64(start + 16) ^ secret1, self.read64(start + 24) ^ self.lanes[0])
+		self.lanes[1] = mix(self.read64(start + 32) ^ secret2, self.read64(start + 40) ^ self.lanes[1])
+		self.lanes[2] = mix(self.read64(start + 48) ^ secret3, self.read64(start + 56) ^ self.lanes[2])
+		self.lanes[3] = mix(self.read64(start + 64) ^ secret4, self.read64(start + 72) ^ self.lanes[3])
+		self.lanes[4] = mix(self.read64(start + 80) ^ secret5, self.read64(start + 88) ^ self.lanes[4])
+		self.lanes[5] = mix(self.read64(start + 96) ^ secret6, self.read64(start + 104) ^ self.lanes[5])
+		for i in 0..start
+			self.buffer[i] = self.buffer[block + i]
+		
+		self.buffered = 0
+	}
+	
+	getHash: fun(self) -> u64
+	{
+		var seed = self.seed
+		var a: u64 = 0
+		var b: u64 = 0
+		var remaining = self.total
+		if remaining > 16
+		{
+			if remaining > block
+			{
+				val lanes = self.lanes
+				seed ^= lanes[0] ^ lanes[1] ^ lanes[2] ^ lanes[3] ^ lanes[4] ^ lanes[5]
+				remaining = self.buffered
+			}
+			
+			val secrets = [secret2, secret2, secret1, secret1, secret2, secret1]
+			for round in 0..6
+			{
+				if remaining <= 16 * (round + 1)
+					break
+				
+				val position = start + 16 * round
+				seed = mix(self.read64(position) ^ secrets[round], self.read64(position + 8) ^ seed)
+			}
+			
+			a = self.read64(start + remaining - 16) ^ u64(remaining)
+			b = self.read64(start + remaining - 8)
+		}
+		else if remaining >= 8
+		{
+			seed ^= u64(remaining)
+			a = self.read64(start)
+			b = self.read64(start + remaining - 8)
+		}
+		else if remaining >= 4
+		{
+			seed ^= u64(remaining)
+			a = self.read32(start)
+			b = self.read32(start + remaining - 4)
+		}
+		else if remaining > 0
+		{
+			a = u64(self.buffer[start]) << 45 | u64(self.buffer[start + remaining - 1])
+			b = u64(self.buffer[start + (remaining >> 1)])
+		}
+		
+		val product = u128(a ^ secret1) * u128(b ^ seed)
+		ret mix(lowHalf(product) ^ secret7, highHalf(product) ^ secret1 ^ u64(remaining))
+	}
+	
+	read64: pvt fun(self, position: usize) -> u64 => self.read32(position) | self.read32(position + 4) << 32
+	
+	read32: pvt fun(self, position: usize) -> u64
+	{
+		var value: u64 = 0
+		for i in 0..4
+			value |= u64(self.buffer[position + i]) << u64(8 * i)
+		
+		ret value
+	}
+}
+
+mix: pvt fun(a: u64, b: u64) -> u64
+{
+	val product = u128(a) * u128(b)
+	ret lowHalf(product) ^ highHalf(product)
+}
+
+lowHalf: pvt fun(value: u128) -> u64 => u64(value & 0xFFFFFFFFFFFFFFFF)
+highHalf: pvt fun(value: u128) -> u64 => u64(value >> 64)
 
 [T: Bytes]: impl Hash
 {

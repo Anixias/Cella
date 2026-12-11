@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, DefHashBuilder, Hash, HashBuilder]
+use std.[Cursor, Hash, Rapidhash]
 use std.cmp.Eq
 use std.mem.[Alloc, fillBytes, Layout]
 
@@ -18,20 +18,24 @@ SetSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
-HashSet[T: Hash + Eq, H: HashBuilder + copy = DefHashBuilder]: pub own rec
+HashSet[T: Hash + Eq]: pub own rec
 {
 	data: pvt ptr[SetSlot[T]]
 	count: pvt set usize
 	capacity: pvt set usize
 	used: pvt usize
-	hashBuilder: pvt H
 	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.count == 0
 	
-	new: op(hashBuilder: H, alloc: Alloc)
+	new: op
 	{
-		self.hashBuilder = hashBuilder
+		val layout = Layout.arrayOf[SetSlot[T]](0)
+		self.data = ptr[SetSlot[T]](self.alloc.allocate(layout))
+	}
+	
+	new: op(alloc: Alloc)
+	{
 		self.alloc = alloc
 		
 		val layout = Layout.arrayOf[SetSlot[T]](0)
@@ -66,7 +70,7 @@ HashSet[T: Hash + Eq, H: HashBuilder + copy = DefHashBuilder]: pub own rec
 	
 	hashOf: pvt fun(self, value: imm[T]) -> u64
 	{
-		var builder = self.hashBuilder
+		var builder = Rapidhash()
 		value.hash(@builder)
 		ret builder.getHash()
 	}
@@ -138,20 +142,7 @@ HashSet[T: Hash + Eq, H: HashBuilder + copy = DefHashBuilder]: pub own rec
 	in: op(self) -> HashSetCursor[T] => HashSetCursor[T](self.data, self.capacity)
 }
 
-HashSet[T: Hash + Eq, H: HashBuilder + copy + new]: impl
-{
-	new: op
-	{
-		self = HashSet[T, H](H(), Alloc())
-	}
-	
-	new: op(alloc: Alloc)
-	{
-		self = HashSet[T, H](H(), alloc)
-	}
-}
-
-HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy]: impl
+HashSet[T: Hash + Eq + Eq[Q: Hash]]: impl
 {
 	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value).found
 	
@@ -172,7 +163,7 @@ HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy]: impl
 		if self.capacity == 0
 			ret SetSearch(0, false)
 		
-		var builder = self.hashBuilder
+		var builder = Rapidhash()
 		value.hash(@builder)
 		val mask = self.capacity - 1
 		var index = usize(builder.getHash() & u64(mask))
@@ -194,7 +185,7 @@ HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy]: impl
 	}
 }
 
-HashSet[T: Hash + Eq + Eq[Q: Hash + copy], H: HashBuilder + copy]: impl
+HashSet[T: Hash + Eq + Eq[Q: Hash + copy]]: impl
 {
 	contains: fun(self, value: Q) -> bool => self.contains(@value)
 	remove: fun(mut self, value: Q) -> bool => self.remove(@value)

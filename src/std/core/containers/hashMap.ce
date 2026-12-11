@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, DefHashBuilder, Hash, HashBuilder, Option]
+use std.[Cursor, Hash, Option, Rapidhash]
 use std.cmp.Eq
 use std.mem.[Alloc, fillBytes, Layout]
 
@@ -18,20 +18,24 @@ SlotSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
-HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder]: pub own rec
+HashMap[K: Hash + Eq, V]: pub own rec
 {
 	data: pvt ptr[MapSlot[K, V]]
 	count: pvt set usize
 	capacity: pvt set usize
 	used: pvt usize
-	hashBuilder: pvt H
 	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.count == 0
 	
-	new: op(hashBuilder: H, alloc: Alloc)
+	new: op
 	{
-		self.hashBuilder = hashBuilder
+		val layout = Layout.arrayOf[MapSlot[K, V]](0)
+		self.data = ptr[MapSlot[K, V]](self.alloc.allocate(layout))
+	}
+	
+	new: op(alloc: Alloc)
+	{
 		self.alloc = alloc
 		
 		val layout = Layout.arrayOf[MapSlot[K, V]](0)
@@ -75,7 +79,7 @@ HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder]: pub own rec
 	
 	hashOf: pvt fun(self, key: imm[K]) -> u64
 	{
-		var builder = self.hashBuilder
+		var builder = Rapidhash()
 		key.hash(@builder)
 		ret builder.getHash()
 	}
@@ -151,20 +155,7 @@ HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder]: pub own rec
 	editValues: fun(mut self) -> HashMapValueEditor[K, V] => HashMapValueEditor[K, V](self.data, self.capacity)
 }
 
-HashMap[K: Hash + Eq, V, H: HashBuilder + copy + new]: impl
-{
-	new: op
-	{
-		self = HashMap[K, V, H](H(), Alloc())
-	}
-	
-	new: op(alloc: Alloc)
-	{
-		self = HashMap[K, V, H](H(), alloc)
-	}
-}
-
-HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy]: impl
+HashMap[K: Hash + Eq + Eq[Q: Hash], V]: impl
 {
 	get: fun(self, key: imm[Q]) -> Option[imm[V]]
 	{
@@ -215,7 +206,7 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy]: impl
 		if self.capacity == 0
 			ret SlotSearch(0, false)
 		
-		var builder = self.hashBuilder
+		var builder = Rapidhash()
 		key.hash(@builder)
 		val mask = self.capacity - 1
 		var index = usize(builder.getHash() & u64(mask))
@@ -237,7 +228,7 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy]: impl
 	}
 }
 
-HashMap[K: Hash + Eq + Eq[Q: Hash + copy], V, H: HashBuilder + copy]: impl
+HashMap[K: Hash + Eq + Eq[Q: Hash + copy], V]: impl
 {
 	get: fun(self, key: Q) -> Option[imm[V]] => self.get(@key)
 	edit: fun(mut self, key: Q) -> Option[ptr[V]] => self.edit(@key)
