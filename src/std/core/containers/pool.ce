@@ -1,0 +1,168 @@
+﻿mod std.containers
+
+use std.[Cursor, Hash, HashBuilder, Option]
+use std.cmp.Eq
+use std.mem.[Allocator, Heap]
+
+Handle[T]: pub rec
+{
+	index: mod u32
+	generation: mod u32
+	
+	new: mod op(index: u32, generation: u32)
+	{
+		self.index = index
+		self.generation = generation
+	}
+}
+
+Handle[T]: impl Eq
+{
+	==: op(left: Handle[T], right: Handle[T]) -> bool =>
+		left.index == right.index && left.generation == right.generation
+	
+	!=: op(left: Handle[T], right: Handle[T]) -> bool => !(left == right)
+}
+
+Handle[T]: impl Hash
+{
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H])
+	{
+		self.index.hash(hashBuilder)
+		self.generation.hash(hashBuilder)
+	}
+}
+
+PoolSlot[T]: mod enum
+{
+	free(generation: u32, next: u32)
+	live(generation: u32, value: T)
+}
+
+Pool[T, A: Allocator = Heap]: pub own rec
+{
+	noSlot: pvt const u32 = 0xFFFFFFFF
+	
+	slots: pvt List[PoolSlot[T], A]
+	firstFree: pvt u32
+	count: pvt set usize
+	
+	isEmpty: get(self) -> bool => self.count == 0
+	
+	new: op(alloc: A)
+	{
+		self.slots = List[PoolSlot[T], A](alloc)
+		self.firstFree = noSlot
+	}
+	
+	add: fun(mut self, value: T) -> Handle[T]
+	{
+		self.count += 1
+		if self.firstFree == noSlot
+		{
+			if self.slots.count >= usize(noSlot)
+				panic "too many values in the pool"
+			
+			val index = u32(self.slots.count)
+			self.slots.add(live(0, value))
+			ret Handle[T](index, 0)
+		}
+		
+		val index = self.firstFree
+		val generation = match self.slots.data[index]
+		{
+			free(val generation, _) => generation
+			live(_, _) => panic "free slot list is broken"
+		}
+		
+		self.firstFree = match self.slots.data[index]
+		{
+			free(_, val next) => next
+			live(_, _) => noSlot
+		}
+		
+		own self.slots.data[index] = live(generation, value)
+		ret Handle[T](index, generation)
+	}
+	
+	get: fun(self, handle: Handle[T]) -> Option[imm[T]]
+	{
+		if usize(handle.index) >= self.slots.count
+			ret none
+		
+		ret match self.slots.data[handle.index]
+		{
+			live(val generation, @value) if generation == handle.generation => some(value)
+			else => none
+		}
+	}
+	
+	edit: fun(mut self, handle: Handle[T]) -> Option[ptr[T]]
+	{
+		if usize(handle.index) >= self.slots.count
+			ret none
+		
+		ret match self.slots.data[handle.index]
+		{
+			live(val generation, @value) if generation == handle.generation => some(value)
+			else => none
+		}
+	}
+	
+	contains: fun(self, handle: Handle[T]) -> bool => self.get(handle).hasValue
+	
+	remove: fun(mut self, handle: Handle[T]) -> Option[T]
+	{
+		if !self.contains(handle)
+			ret none
+		
+		val slot = own self.slots.data[handle.index]
+		own self.slots.data[handle.index] = free(handle.generation +% 1, self.firstFree)
+		self.firstFree = handle.index
+		self.count -= 1
+		ret match slot
+		{
+			live(_, val value) => some(value)
+			free(_, _) => none
+		}
+	}
+	
+	in: op(self) -> PoolCursor[T] => PoolCursor[T](self.slots.data, self.slots.count)
+}
+
+Pool[T, A: Allocator + new]: impl
+{
+	new: op
+	{
+		self = Pool[T, A](A())
+	}
+}
+
+PoolCursor[T]: pub rec impl Cursor[imm[T]]
+{
+	data: pvt ptr[PoolSlot[T]]
+	length: pvt usize
+	position: pvt usize
+	
+	new: mod op(data: ptr[PoolSlot[T]], length: usize)
+	{
+		self.data = data
+		self.length = length
+		self.position = 0
+	}
+	
+	for: op(mut self) -> bool
+	{
+		self.position += 1
+		while self.position <= self.length && !(self.data[self.position - 1] is live(_, _))
+			self.position += 1
+		
+		ret self.position <= self.length
+	}
+	
+	*: op(self) -> imm[T] => match self.data[self.position - 1]
+	{
+		live(_, @value) => value
+		else => panic "cursor is not on a value"
+	}
+}

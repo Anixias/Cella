@@ -1,0 +1,16 @@
+mod test
+
+use std.io.printLine
+use std.mem.[DebugHeap, Layout]
+
+main: fun
+{
+	var heap = DebugHeap()
+	val values = ptr[i32](heap.allocate(Layout.arrayOf[i32](4)))
+	for i in 0..4
+		values[i] = i32(i)
+
+	printLine("filled {values[3]}")
+	values[4] = 4
+	printLine("not reached")
+}

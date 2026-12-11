@@ -1,0 +1,46 @@
+mod test
+
+use std.containers.[Handle, HashSet, Pool]
+use std.io.printLine
+use std.text.String
+
+Unit: own rec
+{
+	name: String
+	hp: i32
+
+	drop: op
+	{
+		printLine("drop {self.name}")
+	}
+}
+
+main: fun
+{
+	var units = Pool[Unit]()
+	val ada = units.add(Unit(String("Ada"), 10))
+	val bob = units.add(Unit(String("Bob"), 20))
+	if units.edit(ada) is some(val unit)
+		unit.hp += 5
+
+	if units.get(ada) is some(val unit)
+		printLine("{unit.name} {unit.hp}")
+
+	if units.remove(bob) is some(val gone)
+		printLine("removed {gone.name}")
+
+	printLine("Bob {units.contains(bob)} {units.edit(bob).hasValue} {units.remove(bob).hasValue}")
+	printLine("count {units.count} {units.isEmpty}")
+
+	val cid = units.add(Unit(String("Cid"), 30))
+	printLine("reused {units.contains(bob)} {units.contains(cid)} {cid == bob} {cid == cid}")
+
+	var seen = HashSet[Handle[Unit]]()
+	seen.add(ada)
+	printLine("seen {seen.contains(ada)} {seen.contains(cid)}")
+
+	for @unit in units
+		printLine("live {unit.name}")
+
+	printLine("end")
+}

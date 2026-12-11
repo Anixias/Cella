@@ -1,0 +1,32 @@
+mod test
+
+use std.[DefHashBuilder]
+use std.containers.[HashMap, List, Pool]
+use std.io.printLine
+use std.mem.[DebugHeap, DynBox, Layout]
+use std.text.String
+
+main: fun
+{
+	var list = List[i32, DebugHeap]()
+	for i in 0..100
+		list.add(i)
+
+	var map = HashMap[i32, i32, DefHashBuilder, DebugHeap]()
+	for i in 0..50
+		map.add(i, i * 2)
+
+	var pool = Pool[String, DebugHeap]()
+	val name = pool.add(String("Ada"))
+	val box = DynBox[fun[-> i32], DebugHeap].of(fun -> i32 => 5)
+	printLine("{list[99]} {list.count} {map.count} {box()} {pool.count} {pool.contains(name)}")
+
+	var heap = DebugHeap()
+	val wide = ptr[u64](heap.allocate(Layout(64, 64)))
+	printLine("aligned {usize(wide) % 64 == 0}")
+	heap.release(wide, Layout(64, 64))
+
+	val bytes = heap.allocate(Layout(8, 8))
+	heap.release(bytes, Layout(16, 8))
+	printLine("not reached")
+}

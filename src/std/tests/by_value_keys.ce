@@ -1,0 +1,26 @@
+mod test
+
+use std.cmp.ByValue
+use std.containers.HashMap
+use std.io.printLine
+use std.text.String
+
+main: fun
+{
+	val ada = String("Ada")
+	val bob = String("Bob")
+	var ages = HashMap[ByValue[String], i32]()
+	ages.add(@ada, 36)
+	ages.add(@bob, 41)
+
+	val lookup = String("Ada")
+	if ages.get(@lookup) is some(val age)
+		printLine("Ada {*age}")
+
+	val missing = String("Cid")
+	printLine("Cid {ages.contains(@missing)}")
+
+	val first: ByValue[String] = @ada
+	val second: ByValue[String] = @lookup
+	printLine("equal {first == second} {first == lookup} {*first == ada}")
+}

@@ -1,0 +1,14 @@
+mod test
+
+use std.io.printLine
+use std.mem.[DebugHeap, Layout]
+
+main: fun
+{
+	var heap = DebugHeap()
+	val value = ptr[i32](heap.allocate(Layout.of[i32]()))
+	*value = 5
+	printLine("before {*value}")
+	heap.release(value, Layout.of[i32]())
+	printLine("after {*value}")
+}

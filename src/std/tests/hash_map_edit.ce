@@ -1,0 +1,33 @@
+mod test
+
+use std.containers.HashMap
+use std.io.printLine
+use std.text.String
+
+main: fun
+{
+	var scores = HashMap[String, i32]()
+	scores.add(String("Ada"), 10)
+	if scores.edit("Ada") is some(val score)
+		*score += 5
+
+	val name = String("Ada")
+	if scores.edit(@name) is some(val score)
+		*score += 1
+
+	if scores.get("Ada") is some(val score)
+		printLine("Ada {*score}")
+
+	printLine("Bob {scores.edit("Bob").hasValue}")
+
+	var counts = HashMap[i32, i32]()
+	counts.add(3, 0)
+	for i in 0..4
+	{
+		if counts.edit(3) is some(val count)
+			*count += i
+	}
+
+	if counts.get(3) is some(val count)
+		printLine("3 {*count}")
+}

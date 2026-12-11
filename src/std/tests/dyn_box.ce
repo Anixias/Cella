@@ -1,0 +1,66 @@
+mod test
+
+use std.io.printLine
+use std.mem.DynBox
+use std.text.String
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Square: rec impl Shape
+{
+	side: i32
+
+	area: fun(self) -> i32 => self.side * self.side
+}
+
+Named: own rec impl Shape
+{
+	name: String
+
+	area: fun(self) -> i32 => 0
+
+	drop: op
+	{
+		printLine("drop {self.name}")
+	}
+}
+
+makeCounter: fun(start: i32) -> DynBox[fun[-> i32]]
+{
+	var count = start
+	ret DynBox[fun[-> i32]].of(fun -> i32
+	{
+		count += 1
+		ret count
+	})
+}
+
+answer: fun -> i32 => 42
+
+main: fun
+{
+	val next = makeCounter(10)
+	next()
+	printLine("counter {next()} {(*next)()}")
+
+	val plain = DynBox[fun[-> i32]].of(answer)
+	val empty = DynBox[fun[-> i32]].of(fun -> i32 => 7)
+	val step = 3
+	val add = DynBox[fun[i32 -> i32]].of(fun(x) => x + step)
+	printLine("calls {plain()} {empty()} {add(4)}")
+
+	val name = String("closure")
+	val show = DynBox[fun[]].of(fun { printLine("owns {name}") })
+	show()
+
+	{
+		val shapes = [DynBox[Shape].of(Square(2)), DynBox[Shape].of(Named(String("label")))]
+		for @shape in shapes
+			printLine("area {shape.area()}")
+	}
+
+	printLine("end")
+}
