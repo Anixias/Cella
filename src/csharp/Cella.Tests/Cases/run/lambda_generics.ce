@@ -9,9 +9,9 @@ Box[T]: rec
 {
 	value: T
 
-	map[U]: fun(own self, change: ref fun[T -> U]) -> Box[U] => Box(change(self.value))
+	map[U, F: fun[T -> U]]: fun(own self, change: F) -> Box[U] => Box(change(self.value))
 
-	twice: fun(own self, change: ref fun[T -> T]) -> T => change(change(self.value))
+	twice[F: fun[T -> T]]: fun(own self, change: F) -> T => change(change(self.value))
 
 	same: fun(own self) -> Box[T] => self.map(fun(x) => x)
 }
@@ -30,11 +30,11 @@ Player: rec impl Scored
 	score: fun(self) -> i32 => self.points
 }
 
-apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply[F: fun[i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(x)
 
-pass[T]: fun(f: ref fun[T -> T], x: T) -> T => f(x)
+pass[T, F: fun[T -> T]]: fun(f: F, x: T) -> T => f(x)
 
-call[T]: fun(f: ref fun[-> T]) -> T => f()
+call[T, F: fun[-> T]]: fun(f: F) -> T => f()
 
 same[T]: fun(x: T) -> T => pass(fun(y) => y, x)
 

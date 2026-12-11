@@ -75,7 +75,6 @@ public sealed class ControlFlowAnalyzer(DiagnosticList diagnostics)
 		CallValue call => [..call.Arguments],
 		IndirectCallValue call => [call.Target, ..call.Arguments],
 		ClosureValue closure => [..closure.Captures],
-		OwnClosureValue closure => [..closure.Captures],
 		IndexerValue indexer => [indexer.Target, indexer.Index],
 		AccessValue access => [access.Target],
 		EnumValue enumValue => [..enumValue.Payload],

@@ -19,7 +19,7 @@ build[T: new(fun[-> i32])]: fun -> i32 => 0
 
 pick[T: copy]: fun(a: T, b: T) -> T => b
 
-forward: fun(handlers: ptr[array[fun[-> i32], 3]], visit: ref fun[-> i32])
+forward[F: fun[-> i32]]: fun(handlers: ptr[array[fun[-> i32], 3]], visit: F)
 {
 	fill[fun[-> i32]](handlers, visit)
 }

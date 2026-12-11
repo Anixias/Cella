@@ -17,11 +17,11 @@ Big: rec
 
 double: fun(x: i32) -> i32 => x * 2
 
-sum: fun(big: imm[Big]) -> i64 => big.a + big.b + big.c + big.d + big.e
+total: fun(big: imm[Big]) -> i64 => big.a + big.b + big.c + big.d + big.e
 
-apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply[G: fun[i32 -> i32]]: fun(f: G, x: i32) -> i32 => f(x)
 
-applyBig: fun(f: ref fun[imm[Big] -> i64], big: imm[Big]) -> i64 => f(big)
+applyBig[G: fun[imm[Big] -> i64]]: fun(f: G, big: imm[Big]) -> i64 => f(big)
 
 generic[F: fun[imm[Big] -> i64]]: fun(f: F, big: imm[Big]) -> i64 => f(big)
 
@@ -32,18 +32,19 @@ main: fun -> i32
 	val closure = fun(x: i32) -> i32 => x + offset
 	val external: ext fun[i32 -> i32] = abs
 	var count = 0
-	val tally = own fun(x: i32) -> i32
+	val sum = @count
+	val tally = fun(x: i32) -> i32
 	{
-		count += x
-		ret count
+		*sum += x
+		ret *sum
 	}
 
 	printf("%d %d %d %d %d %d\n", apply(double, 1), apply(stored, 2), apply(closure, 3), apply(fun(x) => x * 10, 4),
 		apply(abs, -5), apply(external, -6))
 	printf("%d %d %d\n", apply(tally, 5), apply(tally, 6), tally(1))
 	val big = Big(1, 2, 3, 4, 5)
-	val named: fun[imm[Big] -> i64] = sum
-	printf("%lld %lld %lld %lld\n", applyBig(sum, @big), named(@big), generic(sum, @big),
+	val named: fun[imm[Big] -> i64] = total
+	printf("%lld %lld %lld %lld\n", applyBig(total, @big), named(@big), generic(total, @big),
 		generic(fun(b: imm[Big]) -> i64 => b.e, @big))
 	ret 0
 }

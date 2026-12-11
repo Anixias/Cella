@@ -60,7 +60,7 @@ kills: fun(stats: ptr[Stats]) -> ptr[i32] => @stats.kills
 
 forward: fun(stats: ptr[Stats]) -> ptr[i32] => kills(stats)
 
-apply: fun(get: ref fun[ptr[Stats] -> ptr[i32]], stats: ptr[Stats]) -> ptr[i32] => get(stats)
+apply[F: fun[ptr[Stats] -> ptr[i32]]]: fun(get: F, stats: ptr[Stats]) -> ptr[i32] => get(stats)
 
 stronger: fun(a: imm[Enemy], b: imm[Enemy]) -> imm[Enemy]
 {

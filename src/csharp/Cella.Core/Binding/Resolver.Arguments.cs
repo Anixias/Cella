@@ -160,7 +160,7 @@ public sealed partial class Resolver
 		var retries = new List<(int Shape, TypeSymbol?[] Hints, int Cost)>();
 		for (var index = 0; index < shapes.Count; index++)
 		{
-			foreach (var hints in FindHintOptions(shapes[index], values, settled, deferred))
+			foreach (var hints in FindHintOptions(nodes, shapes[index], values, settled, deferred))
 			{
 				if (!retries.Any(retry => retry.Hints.SequenceEqual(hints)) && Fit(index, hints) is { } cost)
 					retries.Add((index, hints, cost));
@@ -203,7 +203,7 @@ public sealed partial class Resolver
 			return null;
 		
 		var chosen = trial.Type is EnumSymbol ? trial.Type
-			: index < shape.Parameters.Count && shape.Open.IsEmpty ? shape.Parameters[index]
+			: index < shape.Parameters.Count && IsKnown(shape.Parameters[index], shape.Open) ? shape.Parameters[index]
 			: null;
 		
 		if (chosen is not EnumSymbol enumType)
@@ -227,7 +227,7 @@ public sealed partial class Resolver
 			return null;
 		
 		var checkpoint = OpenCheckpoint();
-		var natural = ResolveLambda(lambda, target, false, true, true, shape.Open).Type;
+		var natural = ResolveLambda(lambda, target, false, true, shape.Open).Type;
 		var hasErrors = checkpoint.HasErrors;
 		Rollback(checkpoint);
 		return !hasErrors && natural is FunctionGroupType { Functions: [var function] }
@@ -257,11 +257,13 @@ public sealed partial class Resolver
 	private static int AddCosts(int first, int second) =>
 		first == int.MaxValue || second == int.MaxValue ? int.MaxValue : first + second;
 	
-	private IEnumerable<TypeSymbol?[]> FindHintOptions(CallShape shape, IResolvedExpressionNode[] values,
-		IResolvedExpressionNode?[] settled, List<int> deferred)
+	private IEnumerable<TypeSymbol?[]> FindHintOptions(ImmutableArray<IExpressionNode> nodes, CallShape shape,
+		IResolvedExpressionNode[] values, IResolvedExpressionNode?[] settled, List<int> deferred)
 	{
 		List<IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>?> choices = [null];
-		var result = _inference.Infer(shape.Open, CreateInferenceInputs(shape, values), shape.ReturnType, ExpectedType);
+		var result = _inference.Infer(shape.Open, CreateInferenceInputs(shape, values), shape.ReturnType, ExpectedType,
+			shape.Outer);
+		
 		if (result.Conflicted is { } parameter)
 			choices.AddRange(result.Candidates.Select(candidate =>
 				new Dictionary<TypeParameterSymbol, TypeSymbol> { [parameter] = candidate }));
@@ -270,7 +272,9 @@ public sealed partial class Resolver
 		{
 			var hints = new TypeSymbol?[values.Length];
 			foreach (var i in deferred)
-				hints[i] = ExpectedAt(shape, settled, i, choice);
+				hints[i] = ExpectedAt(shape, settled, i, choice) ?? (nodes[i] is LambdaExpressionNode lambda
+					? ExpectLambda(shape, settled, i, ResolveAnnotations(lambda))
+					: null);
 			
 			if (deferred.Any(i => hints[i] is not null))
 				yield return hints;
@@ -297,13 +301,16 @@ public sealed partial class Resolver
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? chosen = null)
 	{
 		var known = _inference.InferKnown(shape.Open, CreateInferenceInputs(shape, values), shape.ReturnType,
-			ExpectedType, chosen);
+			ExpectedType, chosen, owner: shape.Outer);
 		
-		return shape.Open
-			.Select((type, i) => (Parameter: type, Type: known[i]))
-			.Where(static entry => entry.Type is not null)
-			.ToDictionary(static entry => entry.Parameter, static entry => entry.Type!);
+		return CreateKnownMap(shape.Open, known);
 	}
+	
+	private static Dictionary<TypeParameterSymbol, TypeSymbol> CreateKnownMap(ImmutableArray<TypeParameterSymbol> open,
+		ImmutableArray<TypeSymbol?> known) => open
+		.Select((type, i) => (Parameter: type, Type: known[i]))
+		.Where(static entry => entry.Type is not null)
+		.ToDictionary(static entry => entry.Parameter, static entry => entry.Type!);
 	
 	private IResolvedExpressionNode VisitLambdaArgument(LambdaExpressionNode node, int index,
 		IReadOnlyList<CallShape> shapes, IReadOnlyList<IResolvedExpressionNode?> values, bool isTrial = false,
@@ -329,13 +336,13 @@ public sealed partial class Resolver
 		
 		if (expected.Count == 0 && shapes.Any(shape => index < shape.Parameters.Count &&
 		                                               shape.Parameters[index] is InvalidType))
-			return ResolveLambda(node, NativeSymbols.Invalid, !isTrial || checksBody, true);
+			return ResolveLambda(node, NativeSymbols.Invalid, !isTrial || checksBody);
 		
 		var fitting = expected.Where(entry => Fits(annotations, entry.Type, entry.Open)).ToList();
 		var target = fitting is [var single] ? single : expected is [var only] ? only : null;
 		return target is null && expected.Count > 1
 			? new ResolvedFunctionGroupExpressionNode(new FunctionGroupType("fun", [], "fun"), node)
-			: ResolveLambda(node, target?.Type, !isTrial || checksBody, true, open: target?.Open ?? []);
+			: ResolveLambda(node, target?.Type, !isTrial || checksBody, open: target?.Open ?? []);
 	}
 	
 	private FunctionType? ExpectLambda(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
@@ -349,19 +356,16 @@ public sealed partial class Resolver
 			return parameter;
 		
 		var inputs = CreateInferenceInputs(shape, values).Concat(CreateAnnotationInputs(parameter, annotations));
-		var known = _inference.InferKnown(shape.Open, inputs, shape.ReturnType, ExpectedType, fixLiterals: true);
-		var map = shape.Open
-			.Select((type, i) => (Parameter: type, Type: known[i]))
-			.Where(static entry => entry.Type is not null)
-			.ToDictionary(static entry => entry.Parameter, static entry => entry.Type!);
+		var known = _inference.InferKnown(shape.Open, inputs, shape.ReturnType, ExpectedType, fixLiterals: true,
+			owner: shape.Outer);
 		
-		return _typePool.Substitute(parameter, map) as FunctionType;
+		return _typePool.Substitute(parameter, CreateKnownMap(shape.Open, known)) as FunctionType;
 	}
 	
 	private TypeSymbol GetExpectedFunction(TypeSymbol parameter, CallShape shape) => parameter switch
 	{
 		TypeParameterSymbol bounded when FindFunctionBound(bounded, shape) is { } bound =>
-			_typePool.GetRefFunctionType(bound),
+			bound,
 		_ => parameter
 	};
 	
@@ -426,14 +430,20 @@ public sealed partial class Resolver
 		(annotations.ReturnType is null || !IsKnown(type.ReturnType, open) ||
 		 annotations.ReturnType == type.ReturnType);
 	
-	private IEnumerable<InferenceInput> CreateInferenceInputs(CallShape shape,
-		IReadOnlyList<IResolvedExpressionNode?> values) => values
-		.Take(shape.Parameters.Count)
-		.Select((value, i) => value is null
-			? null
-			: CreateInferenceInput(_typePool.Substitute(shape.Parameters[i], shape.Written), shape.Modes[i], value))
-		.OfType<InferenceInput>()
-		.Concat(shape.Written.Select(static pair => new InferenceInput(pair.Key, pair.Value) { IsExact = true }));
+	private List<InferenceInput> CreateInferenceInputs(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values)
+	{
+		var inputs = values
+			.Take(shape.Parameters.Count)
+			.Select((value, i) => value is null
+				? null
+				: CreateInferenceInput(_typePool.Substitute(shape.Parameters[i], shape.Written), shape.Modes[i], value))
+			.OfType<InferenceInput>()
+			.Concat(shape.Written.Select(static pair => new InferenceInput(pair.Key, pair.Value) { IsExact = true }))
+			.ToList();
+		
+		inputs.AddRange(FindBoundFunctions(shape, values, inputs));
+		return inputs;
+	}
 	
 	private bool IsDeferred(IExpressionNode node) => node switch
 	{
@@ -511,7 +521,9 @@ public sealed partial class Resolver
 		if (args.Length != shape.Parameters.Count)
 			return false;
 		
-		var result = _inference.Infer(shape.Open, CreateInferenceInputs(shape, args), shape.ReturnType, ExpectedType);
+		var result = _inference.Infer(shape.Open, CreateInferenceInputs(shape, args), shape.ReturnType, ExpectedType,
+			shape.Outer);
+		
 		if (!result.Succeeded ||
 		    ReportConstraintViolation(shape.Open, result.Arguments, _ => SourceLocation.None) is not null)
 			return false;

@@ -392,7 +392,7 @@ public sealed partial class Resolver
 		
 		if (arg is ResolvedFunctionGroupExpressionNode group && target is FunctionType functionType)
 			return FindFunction(group.Group, functionType) is { } function
-				? ((function.Symbol.IsExternal == functionType.IsExternal ? 0 : 1) + (functionType.IsRef ? 1 : 0) +
+				? ((function.Symbol.IsExternal == functionType.IsExternal ? 0 : 1) +
 				   (FunctionGroupType.Matches(function, functionType) ? 0 : 1), null)
 				: (int.MaxValue, null);
 		

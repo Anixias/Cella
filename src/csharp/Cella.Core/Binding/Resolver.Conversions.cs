@@ -51,8 +51,12 @@ public sealed partial class Resolver
 		if (source is ResolvedFunctionGroupExpressionNode group)
 			return ReportFunctionMismatch(group, target);
 		
+		if (source.Type is ClosureType && target is FunctionType)
+			return Retain(source, Error(source.Syntax, $"Cannot convert a lambda with captures to '{target.Name}'",
+				target));
+		
 		if (HoldsDistinctClosures([source.Type, target]))
-			return Retain(source, Error(source.Syntax, "Cannot convert between 'own fun' closures", target));
+			return Retain(source, Error(source.Syntax, "Cannot convert between different lambdas", target));
 		
 		if (TypePool.ContainsInvalid(source.Type) || TypePool.ContainsInvalid(target))
 			return new ResolvedInvalidExpressionNode(source.Syntax, target);
@@ -170,6 +174,9 @@ public sealed partial class Resolver
 		
 		if (AnyInvalid(a, b))
 			return NativeSymbols.Invalid;
+		
+		if (a is FunctionType { Shared: { } shared } && b is FunctionType { Shared: { } other } && shared == other)
+			return shared;
 		
 		if (_conversionTable.FindImplicit(a, b) is not null)
 			return b;

@@ -7,7 +7,7 @@ ext
 
 Runner: trait
 {
-	run: fun(self, f: ref fun[i32 -> i32]) -> i32
+	run[F: fun[i32 -> i32]]: fun(self, f: F) -> i32
 	make: fun(self) -> ext fun[i32 -> i32]
 }
 

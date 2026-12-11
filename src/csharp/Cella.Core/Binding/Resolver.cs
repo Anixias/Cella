@@ -469,13 +469,11 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		TypeSymbol? ReturnType
 	);
 	
-	private sealed class LambdaFrame(ResolutionContext outer, FunctionType? target)
+	private sealed class LambdaFrame(ResolutionContext outer)
 	{
 		public ResolutionContext Outer { get; } = outer;
-		public FunctionType? Target { get; } = target;
 		public Dictionary<string, LocalVariableSymbol> Bindings { get; } = [];
 		public List<(LocalVariableSymbol Binding, VarExpressionNode Use)> Captures { get; } = [];
-		public bool RejectsCaptures { get; set; }
 	}
 	
 	private readonly record struct Redirection

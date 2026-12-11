@@ -167,22 +167,18 @@ public sealed partial class Lowerer
 		
 		public Value Visit(ResolvedFunctionReferenceExpressionNode node) => throw new InvalidOperationException();
 		
-		public Value Visit(ResolvedClosureExpressionNode node) => node.Type is ClosureType closure
-			? new OwnClosureValue(node.Function,
-				node.Captures.Select((capture, i) => CaptureValue(capture, node.Function.Symbol.Captures[i])), closure,
-				node.Syntax.SourceLocation)
-			: new ClosureValue(node.Function, node.Captures.Select(CaptureAddress), node.Type,
-				node.Syntax.SourceLocation);
+		public Value Visit(ResolvedClosureExpressionNode node) => new ClosureValue(node.Function,
+			node.Captures.Select((capture, i) => CaptureValue(capture, node.Function.Symbol.Captures[i])), node.Type,
+			node.Syntax.SourceLocation);
 		
 		private Value CaptureValue(IResolvedExpressionNode capture, LocalVariableSymbol binding)
 		{
 			var value = VisitPlace(capture);
-			return binding.IsMutBinding || !_typePool.IsCopy(capture.Type) ? new MoveValue(value) : value;
+			if (!_typePool.IsCopy(capture.Type))
+				return new MoveValue(value);
+			
+			return binding.FirstWrite is { } write ? new MoveValue(value) { CopyWrite = write } : value;
 		}
-		
-		private UnaryOpValue CaptureAddress(IResolvedExpressionNode capture) =>
-			new(_typePool.GetPointerType(capture.Type), VisitPlace(capture), UnaryOperation.AddressOf,
-				capture.Syntax.SourceLocation);
 		
 		public Value Visit(ResolvedIndirectCallExpressionNode node)
 		{

@@ -7,13 +7,11 @@ public sealed class ConversionTable
 {
 	private readonly Dictionary<(TypeSymbol From, TypeSymbol To), Conversion> _conversions = [];
 	
-	public Func<TypeSymbol, FunctionType, bool>? CallableAs { get; set; }
 	public Action<TypeSymbol>? Completer { get; set; }
 	
 	internal void Save(StateSnapshot snapshot)
 	{
 		snapshot.Save(_conversions);
-		snapshot.SaveValue(() => CallableAs, value => CallableAs = value);
 		snapshot.SaveValue(() => Completer, value => Completer = value);
 	}
 	
@@ -24,7 +22,7 @@ public sealed class ConversionTable
 		Complete(from, to);
 		return _conversions.TryGetValue((from, to), out var conversion)
 			? conversion.Kind == ConversionKind.Implicit ? conversion : null
-			: FindFunctionConversion(from, to) ?? FindCallableConversion(from, to);
+			: FindFunctionConversion(from, to);
 	}
 	
 	public Conversion? FindExplicit(TypeSymbol from, TypeSymbol to)
@@ -33,7 +31,7 @@ public sealed class ConversionTable
 		return from == to
 			? ConstructsItself(from) ? new IdentityConversion(from) : null
 			: _conversions.GetValueOrDefault((from, to)) ?? FindFunctionConversion(from, to) ??
-			FindCallableConversion(from, to) ?? FindPointerConversion(from, to);
+			FindPointerConversion(from, to);
 	}
 	
 	private void Complete(TypeSymbol from, TypeSymbol to)
@@ -44,17 +42,6 @@ public sealed class ConversionTable
 	
 	public static bool ConstructsItself(TypeSymbol type) =>
 		type is IntegerStorageType or FloatType or StringType or PointerType or ArrayType || type == NativeSymbols.Bool;
-	
-	private CallableConversion? FindCallableConversion(TypeSymbol from, TypeSymbol to)
-	{
-		if (from is not (FunctionType or ClosureType or TypeParameterSymbol or DynType) || from == to ||
-		    to is not FunctionType { IsRef: true, Lambda: null } target || CallableAs?.Invoke(from, target) != true)
-			return null;
-		
-		var conversion = new CallableConversion(from, target);
-		Add(conversion);
-		return conversion;
-	}
 	
 	private Conversion? FindPointerConversion(TypeSymbol from, TypeSymbol to)
 	{

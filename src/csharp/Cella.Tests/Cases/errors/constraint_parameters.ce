@@ -12,7 +12,7 @@ i32: impl Match
 
 Shows[Q]: trait
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
 }
 
 Counts[Q]: trait
@@ -32,7 +32,7 @@ Describe: trait
 
 i32: impl Shows[i32]
 {
-	show: fun(self, check: ref fun[imm[i32] -> bool]) -> bool => check(@self)
+	show[F: fun[imm[i32] -> bool]]: fun(self, check: F) -> bool => check(@self)
 }
 
 Pair[T]: rec
@@ -103,12 +103,12 @@ Cover[T]: rec
 
 Cover[T: Shows[C]]: impl Shows[C]
 {
-	show: fun(self, check: ref fun[imm[C] -> bool]) -> bool => self.value.show(check)
+	show[F: fun[imm[C] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
 }
 
 Cover[T]: impl Shows[T]
 {
-	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self.value)
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
 }
 
 choose[T: Shows[B]]: fun(value: imm[T]) -> i32 => 0

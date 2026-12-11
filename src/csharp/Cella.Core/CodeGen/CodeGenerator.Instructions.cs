@@ -223,8 +223,6 @@ public sealed partial class CodeGenerator
 		CallValue v => EmitAt(v.SourceLocation, builder, () => EmitCall(v, builder)),
 		FunctionReferenceValue v => EmitFunctionReference(v.Function, v.Type),
 		ClosureValue v => EmitClosure(v, builder),
-		EnvironmentValue v => EmitEnvironment(v, builder),
-		OwnClosureValue v => EmitOwnClosure(v, builder),
 		ClosureFieldValue v => EmitClosureField(v, builder),
 		IndirectCallValue v => EmitAt(v.SourceLocation, builder, () => EmitIndirectCall(v, builder)),
 		PointerOffsetValue v => EmitPointerOffset(v, builder),

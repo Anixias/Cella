@@ -1,3 +1,8 @@
+Hint at borrow_sources.ce:64:6
+63 │ 
+64 │ var x = 10
+         ^ 'x' is never changed
+
 Hint at borrow_sources.ce:80:6
 79 │ 
 80 │ var e = Effect.hold(Buffer(4))

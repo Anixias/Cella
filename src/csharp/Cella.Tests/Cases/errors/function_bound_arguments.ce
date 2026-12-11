@@ -30,18 +30,12 @@ twice[F: fun[i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(f(x))
 
 misuse[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(true)
 
-Holder[K: trait]: rec
-{
-	value: i32
-}
-
 answer: fun -> i32 => 42
 
 main: fun -> i32
 {
 	val wrong = twice(5, 1)
 	val fewer = twice(fun => 4, 1)
-	val bad = Holder[ref fun[-> i32]](1)
 	val next = Boxed[fun[-> i32]].of(answer)
 	next(5)
 	val n: i32 = *next

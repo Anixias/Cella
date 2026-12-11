@@ -40,7 +40,7 @@ Plain: own rec
 answer: fun() -> i32 => 4
 plain: fun -> i32 => 5
 
-call: fun(f: ref fun[-> i32]) -> i32 => f()
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
 
 made[T: new() + drop()]: fun -> T => T()
 bare[T: new + drop]: fun -> T => T()

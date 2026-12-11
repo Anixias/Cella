@@ -318,7 +318,7 @@ public sealed class SemanticModel
 		switch (node)
 		{
 			case ResolvedVarExpressionNode n:
-				Add(FindName(n.Syntax), n.Symbol, DescribeVariable(n.Symbol, n.Type));
+				Add(FindName(n.Syntax), FindCapturedVariable(n.Symbol), DescribeVariable(n.Symbol, n.Type));
 				break;
 			
 			case ResolvedGlobalExpressionNode n:
@@ -705,11 +705,14 @@ public sealed class SemanticModel
 		_ => "val"
 	};
 	
-	private static string DescribeVariable(Symbol symbol, TypeSymbol type) => symbol switch
+	private static VariableSymbol FindCapturedVariable(VariableSymbol variable) =>
+		variable is LocalVariableSymbol { Captured: { } captured } ? FindCapturedVariable(captured) : variable;
+	
+	private static string DescribeVariable(VariableSymbol symbol, TypeSymbol type) => symbol switch
 	{
-		LocalVariableSymbol { IsAlias: true } local =>
-			$"{VariableKeyword(local)} {symbol.Name}: {(local.IsMutBinding ? "mut" : "imm")}[{TypeName(
-				type is PointerType { BaseType: var target } ? target : type)}]",
+		LocalVariableSymbol { IsAlias: true, Type: PointerType { BaseType: var target } } when type != target =>
+			DescribeVariable(symbol, target),
+		LocalVariableSymbol { Captured: { } captured } => DescribeVariable(captured, type),
 		LocalVariableSymbol local => $"{VariableKeyword(local)} {symbol.Name}: {TypeName(type)}",
 		_ => $"{symbol.Name}: {TypeName(type)}"
 	};

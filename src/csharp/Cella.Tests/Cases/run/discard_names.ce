@@ -16,7 +16,7 @@ Note: own rec
 
 handler: fun(_: i32, _: i32) -> i32 => 0
 
-each: fun(f: ref fun[i32, i32 -> i32]) -> i32 => f(1, 2)
+each[F: fun[i32, i32 -> i32]]: fun(f: F) -> i32 => f(1, 2)
 
 main: fun -> i32
 {

@@ -40,6 +40,6 @@ ext
 }
 
 echo: ext fun(buffer: Buffer) -> Buffer => buffer
-forward: fun(callback: ref fun[ext fun[Buffer]]) {}
+forward[F: fun[ext fun[Buffer]]]: fun(callback: F) {}
 
 main: fun -> i32 => 0

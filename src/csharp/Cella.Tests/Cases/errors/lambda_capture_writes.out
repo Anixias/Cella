@@ -1,9 +1,9 @@
-Error at own_closure_writes.ce:16:3
+Error at lambda_capture_writes.ce:16:3
 15 │ {
 16 │     base = 3
          ╘══╛ Cannot reassign values
 
-Error at own_closure_writes.ce:17:3
+Error at lambda_capture_writes.ce:17:3
 16 │ base = 3
 17 │ point.x = 5
      ╘═════╛ Cannot reassign values

@@ -14,7 +14,7 @@ View[T]: rec
 
 typed: fun(callback: ext fun[cstr, ...View[i32]]) {}
 alone: fun(callback: ext fun[...View[i32]]) {}
-after: fun(callback: ref fun[...View[i32], i32]) {}
-plain: fun(callback: ref fun[...i32]) {}
+after[F: fun[...View[i32], i32]]: fun(callback: F) {}
+plain[F: fun[...i32]]: fun(callback: F) {}
 
 main: fun -> i32 => 0

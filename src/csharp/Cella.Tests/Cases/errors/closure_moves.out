@@ -8,4 +8,10 @@ Error at closure_moves.ce:27:11
 27 │     consume(text)
                  ╘══╛ Cannot move captured variables
 
+Error at closure_moves.ce:27:11
+26 │ {
+27 │     consume(text)
+                 ╘══╛ Cannot use moved values
+                    | Moved on line 21
+
 [compilation failed]

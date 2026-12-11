@@ -23,7 +23,7 @@ public sealed class InferenceResult
 public sealed class TypeInference(TypePool typePool)
 {
 	public InferenceResult Infer(ImmutableArray<TypeParameterSymbol> parameters, IEnumerable<InferenceInput> inputs,
-		TypeSymbol? returnType, TypeSymbol? target)
+		TypeSymbol? returnType, TypeSymbol? target, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? owner = null)
 	{
 		var bounds = Collect(parameters, inputs);
 		var inferred = new TypeSymbol?[parameters.Length];
@@ -38,7 +38,7 @@ public sealed class TypeInference(TypePool typePool)
 		
 		FillFromTarget(parameters, inferred, null, returnType, target);
 		PreferTargetFunctions(parameters, inferred, returnType, target);
-		InferFromBounds(parameters, inferred);
+		InferFromBounds(parameters, inferred, owner);
 		
 		for (var i = 0; i < parameters.Length; i++)
 		{
@@ -61,14 +61,14 @@ public sealed class TypeInference(TypePool typePool)
 			inferred[i] = type;
 		}
 		
-		InferFromBounds(parameters, inferred);
+		InferFromBounds(parameters, inferred, owner);
 		for (var i = 0; i < parameters.Length; i++)
 		{
 			if (inferred[i] is not null || typePool.FindDefaultArgument(parameters, inferred, i) is not { } fallback)
 				continue;
 			
 			inferred[i] = fallback;
-			InferFromBounds(parameters, inferred);
+			InferFromBounds(parameters, inferred, owner);
 		}
 		
 		var missing = parameters.Where((_, i) => inferred[i] is null).ToImmutableArray();
@@ -79,7 +79,8 @@ public sealed class TypeInference(TypePool typePool)
 	
 	public ImmutableArray<TypeSymbol?> InferKnown(ImmutableArray<TypeParameterSymbol> parameters,
 		IEnumerable<InferenceInput> inputs, TypeSymbol? returnType, TypeSymbol? target,
-		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? chosen = null, bool fixLiterals = false)
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? chosen = null, bool fixLiterals = false,
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? owner = null)
 	{
 		var bounds = Collect(parameters, inputs);
 		var inferred = new TypeSymbol?[parameters.Length];
@@ -100,7 +101,7 @@ public sealed class TypeInference(TypePool typePool)
 		}
 		
 		FillFromTarget(parameters, inferred, conflicted, returnType, target);
-		InferFromBounds(parameters, inferred);
+		InferFromBounds(parameters, inferred, owner);
 		for (var i = 0; fixLiterals && i < parameters.Length; i++)
 		{
 			if (inferred[i] is null && bounds.Literals[i].Count > 0)
@@ -163,7 +164,8 @@ public sealed class TypeInference(TypePool typePool)
 		}
 	}
 	
-	internal void InferFromBounds(ImmutableArray<TypeParameterSymbol> parameters, TypeSymbol?[] inferred)
+	internal void InferFromBounds(ImmutableArray<TypeParameterSymbol> parameters, TypeSymbol?[] inferred,
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? owner = null)
 	{
 		var progress = true;
 		while (progress && inferred.Any(static type => type is null))
@@ -175,19 +177,20 @@ public sealed class TypeInference(TypePool typePool)
 					continue;
 				
 				if (typePool.GetEnumTag(parameters[i]) is { } tag && typePool.FindTag(type) is { } found)
-					progress |= Settle(parameters, inferred, [typePool.Substitute(tag, GetKnown(parameters, inferred))],
+					progress |= Settle(parameters, inferred,
+						[typePool.Substitute(tag, GetKnown(parameters, inferred, owner))],
 						[[found]]);
 				
 				foreach (var bound in typePool.GetBounds(parameters[i]))
 				{
-					var expected = typePool.SubstituteTrait(bound, GetKnown(parameters, inferred));
+					var expected = typePool.SubstituteTrait(bound, GetKnown(parameters, inferred, owner));
 					progress |= Settle(parameters, inferred, expected.Arguments,
 						FindTraitArguments(type, bound.Trait));
 				}
 				
 				foreach (var bound in typePool.GetFunctionBounds(parameters[i]))
 				{
-					var expected = (FunctionType)typePool.Substitute(bound, GetKnown(parameters, inferred));
+					var expected = (FunctionType)typePool.Substitute(bound, GetKnown(parameters, inferred, owner));
 					progress |= Settle(parameters, inferred, [..expected.ParameterTypes, expected.ReturnType],
 						typePool.GetCallableSignatures(type)
 							.Select(static signature => (ImmutableArray<TypeSymbol>)
@@ -198,10 +201,17 @@ public sealed class TypeInference(TypePool typePool)
 	}
 	
 	private static Dictionary<TypeParameterSymbol, TypeSymbol> GetKnown(ImmutableArray<TypeParameterSymbol> parameters,
-		TypeSymbol?[] inferred) => parameters
-		.Select((parameter, j) => (Parameter: parameter, Type: inferred[j]))
-		.Where(static entry => entry.Type is not null)
-		.ToDictionary(static entry => entry.Parameter, static entry => entry.Type!);
+		TypeSymbol?[] inferred, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? owner)
+	{
+		var known = owner?.ToDictionary() ?? [];
+		for (var i = 0; i < parameters.Length; i++)
+		{
+			if (inferred[i] is { } type)
+				known[parameters[i]] = type;
+		}
+		
+		return known;
+	}
 	
 	private bool Settle(ImmutableArray<TypeParameterSymbol> parameters, TypeSymbol?[] inferred,
 		ImmutableArray<TypeSymbol> expected, IEnumerable<ImmutableArray<TypeSymbol>> candidates)
@@ -389,18 +399,12 @@ public sealed class TypeInference(TypePool typePool)
 				
 				case (FunctionType p, FunctionType a) when p.ParameterTypes.Length == a.ParameterTypes.Length:
 					for (var i = 0; i < p.ParameterTypes.Length; i++)
-						Unify(p.ParameterTypes[i], GetParameterArgument(p.ParameterTypes[i], a.ParameterTypes[i]),
-							true);
+						Unify(p.ParameterTypes[i], a.ParameterTypes[i], true);
 					
 					Unify(p.ReturnType, a.ReturnType, true);
 					break;
 			}
 		}
-		
-		private TypeSymbol GetParameterArgument(TypeSymbol parameter, TypeSymbol argument) =>
-			parameter is TypeParameterSymbol && argument is FunctionType { IsRef: true, IsExternal: false } function
-				? typePool.GetPlainFunctionType(function)
-				: argument;
 		
 		private int IndexOf(TypeSymbol type) =>
 			type is TypeParameterSymbol parameter ? parameters.IndexOf(parameter) : -1;

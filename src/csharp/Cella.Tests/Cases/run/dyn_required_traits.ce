@@ -74,7 +74,7 @@ grow: fun(solid: ptr[dyn[Solid]])
 	relabel(solid, solid.label())
 }
 
-apply[K: trait, T: K]: fun(value: imm[T], action: ref fun[imm[dyn[K]] -> f64]) -> f64 => action(value)
+apply[K: trait, T: K]: fun(value: imm[T], action: fun[imm[dyn[K]] -> f64]) -> f64 => action(value)
 
 names: fun(item: Cell[Named]) -> i32 => item.object.name()
 

@@ -32,9 +32,9 @@ Panel: rec
 	}
 }
 
-Filter: rec
+Filter[F: fun[i32 -> bool]]: rec
 {
-	keep: ref fun[i32 -> bool]
+	keep: F
 }
 
 beep: fun
@@ -44,19 +44,19 @@ beep: fun
 
 double: fun(x: i32) -> i32 => x * 2
 
-each: fun(values: array[i32, 3], visit: ref fun[i32])
+each[F: fun[i32]]: fun(values: array[i32, 3], visit: F)
 {
 	for value in values
 		visit(value)
 }
 
-scaled: fun(values: array[i32, 3], factor: i32, visit: ref fun[i32])
+scaled[F: copy + fun[i32]]: fun(values: array[i32, 3], factor: i32, visit: F)
 {
 	each(values, visit)
 	each(values, fun(value) { visit(value * factor) })
 }
 
-pick: fun(first: bool, a: ref fun[-> i32], b: ref fun[-> i32]) -> ref fun[-> i32]
+pick: fun(first: bool, a: imm[dyn[fun[-> i32]]], b: imm[dyn[fun[-> i32]]]) -> imm[dyn[fun[-> i32]]]
 {
 	if first
 		ret a
@@ -64,20 +64,20 @@ pick: fun(first: bool, a: ref fun[-> i32], b: ref fun[-> i32]) -> ref fun[-> i32
 	ret b
 }
 
-filter: fun(keep: ref fun[i32 -> bool]) -> Filter => Filter(keep)
+filter[F: fun[i32 -> bool]]: fun(keep: F) -> Filter[F] => Filter(keep)
 
-transform[T, U]: fun(value: T, f: ref fun[T -> U]) -> U => f(value)
+transform[T, U, F: fun[T -> U]]: fun(value: T, f: F) -> U => f(value)
 
-twice: fun(f: ref fun[ref fun[i32], i32], visit: ref fun[i32])
+twice[G: fun[i32], F: copy + fun[imm[G], i32]]: fun(f: F, visit: G)
 {
-	f(visit, 1)
-	f(visit, 2)
+	f(@visit, 1)
+	f(@visit, 2)
 }
 
-maybe: fun(callback: Option[ref fun[i32]], value: i32)
+maybe: fun(callback: Option[imm[dyn[fun[i32]]]], value: i32)
 {
 	if callback is some(val f)
-		f(value)
+		(*f)(value)
 }
 
 attach: fun(button: ptr[Button], onClick: fun[])
@@ -88,22 +88,24 @@ attach: fun(button: ptr[Button], onClick: fun[])
 main: fun -> i32
 {
 	var total = 0
-	each([1, 2, 3], fun(value) { total += value })
-	scaled([1, 2, 3], 10, fun(value) { total += value })
+	val sum = @total
+	each([1, 2, 3], fun(value) { *sum += value })
+	scaled([1, 2, 3], 10, fun(value) { *sum += value })
 	printf("%d\n", total)
 
-	val run = each
-	run([4, 5, 6], fun(value) { total += value })
-	val visitor = fun(visit: ref fun[i32], value: i32) => visit(value * 100)
-	twice(visitor, fun(value) { total += value })
-	maybe(some(fun(value) { total += value }), 1000)
+	each([4, 5, 6], fun(value) { *sum += value })
+	val add = fun(value: i32) { *sum += value }
+	twice(fun(visit, value) => (*visit)(value * 100), add)
+	maybe(some(@add), 1000)
 	maybe(none, 5)
 	printf("%d\n", total)
 
 	val base = 7
-	val chosen = pick(false, fun => base, fun => base + 1)
+	val lower = fun -> i32 => base
+	val upper = fun -> i32 => base + 1
+	val chosen = pick(false, @lower, @upper)
 	val big = filter(fun(x) => x > base)
-	printf("%d %d %d %d %d\n", chosen(), i32(big.keep(9)), i32(big.keep(3)), transform(3, fun(x) => x + base),
+	printf("%d %d %d %d %d\n", (*chosen)(), i32(big.keep(9)), i32(big.keep(3)), transform(3, fun(x) => x + base),
 		transform(4, double))
 
 	var button = Button(beep)

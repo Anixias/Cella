@@ -10,7 +10,7 @@ Error at implicit_moves.ce:52:49
 
 Hint at implicit_moves.ce:54:1
 53 │ 
-54 │ sites: fun(apply: ref fun[Texture -> i32])
+54 │ sites[F: fun[Texture -> i32]]: fun(apply: F)
      ╘═══╛ 'sites' is never used
 
 Hint at implicit_moves.ce:81:1

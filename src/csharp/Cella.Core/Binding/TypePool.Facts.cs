@@ -407,7 +407,7 @@ public sealed partial class TypePool
 				HasDefault = e.IsExternal || FindCase(e, BigInteger.Zero) is { Fields.IsEmpty: true }
 			},
 			ArrayType => Combine(false, GetParts(type)),
-			ClosureType => Combine(false, GetParts(type)) with { IsCopy = false, HasDefault = false },
+			ClosureType => Combine(false, GetParts(type)) with { HasDefault = false },
 			FunctionType or FStrType => TypeFacts.Plain with { HasDefault = false },
 			TypeParameterSymbol parameter => new(!parameter.IsCopy, parameter.IsCopy, parameter.HasDefault),
 			DynType => new(true, false, false),

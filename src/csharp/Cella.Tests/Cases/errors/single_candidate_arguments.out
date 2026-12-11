@@ -1,7 +1,8 @@
-Error at single_candidate_arguments.ce:15:8
+Error at single_candidate_arguments.ce:15:2
 14 │ var v = 1
 15 │ apply(takeInt, @v)
-           ╘═════╛ Cannot convert type 'fun[i32]' to 'ref fun[ptr[i32]]'
+     ╘═══╛ 'apply' requires 'F: fun[ptr[i32]]'
+         | 'fun[i32]' doesn't implement 'fun[ptr[i32]]'
 
 Error at single_candidate_arguments.ce:16:7
 15 │ apply(takeInt, @v)

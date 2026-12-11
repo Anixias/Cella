@@ -1,0 +1,11 @@
+Error at callback_recursion.ce:6:3
+5 │ if n > 0
+6 │     make(fun => 5, n - 1)
+        ╘══╛ Instantiating 'make' never ends
+
+Error at callback_recursion.ce:15:3
+14 │ if n > 0
+15 │     visit(n - 1, fun(x: i32) => action(x + 1))
+         ╘═══╛ Instantiating 'visit' never ends
+
+[compilation failed]

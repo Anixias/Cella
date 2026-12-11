@@ -1,46 +1,41 @@
-Error at function_parameter_moves.ce:9:18
-8 │ {
-9 │     self.onClick = onClick
-                       ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
-
 Error at function_parameter_moves.ce:41:19
 40 │ {
 41 │     button.onClick = onClick
-                          ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
+                          ╘═════╛ Cannot convert type 'F' to 'fun[]'
 
 Error at function_parameter_moves.ce:46:10
 45 │ {
 46 │     saved = onClick
-                 ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
+                 ╘═════╛ Cannot convert type 'F' to 'fun[]'
 
 Error at function_parameter_moves.ce:47:7
 46 │ saved = onClick
 47 │ keep(onClick)
-          ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
+          ╘═════╛ Cannot convert type 'F' to 'fun[]'
 
 Error at function_parameter_moves.ce:48:21
 47 │ keep(onClick)
 48 │ val local: fun[] = onClick
-                        ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
+                        ╘═════╛ Cannot convert type 'F' to 'fun[]'
 
-Error at function_parameter_moves.ce:51:43
+Error at function_parameter_moves.ce:51:45
 50 │ 
-51 │ back: fun(onClick: ref fun[]) -> fun[] => onClick
-                                               ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
+51 │ back[F: fun[]]: fun(onClick: F) -> fun[] => onClick
+                                                 ╘═════╛ Cannot convert type 'F' to 'fun[]'
 
-Error at function_parameter_moves.ce:53:49
+Error at function_parameter_moves.ce:53:51
 52 │ 
-53 │ wrap: fun(onClick: ref fun[]) -> Plain => Plain(onClick)
-                                                     ╘═════╛ Cannot convert type 'ref fun[]' to 'fun[]'
+53 │ wrap[F: fun[]]: fun(onClick: F) -> Plain => Plain(onClick)
+                                                       ╘═════╛ Cannot convert type 'F' to 'fun[]'
 
 Error at function_parameter_moves.ce:57:2
 56 │ {
 57 │     visit(1, 2)
          ╘═══╛ 'visit' takes one argument
 
-Error at function_parameter_moves.ce:63:24
+Error at function_parameter_moves.ce:63:7
 62 │ val base = 1
 63 │ keep(fun { val copy = base })
-                           ╘══╛ Cannot capture 'base' in 'fun[]'
+          ╘═════════════════════╛ Cannot convert a lambda with captures to 'fun[]'
 
 [compilation failed]

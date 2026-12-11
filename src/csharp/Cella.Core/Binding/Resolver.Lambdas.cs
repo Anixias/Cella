@@ -12,14 +12,14 @@ public sealed partial class Resolver
 	public IResolvedExpressionNode Visit(LambdaExpressionNode node) => ResolveLambda(node, ExpectedType);
 	
 	private IResolvedExpressionNode ResolveLambda(LambdaExpressionNode node, TypeSymbol? expected,
-		bool resolveBody = true, bool isArgument = false, bool infersResult = false,
+		bool resolveBody = true, bool infersResult = false,
 		IReadOnlyCollection<TypeParameterSymbol>? open = null)
 	{
 		var outer = CurrentResolutionContext;
 		var target = expected as FunctionType;
 		var hasInvalidTarget = expected is InvalidType;
 		if (target is not null && target.ParameterTypes.Length != node.Parameters.Length)
-			return Error(node, $"'{(isArgument ? target.PlainName : target.Name)}' takes " +
+			return Error(node, $"'{target.Name}' takes " +
 			                   DescribeParameterCount(target.ParameterTypes.Length), expected);
 		
 		Diagnostics.AddRange(DiagnosticReporter.ReportDuplicates(node.Parameters.Select(static p => p.Identifier),
@@ -72,7 +72,7 @@ public sealed partial class Resolver
 				return Error(node, "Cannot infer the return type", null);
 			
 			var checkpoint = OpenCheckpoint();
-			EnterLambda(outer, CreateLambdaInfo(node, outer, types, NativeSymbols.Void, takesVariadic), target);
+			EnterLambda(outer, CreateLambdaInfo(node, outer, types, NativeSymbols.Void, takesVariadic));
 			var value = AsPlace(MaterializeAsDefault(VisitNode(probe, null)));
 			ExitLambda();
 			Rollback(checkpoint);
@@ -84,7 +84,7 @@ public sealed partial class Resolver
 		if (!resolveBody)
 			return isInvalid ? new ResolvedInvalidExpressionNode(node, expected) : CreateLambdaGroup(info, node);
 		
-		var frame = EnterLambda(outer, info, target);
+		var frame = EnterLambda(outer, info);
 		IResolvedNode body = node.ExpressionBody is { } expression
 			? VisitNode(new ExpressionStatementNode(returnType == NativeSymbols.Void
 				? expression
@@ -99,27 +99,13 @@ public sealed partial class Resolver
 			return new ResolvedInvalidExpressionNode(node, expected);
 		
 		if (frame.Captures.Count == 0)
-		{
-			if (node.Own is { } own && !frame.RejectsCaptures)
-				Diagnostics.Add(DiagnosticFix.Redundant(own.SourceLocation));
-			
 			return CreateLambdaGroup(info, node);
-		}
 		
-		List<(LocalVariableSymbol Binding, VarExpressionNode Use)> captures = node.Own is null
-			? frame.Captures
-			: [..frame.Captures.OrderBy(static capture => GetDeclarationStart(capture.Binding))];
-		
+		var captures = frame.Captures.OrderBy(static capture => GetDeclarationStart(capture.Binding)).ToList();
 		info.Symbol.Captures = [..captures.Select(static capture => capture.Binding)];
-		info.Symbol.OwnsCaptures = node.Own is not null;
-		var signature = _typePool.GetFunctionType(false, types, returnType, node.Own is null, false,
-			takesVariadic);
-		
-		var type = node.Own is null
-			? _typePool.GetLambdaType(signature, info, info.MangledName!)
-			: (TypeSymbol)_typePool.GetClosureType(info,
-				[..captures.Select(static capture => ((PointerType)capture.Binding.Type).BaseType)], signature,
-				info.MangledName!);
+		var type = _typePool.GetClosureType(info,
+			[..captures.Select(static capture => ((PointerType)capture.Binding.Type).BaseType)],
+			_typePool.GetFunctionType(false, types, returnType, false, takesVariadic), info.MangledName!);
 		
 		return new ResolvedClosureExpressionNode(info,
 			[..captures.Select(capture => ResolveSymbolValue(capture.Use, capture.Binding.Captured!))], type, node);
@@ -160,7 +146,9 @@ public sealed partial class Resolver
 		    ResolveCallable([callable], args, MaterializationMode.Overload).HasResult)
 		{
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation,
-				$"Cannot convert type '{callable.ReturnType.Name}' to '{target.Name}'"));
+				HoldsDistinctClosures([callable.ReturnType, target])
+					? "Cannot convert between different lambdas"
+					: $"Cannot convert type '{callable.ReturnType.Name}' to '{target.Name}'"));
 			
 			return true;
 		}
@@ -238,9 +226,9 @@ public sealed partial class Resolver
 		..context.TypeParameters.IsDefault ? [] : context.TypeParameters
 	];
 	
-	private LambdaFrame EnterLambda(ResolutionContext outer, FunctionInfo info, FunctionType? target)
+	private LambdaFrame EnterLambda(ResolutionContext outer, FunctionInfo info)
 	{
-		var frame = new LambdaFrame(outer, target);
+		var frame = new LambdaFrame(outer);
 		_lambdaFrames.Add(frame);
 		_resolutionContexts.Push(outer with
 		{
@@ -290,15 +278,6 @@ public sealed partial class Resolver
 		if (frame.Bindings.TryGetValue(name, out var existing))
 			return existing;
 		
-		if (frame.Target is { IsRef: false } target)
-		{
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation,
-				$"Cannot capture '{name}' in '{target.Name}'"));
-			
-			frame.RejectsCaptures = true;
-			return null;
-		}
-		
 		var outer = frame.Outer.ResolveNear(name);
 		var captured = outer is CapturedSymbol ? Capture(level - 1, node) : outer as VariableSymbol;
 		if (captured is null)
@@ -324,9 +303,9 @@ public sealed partial class Resolver
 	
 	private static bool IsWritable(VariableSymbol variable) => variable switch
 	{
-		LocalVariableSymbol { IsAlias: true } binding => binding.IsMutBinding,
-		LocalVariableSymbol local => local.IsMutable,
-		ParameterSymbol parameter => parameter.Mode != ParameterMode.Imm,
+		LocalVariableSymbol { Captured: not null } binding => binding.IsMutBinding,
+		LocalVariableSymbol local => local is { IsAlias: false, IsMutable: true },
+		ParameterSymbol parameter => parameter.Mode == ParameterMode.Value,
 		_ => false
 	};
 }

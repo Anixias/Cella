@@ -5,20 +5,20 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-run: fun(f: ref fun[-> i32]) -> i32 => f()
-run: fun(f: ref fun[-> str]) -> i32 => 0
+run[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+run[F: fun[-> str]]: fun(f: F) -> i32 => 0
 
 pick: fun(f: fun[i32 -> i32]) -> i32 => 1
-pick: fun(f: ref fun[i64 -> i64]) -> i32 => i32(f(10))
+pick[F: fun[i64 -> i64]]: fun(f: F) -> i32 => i32(f(10))
 
-width: fun(f: ref fun[-> i32]) -> i32 => 1
-width: fun(f: ref fun[-> i64]) -> i32 => 2
+width[F: fun[-> i32]]: fun(f: F) -> i32 => 1
+width[F: fun[-> i64]]: fun(f: F) -> i32 => 2
 
-unsigned: fun(f: ref fun[-> u32]) -> i32 => 1
-unsigned: fun(f: ref fun[-> u64]) -> i32 => 2
+unsigned[F: fun[-> u32]]: fun(f: F) -> i32 => 1
+unsigned[F: fun[-> u64]]: fun(f: F) -> i32 => 2
 
-wide: fun(f: ref fun[-> i64]) -> i32 => 1
-wide: fun(f: ref fun[-> f64]) -> i32 => 2
+wide[F: fun[-> i64]]: fun(f: F) -> i32 => 1
+wide[F: fun[-> f64]]: fun(f: F) -> i32 => 2
 
 main: fun -> i32
 {

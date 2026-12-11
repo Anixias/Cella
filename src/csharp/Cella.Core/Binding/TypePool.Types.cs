@@ -58,7 +58,7 @@ public sealed partial class TypePool
 		if (_lambdaTypes.TryGetValue((shared, lambda), out var existing))
 			return existing;
 		
-		var type = new FunctionType(shared.IsExternal, shared.IsRef, shared.ParameterTypes, shared.ReturnType,
+		var type = new FunctionType(shared.IsExternal, shared.ParameterTypes, shared.ReturnType,
 			shared.IsVariadic, shared.HasVariadicParameter)
 		{
 			Lambda = lambda,
@@ -72,10 +72,10 @@ public sealed partial class TypePool
 	}
 	
 	public FunctionType GetFunctionType(bool isExternal, IEnumerable<TypeSymbol> parameterTypes, TypeSymbol returnType,
-		bool isRef = false, bool isVariadic = false, bool hasVariadicParameter = false)
+		bool isVariadic = false, bool hasVariadicParameter = false)
 	{
 		var parameters = parameterTypes.ToImmutableArray();
-		var existing = _functionTypes.Find(type => type.IsExternal == isExternal && type.IsRef == isRef &&
+		var existing = _functionTypes.Find(type => type.IsExternal == isExternal &&
 		                                           type.IsVariadic == isVariadic &&
 		                                           type.HasVariadicParameter == hasVariadicParameter &&
 		                                           type.ReturnType == returnType &&
@@ -85,7 +85,7 @@ public sealed partial class TypePool
 			return existing;
 		
 		var functionType =
-			new FunctionType(isExternal, isRef, parameters, returnType, isVariadic, hasVariadicParameter);
+			new FunctionType(isExternal, parameters, returnType, isVariadic, hasVariadicParameter);
 		
 		_functionTypes.Add(functionType);
 		var size = isExternal ? StorageSize.Ptr : (ISize)StorageSize.Sum(StorageSize.Ptr, StorageSize.Ptr);
@@ -97,22 +97,11 @@ public sealed partial class TypePool
 			ConversionTable.Add(new FreeConversion(NativeSymbols.VoidPtr, functionType, ConversionKind.Explicit));
 		}
 		
-		if (isRef)
-			ConversionTable.Add(new FreeConversion(
-				GetFunctionType(false, parameters, returnType, false, isVariadic, hasVariadicParameter),
-				functionType,
-				ConversionKind.Implicit));
-		
 		return functionType;
 	}
 	
-	public TypeSymbol GetPassedType(TypeSymbol type, ParameterMode mode) => (mode, type) switch
-	{
-		(ParameterMode.Mut, not InvalidType) => GetPointerType(type),
-		(ParameterMode.Imm, FunctionType { IsExternal: false, IsRef: false } function) =>
-			GetRefFunctionType(function),
-		_ => type
-	};
+	public TypeSymbol GetPassedType(TypeSymbol type, ParameterMode mode) =>
+		mode == ParameterMode.Mut && type is not InvalidType ? GetPointerType(type) : type;
 	
 	public PointerType GetPointerType(TypeSymbol baseType, bool isReadOnly = false)
 	{

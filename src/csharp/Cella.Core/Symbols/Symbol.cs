@@ -152,7 +152,6 @@ public sealed class FunctionSymbol
 	public ImmutableArray<NamePart> QualifiedName { get; internal set; } = [];
 	public ImmutableArray<LocalVariableSymbol> Captures { get; internal set; } = [];
 	public ImmutableArray<ParameterSymbol> KeptParameters { get; internal set; } = [];
-	public bool OwnsCaptures { get; internal set; }
 }
 
 public abstract class TypeSymbol(string name, TypeSymbol? containingType = null, params IEnumerable<Symbol> children)
@@ -470,7 +469,7 @@ public sealed class FunctionGroupType(string functionName, IEnumerable<FunctionI
 	
 	public override int MaterializationCost(TypeSymbol target, MaterializationMode mode) =>
 		target is FunctionType type && Find(type) is { } function
-			? (function.Symbol.IsExternal == type.IsExternal ? 0 : 1) + (type.IsRef ? 1 : 0) +
+			? (function.Symbol.IsExternal == type.IsExternal ? 0 : 1) +
 			  (Matches(function, type) ? 0 : 1)
 			: int.MaxValue;
 }
@@ -478,34 +477,27 @@ public sealed class FunctionGroupType(string functionName, IEnumerable<FunctionI
 public sealed class FunctionType : TypeSymbol
 {
 	public bool IsExternal { get; }
-	public bool IsRef { get; }
 	public ImmutableArray<TypeSymbol> ParameterTypes { get; }
 	public TypeSymbol ReturnType { get; }
 	public bool IsVariadic { get; }
 	public bool HasVariadicParameter { get; }
-	public string PlainName { get; }
 	public FunctionInfo? Lambda { get; init; }
 	public FunctionType? Shared { get; init; }
 	public string? LambdaName { get; init; }
 	
-	public FunctionType(bool isExternal, bool isRef, ImmutableArray<TypeSymbol> parameterTypes, TypeSymbol returnType,
+	public FunctionType(bool isExternal, ImmutableArray<TypeSymbol> parameterTypes, TypeSymbol returnType,
 		bool isVariadic = false, bool hasVariadicParameter = false)
-		: base(BuildName(isExternal, isRef, parameterTypes, returnType, isVariadic, hasVariadicParameter))
+		: base(BuildName(isExternal, parameterTypes, returnType, isVariadic, hasVariadicParameter))
 	{
 		IsExternal = isExternal;
-		IsRef = isRef;
 		ParameterTypes = parameterTypes;
 		ReturnType = returnType;
 		IsVariadic = isVariadic;
 		HasVariadicParameter = hasVariadicParameter;
-		PlainName = isRef
-			? BuildName(isExternal, false, parameterTypes, returnType, isVariadic, hasVariadicParameter)
-			: Name;
 	}
 	
 	public static bool CanStandIn(FunctionType source, FunctionType target) =>
-		!source.IsExternal && !target.IsExternal && (!source.IsRef || target.IsRef) &&
-		SignatureStandsIn(source, target);
+		!source.IsExternal && !target.IsExternal && SignatureStandsIn(source, target);
 	
 	public static bool CanAdapt(TypeSymbol source, TypeSymbol target) =>
 		source is FunctionType { IsExternal: true } external && target is FunctionType { IsExternal: false } function &&
@@ -518,10 +510,9 @@ public sealed class FunctionType : TypeSymbol
 	public static bool ReturnStandsIn(FunctionType source, FunctionType target) =>
 		source.ReturnType == target.ReturnType || source.ReturnType is NeverType && !target.IsExternal;
 	
-	private static string BuildName(bool isExternal, bool isRef, ImmutableArray<TypeSymbol> parameterTypes,
-		TypeSymbol returnType, bool isVariadic, bool hasVariadicParameter)
+	private static string BuildName(bool isExternal, ImmutableArray<TypeSymbol> parameterTypes, TypeSymbol returnType,
+		bool isVariadic, bool hasVariadicParameter)
 	{
-		var prefix = isExternal ? "ext fun" : isRef ? "ref fun" : "fun";
 		var last = hasVariadicParameter ? parameterTypes.Length - 1 : -1;
 		var parameters = string.Join(", ", parameterTypes
 			.Select((type, i) => (i == last ? "..." : "") + type.Name)
@@ -531,7 +522,7 @@ public sealed class FunctionType : TypeSymbol
 			: parameters.Length == 0 ? $"-> {returnType.Name}"
 			: $"{parameters} -> {returnType.Name}";
 		
-		return $"{prefix}[{signature}]";
+		return $"{(isExternal ? "ext fun" : "fun")}[{signature}]";
 	}
 }
 
@@ -541,7 +532,7 @@ public sealed class ClosureType
 	ImmutableArray<TypeSymbol> captureTypes,
 	FunctionType signature,
 	string definitionName
-) : TypeSymbol($"own {signature.Name}")
+) : TypeSymbol(signature.Name)
 {
 	public FunctionInfo Function { get; } = function;
 	public ImmutableArray<TypeSymbol> CaptureTypes { get; } = captureTypes;
@@ -642,6 +633,7 @@ public sealed class LocalVariableSymbol(Token identifier, TypeSymbol type, bool 
 	public bool IsAlias { get; init; }
 	public bool IsPointerBinding { get; init; }
 	public bool IsMutBinding { get; init; }
+	public SourceLocation? FirstWrite { get; set; }
 	public bool IsLoopBinding { get; init; }
 	public bool StartsZeroed { get; init; }
 	public bool IsFilledInPlace { get; init; }
@@ -695,9 +687,7 @@ public static class ParameterModeExtensions
 	public static string Describe(this ParameterMode mode, TypeSymbol passedType) => mode switch
 	{
 		ParameterMode.Mut => $"mut {mode.GetDeclaredType(passedType).Name}",
-		ParameterMode.Imm when passedType is FunctionType function => $"imm {function.PlainName}",
 		ParameterMode.Imm => $"imm {passedType.Name}",
-		_ when passedType is FunctionType function => function.PlainName,
 		_ => passedType.Name
 	};
 }

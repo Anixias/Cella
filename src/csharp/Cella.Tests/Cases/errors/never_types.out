@@ -18,9 +18,9 @@ Error at never_types.ce:16:29
 16 │ elements: fun(values: array[never, 2])
                                  ╘═══╛ 'never' can only be a return type
 
-Error at never_types.ce:20:32
+Error at never_types.ce:20:17
 19 │ 
-20 │ callback: fun(handler: ref fun[never])
-                                    ╘═══╛ 'never' can only be a return type
+20 │ callback[F: fun[never]]: fun(handler: F)
+                     ╘═══╛ 'never' can only be a return type
 
 [compilation failed]

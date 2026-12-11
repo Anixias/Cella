@@ -24,11 +24,11 @@ pick: fun(value: u8) -> i32 => 8
 pick: fun(value: i64) -> i32 => 64
 same[T: copy]: fun(a: T, b: T) -> T => a
 bytes: fun(values: array[u8, 3]) -> i32 => i32(values[0]) + i32(values[1]) + i32(values[2])
-apply: fun(f: ref fun[i32 -> i32]) -> i32 => f(21)
+apply[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(21)
 check: fun(value: Option[i32]) -> i32 => match value { none => 7, some(val v) => v }
 twice: fun(x: i32) -> i32 => x * 2
 twice: fun(x: f64) -> f64 => x * 2.0
-run: fun(visit: ref fun[]) => visit()
+run[F: fun[]]: fun(visit: F) => visit()
 size: fun(value: i32) -> usize => 2
 
 bump: fun(value: ptr[u8])
@@ -113,8 +113,12 @@ loops: fun
 		sum += values[i]
 
 	var total = 0
-	run(fun { total += size(4) })
-	printf("loops %d %d %d %d\n", sum, i32(total), i32(sizeOf(total)), i32(counter()))
+	run(fun
+	{
+		total += size(4)
+		printf("total %d %d\n", i32(total), i32(sizeOf(total)))
+	})
+	printf("loops %d %d\n", sum, i32(counter()))
 }
 
 elements: fun

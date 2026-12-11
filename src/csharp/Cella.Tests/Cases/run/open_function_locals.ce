@@ -9,7 +9,7 @@ ident[T]: fun(x: T) -> T => x
 over: fun(x: i32) -> i32 => x + 1
 over: fun(x: f64) -> i32 => 7
 
-apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply[F: fun[i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(x)
 
 main: fun -> i32
 {

@@ -8,7 +8,6 @@ public sealed class FunctionTypeNode
 	SourceLocation sourceLocation,
 	Token keyword,
 	bool isExternal,
-	bool isRef,
 	IEnumerable<ITypeNode> parameterTypes,
 	ITypeNode? returnType
 ) : ITypeNode
@@ -16,7 +15,6 @@ public sealed class FunctionTypeNode
 	public SourceLocation SourceLocation { get; } = sourceLocation;
 	public Token Keyword { get; } = keyword;
 	public bool IsExternal { get; } = isExternal;
-	public bool IsRef { get; } = isRef;
 	public ImmutableArray<ITypeNode> ParameterTypes { get; } = parameterTypes.ToImmutableArray();
 	public ITypeNode? ReturnType { get; } = returnType;
 	public ImmutableArray<Token?> Ellipses { get; init; } = [];

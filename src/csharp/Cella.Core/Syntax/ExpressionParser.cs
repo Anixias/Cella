@@ -617,15 +617,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	{
 		EnsureStack(index);
 		if (Match(ref index, out var ownKeyword, TokenType.KeywordOwn))
-		{
-			if (Peek(index, TokenType.KeywordFun) && Peek(index + 1, TokenType.OpOpenBracket))
-				throw new ParseException(new Diagnostic(DiagnosticSeverity.Error, ownKeyword.SourceLocation,
-					"Cannot name 'own fun' types"));
-			
-			return !Peek(index + 1, TokenType.OpOpenBracket) && Match(ref index, out var lambda, TokenType.KeywordFun)
-				? ParseLambda(ref index, lambda, ownKeyword)
-				: Own(ownKeyword, ParseOperand(ref index));
-		}
+			return Own(ownKeyword, ParseOperand(ref index));
 		
 		if (Match(ref index, out var atomicKeyword, TokenType.KeywordAtomic))
 			return ParseAtomic(ref index, atomicKeyword);
@@ -818,7 +810,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		return ParsePostfix(ref index, node);
 	}
 	
-	private LambdaExpressionNode ParseLambda(ref int index, Token keyword, Token? own = null)
+	private LambdaExpressionNode ParseLambda(ref int index, Token keyword)
 	{
 		var parameters = new List<LambdaParameterNode>();
 		SourceLocation? emptyParentheses = null;
@@ -841,7 +833,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		}
 		
 		var returnType = Match(ref index, TokenType.OpArrow) ? ParseType(ref index) : null;
-		var (source, range) = (own ?? keyword).SourceLocation;
+		var (source, range) = keyword.SourceLocation;
 		if (IsNextNewline(index) && Peek(index, TokenType.OpFatArrow))
 		{
 			Recover(new Diagnostic(DiagnosticSeverity.Error, Tokens[index].SourceLocation,
@@ -854,7 +846,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 			return new(keyword, parameters, returnType, expression, null,
 				new(source, range.Join(expression.SourceLocation.Range)))
 			{
-				Own = own,
 				EmptyParentheses = emptyParentheses
 			};
 		}
@@ -865,7 +856,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		var block = ParseBlock(ref index, openBrace) ?? new BlockStatementNode(openBrace.SourceLocation, []);
 		return new(keyword, parameters, returnType, null, block, new(source, range.Join(block.SourceLocation.Range)))
 		{
-			Own = own,
 			EmptyParentheses = emptyParentheses
 		};
 	}
@@ -882,8 +872,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	}
 	
 	private bool StartsFunctionType(int index) => Peek(index, TokenType.KeywordFun) ||
-	                                              Peek(index, TokenType.KeywordRef) &&
-	                                              Peek(index + 1, TokenType.KeywordFun) ||
 	                                              Tokens[index] is { Type: TokenType.Identifier, Text: "ext" } &&
 	                                              Peek(index + 1, TokenType.KeywordFun) && !IsNextNewline(index + 1);
 	

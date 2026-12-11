@@ -96,9 +96,13 @@ public sealed partial class Resolver
 					? null
 					: CreateInferenceInput(candidate.ParameterTypes[i], candidate.GetMode(i), arg))
 				.OfType<InferenceInput>()
-				.Concat(chosen.Select(static pair => new InferenceInput(pair.Key, pair.Value) { IsExact = true }));
+				.Concat(chosen.Select(static pair => new InferenceInput(pair.Key, pair.Value) { IsExact = true }))
+				.ToList();
 			
-			var result = _inference.Infer(open, inputs, candidate.ReturnType, ExpectedType);
+			inputs.AddRange(FindBoundFunctions(CreateShape(candidate, open), args, inputs));
+			
+			var result = _inference.Infer(open, inputs, candidate.ReturnType, ExpectedType,
+				GetOuterArguments(info));
 			
 			if (!result.Succeeded)
 			{
@@ -154,7 +158,8 @@ public sealed partial class Resolver
 	
 	private InferenceResult InferOmittedArguments(CallShape shape, IReadOnlyList<IResolvedExpressionNode> args) =>
 		_inference.Infer(shape.Open, CreateInferenceInputs(shape, args),
-			shape.ReturnType is { } returnType ? _typePool.Substitute(returnType, shape.Written) : null, ExpectedType);
+			shape.ReturnType is { } returnType ? _typePool.Substitute(returnType, shape.Written) : null, ExpectedType,
+			shape.Outer);
 	
 	private Dictionary<TypeParameterSymbol, TypeSymbol> ChooseFreeLiteralTypes(FunctionInfo info,
 		ICallable candidate, IReadOnlyList<IResolvedExpressionNode> args, ImmutableArray<TypeParameterSymbol> open)
@@ -264,7 +269,9 @@ public sealed partial class Resolver
 				: CreateInferenceInput(parameter, info.Signature.GetMode(0), literal)
 		];
 		
-		var result = _inference.Infer(open, inputs.OfType<InferenceInput>(), info.Signature.ReturnType, null);
+		var result = _inference.Infer(open, inputs.OfType<InferenceInput>(), info.Signature.ReturnType, null,
+			GetOuterArguments(info));
+		
 		return result.Succeeded && ReportConstraintViolation(open, result.Arguments, static _ => default, info) is null
 			? InstantiateDeclared(info, result.Arguments)
 			: null;
@@ -322,8 +329,6 @@ public sealed partial class Resolver
 		{
 			ResolvedFunctionGroupExpressionNode { Group.Functions: [var single] } when
 				GetOpenTypeParameters(single).IsEmpty => new(parameter, GetArgumentFunctionType(single)),
-			ResolvedFunctionGroupExpressionNode group when FindBoundFunction(parameter, group.Group) is { } bound =>
-				new(parameter, GetArgumentFunctionType(bound)),
 			ResolvedCaseNameExpressionNode => null,
 			_ when type is NeverType or FunctionGroupType or InvalidType => null,
 			_ when type is UntypedType literal => new(parameter, GetDefaultType(arg)) { Literal = literal },
@@ -331,16 +336,25 @@ public sealed partial class Resolver
 		};
 	}
 	
-	private FunctionInfo? FindBoundFunction(TypeSymbol parameter, FunctionGroupType group) =>
-		parameter is TypeParameterSymbol bounded &&
-		_typePool.GetFunctionBounds(bounded)
-			.Where(static bound => !TypePool.FindTypeParameters(bound).Any())
-			.Select(bound => FindFunction(group, bound))
-			.OfType<FunctionInfo>()
-			.Distinct()
-			.ToList() is [var found]
-			? found
-			: null;
+	private IEnumerable<InferenceInput> FindBoundFunctions(CallShape shape,
+		IReadOnlyList<IResolvedExpressionNode?> values, IReadOnlyList<InferenceInput> inputs)
+	{
+		for (var i = 0; i < Math.Min(values.Count, shape.Parameters.Count); i++)
+		{
+			if (shape.Parameters[i] is not TypeParameterSymbol parameter ||
+			    values[i] is not ResolvedFunctionGroupExpressionNode { Group: var group } ||
+			    group.Functions is [var single] && GetOpenTypeParameters(single).IsEmpty ||
+			    FindFunctionBound(parameter, shape) is not { } bound)
+				continue;
+			
+			var map = CreateKnownMap(shape.Open, _inference.InferKnown(shape.Open, inputs, shape.ReturnType,
+				ExpectedType, fixLiterals: true, owner: shape.Outer));
+			
+			if (_typePool.Substitute(bound, map) is FunctionType expected && IsKnown(expected, shape.Open) &&
+			    FindFunction(group, expected) is { } found)
+				yield return new(parameter, GetArgumentFunctionType(found));
+		}
+	}
 	
 	private InferenceInput? ConvertForInference(TypeSymbol parameter, TypeSymbol type, bool isMut)
 	{
@@ -445,7 +459,7 @@ public sealed partial class Resolver
 	{
 		var message = result.Conflicted is { } parameter
 			? HoldsDistinctClosures(result.WrittenCandidates)
-				? $"Cannot infer '{parameter.Name}' for '{name}' from different 'own fun' closures"
+				? $"Cannot infer '{parameter.Name}' for '{name}' from different lambdas"
 				: $"Cannot infer '{parameter.Name}' for '{name}' from {JoinNames(result.WrittenCandidates)}"
 			: $"Cannot infer {JoinNames(result.Missing)} for '{name}'";
 		
@@ -497,13 +511,6 @@ public sealed partial class Resolver
 			_ => null
 		};
 	}
-	
-	private static string JoinWrittenNames(IEnumerable<TypeSymbol> types) =>
-		DiagnosticReporter.JoinNames([
-			..types.Select(static type => type is FunctionType function
-				? function.PlainName
-				: type.Name)
-		]);
 	
 	private Diagnostic? ReportConstraintViolation(ImmutableArray<TypeParameterSymbol> parameters,
 		IReadOnlyList<TypeSymbol> arguments, Func<int, SourceLocation> locate, FunctionInfo? owner = null)

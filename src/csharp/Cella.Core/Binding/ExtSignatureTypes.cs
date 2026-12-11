@@ -52,10 +52,9 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 		
 		if (IsForeign(type))
 		{
-			var (located, locatedNode, location) = Locate(type, node, IsForeign);
+			var (located, _, location) = Locate(type, node, IsForeign);
 			if (IsOwn(location))
-				diagnostics.Add(Report(location,
-					$"Cannot use '{GetWrittenName(located, locatedNode)}' in 'ext' signatures", located,
+				diagnostics.Add(Report(location, $"Cannot use '{located.Name}' in 'ext' signatures", located,
 					typePool.FindForeign(located)!));
 		}
 		else if (FindUnconstrained(type) is { } parameter)
@@ -86,11 +85,6 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 	private bool HasDestructor(TypeSymbol type) => typePool.FindDestructor(type) is not null;
 	
 	private bool HasPlainEnum(TypeSymbol type) => typePool.FindPlainEnum(type) is not null;
-	
-	private static string GetWrittenName(TypeSymbol located, ITypeNode? node) =>
-		located is FunctionType function && node is FunctionTypeNode { IsRef: false }
-			? function.PlainName
-			: located.Name;
 	
 	private bool IsForeign(TypeSymbol type) => typePool.FindForeign(type) is not null;
 	

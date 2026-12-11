@@ -22,12 +22,12 @@ i32: impl Match
 
 Shows[Q]: trait
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
 }
 
 [T]: impl Shows[T]
 {
-	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self)
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
 }
 
 Code: rec
@@ -37,7 +37,7 @@ Code: rec
 
 Code: impl Shows[i32]
 {
-	show: fun(self, check: ref fun[imm[i32] -> bool]) -> bool => check(@self.value)
+	show[F: fun[imm[i32] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
 }
 
 Holder[T]: rec
@@ -47,7 +47,7 @@ Holder[T]: rec
 
 Holder[T: Shows[Q]]: impl Shows[Q]
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool => self.value.show(check)
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
 }
 
 Pair[T]: rec
@@ -72,7 +72,7 @@ Tag: rec
 
 Tag: impl Shows[Holder[Tag]]
 {
-	show: fun(self, check: ref fun[imm[Holder[Tag]] -> bool]) -> bool
+	show[F: fun[imm[Holder[Tag]] -> bool]]: fun(self, check: F) -> bool
 	{
 		val holder = Holder(Tag(self.value + 100))
 		ret check(@holder)
@@ -96,7 +96,7 @@ Echo[T]: rec
 
 Echo[T: Finds[Q]]: impl Shows[Q]
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool => false
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => false
 }
 
 Left[Q]: trait

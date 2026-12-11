@@ -12,7 +12,7 @@ Option[T]: enum
 	none
 	some(value: T)
 
-	map[U]: fun(own self, change: ref fun[T -> U]) -> Option[U]
+	map[U, F: fun[T -> U]]: fun(own self, change: F) -> Option[U]
 	{
 		match self
 		{

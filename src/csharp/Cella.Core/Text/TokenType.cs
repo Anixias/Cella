@@ -60,7 +60,6 @@ public enum TokenType
 	KeywordDrop,
 	KeywordDefer,
 	KeywordPanic,
-	KeywordRef,
 	
 	// Contextual Keywords
 	KeywordMod,
@@ -212,7 +211,6 @@ public static class TokenTypeInfo
 			[TokenType.KeywordDrop] = new("drop", IsKeyword: true),
 			[TokenType.KeywordDefer] = new("defer", IsKeyword: true),
 			[TokenType.KeywordPanic] = new("panic", IsKeyword: true),
-			[TokenType.KeywordRef] = new("ref", IsKeyword: true),
 			
 			[TokenType.KeywordMod] = new("mod", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordUse] = new("use", IsKeyword: true, IsContextual: true),

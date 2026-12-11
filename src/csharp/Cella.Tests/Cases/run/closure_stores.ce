@@ -20,34 +20,41 @@ Box: own rec
 	}
 }
 
-call: fun(f: ref fun[]) => f()
+call[F: fun[]]: fun(f: F) => f()
 
 main: fun -> i32
 {
 	val a = 1
 	var p: imm[i32] = @a
+	val target = @p
 	val b = 5
-	call(fun { p = @b })
+	val five = @b
+	val one = @a
+	call(fun { *target = five })
 	printf("%d\n", (*p))
 
 	val other = "z"
 	var t = Token("a")
-	val f = fun { t.text = other }
+	val token = @t
+	val f = fun { token.text = other }
 	f()
 	printf("%.*s\n", i32(t.text.byteLength), t.text.data)
 
 	var count = 0
-	call(fun { count += 1 })
+	val counter = @count
+	call(fun { *counter += 1 })
 	var q: imm[i32] = @a
-	val g = fun { q = p }
+	val copied = @q
+	val g = fun { *copied = *target }
 	g()
 	printf("%d %d\n", count, (*q))
 
-	call(fun { call(fun { p = @a }) })
+	call(fun { call(fun { *target = one }) })
 	printf("%d\n", (*p))
 
 	var held = Box(1)
-	val replace = fun { held = Box(2) }
+	val box = @held
+	val replace = fun { *box = Box(2) }
 	val before = @held
 	printf("%d\n", before.id)
 	replace()

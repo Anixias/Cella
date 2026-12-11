@@ -38,7 +38,7 @@ tick: ext fun(count: ptr[i32])
 	*count += 1
 }
 
-apply: fun(action: ref fun[ptr[i32], i32], target: ptr[i32])
+apply[F: fun[ptr[i32], i32]]: fun(action: F, target: ptr[i32])
 {
 	action(target, 4)
 }

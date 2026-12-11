@@ -43,4 +43,9 @@ Error at stored_local_addresses.ce:136:15
 136 │     self.data = @value
                       ╘════╛ Cannot keep addresses of locals
 
+Hint at stored_local_addresses.ce:141:7
+140 │ {
+141 │     var last = 0
+              ╘══╛ 'last' is never changed
+
 [compilation failed]

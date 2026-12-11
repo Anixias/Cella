@@ -1,16 +1,16 @@
 Error at owned_callback_arguments.ce:24:30
 23 │ {
 24 │     fill[fun[-> i32]](handlers, visit)
-                                     ╘═══╛ Cannot convert type 'ref fun[-> i32]' to 'fun[-> i32]'
+                                     ╘═══╛ Cannot convert type 'F' to 'fun[-> i32]'
 
-Error at owned_callback_arguments.ce:35:38
+Error at owned_callback_arguments.ce:35:31
 34 │ val base = 3
 35 │ fill[fun[-> i32]](@handlers, fun => base)
-                                         ╘══╛ Cannot capture 'base' in 'fun[-> i32]'
+                                  ╘═════════╛ Cannot convert a lambda with captures to 'fun[-> i32]'
 
-Error at owned_callback_arguments.ce:36:43
+Error at owned_callback_arguments.ce:36:36
 35 │ fill[fun[-> i32]](@handlers, fun => base)
 36 │ saved = pick[fun[-> i32]](answer, fun => base)
-                                              ╘══╛ Cannot capture 'base' in 'fun[-> i32]'
+                                       ╘═════════╛ Cannot convert a lambda with captures to 'fun[-> i32]'
 
 [compilation failed]

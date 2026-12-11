@@ -9,7 +9,7 @@ Text: own rec
 	}
 }
 
-call: fun(f: ref fun[-> i32]) -> i32 => f()
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
 
 consume: fun(text: Text) { }
 

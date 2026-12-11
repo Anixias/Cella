@@ -38,7 +38,7 @@ main: fun -> i32
 	val step = 3
 	val named: Boxed[fun[i32 -> i32]] = twice
 	val plain: Boxed[fun[i32 -> i32]] = fun(x: i32) -> i32 => x + 1
-	val captured: Boxed[fun[i32 -> i32]] = own fun(x: i32) -> i32 => x + step
+	val captured: Boxed[fun[i32 -> i32]] = fun(x: i32) -> i32 => x + step
 	printf("%d %d %d %d %d\n", named(5), plain(5), captured(5), run(twice, 4), run(fun(x: i32) -> i32 => x - 1, 4))
 	ret 0
 }

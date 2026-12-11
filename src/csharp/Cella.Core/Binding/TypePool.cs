@@ -88,7 +88,6 @@ public sealed partial class TypePool
 		OperatorRegistry = operatorRegistry;
 		SizeTable = sizeTable;
 		SizeTable.Completer = Complete;
-		ConversionTable.CallableAs = IsCallableAs;
 		ConversionTable.Completer = CompleteGenericInstance;
 		
 		CreateNativeMembers();

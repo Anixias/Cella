@@ -15,7 +15,7 @@ Texture: own rec
 	}
 }
 
-each: fun(values: array[i32, 3], visit: ref fun[i32])
+each[F: fun[i32]]: fun(values: array[i32, 3], visit: F)
 {
 	for value in values
 		visit(value)
@@ -24,28 +24,28 @@ each: fun(values: array[i32, 3], visit: ref fun[i32])
 main: fun -> i32
 {
 	var total = 0
-	val add = own fun(value: i32) { total += value }
+	val add = fun(value: i32) { total += value }
 	add(5)
 	printf("%d\n", total)
 
 	val grass = Texture(1)
-	val take = own fun { val moved: Texture = grass }
+	val take = fun { val moved: Texture = grass }
 
 	var count = 0
 	each([1, 2, 3], fun(value)
 	{
-		val next = own fun { count += value }
+		val next = fun { count += value }
 	})
 
 	var hits = 0
 	for i in 0..3
 	{
-		val hit = own fun { hits += 1 }
+		val hit = fun { hits += 1 }
 		hit()
 	}
 
-	val step = 3
-	val first = own fun(x: i32) -> i32 => x + step
+	val held = Texture(2)
+	val first = fun(x: i32) -> i32 => x + held.id
 	val second = first
 	ret first(1)
 }

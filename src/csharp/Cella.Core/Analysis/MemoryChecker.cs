@@ -231,9 +231,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 					case WriteEvent write when write.Place.Path.Any(IsComputedIndex):
 						ApplyRequiredDefaults(state, write.Place, paths);
 						if (FindUninitialized(write.Place, state, paths) is { } uninitialized)
-							Report(write.Location,
+							ReportUninitialized(write.Location,
 								$"Cannot assign elements of {uninitialized.Condition} arrays at computed indices",
-								DescribeMoves(write.Location, uninitialized.Moves), write.Place.Root);
+								uninitialized.Moves, write.Place.Root);
 						
 						break;
 					
@@ -413,7 +413,11 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	{
 		if (access.Kind == AccessKind.Move && GetMoveError(access.Place, paths) is { } error)
 		{
-			Report(access.Location, error, [], access.Place.Root);
+			if (access.CopyWrite is { } write)
+				ReportCopyWrite(write, $"'{access.Place.Root.Name}' is used again by the next call", access.Place.Root);
+			else
+				Report(access.Location, error, [], access.Place.Root);
+			
 			return;
 		}
 		
@@ -421,9 +425,28 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 			return;
 		
 		if (FindUninitialized(access.Place, state, paths) is { } uninitialized)
-			Report(access.Location, $"Cannot use {uninitialized.Condition} values",
-				DescribeMoves(access.Location, uninitialized.Moves), access.Place.Root);
+			ReportUninitialized(access.Location, $"Cannot use {uninitialized.Condition} values", uninitialized.Moves,
+				access.Place.Root);
 	}
+	
+	private void ReportUninitialized(SourceLocation location, string message, IEnumerable<MoveSite> moves,
+		VariableSymbol root)
+	{
+		var sites = moves.ToLookup(static move => move.CopyWrite);
+		foreach (var group in sites)
+		{
+			if (group.Key is { } write)
+				ReportCopyWrite(write, $"'{root.Name}' is used on line {location.GetLineColumn().Line}" +
+				                       (group.All(static move => move.CrossedLoop > 0) ? " in a later iteration" : ""),
+					root);
+		}
+		
+		if (sites.Count == 0 || sites.Contains(null))
+			Report(location, message, DescribeMoves(location, sites[null]), root);
+	}
+	
+	private void ReportCopyWrite(SourceLocation write, string hint, VariableSymbol root) =>
+		Report(write, "Cannot write captured copies of locals used later", [hint], root);
 	
 	private static MovePath? FindFillable(Place place, InitState state, MovePaths paths) =>
 		place.Root is not LocalVariableSymbol { IsDeferred: true } &&
@@ -806,7 +829,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 			
 			case AccessEvent { Kind: AccessKind.Move } e when paths.Find(e.Place) is { } path:
 				if (GetMoveError(e.Place, paths) is null)
-					state.Move(path, e.Location);
+					state.Move(path, e.Location, e.CopyWrite);
 				
 				break;
 			

@@ -30,7 +30,7 @@ public sealed partial class Resolver
 		
 		foreach (var (local, types) in settlement.Conflicts)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, local.Identifier.SourceLocation,
-				$"Cannot infer the type of '{local.Identifier.Text}' from {JoinWrittenNames(types)}"));
+				$"Cannot infer the type of '{local.Identifier.Text}' from {JoinNames(types)}"));
 		
 		settledTypes = settlement.Types.ToDictionary();
 		var result = resolve();
@@ -78,9 +78,16 @@ public sealed partial class Resolver
 		if (survey is not { } activeSurvey || IsInvalid(type) || ContainsUntyped(type))
 			return;
 		
-		activeSurvey.Add(new(local, kind, type, null));
+		activeSurvey.Add(new(local, kind, GetLambdaSignature(type), null));
 		Journal(activeSurvey.RemoveLast);
 	}
+	
+	private static TypeSymbol GetLambdaSignature(TypeSymbol type) => type switch
+	{
+		FunctionType { Shared: { } shared } => shared,
+		ClosureType closure => closure.Signature,
+		_ => type
+	};
 	
 	private static bool ContainsUntyped(TypeSymbol type) => type switch
 	{

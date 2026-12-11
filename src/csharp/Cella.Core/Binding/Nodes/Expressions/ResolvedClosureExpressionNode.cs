@@ -8,12 +8,13 @@ public sealed class ResolvedClosureExpressionNode
 (
 	FunctionInfo function,
 	IEnumerable<IResolvedExpressionNode> captures,
-	TypeSymbol type,
+	ClosureType type,
 	IExpressionNode syntax
 ) : IResolvedExpressionNode
 {
 	public FunctionInfo Function { get; } = function;
 	public ImmutableArray<IResolvedExpressionNode> Captures { get; } = captures.ToImmutableArray();
-	public TypeSymbol Type { get; } = type;
+	public ClosureType Type { get; } = type;
+	TypeSymbol IResolvedExpressionNode.Type => Type;
 	public IExpressionNode Syntax { get; } = syntax;
 }

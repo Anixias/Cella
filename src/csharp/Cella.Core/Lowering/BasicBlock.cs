@@ -111,6 +111,7 @@ public sealed class GlobalValue(GlobalInfo global, SourceLocation sourceLocation
 
 public sealed class MoveValue(Value place) : Value(place.Type, false, place.SourceLocation)
 {
+	public SourceLocation? CopyWrite { get; init; }
 	public Value Place { get; } = place;
 }
 
@@ -136,23 +137,6 @@ public sealed class FunctionReferenceValue(FunctionInfo function, TypeSymbol typ
 }
 
 public sealed class ClosureValue
-(
-	FunctionInfo function,
-	IEnumerable<Value> captures,
-	TypeSymbol type,
-	SourceLocation sourceLocation
-) : Value(type, false, sourceLocation)
-{
-	public FunctionInfo Function { get; } = function;
-	public ImmutableArray<Value> Captures { get; } = captures.ToImmutableArray();
-}
-
-public sealed class EnvironmentValue(int index, TypeSymbol type) : Value(type, false, SourceLocation.None)
-{
-	public int Index { get; } = index;
-}
-
-public sealed class OwnClosureValue
 (
 	FunctionInfo function,
 	IEnumerable<Value> captures,

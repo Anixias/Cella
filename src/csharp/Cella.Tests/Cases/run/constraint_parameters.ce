@@ -22,12 +22,12 @@ i64: impl Match
 
 Shows[Q]: trait
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
 }
 
 [T]: impl Shows[T]
 {
-	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self)
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
 }
 
 Holder[T]: rec
@@ -37,7 +37,7 @@ Holder[T]: rec
 
 Holder[T]: impl Shows[T]
 {
-	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self.value)
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
 }
 
 Code: rec
@@ -48,7 +48,7 @@ Code: rec
 
 Code: impl Shows[i64]
 {
-	show: fun(self, check: ref fun[imm[i64] -> bool]) -> bool
+	show[F: fun[imm[i64] -> bool]]: fun(self, check: F) -> bool
 	{
 		val combined = i64(self.high) * 100 + i64(self.low)
 		ret check(@combined)
@@ -69,7 +69,7 @@ Pair[T: Shows[Q: Match]]: impl
 		ret self.first.show(test) || self.second.show(test)
 	}
 
-	count: fun(self, test: ref fun[imm[Q] -> bool]) -> i32
+	count[F: copy + fun[imm[Q] -> bool]]: fun(self, test: F) -> i32
 	{
 		var found = 0
 		if self.first.show(test)
@@ -97,7 +97,7 @@ Map[Holder[S: Shows[Q: Match]], V]: impl
 
 Pair[T: Shows[Item]]: impl
 {
-	any: fun(self, test: ref fun[imm[Item] -> bool]) -> bool => self.first.show(test) || self.second.show(test)
+	any[F: copy + fun[imm[Item] -> bool]]: fun(self, test: F) -> bool => self.first.show(test) || self.second.show(test)
 }
 
 hasFour[X: Shows[i32]]: fun(pair: imm[Pair[X]]) -> bool

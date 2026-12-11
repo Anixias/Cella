@@ -264,7 +264,7 @@ checkPath: pvt fun(path: Path) -> Result[IoError]
 	ret ok
 }
 
-withWidePath[R]: pvt fun(path: Path, action: ref fun[ptr[u16] -> R]) -> R
+withWidePath[R, F: fun[ptr[u16] -> R]]: pvt fun(path: Path, action: F) -> R
 {
 	val length = wideLength(path.bytes).valueOr(0)
 	if length < stackPathLength
@@ -532,7 +532,7 @@ homeDirectoryPath: mod fun -> Result[PathBuffer, IoError]
 	})
 }
 
-queryWide: pvt fun(query: ref fun[ptr[u16], u32 -> u32]) -> Result[PathBuffer, IoError]
+queryWide[F: fun[ptr[u16], u32 -> u32]]: pvt fun(query: F) -> Result[PathBuffer, IoError]
 {
 	var heap = Heap()
 	var buffer: array[u16, stackPathLength]

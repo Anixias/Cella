@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-apply: fun(f: ref fun[-> i32]) -> i32 => f()
+apply[F: fun[-> i32]]: fun(f: F) -> i32 => f()
 
 main: fun -> i32
 {

@@ -133,7 +133,7 @@ captures: fun
 
 	show()
 	val owned = Texture(11)
-	val kept = own fun
+	val kept = fun
 	{
 		val same = @owned
 		printf("own closure %d\n", same.id)

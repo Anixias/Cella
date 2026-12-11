@@ -2,6 +2,7 @@
 using Cella.Core.Binding.Operations;
 using Cella.Core.Lowering;
 using Cella.Core.Symbols;
+using Cella.Core.Text;
 
 namespace Cella.Core.Analysis;
 
@@ -102,7 +103,7 @@ public sealed class EventLinearizer
 			switch (value)
 			{
 				case MoveValue v:
-					AddAccess(v.Place, AccessKind.Move);
+					AddAccess(v.Place, AccessKind.Move, v.CopyWrite);
 					break;
 				
 				case AssignValue v:
@@ -156,10 +157,6 @@ public sealed class EventLinearizer
 					break;
 				
 				case ClosureValue v:
-					AddValues(v.Captures);
-					break;
-				
-				case OwnClosureValue v:
 					AddValues(v.Captures);
 					break;
 				
@@ -231,7 +228,6 @@ public sealed class EventLinearizer
 	{
 		UnaryOpValue { Op: UnaryOperation.AddressOf } v => [v.Operand],
 		ConversionValue v => FindLent(v.Source),
-		ClosureValue v => v.Captures.SelectMany(FindLent),
 		_ => []
 	};
 	
@@ -244,11 +240,11 @@ public sealed class EventLinearizer
 		}
 	}
 	
-	private void AddAccess(Value place, AccessKind kind)
+	private void AddAccess(Value place, AccessKind kind, SourceLocation? copyWrite = null)
 	{
 		AddOperands(place);
 		if (FindPlace(place) is { } target)
-			events.Add(new AccessEvent(target, kind, place.SourceLocation));
+			events.Add(new AccessEvent(target, kind, place.SourceLocation) { CopyWrite = copyWrite });
 	}
 	
 	private void AddOperands(Value place)

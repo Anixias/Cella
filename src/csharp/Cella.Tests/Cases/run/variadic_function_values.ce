@@ -57,13 +57,13 @@ sum: fun(...values: View[i32]) -> i32
 	ret total
 }
 
-forward: fun(sink: ref fun[str, ...View[Arg]], template: str, ...args: View[Arg])
+forward[G: fun[str, ...View[Arg]]]: fun(sink: G, template: str, ...args: View[Arg])
 {
 	sink(template, ...args)
 	sink("extra", 7)
 }
 
-apply[T: copy]: fun(f: ref fun[...View[T] -> T], a: T, b: T) -> T => f(a, b)
+apply[T: copy, G: fun[...View[T] -> T]]: fun(f: G, a: T, b: T) -> T => f(a, b)
 
 bound[F: fun[...View[i32] -> i32]]: fun(f: F) -> i32 => f(4, 5, 6)
 
@@ -85,9 +85,9 @@ main: fun -> i32
 	val lambda: fun[str, ...View[Arg]] = fun(template, args) => printf("lambda %zu\n", args.length)
 	lambda("x", 1, 2, 3)
 
-	var offset = 100
-	val counted: ref fun[...View[i32] -> i32] = fun(values) => i32(values.length) + offset
+	val offset = 100
+	val counted: fun[...View[i32] -> i32] = fun(values) => i32(values.length) + 100
 	printf("%d %d %d\n", counted(1, 2), bound(sum), bound(fun(values) => i32(values.length) * 10))
-	printf("%d\n", bound(own fun(values) => i32(values.length) + offset))
+	printf("%d\n", bound(fun(values) => i32(values.length) + offset))
 	ret 0
 }

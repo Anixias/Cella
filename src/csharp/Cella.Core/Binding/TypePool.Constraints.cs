@@ -118,7 +118,7 @@ public sealed partial class TypePool
 	
 	public static bool IsTraitArgument(TypeSymbol type) => type is TraitType or TypeParameterSymbol { IsTrait: true };
 	
-	public static bool IsFunctionTrait(TypeSymbol type) => type is FunctionType { IsExternal: false, IsRef: false };
+	public static bool IsFunctionTrait(TypeSymbol type) => type is FunctionType { IsExternal: false };
 	
 	private TraitType? FindUnmetTrait(TypeParameterSymbol parameter, TypeSymbol argument,
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? map)

@@ -35,10 +35,5 @@ Hint at redundant_markers.ce:61:1
 61 │ give: fun(texture: Texture) -> Texture
      ╘══╛ 'give' is never used
 
-Hint at redundant_markers.ce:68:15
-67 │ {
-68 │     val double = own fun(x: i32) -> i32 => x * 2
-                      ╘═╛ Redundant 'own'
-
 8
 [exit code 0]

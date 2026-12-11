@@ -18,7 +18,7 @@ public sealed partial class FileParser
 	private static readonly Dictionary<string, TokenType> _topLevelContextualKeywords =
 		BuildContextualKeywords(TokenType.KeywordMod, TokenType.KeywordUse, TokenType.KeywordPub, TokenType.KeywordPvt,
 			TokenType.KeywordExt, TokenType.KeywordRec, TokenType.KeywordEnum, TokenType.KeywordUnion,
-			TokenType.KeywordRef, TokenType.KeywordTrait, TokenType.KeywordImpl);
+			TokenType.KeywordTrait, TokenType.KeywordImpl);
 	
 	private static readonly Dictionary<string, TokenType> _traitListKeywords =
 		BuildContextualKeywords(TokenType.KeywordImpl, TokenType.KeywordReq);
@@ -80,7 +80,7 @@ public sealed partial class FileParser
 	private static readonly HashSet<TokenType> _lifecycleKeywords = [TokenType.KeywordNew, TokenType.KeywordDrop];
 	
 	private static readonly HashSet<string> _bodyDeclarationWords =
-		["fun", "val", "var", "const", "rec", "enum", "union", "trait", "impl", "ext", "pub", "mod", "pvt", "ref"];
+		["fun", "val", "var", "const", "rec", "enum", "union", "trait", "impl", "ext", "pub", "mod", "pvt"];
 	
 	private static readonly HashSet<string> _declarationKinds =
 		["fun", "val", "var", "rec", "enum", "union", "trait", "impl", "op", "prop"];
@@ -522,7 +522,6 @@ public sealed partial class FileParser
 	private bool StartsUnnamedType(int index) =>
 		Tokens[index].Type is TokenType.KeywordImm && !StartsReadOnlyPointerTarget(index) ||
 		Tokens[index].Type is TokenType.KeywordDyn or TokenType.KeywordFun ||
-		Tokens[index].Type is TokenType.KeywordRef or TokenType.KeywordOwn && Peek(index + 1, TokenType.KeywordFun) ||
 		Tokens[index].Text == "ext" && Peek(index + 1, TokenType.KeywordFun);
 	
 	private bool StartsReadOnlyPointerTarget(int index) =>

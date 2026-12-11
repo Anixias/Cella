@@ -46,8 +46,8 @@ main: fun -> i32
 	val double = fun(x: i32) -> i32 => x * 2
 	printf("%d %d %d\n", apply(@add, 1), twice(@add, 1), twice(@double, 3))
 
-	var chosen = fun(x: i32) -> i32 => x + base
-	chosen = fun(x: i32) -> i32 => x - base
+	var chosen = fun(x: i32) -> i32 => x + 10
+	chosen = fun(x: i32) -> i32 => x - 10
 	printf("%d\n", apply(@chosen, 1))
 	{
 		val temporary1 = Holder(1i8)
@@ -55,10 +55,10 @@ main: fun -> i32
 		printf("%d %d\n", mapped(@temporary1, 3), mapped(@temporary2, 3))
 	}
 
-	val typed: Slot[ref fun[i32 -> i32]] = keep(fun(x: i32) -> i32 => x + base)
-	var slot = keep(fun(x: i32) -> i32 => x + base)
-	slot = keep(fun(x: i32) -> i32 => x - base)
-	val caller: Caller[ref fun[i32 -> i32]] = Caller(fun(x: i32) -> i32 => x * base)
+	val typed: Slot[fun[i32 -> i32]] = keep(fun(x: i32) -> i32 => x + 10)
+	var slot = keep(fun(x: i32) -> i32 => x + 10)
+	slot = keep(fun(x: i32) -> i32 => x - 10)
+	val caller = Caller(fun(x: i32) -> i32 => x * base)
 	val direct = Caller(fun(x: i32) -> i32 => x + 1)
 	printf("%d %d %d %d\n", typed.value(1), slot.value(1), caller.call(2), direct.call(2))
 	{

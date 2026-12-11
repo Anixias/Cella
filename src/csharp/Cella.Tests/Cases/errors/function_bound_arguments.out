@@ -3,30 +3,25 @@ Error at function_bound_arguments.ce:31:51
 31 │ misuse[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(true)
                                                        ╘══╛ Cannot convert type 'bool' to 'i32'
 
-Error at function_bound_arguments.ce:42:14
-41 │ {
-42 │     val wrong = twice(5, 1)
+Error at function_bound_arguments.ce:37:14
+36 │ {
+37 │     val wrong = twice(5, 1)
                      ╘═══╛ 'twice' requires 'F: fun[i32 -> i32]'
                          | 'i32' doesn't implement 'fun[i32 -> i32]'
 
-Error at function_bound_arguments.ce:43:20
-42 │ val wrong = twice(5, 1)
-43 │ val fewer = twice(fun => 4, 1)
+Error at function_bound_arguments.ce:38:20
+37 │ val wrong = twice(5, 1)
+38 │ val fewer = twice(fun => 4, 1)
                        ╘══════╛ 'fun[i32 -> i32]' takes one parameter
 
-Error at function_bound_arguments.ce:44:19
-43 │ val fewer = twice(fun => 4, 1)
-44 │ val bad = Holder[ref fun[-> i32]](1)
-                      ╘═════════════╛ 'ref fun[-> i32]' is not a trait
-
-Error at function_bound_arguments.ce:46:2
-45 │ val next = Boxed[fun[-> i32]].of(answer)
-46 │ next(5)
+Error at function_bound_arguments.ce:40:2
+39 │ val next = Boxed[fun[-> i32]].of(answer)
+40 │ next(5)
      ╘══╛ 'next' takes no arguments
 
-Error at function_bound_arguments.ce:47:15
-46 │ next(5)
-47 │ val n: i32 = *next
+Error at function_bound_arguments.ce:41:15
+40 │ next(5)
+41 │ val n: i32 = *next
                   ╘═══╛ Cannot convert type 'dyn[fun[-> i32]]' to 'i32'
 
 [compilation failed]

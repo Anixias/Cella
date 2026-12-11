@@ -31,7 +31,7 @@ store: fun(holder: ptr[Holder], item: Item)
 {
 }
 
-run: fun(f: ref fun[-> i32], owned: Item)
+run[F: fun[-> i32]]: fun(f: F, owned: Item)
 {
 }
 

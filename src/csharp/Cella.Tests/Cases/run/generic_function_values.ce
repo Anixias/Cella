@@ -9,9 +9,9 @@ identity[T]: fun(value: T) -> T => value
 
 score[T: copy]: fun(value: T) -> i32 => 7
 
-apply: fun(value: i32, change: ref fun[i32 -> i32]) -> i32 => change(value)
+apply[F: fun[i32 -> i32]]: fun(value: i32, change: F) -> i32 => change(value)
 
-applyTwice[T]: fun(value: T, change: ref fun[T -> T]) -> T => change(change(value))
+applyTwice[T, F: fun[T -> T]]: fun(value: T, change: F) -> T => change(change(value))
 
 call: fun(callback: ext fun[i32 -> i32], value: i32) -> i32 => callback(value)
 

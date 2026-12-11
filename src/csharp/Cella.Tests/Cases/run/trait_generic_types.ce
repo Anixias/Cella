@@ -12,7 +12,7 @@ Hash: trait
 
 Mapper: trait
 {
-	apply[U]: fun(self, change: ref fun[i32 -> U]) -> U
+	apply[U, F: fun[i32 -> U]]: fun(self, change: F) -> U
 }
 
 Point: rec impl Hash
@@ -51,7 +51,7 @@ Cell: rec impl Mapper
 {
 	value: i32
 
-	apply[V]: fun(self, change: ref fun[i32 -> V]) -> V => change(self.value)
+	apply[V, F: fun[i32 -> V]]: fun(self, change: F) -> V => change(self.value)
 }
 
 describe[T: Hash]: fun(value: imm[T]) -> u64 => value.hash()
@@ -70,7 +70,7 @@ main: fun -> i32
 	{
 		val temporary2 = Pair(1, 2.5)
 		val temporary3 = Cell(5)
-		printf("%llu %lld %lld\n", describe(@temporary2), run(@temporary3), Cell(2).apply[i64](triple))
+		printf("%llu %lld %lld\n", describe(@temporary2), run(@temporary3), Cell(2).apply(triple))
 	}
 	ret 0
 }

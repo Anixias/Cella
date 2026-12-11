@@ -28,9 +28,9 @@ Hint at local_inference.ce:99:6
 99 │ var byte: u8 = 4
          ╘══╛ 'byte' is never changed
 
-Hint at local_inference.ce:129:6
-128 │ 
-129 │ var small: u16 = 9
+Hint at local_inference.ce:133:6
+132 │ 
+133 │ var small: u16 = 9
           ╘═══╛ 'small' is never changed
 
 reads 4 60 8 14 1
@@ -38,6 +38,7 @@ writes 2 1 8
 hi!
 forms 5 6 42 7 5 42
 rules 8 1 20 1 1 20 3 1
-loops 60 2 8 0
+total 2 8
+loops 60 0
 elements 1 3 3 4 15 3 6 6 8
 [exit code 0]

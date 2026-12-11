@@ -87,10 +87,7 @@ public sealed unsafe partial class CodeGenerator
 		LLVMBuilderRef builder)
 	{
 		var lambda = lambdaType.Lambda!.Value;
-		var value = EmitValue(source, builder);
-		if (source != v.Target)
-			value = builder.BuildLoad2(MapTypeSymbol(lambdaType), value, "lambda");
-		
+		EmitValue(source, builder);
 		LLVMValueRef[] args = [..v.Arguments.Select(a => EmitValue(a, builder))];
 		GetFunctionValue(lambda);
 		var known = current.Functions[lambda];
@@ -98,8 +95,13 @@ public sealed unsafe partial class CodeGenerator
 			return EmitCCall(signature, known.FunctionType, known.FunctionValue, lambda.Signature.ParameterTypes,
 				lambda.Signature.ReturnType, [..args], builder);
 		
-		return BuildInternalCall(builder, known.FunctionType, known.FunctionValue, lambdaType.ReturnType,
-			lambda.Symbol.Captures.IsEmpty ? [] : [builder.BuildExtractValue(value, 1, "env")], [..args]);
+		var result = BuildInternalCall(builder, known.FunctionType, known.FunctionValue, lambdaType.ReturnType,
+			[], [..args]);
+		
+		var expected = Substitute(v.Type);
+		return lambdaType.ReturnType is NeverType && expected is not NeverType && expected != NativeSymbols.Void
+			? MapValueType(expected).Undef
+			: result;
 	}
 	
 	private LLVMValueRef EmitCCall(CSignature signature, LLVMTypeRef functionType, LLVMValueRef callee,

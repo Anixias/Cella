@@ -14,7 +14,7 @@ Cell: rec
 
 Cell: impl lib.Shows[i32]
 {
-	show: fun(self, check: ref fun[imm[i32] -> bool]) -> bool => check(@self.value)
+	show[F: fun[imm[i32] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
 }
 
 main: fun -> i32

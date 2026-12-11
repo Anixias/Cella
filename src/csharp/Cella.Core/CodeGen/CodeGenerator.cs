@@ -154,7 +154,7 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 	
 	private bool IsObjectLocal(FunctionSymbol function) =>
 		function.Visibility is Visibility.Private or Visibility.Module &&
-		function.Kind is not (FunctionKind.Destructor or FunctionKind.Constructor) && !function.OwnsCaptures &&
+		function.Kind is not (FunctionKind.Destructor or FunctionKind.Constructor) && function.Captures.IsEmpty &&
 		!_sharedFunctions.Contains(function) && !_inputs.Exports.Contains(function);
 	
 	private bool IsExported(Symbol symbol) => SharesExports && _inputs.Exports.Contains(symbol);

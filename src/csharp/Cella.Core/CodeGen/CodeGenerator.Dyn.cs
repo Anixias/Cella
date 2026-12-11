@@ -151,9 +151,6 @@ public sealed partial class CodeGenerator
 		var calls = _typePool.GetDynCalls(trait);
 		var index = calls.IndexOf(function);
 		if (index < 0)
-			index = calls.Select(_typePool.GetRefFunctionType).ToImmutableArray().IndexOf(function);
-		
-		if (index < 0)
 			throw new InvalidOperationException($"'{trait.Name}' has no call slot for '{function.Name}'");
 		
 		return (uint)(DynTableHeader.Length + _typePool.FindDynMembers(trait.Trait)!.Value.Length +

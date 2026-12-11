@@ -332,6 +332,22 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	}
 	
 	[Fact]
+	public async Task DescribesCapturedNames()
+	{
+		await File.WriteAllTextAsync(SourcePath,
+			"mod test\n\nmain: fun(step: i32) -> i32\n{\n\tvar count = 0\n\tval next = fun -> i32\n\t{\n" +
+			"\t\tcount += step\n\t\tret count\n\t}\n\n\tret next()\n}\n", Token);
+		
+		await InitializeAsync();
+		Assert.Equal(Code("var count: i32"), await HoverAsync(7, 3));
+		Assert.Equal(Code("step: i32"), await HoverAsync(7, 12));
+		Assert.Equal(Code("val next: fun[-> i32]"), await HoverAsync(11, 6));
+		Assert.Equal(4, (int)(await DefinitionAsync(8, 7))!["range"]!["start"]!["line"]!);
+		Assert.Equal(2, (int)(await DefinitionAsync(7, 12))!["range"]!["start"]!["line"]!);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
 	public async Task HoversInPlainTextWhenAsked()
 	{
 		await File.WriteAllTextAsync(SourcePath, NavigationSource, Token);

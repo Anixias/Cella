@@ -5,11 +5,11 @@ Error at ext_closure_types.ce:5:47
 
 Error at ext_closure_types.ce:6:18
 5 │ sort: fun(items: ptr, count: usize, compare: fun[ptr[i32], ptr[i32] -> i32])
-6 │ handler: fun -> ref fun[]
-                    ╘═══════╛ Cannot use 'ref fun[]' in 'ext' signatures
+6 │ handler: fun -> fun[]
+                    ╘═══╛ Cannot use 'fun[]' in 'ext' signatures
 
 Error at ext_closure_types.ce:7:23
-6 │ handler: fun -> ref fun[]
+6 │ handler: fun -> fun[]
 7 │ pair: fun(callbacks: array[fun[], 2])
                          ╘═════════════╛ Cannot use 'array[fun[], 2]' in 'ext' signatures
 

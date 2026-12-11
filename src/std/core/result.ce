@@ -26,7 +26,7 @@ Result[T, E]: pub enum
 		err(_) => fallback
 	}
 	
-	map[U]: fun(own self, selector: ref fun[T -> U]) -> Result[U, E] => match self
+	map[U, F: fun[T -> U]]: fun(own self, selector: F) -> Result[U, E] => match self
 	{
 		ok(val value) => ok(selector(value))
 		err(val error) => err(error)

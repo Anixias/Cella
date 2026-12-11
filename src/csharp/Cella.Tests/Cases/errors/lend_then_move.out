@@ -1,3 +1,8 @@
+Hint at lend_then_move.ce:40:6
+39 │ {
+40 │     var item = Item(1)
+             ╘══╛ 'item' is never changed
+
 Error at lend_then_move.ce:41:8
 40 │ var item = Item(1)
 41 │ view(@item, item)
@@ -22,10 +27,10 @@ Error at lend_then_move.ce:50:9
             ╘════╛ Cannot use partly moved values
                  | Moved on line 50
 
-Error at lend_then_move.ce:53:20
+Error at lend_then_move.ce:53:33
 52 │ val captured = Item(6)
 53 │ run(fun -> i32 => captured.id, captured)
-                       ╘══════╛ Cannot use moved values
-                              | Moved on line 53
+                                    ╘══════╛ Cannot use moved values
+                                           | Moved on line 53
 
 [compilation failed]

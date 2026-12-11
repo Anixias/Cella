@@ -210,9 +210,8 @@ public sealed partial class Lowerer
 			var fields = captures.Select(static capture => ((PointerType)capture.Type).BaseType).ToArray();
 			
 			for (var i = 0; i < captures.Length; i++)
-				Declare(GetOrMakeBlock(), new LocalVarInstruction(captures[i], node.FunctionInfo.Symbol.OwnsCaptures
-					? new ClosureFieldValue(i, fields, captures[i].Type)
-					: new EnvironmentValue(i, captures[i].Type), location));
+				Declare(GetOrMakeBlock(), new LocalVarInstruction(captures[i],
+					new ClosureFieldValue(i, fields, captures[i].Type), location));
 			
 			var signature = node.FunctionInfo.Signature;
 			var parameters = node.FunctionInfo.Symbol.Parameters

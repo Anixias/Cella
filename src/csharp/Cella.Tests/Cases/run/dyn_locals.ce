@@ -69,7 +69,7 @@ shapes: fun
 functions: fun
 {
 	val step = 2
-	val bump = Boxed[fun[ptr[i32]]].of(own fun(value: ptr[i32]) { *value += step })
+	val bump = Boxed[fun[ptr[i32]]].of(fun(value: ptr[i32]) { *value += step })
 	val target = @*bump
 	var v = 1
 	(*target)(@v)

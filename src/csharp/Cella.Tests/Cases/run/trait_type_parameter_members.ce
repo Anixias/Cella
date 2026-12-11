@@ -129,7 +129,7 @@ build[T, F: Factory[T]]: fun -> T => F.make()
 
 Mapper[T]: trait
 {
-	map[U]: fun(self, change: ref fun[T -> U]) -> U
+	map[U, G: fun[T -> U]]: fun(self, change: G) -> U
 	keep: pvt fun(value: T) -> T => value
 }
 
@@ -137,14 +137,14 @@ Cell: rec impl Mapper[i32]
 {
 	value: i32
 
-	map[V]: fun(self, change: ref fun[i32 -> V]) -> V => change(self.value)
+	map[V, G: fun[i32 -> V]]: fun(self, change: G) -> V => change(self.value)
 }
 
 triple: fun(value: i32) -> i64 => value * 3
 
 half: fun(value: i32) -> f64 => f64(value) / 2.0
 
-run[T, M: Mapper[T]]: fun(item: M, change: ref fun[T -> i64]) -> i64 => item.map(change)
+run[T, M: Mapper[T], G: fun[T -> i64]]: fun(item: M, change: G) -> i64 => item.map(change)
 
 main: fun -> i32
 {

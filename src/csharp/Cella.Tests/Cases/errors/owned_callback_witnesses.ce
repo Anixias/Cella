@@ -2,7 +2,7 @@ mod test
 
 Sink: trait
 {
-	take: fun(self, value: ref fun[-> i32]) -> i32
+	take[F: fun[-> i32]]: fun(self, value: F) -> i32
 }
 
 Caller: rec impl Sink

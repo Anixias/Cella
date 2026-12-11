@@ -13,19 +13,14 @@ Error at function_bound_declarations.ce:5:13
 5 │ external[F: ext fun[i32]]: fun(f: F) => f(1)
                 ╘══════════╛ 'ext fun[i32]' is not a trait
 
-Error at function_bound_declarations.ce:7:13
+Error at function_bound_declarations.ce:7:14
 6 │ 
-7 │ borrowed[F: ref fun[i32]]: fun(f: F) => f(1)
-                ╘══════════╛ 'ref fun[i32]' is not a trait
+7 │ call: fun(f: dyn[fun[-> i32]]) -> i32 => f()
+                 ╘══════════════╛ Cannot use 'dyn[fun[-> i32]]' by value
 
-Error at function_bound_declarations.ce:9:14
-8 │ 
-9 │ call: fun(f: dyn[fun[-> i32]]) -> i32 => f()
-                 ╘══════════════╛ Cannot use 'dyn' with function types
-
-Error at function_bound_declarations.ce:13:14
-12 │ {
-13 │     object: ptr[dyn[ext fun[]]]
-                     ╘════════════╛ Cannot use 'dyn' with function types
+Error at function_bound_declarations.ce:11:14
+10 │ {
+11 │     object: ptr[dyn[ext fun[]]]
+                     ╘════════════╛ Cannot use 'dyn' with 'ext fun[]'
 
 [compilation failed]

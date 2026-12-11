@@ -6,7 +6,7 @@ ext
 }
 
 store: fun(f: fun[i32 -> i32]) { }
-call: fun(f: ref fun[-> i32]) -> i32 => f()
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
 
 main: fun -> i32
 {

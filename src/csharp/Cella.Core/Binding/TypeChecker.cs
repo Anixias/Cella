@@ -206,26 +206,35 @@ public sealed class TypeChecker
 	
 	private void MarkChanged(IResolvedExpressionNode place)
 	{
-		if (FindWrittenLocal(place) is { } local)
-			_changedVars.Add(local);
+		if (FindWrittenLocal(place) is not { } written)
+			return;
+		
+		var local = written;
+		while (local.Captured is { } captured)
+		{
+			local.FirstWrite ??= place.Syntax.SourceLocation;
+			if (captured is not LocalVariableSymbol outer)
+				return;
+			
+			local = outer;
+		}
+		
+		_changedVars.Add(local);
 	}
 	
 	private static LocalVariableSymbol? FindWrittenLocal(IResolvedExpressionNode place) => place switch
 	{
-		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol local } => FindCapturedLocal(local),
+		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol local } => local,
 		ResolvedAccessExpressionNode { Member: FieldSymbol } e => FindWrittenLocal(e.Target),
 		ResolvedIndexerExpressionNode { Target.Type: ArrayType } e => FindWrittenLocal(e.Target),
 		ResolvedAssignmentExpressionNode e => FindWrittenLocal(e.Left),
 		ResolvedUnaryOpExpressionNode
 		{
 			Operation.Op: TokenType.OpStar,
-			Operand: ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { Captured: LocalVariableSymbol } local }
-		} => FindCapturedLocal(local),
+			Operand: ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { Captured: not null } local }
+		} => local,
 		_ => null
 	};
-	
-	private static LocalVariableSymbol FindCapturedLocal(LocalVariableSymbol local) =>
-		local.Captured is LocalVariableSymbol captured ? FindCapturedLocal(captured) : local;
 	
 	private void VisitNode(IResolvedStatementNode node) => ((IResolvedStatementNodeVisitor)this).Visit(node);
 	private void VisitNode(IResolvedDeclarationNode node) => ((IResolvedDeclarationNodeVisitor)this).Visit(node);
@@ -647,8 +656,6 @@ public sealed class TypeChecker
 	private static string DescribeImmutableWrite(IResolvedExpressionNode place, VariableSymbol binding) =>
 		binding switch
 		{
-			LocalVariableSymbol { Captured: LocalVariableSymbol { IsDeferred: true } } =>
-				"Cannot assign values in closures",
 			LocalVariableSymbol { IsDeferred: true } when place is not ResolvedVarExpressionNode =>
 				"Cannot assign parts of values",
 			_ => $"Cannot reassign {DescribeImmutable(binding)}"
@@ -656,6 +663,8 @@ public sealed class TypeChecker
 	
 	private static string DescribeImmutable(VariableSymbol binding) => binding switch
 	{
+		LocalVariableSymbol { Captured: ParameterSymbol { Mode: ParameterMode.Mut } self } =>
+			$"captured copies of '{self.Name}'",
 		LocalVariableSymbol { Captured: { } captured } => DescribeImmutable(captured),
 		LocalVariableSymbol { IsLoopBinding: true } => "read-only loop variables",
 		LocalVariableSymbol { IsPatternBinding: true } => "read-only pattern bindings",
@@ -876,7 +885,15 @@ public sealed class TypeChecker
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Source.Syntax.SourceLocation,
 				$"'{enumType.Name}' has no case with the value {value}"));
 		
-		VisitNode(node.Source);
+		if (node is
+		    {
+			    Type: PointerType { IsReadOnly: true },
+			    Source: ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt } address
+		    })
+			VisitUnary(address, false);
+		else
+			VisitNode(node.Source);
+		
 		if (evaluator.FindLostConstant(node) is not var (lost, target))
 			return;
 		
@@ -940,6 +957,15 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedClosureExpressionNode node)
 	{
+		foreach (var capture in node.Captures)
+		{
+			if (!typePool.IsCopy(capture.Type) && capture is not ResolvedVarExpressionNode
+			    {
+				    Symbol: LocalVariableSymbol or ParameterSymbol { Mode: ParameterMode.Value }
+			    })
+				Diagnostics.Add(new(DiagnosticSeverity.Error, capture.Syntax.SourceLocation,
+					$"Cannot copy '{capture.Type.Name}'"));
+		}
 	}
 	
 	public void Visit(ResolvedOwnExpressionNode node)
@@ -1211,13 +1237,15 @@ public sealed class TypeChecker
 		}
 	}
 	
-	public void Visit(ResolvedUnaryOpExpressionNode node)
+	public void Visit(ResolvedUnaryOpExpressionNode node) => VisitUnary(node, true);
+	
+	private void VisitUnary(ResolvedUnaryOpExpressionNode node, bool isWritten)
 	{
-		if (node.Operation?.Op == TokenType.OpAt && node.Type is not PointerType { IsReadOnly: true })
+		var isWritable = node.Operation?.Op == TokenType.OpAt && node.Type is not PointerType { IsReadOnly: true };
+		if (isWritable && isWritten)
 			RecordWritable(node.Operand);
 		
-		if (node.Operation?.Op == TokenType.OpAt && node.Type is not PointerType { IsReadOnly: true } &&
-		    ReportUnwritable(SkipAssignment(node.Operand)) is { } unwritable)
+		if (isWritable && ReportUnwritable(SkipAssignment(node.Operand)) is { } unwritable)
 			Diagnostics.Add(unwritable);
 		
 		VisitNode(node.Operand);

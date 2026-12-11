@@ -9,14 +9,14 @@ Error at variadic_function_types.ce:16:30
 16 │ alone: fun(callback: ext fun[...View[i32]]) {}
                                   ╘══════════╛ Cannot take typed variadic parameters in 'ext' functions
 
-Error at variadic_function_types.ce:17:44
+Error at variadic_function_types.ce:17:28
 16 │ alone: fun(callback: ext fun[...View[i32]]) {}
-17 │ after: fun(callback: ref fun[...View[i32], i32]) {}
-                                                ╘═╛ Cannot take parameters after variadic parameters
+17 │ after[F: fun[...View[i32], i32]]: fun(callback: F) {}
+                                ╘═╛ Cannot take parameters after variadic parameters
 
-Error at variadic_function_types.ce:18:33
-17 │ after: fun(callback: ref fun[...View[i32], i32]) {}
-18 │ plain: fun(callback: ref fun[...i32]) {}
-                                     ╘═╛ 'i32' doesn't meet 'new(imm[T], usize)'
+Error at variadic_function_types.ce:18:17
+17 │ after[F: fun[...View[i32], i32]]: fun(callback: F) {}
+18 │ plain[F: fun[...i32]]: fun(callback: F) {}
+                     ╘═╛ 'i32' doesn't meet 'new(imm[T], usize)'
 
 [compilation failed]

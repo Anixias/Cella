@@ -15,17 +15,18 @@ Text: own rec
 	}
 }
 
-call: fun(f: ref fun[-> imm[Text]]) -> imm[Text] => f()
+call[F: fun[-> imm[Text]]]: fun(f: F) -> imm[Text] => f()
 
 main: fun -> i32
 {
 	var t = Text(1)
-	val r = call(fun -> imm[Text] => @t)
+	val text = @t
+	val r = call(fun -> imm[Text] => text)
 	printf("%d\n", r.id)
-	val g = fun -> i32 => t.id
+	val g = fun -> i32 => text.id
 	t = Text(2)
 	printf("%d\n", g())
-	val s = call(fun -> imm[Text] => @t)
+	val s = call(fun -> imm[Text] => text)
 	printf("%d\n", s.id)
 	ret 0
 }

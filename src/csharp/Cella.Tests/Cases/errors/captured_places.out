@@ -1,0 +1,51 @@
+Hint at captured_places.ce:12:2
+11 │ 
+12 │ grow: fun(mut self)
+     ╘══╛ 'grow' is never used
+
+Error at captured_places.ce:14:19
+13 │ {
+14 │     val add = fun { self.count += 1 }
+                         ╘════════╛ Cannot reassign captured copies of 'self'
+
+Error at captured_places.ce:20:21
+19 │ {
+20 │     val reset = fun { right.count = 0 }
+                           ╘═════════╛ Cannot reassign read-only parameters
+
+Hint at captured_places.ce:35:2
+34 │ 
+35 │ show: fun(self) -> fun[-> i32]
+     ╘══╛ 'show' is never used
+
+Error at captured_places.ce:37:28
+36 │ {
+37 │     val read = fun -> i32 => self.id
+                                  ╘══╛ Cannot copy 'Token'
+
+Hint at captured_places.ce:42:2
+41 │ 
+42 │ take: fun(mut self)
+     ╘══╛ 'take' is never used
+
+Error at captured_places.ce:44:28
+43 │ {
+44 │     val read = fun -> i32 => self.id
+                                  ╘══╛ Cannot copy 'Token'
+
+Error at captured_places.ce:63:12
+62 │ {
+63 │     full(val token) => printf("%d\n", call(fun => token.id))
+                  ╘═══╛ Cannot copy 'Token'
+
+Hint at captured_places.ce:68:1
+67 │ 
+68 │ each: fun(tokens: imm[array[Token, 2]])
+     ╘══╛ 'each' is never used
+
+Error at captured_places.ce:73:32
+72 │ val read = fun -> i32 => token.id
+73 │ val keep = fun { val moved = *token }
+                                  ╘════╛ Cannot move 'Token' values implicitly
+
+[compilation failed]

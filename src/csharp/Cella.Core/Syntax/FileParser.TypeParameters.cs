@@ -176,8 +176,7 @@ public sealed partial class FileParser
 				Report(Tokens[index], "Cannot use 'dyn' types as constraints");
 				return false;
 			}
-			else if (!Peek(index, TokenType.Identifier) && !Peek(index, TokenType.KeywordFun) &&
-			         !Peek(index, TokenType.KeywordRef))
+			else if (!Peek(index, TokenType.Identifier) && !Peek(index, TokenType.KeywordFun))
 			{
 				ReportExpected(index, "a constraint");
 				return Peek(index, TokenType.OpCloseBracket) || Peek(index, TokenType.OpComma);
@@ -252,7 +251,7 @@ public sealed partial class FileParser
 	
 	private bool StartsType(int index) => Peek(index, TokenType.Identifier) || Peek(index, TokenType.KeywordImm) ||
 	                                      Peek(index, TokenType.KeywordDyn) ||
-	                                      Peek(index, TokenType.KeywordFun) || Peek(index, TokenType.KeywordRef);
+	                                      Peek(index, TokenType.KeywordFun);
 	
 	private ITypeNode? ParseConstraintType(ref int index, List<TypeParameterNode>? declared = null)
 	{

@@ -10,7 +10,8 @@ ext
 main: fun -> i32
 {
 	var sum = 0.0
-	lib.each([1.5, 2.5, 3.0], fun(value) { sum += value })
+	val total = @sum
+	lib.each([1.5, 2.5, 3.0], fun(value) { *total += value })
 	printf("%f %d %d\n", sum, lib.count(1.5, 3), lib.count(7, 2))
 	ret 0
 }

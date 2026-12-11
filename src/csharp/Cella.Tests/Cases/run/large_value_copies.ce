@@ -28,7 +28,7 @@ aliased: fun(items: array[i32, 100], other: ptr[array[i32, 100]]) -> i32
 	ret items[0]
 }
 
-called: fun(items: array[i32, 100], change: ref fun[]) -> i32
+called[F: fun[]]: fun(items: array[i32, 100], change: F) -> i32
 {
 	change()
 	ret items[0]
@@ -114,7 +114,8 @@ main: fun -> i32
 
 	var b: array[i32, 100]
 	b[0] = 3
-	val fromClosure = called(b, fun => b[0] = 7)
+	val place = @b
+	val fromClosure = called(b, fun => (*place)[0] = 7)
 	printf("%d %d\n", fromClosure, b[0])
 	ret 0
 }

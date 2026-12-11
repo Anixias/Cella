@@ -385,7 +385,7 @@ public sealed partial class TypePool
 			                                  TryUnify(a.BaseType, b.BaseType, variables, bindings),
 			(ArrayType a, ArrayType b) => TryUnify(GetLengthArgument(a), GetLengthArgument(b), variables, bindings) &&
 			                              TryUnify(a.ElementType, b.ElementType, variables, bindings),
-			(FunctionType a, FunctionType b) => a.IsExternal == b.IsExternal && a.IsRef == b.IsRef &&
+			(FunctionType a, FunctionType b) => a.IsExternal == b.IsExternal &&
 			                                    a.IsVariadic == b.IsVariadic &&
 			                                    a.HasVariadicParameter == b.HasVariadicParameter &&
 			                                    TryUnify([..a.ParameterTypes, a.ReturnType],
@@ -398,18 +398,10 @@ public sealed partial class TypePool
 		};
 	}
 	
-	public FunctionType GetPlainFunctionType(FunctionType function) =>
-		GetFunctionType(function.IsExternal, function.ParameterTypes, function.ReturnType, false,
-			function.IsVariadic, function.HasVariadicParameter);
-	
-	public FunctionType GetRefFunctionType(FunctionType function) =>
-		GetFunctionType(false, function.ParameterTypes, function.ReturnType, true,
-			function.IsVariadic, function.HasVariadicParameter);
-	
 	private FunctionType SubstituteFunctionType(FunctionType function,
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) => GetFunctionType(function.IsExternal,
 		function.ParameterTypes.Select(type => Substitute(type, map)), Substitute(function.ReturnType, map),
-		function.IsRef, function.IsVariadic, function.HasVariadicParameter);
+		function.IsVariadic, function.HasVariadicParameter);
 	
 	private (TypeSymbol[] Types, ParameterMode[] Modes) SubstituteParameters(ImmutableArray<TypeSymbol> types,
 		IReadOnlyList<ParameterMode> modes, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map)

@@ -1,3 +1,8 @@
+Hint at pointer_conversions.ce:37:6
+36 │ {
+37 │     var items = [1, 2, 3]
+             ╘═══╛ 'items' is never changed
+
 3 3 3 5
 1 4
 107 8 107

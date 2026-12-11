@@ -1,6 +1,6 @@
 mod test
 
-each: fun(f: ref fun[i32]) => f(1)
+each[F: fun[i32]]: fun(f: F) => f(1)
 
 main: fun -> i32
 {

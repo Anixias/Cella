@@ -199,7 +199,7 @@ public sealed partial class FileParser
 	{
 		if (Match(ref index, _memberContextualKeywords, TokenType.KeywordProp))
 			return !IsOnSameLine(index) || Tokens[index].Type is TokenType.Identifier or TokenType.KeywordFun
-				or TokenType.KeywordRef or TokenType.KeywordImm or TokenType.OpOpenBrace;
+				or TokenType.KeywordImm or TokenType.OpOpenBrace;
 		
 		return Match(ref index, _memberContextualKeywords, _accessorKeywords) && IsOnSameLine(index) &&
 		       Tokens[index].Type is TokenType.OpOpenParen or TokenType.OpArrow or TokenType.OpFatArrow

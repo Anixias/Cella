@@ -120,7 +120,7 @@ public sealed partial class SignatureCollector
 			
 			for (var i = 0; i < parameters.Length; i++)
 			{
-				if (parameters[i].Ellipsis is null && !IsWrittenRef(parameters[i].Type))
+				if (parameters[i].Ellipsis is null)
 					yield return (info.Signature.GetDeclaredType(i), parameters[i].Type,
 						ExtSignatureTypes.PassesByValue(info.Signature.GetMode(i)), function);
 			}
@@ -129,8 +129,6 @@ public sealed partial class SignatureCollector
 				yield return (info.Signature.ReturnType, returnType, true, function);
 		}
 	}
-	
-	private static bool IsWrittenRef(ITypeNode node) => node is FunctionTypeNode { IsRef: true };
 	
 	public static bool CanRunAsMain(FunctionInfo function) =>
 		function.Symbol is { Kind: FunctionKind.Free, TypeParameters.IsEmpty: true } &&

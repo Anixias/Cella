@@ -28,10 +28,6 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		if (Match(ref index, out var dynKeyword, TokenType.KeywordDyn))
 			return ParseDynType(ref index, dynKeyword);
 		
-		if (Peek(index, TokenType.KeywordOwn) && Peek(index + 1, TokenType.KeywordFun))
-			throw new ParseException(new Diagnostic(DiagnosticSeverity.Error, Tokens[index].SourceLocation,
-				"Cannot name 'own fun' types"));
-		
 		if (TryParseFunctionType(ref index) is { } functionType)
 			return functionType;
 		
@@ -117,8 +113,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 	private DynTypeNode ParseDynType(ref int index, Token keyword)
 	{
 		var openBracket = MatchOpenBracket(ref index);
-		if (!Peek(index, TokenType.Identifier) && !Peek(index, TokenType.KeywordFun) &&
-		    !Peek(index, TokenType.KeywordRef))
+		if (!Peek(index, TokenType.Identifier) && !Peek(index, TokenType.KeywordFun))
 			throw Expected(index, "a trait");
 		
 		var trait = ParseType(ref index);
@@ -184,11 +179,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		var start = index;
 		var mark = KeywordMark;
 		var first = Tokens[index];
-		var isRef = Match(ref index, TokenType.KeywordRef);
-		if (isRef && !Peek(index, TokenType.KeywordFun))
-			throw Expected(index, "'fun'");
-		
-		var isExternal = !isRef && Match(ref index, _externalKeywords, TokenType.KeywordExt);
+		var isExternal = Match(ref index, _externalKeywords, TokenType.KeywordExt);
 		if (!Match(ref index, out var keyword, TokenType.KeywordFun))
 		{
 			index = start;
@@ -226,7 +217,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		
 		var (source, range) = first.SourceLocation;
 		range = range.Join(closeBracket.SourceLocation.Range);
-		return new FunctionTypeNode(new(source, range), keyword, isExternal, isRef, parameterTypes, returnType)
+		return new FunctionTypeNode(new(source, range), keyword, isExternal, parameterTypes, returnType)
 		{
 			Ellipses = [..ellipses],
 			Variadic = variadic

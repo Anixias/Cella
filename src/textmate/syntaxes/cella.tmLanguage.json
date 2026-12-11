@@ -193,11 +193,11 @@
 		"annotations": {
 			"patterns": [
 				{
-					"match": "^\\s*([A-Za-z_]\\w*)\\s*(?=:\\s*(?:(?:pub|pvt|mod|val|var|const|ext|ref|own|dyn)\\s+)*fun\\s*\\[)",
+					"match": "^\\s*([A-Za-z_]\\w*)\\s*(?=:\\s*(?:(?:pub|pvt|mod|val|var|const|ext|dyn)\\s+)*fun\\s*\\[)",
 					"captures": { "1": { "name": "variable.other.member.cella" } }
 				},
 				{
-					"match": "\\b(val|var|const)\\s+([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:ref|dyn|ext)\\s+)*)(?!(?:fun|op)\\b)([A-Za-z_]\\w*)",
+					"match": "\\b(val|var|const)\\s+([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:dyn|ext)\\s+)*)(?!(?:fun|op)\\b)([A-Za-z_]\\w*)",
 					"captures": {
 						"1": { "name": "storage.type.cella" },
 						"2": { "name": "variable.other.cella" },
@@ -207,7 +207,7 @@
 					}
 				},
 				{
-					"match": "^\\s*([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:pub|pvt|mod|val|var|const|ref|dyn)\\s+)*)(?!(?:fun|op|get|set|prop|rec|enum|union|trait|impl|val|var|const|ext|req|for|while|loop|do)\\b)([A-Za-z_]\\w*)(?=\\s*(?:\\[|=|$|//|/\\*))",
+					"match": "^\\s*([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:pub|pvt|mod|val|var|const|dyn)\\s+)*)(?!(?:fun|op|get|set|prop|rec|enum|union|trait|impl|val|var|const|ext|req|for|while|loop|do)\\b)([A-Za-z_]\\w*)(?=\\s*(?:\\[|=|$|//|/\\*))",
 					"captures": {
 						"1": { "name": "variable.other.member.cella" },
 						"2": { "name": "punctuation.separator.colon.cella" },
@@ -225,7 +225,7 @@
 					"endCaptures": { "0": { "name": "punctuation.section.parameters.end.cella" } },
 					"patterns": [
 						{
-							"match": "([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:ref|dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)?",
+							"match": "([A-Za-z_]\\w*)\\s*(:)\\s*((?:(?:dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)?",
 							"captures": {
 								"1": { "name": "variable.parameter.cella" },
 								"2": { "name": "punctuation.separator.colon.cella" },
@@ -238,7 +238,7 @@
 					]
 				},
 				{
-					"match": "(->)\\s*((?:(?:ref|dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)",
+					"match": "(->)\\s*((?:(?:dyn|ext)\\s+)*)(?!fun\\b)([A-Za-z_]\\w*)",
 					"captures": {
 						"1": { "name": "keyword.operator.arrow.cella" },
 						"2": { "patterns": [{ "include": "#keywords" }] },
@@ -283,7 +283,7 @@
 				},
 				{
 					"name": "storage.modifier.cella",
-					"match": "\\b(?:mut|own|ref|dyn)\\b"
+					"match": "\\b(?:mut|own|dyn)\\b"
 				},
 				{
 					"name": "storage.modifier.cella",

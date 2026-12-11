@@ -65,7 +65,7 @@ give: fun(texture: Texture) -> Texture
 
 main: fun -> i32
 {
-	val double = own fun(x: i32) -> i32 => x * 2
+	val double = fun(x: i32) -> i32 => x * 2
 	printf("%d\n", double(4))
 	ret 0
 }

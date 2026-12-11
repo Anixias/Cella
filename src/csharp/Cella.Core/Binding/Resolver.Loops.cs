@@ -153,24 +153,27 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode? ResolveArrayBuild(CallExpressionNode node, ArrayType array, IExpressionNode maker)
 	{
-		var function = _typePool.GetFunctionType(false, [NativeSymbols.UIntSize], array.ElementType, true);
+		var function = _typePool.GetFunctionType(false, [NativeSymbols.UIntSize], array.ElementType);
 		
-		IResolvedExpressionNode make;
+		IResolvedExpressionNode value;
 		if (maker is LambdaExpressionNode lambda)
-			make = CoerceToType(ResolveLambda(lambda, function, true, true), function);
+			value = ResolveLambda(lambda, function);
 		else
 		{
 			var trial = OpenCheckpoint();
-			var value = VisitNode(maker, null);
-			if (value.Type is not (FunctionType or FunctionGroupType))
+			value = VisitNode(maker, null);
+			if (value.Type is not (FunctionType or FunctionGroupType or ClosureType))
 			{
 				Rollback(trial);
 				return null;
 			}
 			
 			Commit(trial);
-			make = CoerceToType(value, function);
 		}
+		
+		var make = value.Type is ClosureType && _typePool.IsCallableAs(value.Type, function)
+			? ResolveCallTarget(value)
+			: CoerceToType(value, function);
 		
 		if (IsInvalid(make))
 			return new ResolvedInvalidExpressionNode(node, array);

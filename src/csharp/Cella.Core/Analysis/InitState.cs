@@ -13,7 +13,11 @@ public enum PathState : byte
 	Moved = 8
 }
 
-public readonly record struct MoveSite(MovePath Path, SourceLocation Location, int Depth = 0, int CrossedLoop = 0);
+public readonly record struct MoveSite(MovePath Path, SourceLocation Location, int Depth = 0, int CrossedLoop = 0)
+{
+	public SourceLocation? CopyWrite { get; init; }
+}
+
 public readonly record struct WriteSite(SourceLocation Location, int CrossedLoop = 0);
 
 public sealed class InitState
@@ -132,8 +136,8 @@ public sealed class InitState
 	public void Write(MovePath path, SourceLocation location) => Fill(path.Index, path.End, PathState.Initialized,
 		ImmutableHashSet<MoveSite>.Empty, [new WriteSite(location)]);
 	
-	public void Move(MovePath path, SourceLocation location) =>
-		Fill(path.Index, path.End, PathState.Moved, [new(path, location)], null);
+	public void Move(MovePath path, SourceLocation location, SourceLocation? copyWrite) =>
+		Fill(path.Index, path.End, PathState.Moved, [new(path, location) { CopyWrite = copyWrite }], null);
 	
 	public InitState Cross(LoopEdge edge)
 	{

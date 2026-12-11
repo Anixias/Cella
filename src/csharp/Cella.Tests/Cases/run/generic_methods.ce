@@ -25,7 +25,7 @@ Cell[T]: rec
 		self.value = value
 	}
 
-	map[U]: fun(own self, change: ref fun[T -> U]) -> Cell[U] => Cell(change(self.value))
+	map[U, F: fun[T -> U]]: fun(own self, change: F) -> Cell[U] => Cell(change(self.value))
 
 	combine[U]: fun(first: T, second: U) -> Pair[T, U] => Pair(first, second)
 }
@@ -57,7 +57,7 @@ main: fun -> i32
 	val wide: Box[i64] = Box(2)
 	val both = Pair(3, true)
 	val mapped = Cell(4).map(double)
-	val explicit = Cell(5).map[i64](double)
+	val explicit = Cell(5).map(fun(x) -> i64 => double(x))
 	val combined = Cell[i8].combine(6, 7)
 	val combine = Cell[i8].combine[i16]
 	val held = Holder(8).wrap(9)

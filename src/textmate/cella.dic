@@ -47,7 +47,6 @@ ptr
 pub
 pvt
 rec
-ref
 req
 ret
 self

@@ -106,7 +106,7 @@ Holder: own enum
 	held(counter: Counter)
 }
 
-apply: fun(make: ref fun[-> Point]) -> i32 => make().sum()
+apply[F: fun[-> Point]]: fun(make: F) -> i32 => make().sum()
 
 main: fun -> i32
 {

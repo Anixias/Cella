@@ -328,7 +328,7 @@ main: fun -> i32
 		ret y * scale
 	}
 
-	val owned = own fun(z: i32) -> i32 => z * scale
+	val owned = fun(z: i32) -> i32 => z * scale
 	val shown: imm[dyn[Show]] = @scale
 	val name = Name(4)
 	printf("main\n")

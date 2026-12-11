@@ -29,6 +29,6 @@ keep[T]: fun(value: T) -> i32 => 0
 
 copies[T: copy]: fun(value: T) -> i32 => 0
 
-holder: fun(f: ref fun[Token -> i32]) -> i32 => 0
+holder[F: fun[Token -> i32]]: fun(f: F) -> i32 => 0
 
 main: fun -> i32 => 0

@@ -145,7 +145,7 @@ public sealed partial class Resolver
 				{
 					Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation,
 						HoldsDistinctClosures(values.Select(static v => v.Type))
-							? "The elements of this array hold different 'own fun' closures"
+							? "The elements of this array are different lambdas"
 							: $"The elements of this array have incompatible types: {JoinTypeNames(values)}"));
 				}
 				

@@ -12,12 +12,12 @@ i32: impl Match
 
 Shows[Q]: pub trait
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
 }
 
 [T]: impl Shows[T]
 {
-	show: fun(self, check: ref fun[imm[T] -> bool]) -> bool => check(@self)
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
 }
 
 Pair[T]: pub rec
@@ -42,7 +42,7 @@ Holder[T]: pub rec
 
 Holder[T: Shows[Q]]: impl Shows[Q]
 {
-	show: fun(self, check: ref fun[imm[Q] -> bool]) -> bool => self.value.show(check)
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
 }
 
 hasSeven: pub fun -> bool

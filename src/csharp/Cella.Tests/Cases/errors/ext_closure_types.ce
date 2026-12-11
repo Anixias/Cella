@@ -3,7 +3,7 @@ mod test
 ext
 {
 	sort: fun(items: ptr, count: usize, compare: fun[ptr[i32], ptr[i32] -> i32])
-	handler: fun -> ref fun[]
+	handler: fun -> fun[]
 	pair: fun(callbacks: array[fun[], 2])
 	nested: fun(callback: ext fun[fun[] -> i32])
 	opaque: fun(callback: ptr[fun[]])

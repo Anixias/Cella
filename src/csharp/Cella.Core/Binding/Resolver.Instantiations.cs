@@ -200,8 +200,7 @@ public sealed partial class Resolver
 		NamedTypeSymbol named => named.TypeArguments.Any(argument => Mentions(argument, parameter)),
 		PointerType pointer => Mentions(pointer.BaseType, parameter),
 		ArrayType array => Mentions(array.ElementType, parameter),
-		FunctionType function => function.ParameterTypes.Append(function.ReturnType)
-			.Any(part => Mentions(part, parameter)),
+		FunctionType or ClosureType => TypePool.FindTypeParameters(type).Contains(parameter),
 		_ => false
 	};
 	

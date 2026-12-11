@@ -188,7 +188,7 @@ checkPath: pvt fun(path: Path) -> Result[IoError]
 	ret ok
 }
 
-withBytePath[R]: pvt fun(path: Path, action: ref fun[ptr[u8] -> R]) -> R
+withBytePath[R, F: fun[ptr[u8] -> R]]: pvt fun(path: Path, action: F) -> R
 {
 	if path.length < stackPathLength
 	{

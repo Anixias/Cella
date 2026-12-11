@@ -6,29 +6,29 @@ ext
 	qsort: fun(base: ptr, count: usize, size: usize, compare: ext fun[ptr[i32], ptr[i32] -> i32])
 }
 
-apply: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
+apply[F: fun[i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(x)
 
-each: fun(values: array[i32, 3], visit: ref fun[i32])
+each[F: fun[i32]]: fun(values: array[i32, 3], visit: F)
 {
 	for value in values
 		visit(value)
 }
 
-bumpAll: fun(values: ptr[array[i32, 3]], bump: ref fun[ptr[i32]])
+bumpAll[F: fun[ptr[i32]]]: fun(values: ptr[array[i32, 3]], bump: F)
 {
 	for @value in *values
 		bump(value)
 }
 
-call: fun(f: ref fun[-> i32]) -> i32 => f()
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
 
-run: fun(f: ref fun[]) => f()
+run[F: fun[]]: fun(f: F) => f()
 
-transform[T, U]: fun(value: T, f: ref fun[T -> U]) -> U => f(value)
+transform[T, U, F: fun[T -> U]]: fun(value: T, f: F) -> U => f(value)
 
-pick: fun(f: ref fun[i32 -> i32], x: i32) -> i32 => f(x)
-pick: fun(f: ref fun[i32, i32 -> i32], x: i32) -> i32 => f(x, x)
-pick: fun(f: ref fun[str -> i32], x: str) -> i32 => f(x)
+pick[F: fun[i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(x)
+pick[F: fun[i32, i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(x, x)
+pick[F: fun[str -> i32]]: fun(f: F, x: str) -> i32 => f(x)
 
 main: fun -> i32
 {

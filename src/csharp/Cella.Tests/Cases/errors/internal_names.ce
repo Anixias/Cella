@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-run: fun(f: ref fun[i32])
+run[F: fun[i32]]: fun(f: F)
 {
 	f(1)
 }

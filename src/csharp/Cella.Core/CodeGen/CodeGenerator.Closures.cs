@@ -24,23 +24,6 @@ public sealed partial class CodeGenerator
 	
 	private LLVMValueRef EmitClosure(ClosureValue closure, LLVMBuilderRef builder)
 	{
-		var environmentType = LLVMTypeRef.CreateArray(OpaquePointer, (uint)closure.Captures.Length);
-		var environment = BuildEntryAlloca(builder, environmentType, "environment");
-		for (var i = 0; i < closure.Captures.Length; i++)
-		{
-			var index = LLVMValueRef.CreateConstInt(_context.Int32Type, (ulong)i);
-			var slot = builder.BuildGEP2(environmentType, environment, new[] { Int32Zero, index }, "capture");
-			builder.BuildStore(EmitValue(closure.Captures[i], builder), slot);
-		}
-		
-		var value = builder.BuildInsertValue(MapTypeSymbol(closure.Type).Undef, GetFunctionValue(closure.Function), 0,
-			"closure");
-		
-		return builder.BuildInsertValue(value, environment, 1, "closure");
-	}
-	
-	private LLVMValueRef EmitOwnClosure(OwnClosureValue closure, LLVMBuilderRef builder)
-	{
 		var closureType = MapTypeSymbol(closure.Type);
 		if (IsLarge(closure.Type))
 		{
@@ -67,15 +50,6 @@ public sealed partial class CodeGenerator
 		var environmentType = _context.GetStructType([..capture.Fields.Select(MapTypeSymbol)], false);
 		return builder.BuildStructGEP2(environmentType, currentFunction.FunctionValue.GetParam(0), (uint)capture.Index,
 			"capture");
-	}
-	
-	private LLVMValueRef EmitEnvironment(EnvironmentValue capture, LLVMBuilderRef builder)
-	{
-		var index = LLVMValueRef.CreateConstInt(_context.Int32Type, (ulong)capture.Index);
-		var slot = builder.BuildGEP2(OpaquePointer, currentFunction.FunctionValue.GetParam(0), new[] { index },
-			"capture");
-		
-		return builder.BuildLoad2(OpaquePointer, slot, "capture");
 	}
 	
 	private LLVMValueRef Int32Zero => LLVMValueRef.CreateConstInt(_context.Int32Type, 0);

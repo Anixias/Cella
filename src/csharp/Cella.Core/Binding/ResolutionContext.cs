@@ -734,7 +734,7 @@ public readonly struct ResolutionContext
 		FunctionTypeNode n => ResolveFunctionType(n),
 		ReadOnlyPointerTypeNode { Target: { } target } => ResolveReadOnlyPointer(ResolveType(target)),
 		ReadOnlyPointerTypeNode => NativeSymbols.ReadOnlyVoidPtr,
-		DynTypeNode { Trait: FunctionTypeNode } n => ReportFunctionDyn(n),
+		DynTypeNode { Trait: FunctionTypeNode function } n => ResolveFunctionDyn(n, function),
 		DynTypeNode n => ResolveTraitReference(n.Trait) switch
 		{
 			TraitType trait => TypePool.GetDynType(trait),
@@ -747,9 +747,13 @@ public readonly struct ResolutionContext
 	private TypeSymbol ResolveReadOnlyPointer(TypeSymbol target) =>
 		target is InvalidType ? target : TypePool.GetPointerType(target, true);
 	
-	private TypeSymbol ReportFunctionDyn(DynTypeNode node)
+	private TypeSymbol ResolveFunctionDyn(DynTypeNode node, FunctionTypeNode functionNode)
 	{
-		Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, "Cannot use 'dyn' with function types"));
+		var function = ResolveFunctionType(functionNode);
+		if (!function.IsExternal)
+			return TypePool.GetDynType(function);
+		
+		Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, $"Cannot use 'dyn' with '{function.Name}'"));
 		return NativeSymbols.Invalid;
 	}
 	
@@ -760,15 +764,14 @@ public readonly struct ResolutionContext
 			parameterTypes[i] = ResolveType(node.ParameterTypes[i]);
 		
 		var returnType = node.ReturnType is { } returnTypeNode ? ResolveReturnType(returnTypeNode) : NativeSymbols.Void;
-		var functionType = TypePool.GetFunctionType(node.IsExternal, parameterTypes, returnType, node.IsRef,
+		var functionType = TypePool.GetFunctionType(node.IsExternal, parameterTypes, returnType,
 			node.Variadic is not null, TakesVariadicParameter(node, parameterTypes));
 		
 		if (functionType.IsExternal && ExtSignatureTypes is { } signatureTypes)
 		{
 			for (var i = 0; i < node.ParameterTypes.Length; i++)
 			{
-				if (node.Ellipses[i] is null &&
-				    node.ParameterTypes[i] is not FunctionTypeNode { IsRef: true })
+				if (node.Ellipses[i] is null)
 					signatureTypes.Add(parameterTypes[i], node.ParameterTypes[i], true);
 			}
 			

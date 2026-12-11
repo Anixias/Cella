@@ -1,0 +1,105 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+show: fun(value: imm[i32]) -> i32 => *value
+
+Counter: rec
+{
+	count: i32
+
+	next: fun(self) -> i32 => call(fun => self.count + 1)
+
+	grow: fun(mut self) -> i32
+	{
+		val me = @self
+		val before = fun -> i32 => self.count
+		call(fun
+		{
+			me.count += 5
+			ret 0
+		})
+
+		ret before()
+	}
+
+	raised: fun(own self) -> i32 => call(fun
+	{
+		self.count += 10
+		ret self.count
+	})
+
+	+: op(left: Counter, right: Counter) -> i32 => call(fun => left.count + right.count)
+}
+
+Shape: enum
+{
+	circle(radius: i32)
+	none
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+
+	read: fun(self) -> i32
+	{
+		val me = @self
+		ret call(fun => me.id)
+	}
+
+	finish: fun(own self) -> i32 => call(fun => self.id)
+}
+
+limit: fun(n: i32) -> i32
+{
+	val next = fun -> i32
+	{
+		n += 1
+		ret n
+	}
+
+	next()
+	ret next()
+}
+
+main: fun -> i32
+{
+	var counter = Counter(1)
+	printf("%d %d", counter.next(), counter.grow())
+	printf(" %d %d %d\n", counter.count, counter.raised(), counter + Counter(2))
+
+	match Shape.circle(4)
+	{
+		circle(val radius) => printf("%d\n", call(fun => radius * 2))
+		none => printf("none\n")
+	}
+
+	var total = 0
+	for value in [1, 2, 3]
+		total += call(fun => value * 10)
+
+	var seen = 3
+	val look = fun -> i32 => show(@seen)
+	printf("%d %d %d %d\n", total, limit(5), look(), seen)
+
+	var step = 1
+	val add = fun(x: i32) -> i32 => x + step
+	step = 100
+	printf("%d %d\n", add(1), step)
+
+	val token = Token(7)
+	printf("%d\n", token.read())
+	printf("%d\n", token.finish())
+	ret 0
+}

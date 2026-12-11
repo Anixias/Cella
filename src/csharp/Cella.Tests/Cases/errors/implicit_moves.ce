@@ -51,7 +51,7 @@ take: fun(texture: Texture) -> i32 => texture.id
 
 look: fun(texture: imm[Texture]) -> i32 => take(*texture)
 
-sites: fun(apply: ref fun[Texture -> i32])
+sites[F: fun[Texture -> i32]]: fun(apply: F)
 {
 	val a = Texture(1)
 	take(a)

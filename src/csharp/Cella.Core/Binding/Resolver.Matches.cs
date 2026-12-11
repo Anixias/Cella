@@ -172,7 +172,7 @@ public sealed partial class Resolver
 		{
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Keyword.SourceLocation,
 				HoldsDistinctClosures(arms.Select(static v => v.Type))
-					? "The arms of this match hold different 'own fun' closures"
+					? "The arms of this match are different lambdas"
 					: $"The arms of this match have incompatible types: {JoinTypeNames(arms)}"));
 			
 			type = NativeSymbols.Invalid;

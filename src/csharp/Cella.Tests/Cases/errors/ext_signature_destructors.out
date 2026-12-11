@@ -50,9 +50,9 @@ Error at ext_signature_destructors.ce:42:34
 42 │ echo: ext fun(buffer: Buffer) -> Buffer => buffer
                                       ╘════╛ Cannot use types with destructors in 'ext' signatures
 
-Error at ext_signature_destructors.ce:43:40
+Error at ext_signature_destructors.ce:43:24
 42 │ echo: ext fun(buffer: Buffer) -> Buffer => buffer
-43 │ forward: fun(callback: ref fun[ext fun[Buffer]]) {}
-                                            ╘════╛ Cannot use types with destructors in 'ext' signatures
+43 │ forward[F: fun[ext fun[Buffer]]]: fun(callback: F) {}
+                            ╘════╛ Cannot use types with destructors in 'ext' signatures
 
 [compilation failed]

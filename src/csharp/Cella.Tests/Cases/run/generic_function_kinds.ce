@@ -14,9 +14,8 @@ main: fun -> i32
 {
 	val f = first(neg, abs)
 	val g = second(neg, abs)
-	val n = 3
-	val h = first(fun -> i32 => n, fun -> i32 => 1)
-	val k = second(fun -> i32 => n, fun -> i32 => 1)
+	val h = first(fun -> i32 => 3, fun -> i32 => 1)
+	val k = second(fun -> i32 => 3, fun -> i32 => 1)
 	val wide = first(1, 2i64)
 	printf("%d %d %d %d %lld\n", f(5), g(-6), h(), k(), wide)
 	ret 0

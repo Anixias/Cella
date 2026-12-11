@@ -5,7 +5,7 @@ ext
 	printf: fun(format: cstr, ...) -> i32
 }
 
-transform[T, U]: fun(value: T, f: ref fun[T -> U]) -> U => f(value)
+transform[T, U, F: fun[T -> U]]: fun(value: T, f: F) -> U => f(value)
 
 main: fun -> i32
 {

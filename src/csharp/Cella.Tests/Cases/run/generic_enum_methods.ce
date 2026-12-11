@@ -21,7 +21,7 @@ Option[T]: enum
 		}
 	}
 
-	map[U]: fun(own self, change: ref fun[T -> U]) -> Option[U]
+	map[U, F: fun[T -> U]]: fun(own self, change: F) -> Option[U]
 	{
 		match self
 		{

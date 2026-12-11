@@ -1,4 +1,5 @@
-﻿using Cella.Core.Binding.Nodes;
+﻿using Cella.Core.Binding.Conversions;
+using Cella.Core.Binding.Nodes;
 using Cella.Core.Symbols;
 using Cella.Core.Syntax.Nodes;
 using Cella.Core.Text;
@@ -71,8 +72,8 @@ public sealed partial class Resolver
 			return callee;
 		
 		if (_typePool.GetCallableSignatures(callee.Type) is [var signature])
-			return new ResolvedConversionExpressionNode(callee,
-				_conversionTable.FindImplicit(callee.Type, _typePool.GetRefFunctionType(signature))!, callee.Syntax);
+			return new ResolvedConversionExpressionNode(callee, new CallableConversion(callee.Type, signature),
+				callee.Syntax);
 		
 		return dereferences && FindDereference(callee.Type, ParameterMode.Value) is not null
 			? ResolveCallTarget(ResolveDereference(TokenType.OpStar, callee, callee.Syntax), false)
@@ -325,7 +326,7 @@ public sealed partial class Resolver
 	{
 		var signature = function.Signature;
 		return _typePool.GetFunctionType(function.Symbol.IsExternal, signature.ParameterTypes,
-			signature.ReturnType, false, signature.IsVariadic, signature.HasVariadicParameter);
+			signature.ReturnType, signature.IsVariadic, signature.HasVariadicParameter);
 	}
 	
 	private IResolvedExpressionNode MaterializeFunction(ResolvedFunctionGroupExpressionNode node, TypeSymbol target)
@@ -391,7 +392,7 @@ public sealed partial class Resolver
 			.Select((parameter, i) => new InferenceInput(parameter, type.ParameterTypes[i]) { IsExact = true })
 			.Append(new(signature.ReturnType, type.ReturnType) { IsExact = true });
 		
-		var result = _inference.Infer(open, inputs, null, null);
+		var result = _inference.Infer(open, inputs, null, null, GetOuterArguments(function));
 		return result.Succeeded ? result : null;
 	}
 	

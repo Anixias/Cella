@@ -373,11 +373,6 @@ public sealed class ExportSurface
 				WalkValues(closure.Captures);
 				break;
 			
-			case OwnClosureValue closure:
-				ReachFunction(closure.Function);
-				WalkValues(closure.Captures);
-				break;
-			
 			case IndirectCallValue call:
 				WalkValue(call.Target);
 				WalkValues(call.Arguments);

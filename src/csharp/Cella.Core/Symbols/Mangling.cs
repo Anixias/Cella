@@ -86,13 +86,13 @@ public static class Mangling
 			$"array[{MangleType(array.ElementType, modules)};{length.Name}]",
 		ValueArgumentType value => value.Value.ToString(),
 		ArrayType array => $"array[{MangleType(array.ElementType, modules)};{array.Length}]",
-		FunctionType { Lambda.TypeArguments.IsDefaultOrEmpty: true, LambdaName: { } name } => $"ref[{name}]",
+		FunctionType { Lambda.TypeArguments.IsDefaultOrEmpty: true, LambdaName: { } name } => $"lambda[{name}]",
 		FunctionType { Lambda: { } lambda, LambdaName: { } name } =>
-			$"ref[{MangleInstantiation(name, lambda.TypeArguments, modules)}]",
+			$"lambda[{MangleInstantiation(name, lambda.TypeArguments, modules)}]",
 		FunctionType function => MangleFunctionType(function, modules),
-		ClosureType { Function.TypeArguments.IsDefaultOrEmpty: true } closure => $"own[{closure.DefinitionName}]",
+		ClosureType { Function.TypeArguments.IsDefaultOrEmpty: true } closure => $"lambda[{closure.DefinitionName}]",
 		ClosureType closure =>
-			$"own[{MangleInstantiation(closure.DefinitionName, closure.Function.TypeArguments, modules)}]",
+			$"lambda[{MangleInstantiation(closure.DefinitionName, closure.Function.TypeArguments, modules)}]",
 		_ when modules?.FindModule(type) is { } module =>
 			$"{QualifyAssembly(modules.FindAssembly(type))}{module.ModuleName.Text}.{MangleName(type, modules)}",
 		_ => type.Name
@@ -117,6 +117,6 @@ public static class Mangling
 			: parameters.Length == 0 ? $"-> {returnType}"
 			: $"{parameters} -> {returnType}";
 		
-		return $"{(function.IsExternal ? "ext fun" : function.IsRef ? "ref fun" : "fun")}[{signature}]";
+		return $"{(function.IsExternal ? "ext fun" : "fun")}[{signature}]";
 	}
 }

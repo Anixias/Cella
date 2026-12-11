@@ -119,6 +119,9 @@ public sealed partial class SignatureCollector
 		var used = GetFunctionInfo(function).Signature.ParameterTypes
 			.Skip(function.Kind == FunctionKind.Method ? 1 : 0)
 			.SelectMany(TypePool.FindTypeParameters)
+			.SelectMany(parameter => _typePool.GetFunctionBounds(parameter)
+				.SelectMany(TypePool.FindTypeParameters)
+				.Append(parameter))
 			.ToHashSet();
 		
 		return impl.FreeParameters.FirstOrDefault(parameter => !used.Contains(parameter));

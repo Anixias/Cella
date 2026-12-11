@@ -132,7 +132,6 @@ public sealed partial class LanguageServerTests
 	[InlineData("Sorted: trait req Ord + ‸Eq", "Sorted: trait req Ord", "Remove redundant 'Eq'")]
 	[InlineData("texture: ‸req Texture", "texture: Texture", "Remove redundant 'req'")]
 	[InlineData("within[T: ‸Eq + Ord]", "within[T: Ord]", "Remove redundant 'Eq'")]
-	[InlineData("val double = ‸own fun", "val double = fun", "Remove redundant 'own'")]
 	public async Task RemovesRedundantMarkers(string marked, string replacement, string title)
 	{
 		var source = (await File.ReadAllTextAsync(Path.Combine(GoldenTests.GetSourceDirectory(), "Cases", "run",
@@ -633,6 +632,21 @@ public sealed partial class LanguageServerTests
 		Assert.Equal("mod test\n\nmakeValue: fun -> i32 => 1\n\nmain: fun -> i32 => makeValue()\n",
 			await FixAsync("mod test\n\nmake_‸value: fun -> i32 => 1\n\nmain: fun -> i32 => make_value()\n",
 				"Rename to 'makeValue'"));
+		
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task RenamesCapturedNames()
+	{
+		const string source =
+			"mod test\n\nmain: fun -> i32\n{\n\tval st‸ep = 2\n\tval next = fun(x: i32) -> i32 => x + step\n\tret next(step)\n}\n";
+		
+		var renamed =
+			await RequestAtCursorAsync("textDocument/rename", source, new JsonObject { ["newName"] = "size" });
+		
+		Assert.Equal(source.Replace("‸", "").Replace("step", "size"),
+			Apply(source.Replace("‸", ""), (JsonArray)renamed["result"]!["changes"]![SourceUri]!));
 		
 		Assert.Equal(0, await ShutDownAsync());
 	}
