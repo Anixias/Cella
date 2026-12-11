@@ -20,6 +20,8 @@ public sealed class TypeChecker
 )
 	: IResolvedStatementNodeVisitor, IResolvedDeclarationNodeVisitor, IResolvedExpressionNodeVisitor
 {
+	private const int LargeCopyBytes = 256;
+	
 	public DiagnosticList Diagnostics { get; } = new();
 	public IReadOnlySet<FunctionSymbol> FunctionValues => _functionValues;
 	
@@ -101,14 +103,20 @@ public sealed class TypeChecker
 		{
 			diagnostics.AddRange(_keptAddresses.FindLocals(value)
 				.Select(static address => new Diagnostic(DiagnosticSeverity.Error, address.Syntax.SourceLocation,
-					"Cannot return addresses of locals")));
+					$"Cannot return addresses of {DescribeAddressed(address)}")));
 		}
 		
 		_returnedValues.Clear();
 		foreach (var (address, diagnostics) in _keptAddresses.FindStoredLocals())
 			diagnostics.Add(new(DiagnosticSeverity.Error, address.Syntax.SourceLocation,
-				"Cannot keep addresses of locals"));
+				$"Cannot keep addresses of {DescribeAddressed(address)}"));
 	}
+	
+	private static string DescribeAddressed(IResolvedExpressionNode address) =>
+		address is ResolvedUnaryOpExpressionNode { Operand: ResolvedTemporaryExpressionNode { Value: var value } } &&
+		IsConstantPlace(value)
+			? "constants"
+			: "locals";
 	
 	private HashSet<IResolvedDeclarationNode> AttachInlinedUses()
 	{
@@ -1177,7 +1185,25 @@ public sealed class TypeChecker
 	public void Visit(ResolvedTemporaryExpressionNode node)
 	{
 		VisitNode(node.Value);
-		CheckConsumed(node.Value);
+		if (IsConstantPlace(node.Value))
+			ReportLargeCopy(node);
+		else
+			CheckConsumed(node.Value);
+	}
+	
+	private void ReportLargeCopy(ResolvedTemporaryExpressionNode node)
+	{
+		if (evaluator.FindSmallestByteSize(node.Type) is not { } size || size <= LargeCopyBytes)
+			return;
+		
+		var message = TypePool.ContainsTypeParameters(node.Type)
+			? $"May copy {size} bytes or more"
+			: $"Copies {size} bytes";
+		
+		Diagnostics.Add(new(DiagnosticSeverity.Warning, node.Syntax.SourceLocation, message)
+		{
+			Lint = Lints.LargeConstantCopy
+		});
 	}
 	
 	private void CheckMutPlace(IResolvedExpressionNode place)

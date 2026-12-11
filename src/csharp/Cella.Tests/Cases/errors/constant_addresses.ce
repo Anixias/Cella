@@ -19,5 +19,6 @@ main: fun -> i32
 	atomic release *@local = 2
 	val swapped = atomic *@limit == 4 = 5
 	val read = *@limit
+	atomic *@5 += 1
 	ret 0
 }

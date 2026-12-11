@@ -1,0 +1,75 @@
+mod test
+
+Rect: rec
+{
+	x: i32
+	y: i32
+}
+
+Holder: rec
+{
+	rect: imm[Rect]
+
+	new: op
+	{
+		self.rect = @origin
+	}
+}
+
+Table[T]: rec
+{
+	value: T
+
+	slots: const array[u64, 100] = zeros()
+}
+
+zeros: const fun -> array[u64, 100]
+{
+	var all: array[u64, 100]
+	ret all
+}
+
+origin: const Rect = Rect(7, 9)
+grid: const array[array[i32, 100], 2] = cells()
+shared: val imm[Rect] = @origin
+write: fun(rect: ptr[Rect])
+{
+	rect.x = 1
+}
+
+cells: const fun -> array[array[i32, 100], 2]
+{
+	var all: array[array[i32, 100], 2]
+	ret all
+}
+
+give: fun -> imm[Rect] => @origin
+part: fun -> imm[i32] => @origin.x
+see[T]: fun(value: imm[T])
+{
+}
+
+generic[T]: fun => see(@Table[T].slots)
+
+small: fun(value: imm[u8])
+{
+}
+
+main: fun -> i32
+{
+	write(@origin)
+	*@origin.x = 5
+	see(@grid)
+	see(@grid[1])
+	see(@grid[1][2])
+	generic[i32]()
+	val kept = @grid
+	for @row in grid
+		see(row)
+
+	const n = 300
+	small(@n)
+	const local = [0u64, 0, 0]
+	see(@local)
+	ret 0
+}

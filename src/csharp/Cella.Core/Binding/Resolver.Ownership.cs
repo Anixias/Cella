@@ -90,6 +90,12 @@ public sealed partial class Resolver
 		if (!_typePool.IsAtomic(type))
 			return RejectAtomic(node, Error(node, $"Cannot access '{type.Name}' values atomically", null, node.Place));
 		
+		if (pointer is ResolvedUnaryOpExpressionNode { Operand: ResolvedTemporaryExpressionNode { Value: var copied } })
+		{
+			var target = TypeChecker.IsConstantPlace(copied) ? "constants" : "unstored values";
+			return RejectAtomic(node, Error(node, $"Cannot access {target} atomically", null, operand));
+		}
+		
 		var access = node.Op?.Type switch
 		{
 			null => AtomicAccess.Load,

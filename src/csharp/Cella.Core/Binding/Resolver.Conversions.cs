@@ -90,10 +90,9 @@ public sealed partial class Resolver
 		       CouldStillBecome(source, pointer.BaseType);
 	}
 	
-	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) =>
-		!TypeChecker.IsConstantPlace(place) && (IsAddressable(place)
-			? isReadOnly || IsWritablePlace(place)
-			: isReadOnly && IsSimpleTemporary(place));
+	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) => HasAddress(place)
+		? isReadOnly || IsWritablePlace(place)
+		: isReadOnly && IsSimpleTemporary(place);
 	
 	private static bool IsSimpleTemporary(IResolvedExpressionNode value) =>
 		!IsInvalid(value) && value is not ResolvedCaseNameExpressionNode && IsTemporary(value) &&

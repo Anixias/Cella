@@ -33,11 +33,6 @@ Error at addressed_literal_types.ce:51:8
 51 │ write(@n)
            ╘╛ Cannot convert type 'imm[array[u16, 2]]' to 'ptr[array[u16, 2]]'
 
-Error at addressed_literal_types.ce:53:10
-52 │ const c = 5
-53 │ scalar(@c)
-             ^ Cannot take the address of constants
-
 Error at addressed_literal_types.ce:58:11
 57 │ {
 58 │     val n = ["a", "b"]

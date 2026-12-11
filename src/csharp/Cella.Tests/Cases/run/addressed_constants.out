@@ -1,0 +1,26 @@
+Warning at addressed_constants.ce:95:8
+94 │ fine(@edge)
+95 │ last(@big)
+           ╘═╛ Copies 260 bytes
+
+  7 9
+  9
+  3
+  5
+  12
+  token 3
+  token 3
+  6
+  u32 8
+  tiny 3
+  token 4
+  token 4
+  6
+  7 9
+  fine 0
+  last 77
+  77
+  12
+  5
+  5
+[exit code 0]

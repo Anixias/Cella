@@ -75,8 +75,8 @@ public sealed class SkippedMoves
 		[..first.Zip(second).TakeWhile(static pair => pair.First == pair.Second).Select(static pair => pair.First)];
 	
 	private bool IsDroppable(AccessEvent access) => access.Moved is { } moved && _typePool.NeedsDrop(moved.Type) &&
-	                                                !IsChanged(access.Place.Root) && access.Place.Path.All(
-		                                                projection => projection switch
+	                                                !IsChanged(access.Place.Root) && access.Place.Path.All(projection =>
+		                                                projection switch
 		                                                {
 			                                                DerefProjection => false,
 			                                                IndexProjection { Index: null, Source: { } index } =>
@@ -130,7 +130,8 @@ public sealed class SkippedMoves
 			: null,
 		UnaryOpValue { Op: UnaryOperation.LogicalNot or UnaryOperation.Identity } v =>
 			Repeat(v.Operand) is { } operand ? new UnaryOpValue(v.Type, operand, v.Op, v.SourceLocation) : null,
-		BinOpValue v => FindUntrappedOperation(v) is { } op && Repeat(v.Left) is { } left && Repeat(v.Right) is { } right
+		BinOpValue v => FindUntrappedOperation(v) is { } op && Repeat(v.Left) is { } left &&
+		                Repeat(v.Right) is { } right
 			? new BinOpValue(v.Type, left, right, op, v.SourceLocation)
 			: null,
 		ConversionValue { Conversion: IdentityConversion or IntegerConversion { Kind: ConversionKind.Implicit } } v =>

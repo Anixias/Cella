@@ -201,6 +201,9 @@ public sealed partial class ConstantEvaluator
 		}
 	}
 	
+	public BigInteger? FindSmallestByteSize(TypeSymbol type) =>
+		typePool.SizeTable.FindSmallestSize(type) is { } size ? (size.CountBits(pointerBitSize) + 7) / 8 : null;
+	
 	private Diagnostic? FindError(IResolvedExpressionNode node)
 	{
 		foreach (var operand in GetOperands(node))

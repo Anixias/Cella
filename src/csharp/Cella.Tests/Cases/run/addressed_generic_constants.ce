@@ -1,0 +1,76 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Empty: rec
+{
+}
+
+Mixed[T: copy + default]: rec
+{
+	value: T
+	rest: array[i32, 100]
+}
+
+Links[T]: rec
+{
+	items: array[ptr[T], 40]
+}
+
+Choice[T: copy + default]: enum
+{
+	none
+	some(value: array[T, 300])
+}
+
+Sized[T: copy + default, const n: usize]: rec
+{
+	items: array[T, n]
+	rest: array[i32, 70]
+}
+
+filled[T: copy + default]: const fun -> T
+{
+	var value: T
+	ret value
+}
+
+missing[T: copy + default]: const fun -> Choice[T] => none
+
+see[T]: fun(value: imm[T]) => printf("%d\n", i32(sizeOf(T)))
+
+generic[T: copy + default, const n: usize]: fun
+{
+	const many = filled[array[T, 1000]]()
+	const mixed = filled[Mixed[T]]()
+	const links = filled[Links[T]]()
+	const choice = missing[T]()
+	const sized = filled[Sized[T, n]]()
+	const few = filled[array[T, 10]]()
+	const open = filled[array[i32, n]]()
+	const single = filled[T]()
+	see(@many)
+	see(@many[1])
+	see(@mixed)
+	see(@mixed.value)
+	see(@mixed.rest)
+	see(@links)
+	see(@choice)
+	see(@sized)
+	see(@few)
+	see(@open)
+	see(@single)
+}
+
+main: fun -> i32
+{
+	generic[Empty, 2]()
+	printf("\n")
+	generic[u8, 3]()
+	printf("\n")
+	generic[i32, 4]()
+	ret 0
+}

@@ -18,16 +18,15 @@ check: fun -> i32
 	ret undef
 }
 
-limit: const i32 = 3
-
 addresses: fun -> i32
 {
-	if @limit == null
+	val values = [1, 2]
+	if @values.length == null
 		ret 1
 
 	do
 	{
-	} while @limit == null
+	} while @values.length == null
 
 	ret 0
 }

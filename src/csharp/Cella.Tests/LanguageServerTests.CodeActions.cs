@@ -309,6 +309,7 @@ public sealed partial class LanguageServerTests
 	[InlineData("draw(‸circle)", "draw(@circle)")]
 	[InlineData("small(‸n)", "small(@n)")]
 	[InlineData("read(‸7)", "read(@7)")]
+	[InlineData("read(‸c)", "read(@c)")]
 	[InlineData("small(‸7)", "small(@7)")]
 	[InlineData("read(‸size(@n))", "read(@size(@n))")]
 	[InlineData("draw(‸Circle(5))", "draw(@Circle(5))")]
@@ -328,8 +329,8 @@ public sealed partial class LanguageServerTests
 	
 	[Theory]
 	[InlineData("bump(‸k)")]
-	[InlineData("read(‸c)")]
 	[InlineData("bump(‸7)")]
+	[InlineData("bump(‸c)")]
 	[InlineData("read(‸k + 1)")]
 	[InlineData("read(‸items.length)")]
 	[InlineData("read(‸circle)")]

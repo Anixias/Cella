@@ -60,7 +60,6 @@ wide: fun(value: imm[u32]) => ret
 nothing: fun => ret
 limit: const i32 = 5
 direct: fun -> imm[Rect] => @Rect(1, 2)
-constants[const N: i32]: fun -> i32 => *@N
 
 through: fun -> imm[Rect]
 {
@@ -74,7 +73,6 @@ through: fun -> imm[Rect]
 main: fun -> i32
 {
 	write(@Rect(1, 2))
-	val c = @limit
 	val d = @nothing()
 	val f = @undef
 	val i = @3

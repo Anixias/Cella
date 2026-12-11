@@ -34,6 +34,7 @@ public sealed class SizeTable
 	};
 	
 	private readonly Dictionary<TypeSymbol, Func<ISize?>> _deferredSizes = [];
+	private bool isEstimating;
 	
 	public Action<TypeSymbol>? Completer { get; set; }
 	public Func<TypeSymbol, Func<ISize?>, ISize?>? Measurer { get; set; }
@@ -44,6 +45,7 @@ public sealed class SizeTable
 		snapshot.Save(_deferredSizes);
 		snapshot.SaveValue(() => Completer, value => Completer = value);
 		snapshot.SaveValue(() => Measurer, value => Measurer = value);
+		snapshot.SaveValue(() => isEstimating, value => isEstimating = value);
 	}
 	
 	public void Register(TypeSymbol type, ISize size) => _sizes[type] = size;
@@ -61,8 +63,26 @@ public sealed class SizeTable
 		return TryGetRegisteredSize(type);
 	}
 	
+	public ISize? FindSmallestSize(TypeSymbol type)
+	{
+		isEstimating = true;
+		var size = TryGetSize(type);
+		isEstimating = false;
+		return size;
+	}
+	
+	private static ISize? EstimateOpenSize(TypeSymbol type) => type switch
+	{
+		TypeParameterSymbol => StorageSize.Const(1),
+		ArrayType { LengthParameter: not null } => StorageSize.Const(0),
+		_ => null
+	};
+	
 	private ISize? TryGetRegisteredSize(TypeSymbol type)
 	{
+		if (isEstimating && EstimateOpenSize(type) is { } estimate)
+			return estimate;
+		
 		if (_sizes.TryGetValue(type, out var size))
 			return size;
 		
@@ -70,7 +90,7 @@ public sealed class SizeTable
 			return null;
 		
 		var measured = Measurer is { } measure ? measure(type, computeSize) : computeSize();
-		if (measured is null)
+		if (measured is null || isEstimating)
 			_deferredSizes[type] = computeSize;
 		else
 			_sizes[type] = measured;

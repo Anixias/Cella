@@ -110,17 +110,16 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode ResolveAddressOf(IResolvedExpressionNode operand, UnaryOpExpressionNode node)
 	{
-		if (TypeChecker.IsConstantPlace(operand))
-			return Error(node.Operand, "Cannot take the address of constants", CurrentTargetType);
-		
-		if (IsAddressable(operand))
+		if (HasAddress(operand))
 			return TakeAddress(operand, node);
 		
 		if (!IsTemporary(operand))
 			return Error(node.Operand, $"Cannot take the address of {TypeChecker.DescribeUnstored(operand)}",
 				CurrentTargetType);
 		
-		var open = DeclareIfOpen(node, new(node.Op.Type, node.Operand.SourceLocation), node.Operand, operand);
+		var open = FindOpenPlace(operand) ??
+		           DeclareIfOpen(node, new(node.Op.Type, node.Operand.SourceLocation), node.Operand, operand);
+		
 		operand = MaterializeAsDefault(operand);
 		if (open is null && IsInvalid(operand))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
@@ -132,13 +131,15 @@ public sealed partial class Resolver
 		return TakeAddress(temporary, node);
 	}
 	
+	private bool HasAddress(IResolvedExpressionNode place) =>
+		IsAddressable(place) && !TypeChecker.IsConstantPlace(place);
+	
 	private static bool IsTemporary(IResolvedExpressionNode value) =>
 		value.Type is not (NeverType or DynType) && !ReadsPlace(value);
 	
 	private static bool ReadsPlace(IResolvedExpressionNode value) => value switch
 	{
-		ResolvedPropertyExpressionNode or ResolvedPropertyAssignmentExpressionNode
-			or ResolvedValueParameterExpressionNode or ResolvedTypeConstantExpressionNode => true,
+		ResolvedPropertyExpressionNode or ResolvedPropertyAssignmentExpressionNode => true,
 		ResolvedFunctionCallExpressionNode call => call.PlaceOperator is not null || TypeChecker.IsGetterCall(call),
 		ResolvedAccessExpressionNode access => access.Member is not FieldSymbol || ReadsPlace(access.Target),
 		ResolvedIndexerExpressionNode indexer => ReadsPlace(indexer.Target),
@@ -148,7 +149,7 @@ public sealed partial class Resolver
 	
 	private ResolvedUnaryOpExpressionNode TakeAddress(IResolvedExpressionNode place, IExpressionNode syntax)
 	{
-		if (!IsAddressable(place))
+		if (!HasAddress(place))
 			place = new ResolvedTemporaryExpressionNode(MaterializeAsDefault(place), place.Syntax);
 		
 		var isWritable = IsWritablePlace(place);

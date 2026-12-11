@@ -23,84 +23,69 @@ Error at addressed_temporaries.ce:62:29
 62 │ direct: fun -> imm[Rect] => @Rect(1, 2)
                                  ╘═════════╛ Cannot return addresses of locals
 
-Hint at addressed_temporaries.ce:63:17
-62 │ direct: fun -> imm[Rect] => @Rect(1, 2)
-63 │ constants[const N: i32]: fun -> i32 => *@N
-                     ^ 'N' doesn't match {camelCase}
-
-Error at addressed_temporaries.ce:63:42
-62 │ direct: fun -> imm[Rect] => @Rect(1, 2)
-63 │ constants[const N: i32]: fun -> i32 => *@N
-                                              ^ Cannot take the address of unstored values
-
-Hint at addressed_temporaries.ce:65:1
-64 │ 
-65 │ through: fun -> imm[Rect]
+Hint at addressed_temporaries.ce:64:1
+63 │ 
+64 │ through: fun -> imm[Rect]
      ╘═════╛ 'through' is never used
 
-Error at addressed_temporaries.ce:69:8
-68 │ {
-69 │     5 => @Rect(1, 2)
+Error at addressed_temporaries.ce:68:8
+67 │ {
+68 │     5 => @Rect(1, 2)
               ╘═════════╛ Cannot return addresses of locals
 
-Error at addressed_temporaries.ce:70:11
-69 │ 5 => @Rect(1, 2)
-70 │ else => @Rect(3, 4)
+Error at addressed_temporaries.ce:69:11
+68 │ 5 => @Rect(1, 2)
+69 │ else => @Rect(3, 4)
              ╘═════════╛ Cannot return addresses of locals
 
-Error at addressed_temporaries.ce:76:8
-75 │ {
-76 │     write(@Rect(1, 2))
+Error at addressed_temporaries.ce:75:8
+74 │ {
+75 │     write(@Rect(1, 2))
                ╘═════════╛ Cannot convert type 'imm[Rect]' to 'ptr[Rect]'
 
-Error at addressed_temporaries.ce:77:11
-76 │ write(@Rect(1, 2))
-77 │ val c = @limit
-              ╘═══╛ Cannot take the address of constants
-
-Error at addressed_temporaries.ce:78:11
-77 │ val c = @limit
-78 │ val d = @nothing()
+Error at addressed_temporaries.ce:76:11
+75 │ write(@Rect(1, 2))
+76 │ val d = @nothing()
               ╘═══════╛ 'nothing' doesn't return a value
 
-Error at addressed_temporaries.ce:79:11
-78 │ val d = @nothing()
-79 │ val f = @undef
+Error at addressed_temporaries.ce:77:11
+76 │ val d = @nothing()
+77 │ val f = @undef
               ╘═══╛ Cannot use 'undef' outside variable initializers
 
-Error at addressed_temporaries.ce:80:11
-79 │ val f = @undef
-80 │ val i = @3
+Error at addressed_temporaries.ce:78:11
+77 │ val f = @undef
+78 │ val i = @3
               ^ Cannot infer the type of '3' from 'u8' and 'u32'
 
-Error at addressed_temporaries.ce:83:8
-82 │ wide(i)
-83 │ tiny(@300)
+Error at addressed_temporaries.ce:81:8
+80 │ wide(i)
+81 │ tiny(@300)
            ╘═╛ '300' doesn't fit in 'u8'
 
-Error at addressed_temporaries.ce:84:11
-83 │ tiny(@300)
-84 │ val j = @Missing(1)
+Error at addressed_temporaries.ce:82:11
+81 │ tiny(@300)
+82 │ val j = @Missing(1)
               ╘════════╛ Symbol 'Missing' not found in this scope
 
-Error at addressed_temporaries.ce:86:11
-85 │ val box = Box(1)
-86 │ val a = @box.size
+Error at addressed_temporaries.ce:84:11
+83 │ val box = Box(1)
+84 │ val a = @box.size
               ╘══════╛ Cannot take the address of properties
 
-Error at addressed_temporaries.ce:87:11
-86 │ val a = @box.size
-87 │ val b = @box[0]
+Error at addressed_temporaries.ce:85:11
+84 │ val a = @box.size
+85 │ val b = @box[0]
               ╘════╛ Cannot take the address of unstored values
 
-Error at addressed_temporaries.ce:90:7
-89 │ val h = @makePair().number
-90 │ take(Box(3))
+Error at addressed_temporaries.ce:88:7
+87 │ val h = @makePair().number
+88 │ take(Box(3))
           ╘════╛ Cannot convert type 'Box' to 'imm[Box]'
 
-Error at addressed_temporaries.ce:92:25
-91 │ take(@Box(3))
-92 │ val arrow: imm[Rect] = Rect(1, 2)
+Error at addressed_temporaries.ce:90:25
+89 │ take(@Box(3))
+90 │ val arrow: imm[Rect] = Rect(1, 2)
                             ╘════════╛ Cannot convert type 'Rect' to 'imm[Rect]'
 
 [compilation failed]

@@ -1,0 +1,71 @@
+Error at addressed_constants.ce:15:15
+14 │ {
+15 │     self.rect = @origin
+                     ╘═════╛ Cannot keep addresses of constants
+
+Hint at addressed_constants.ce:34:1
+33 │ grid: const array[array[i32, 100], 2] = cells()
+34 │ shared: val imm[Rect] = @origin
+     ╘════╛ 'shared' is never used
+
+Error at addressed_constants.ce:34:25
+33 │ grid: const array[array[i32, 100], 2] = cells()
+34 │ shared: val imm[Rect] = @origin
+                             ╘═════╛ The initial value of 'shared' must be a constant
+
+Hint at addressed_constants.ce:46:1
+45 │ 
+46 │ give: fun -> imm[Rect] => @origin
+     ╘══╛ 'give' is never used
+
+Error at addressed_constants.ce:46:27
+45 │ 
+46 │ give: fun -> imm[Rect] => @origin
+                               ╘═════╛ Cannot return addresses of constants
+
+Hint at addressed_constants.ce:47:1
+46 │ give: fun -> imm[Rect] => @origin
+47 │ part: fun -> imm[i32] => @origin.x
+     ╘══╛ 'part' is never used
+
+Error at addressed_constants.ce:47:26
+46 │ give: fun -> imm[Rect] => @origin
+47 │ part: fun -> imm[i32] => @origin.x
+                              ╘═══════╛ Cannot return addresses of constants
+
+Warning at addressed_constants.ce:52:25
+51 │ 
+52 │ generic[T]: fun => see(@Table[T].slots)
+                             ╘════════════╛ Copies 800 bytes
+
+Error at addressed_constants.ce:60:8
+59 │ {
+60 │     write(@origin)
+               ╘═════╛ Cannot convert type 'imm[Rect]' to 'ptr[Rect]'
+
+Error at addressed_constants.ce:61:2
+60 │ write(@origin)
+61 │ *@origin.x = 5
+     ╘════════╛ Cannot write through read-only pointers
+
+Warning at addressed_constants.ce:62:7
+61 │ *@origin.x = 5
+62 │ see(@grid)
+          ╘══╛ Copies 800 bytes
+
+Warning at addressed_constants.ce:63:7
+62 │ see(@grid)
+63 │ see(@grid[1])
+          ╘═════╛ Copies 400 bytes
+
+Warning at addressed_constants.ce:66:14
+65 │ generic[i32]()
+66 │ val kept = @grid
+                 ╘══╛ Copies 800 bytes
+
+Error at addressed_constants.ce:70:12
+69 │ 
+70 │ const n = 300
+               ╘═╛ '300' doesn't fit in 'u8'
+
+[compilation failed]

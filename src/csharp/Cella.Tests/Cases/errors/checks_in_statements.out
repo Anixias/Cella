@@ -23,14 +23,14 @@ Error at checks_in_statements.ce:18:6
 18 │ ret undef
          ╘═══╛ Cannot use 'undef' outside variable initializers
 
-Error at checks_in_statements.ce:25:6
-24 │ {
-25 │     if @limit == null
-             ╘═══╛ Cannot take the address of constants
+Error at checks_in_statements.ce:24:6
+23 │ val values = [1, 2]
+24 │ if @values.length == null
+         ╘═══════════╛ Cannot take the address of unstored values
 
-Error at checks_in_statements.ce:30:11
-29 │ {
-30 │ } while @limit == null
-              ╘═══╛ Cannot take the address of constants
+Error at checks_in_statements.ce:29:11
+28 │ {
+29 │ } while @values.length == null
+              ╘═══════════╛ Cannot take the address of unstored values
 
 [compilation failed]

@@ -21,6 +21,7 @@ public static class Lints
 	public const string FloatPattern = nameof(FloatPattern);
 	public const string SelfConversion = nameof(SelfConversion);
 	public const string EndlessRecursion = nameof(EndlessRecursion);
+	public const string LargeConstantCopy = nameof(LargeConstantCopy);
 	public const string UnusedLocal = nameof(UnusedLocal);
 	public const string UnusedDeclaration = nameof(UnusedDeclaration);
 	public const string UnusedImport = nameof(UnusedImport);
@@ -35,6 +36,7 @@ public static class Lints
 		new(FloatPattern, "Float patterns", LintLevel.Warning),
 		new(SelfConversion, "Conversions that call themselves", LintLevel.Warning),
 		new(EndlessRecursion, "Functions that recurse forever", LintLevel.Warning),
+		new(LargeConstantCopy, "Addresses that copy large constants", LintLevel.Warning),
 		new(UnusedLocal, "Unused local variables", LintLevel.Hint),
 		new(UnusedDeclaration, "Unused functions and globals", LintLevel.Hint),
 		new(UnusedImport, "Unused imports", LintLevel.Hint),

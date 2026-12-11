@@ -421,7 +421,8 @@ public sealed partial class Lowerer
 		
 		public Value Visit(ResolvedTemporaryExpressionNode node)
 		{
-			var value = Consume(VisitNode(node.Value));
+			var lowered = VisitNode(node.Value);
+			var value = TypeChecker.IsConstantPlace(node.Value) ? lowered : Consume(lowered);
 			var location = node.Syntax.SourceLocation;
 			var symbol = CreateTempSymbol(node.Type, "addressed");
 			var scopeId = HoldingScopeId;
