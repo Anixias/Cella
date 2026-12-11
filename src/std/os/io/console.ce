@@ -4,8 +4,8 @@ use std.[Option, Result, Span, View]
 use std.containers.List
 use std.fmt.[Display, TextWrite, format]
 use std.io.[IoError, Read, Write]
-use std.mem.[Allocator, Heap]
-use std.text.[String, StringBuffer, Utf8]
+use std.mem.Alloc
+use std.text.[String, StringBuffer]
 
 inputCapacity: mod const usize = 4096
 chunkCapacity: pvt const usize = 1024
@@ -28,9 +28,9 @@ Stdin: pub rec impl Read
 {
 	new: mod op = default
 	
-	readLine: fun(self) -> Result[Option[String], IoError] => self.readLine(Heap())
+	readLine: fun(self) -> Result[Option[String], IoError] => self.readLine(Alloc())
 	
-	readLine[A: Allocator]: fun(self, alloc: A) -> Result[Option[String[Utf8, A]], IoError]
+	readLine: fun(self, alloc: Alloc) -> Result[Option[String], IoError]
 	{
 		var line = List[u8]()
 		var hasData = false
@@ -179,7 +179,7 @@ printLine: pub fun(text: fstr[Display]) -> Result[IoError] => stdout.printLine(t
 
 readLine: pub fun -> Result[Option[String], IoError] => stdin.readLine()
 
-readLine[A: Allocator]: pub fun(alloc: A) -> Result[Option[String[Utf8, A]], IoError] =>
+readLine: pub fun(alloc: Alloc) -> Result[Option[String], IoError] =>
 	stdin.readLine(alloc)
 
 printTo: pvt fun(stream: Stream, text: fstr[Display], isLine: bool) -> Result[IoError]
@@ -201,13 +201,13 @@ fillInput: pvt fun -> Result[usize, IoError]
 	ret ok(count)
 }
 
-finishLine[A: Allocator]: pvt fun(line: imm[List[u8]], hasNewline: bool, alloc: A) -> String[Utf8, A]
+finishLine: pvt fun(line: imm[List[u8]], hasNewline: bool, alloc: Alloc) -> String
 {
 	var bytes: View[u8] = *line
 	if hasNewline && !bytes.isEmpty && bytes[bytes.length - 1] == '\r'u8
 		bytes = bytes.slice(0, bytes.length - 1)
 	
-	var buffer = StringBuffer[Utf8, A](alloc)
+	var buffer = StringBuffer(alloc)
 	buffer.write(str(bytes.data, bytes.length))
-	ret String[Utf8, A](buffer)
+	ret String(buffer)
 }

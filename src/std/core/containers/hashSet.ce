@@ -2,7 +2,7 @@
 
 use std.[Cursor, DefHashBuilder, Hash, HashBuilder]
 use std.cmp.Eq
-use std.mem.[Allocator, fillBytes, Heap, Layout]
+use std.mem.[Alloc, fillBytes, Layout]
 
 SetSlot[T: Hash + Eq]: mod enum
 {
@@ -18,18 +18,18 @@ SetSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
-HashSet[T: Hash + Eq, H: HashBuilder + copy = DefHashBuilder, A: Allocator = Heap]: pub own rec
+HashSet[T: Hash + Eq, H: HashBuilder + copy = DefHashBuilder]: pub own rec
 {
 	data: pvt ptr[SetSlot[T]]
 	count: pvt set usize
 	capacity: pvt set usize
 	used: pvt usize
 	hashBuilder: pvt H
-	alloc: pvt A
+	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.count == 0
 	
-	new: op(hashBuilder: H, alloc: A)
+	new: op(hashBuilder: H, alloc: Alloc)
 	{
 		self.hashBuilder = hashBuilder
 		self.alloc = alloc
@@ -138,15 +138,20 @@ HashSet[T: Hash + Eq, H: HashBuilder + copy = DefHashBuilder, A: Allocator = Hea
 	in: op(self) -> HashSetCursor[T] => HashSetCursor[T](self.data, self.capacity)
 }
 
-HashSet[T: Hash + Eq, H: HashBuilder + copy + new, A: Allocator + new]: impl
+HashSet[T: Hash + Eq, H: HashBuilder + copy + new]: impl
 {
 	new: op
 	{
-		self = HashSet[T, H, A](H(), A())
+		self = HashSet[T, H](H(), Alloc())
+	}
+	
+	new: op(alloc: Alloc)
+	{
+		self = HashSet[T, H](H(), alloc)
 	}
 }
 
-HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy, A: Allocator]: impl
+HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy]: impl
 {
 	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value).found
 	
@@ -189,7 +194,7 @@ HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy, A: Allocator]: impl
 	}
 }
 
-HashSet[T: Hash + Eq + Eq[Q: Hash + copy], H: HashBuilder + copy, A: Allocator]: impl
+HashSet[T: Hash + Eq + Eq[Q: Hash + copy], H: HashBuilder + copy]: impl
 {
 	contains: fun(self, value: Q) -> bool => self.contains(@value)
 	remove: fun(mut self, value: Q) -> bool => self.remove(@value)

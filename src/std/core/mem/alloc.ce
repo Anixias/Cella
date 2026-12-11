@@ -1,5 +1,7 @@
 ﻿mod std.mem
 
+use std.cmp.Eq
+
 Layout: pub rec
 {
 	size: usize
@@ -43,4 +45,41 @@ Heap: pub rec impl Allocator
 	
 	resize: fun(mut self, memory: ptr, layout: Layout, newSize: usize) -> ptr =>
 		resizeHook(memory, layout.size, layout.alignment, newSize)
+}
+
+Alloc: pub rec
+{
+	target: pvt ptr[dyn[Allocator]]
+	
+	as[T: Allocator]: op(target: ptr[T]) -> Alloc => Alloc(target)
+	
+	allocate: fun(self, layout: Layout) -> ptr
+	{
+		if self.target == null
+			ret allocateHook(layout.size, layout.alignment)
+		
+		ret self.target.allocate(layout)
+	}
+	
+	release: fun(self, memory: ptr, layout: Layout)
+	{
+		if self.target == null
+			releaseHook(memory, layout.size, layout.alignment)
+		else
+			self.target.release(memory, layout)
+	}
+	
+	resize: fun(self, memory: ptr, layout: Layout, newSize: usize) -> ptr
+	{
+		if self.target == null
+			ret resizeHook(memory, layout.size, layout.alignment, newSize)
+		
+		ret self.target.resize(memory, layout, newSize)
+	}
+}
+
+Alloc: impl Eq
+{
+	==: op(left: Alloc, right: Alloc) -> bool => left.target == right.target
+	!=: op(left: Alloc, right: Alloc) -> bool => left.target != right.target
 }

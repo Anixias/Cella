@@ -4,7 +4,7 @@ use when linux
 
 use std.[Result, Span, View]
 use std.io.[IoError, SeekFrom]
-use std.mem.[Allocator, Heap, Layout]
+use std.mem.[Alloc, Heap, Layout]
 use std.path.[Path, PathBuffer]
 
 Status: pvt rec
@@ -266,14 +266,14 @@ homeDirectoryPath: mod fun -> Result[PathBuffer, IoError]
 	}
 }
 
-canonicalPath[A: Allocator]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
+canonicalPath: mod fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	checkPath(path)?
 	val resolved = withBytePath(path, fun(bytes) => resolvePath(bytes, null))
 	if resolved == null
 		ret err(errorFrom(lastError()))
 	
-	val result = PathBuffer[A](Path(View[u8](resolved, stringLength(resolved))), alloc)
+	val result = PathBuffer(Path(View[u8](resolved, stringLength(resolved))), alloc)
 	freeMemory(resolved)
 	ret ok(result)
 }
@@ -816,14 +816,14 @@ LinkBytes: pvt rec
 	code: u32
 }
 
-readLinkPath[A: Allocator]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
+readLinkPath: mod fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	checkPath(path)?
 	val read = withBytePath(path, fun(bytes) => readLinkBytes(bytes))
 	if read.code != 0
 		ret err(errorFrom(read.code))
 	
-	val result = PathBuffer[A](Path(View[u8](read.data, read.length)), alloc)
+	val result = PathBuffer(Path(View[u8](read.data, read.length)), alloc)
 	var heap = Heap()
 	heap.release(read.data, Layout.arrayOf[u8](read.capacity))
 	ret ok(result)

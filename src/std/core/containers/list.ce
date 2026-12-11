@@ -2,18 +2,24 @@
 
 use std.[Cursor, Option, Span, View]
 use std.cmp.Eq
-use std.mem.[Allocator, Heap, Layout, swap]
+use std.mem.[Alloc, Layout, swap]
 
-List[T, A: Allocator = Heap]: pub own rec
+List[T]: pub own rec
 {
 	data: mod req ptr[T]
 	count: mod set usize
 	capacity: pvt set usize
-	alloc: pvt req A
+	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.count == 0
 	
-	new: op(alloc: A)
+	new: op
+	{
+		val layout = Layout.arrayOf[T](0)
+		self.data = ptr[T](self.alloc.allocate(layout))
+	}
+	
+	new: op(alloc: Alloc)
 	{
 		self.alloc = alloc
 		
@@ -137,7 +143,7 @@ List[T, A: Allocator = Heap]: pub own rec
 	
 	in: op(self) -> ListCursor[T] => ListCursor[T](self.data, self.count)
 	in: op(mut self) -> ListEditor[T] => ListEditor[T](self.data, self.count)
-	in: op(own self) -> ListTaker[T, A] => ListTaker[T, A](self)
+	in: op(own self) -> ListTaker[T] => ListTaker[T](self)
 	
 	as: op(self) -> View[T] => View[T](self.data, self.count)
 	as: op(mut self) -> Span[T] => Span[T](self.data, self.count)
@@ -159,15 +165,7 @@ List[T, A: Allocator = Heap]: pub own rec
 	}
 }
 
-List[T, A: Allocator + new]: impl
-{
-	new: op
-	{
-		self = List[T, A](A())
-	}
-}
-
-List[T: copy, A: Allocator]: impl
+List[T: copy]: impl
 {
 	addAll: fun(mut self, values: View[T])
 	{
@@ -180,7 +178,7 @@ List[T: copy, A: Allocator]: impl
 	}
 }
 
-List[T: Eq[Q], A: Allocator]: impl
+List[T: Eq[Q]]: impl
 {
 	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value) < self.count
 	
@@ -203,7 +201,7 @@ List[T: Eq[Q], A: Allocator]: impl
 	}
 }
 
-List[T: Eq[Q: copy], A: Allocator]: impl
+List[T: Eq[Q: copy]]: impl
 {
 	contains: fun(self, value: Q) -> bool => self.contains(@value)
 	remove: fun(mut self, value: Q) -> Option[T] => self.remove(@value)
@@ -253,12 +251,12 @@ ListEditor[T]: pub rec impl Cursor[ptr[T]]
 	*: op(self) -> ptr[T] => @self.data[self.position - 1]
 }
 
-ListTaker[T, A: Allocator]: pub own rec impl Cursor[T]
+ListTaker[T]: pub own rec impl Cursor[T]
 {
-	list: pvt List[T, A]
+	list: pvt List[T]
 	position: pvt usize
 	
-	new: mod op(list: List[T, A])
+	new: mod op(list: List[T])
 	{
 		self.list = list
 		self.position = 0

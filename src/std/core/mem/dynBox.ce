@@ -1,13 +1,14 @@
 ﻿mod std.mem
 
-DynBox[K: trait, A: Allocator = Heap]: pub own rec
+DynBox[K: trait]: pub own rec
 {
 	object: pvt req ptr[dyn[K]]
-	alloc: pvt req A
+	alloc: pvt set Alloc
 	
-	of[T: K]: fun(value: T, allocator: A) -> DynBox[K, A]
+	of[T: K]: fun(value: T) -> DynBox[K] => DynBox[K].of(value, Alloc())
+	
+	of[T: K]: fun(value: T, alloc: Alloc) -> DynBox[K]
 	{
-		var alloc = allocator
 		val layout = Layout.of[T]()
 		var memory = ptr[T](layout.alignment)
 		if layout.size > 0
@@ -18,7 +19,7 @@ DynBox[K: trait, A: Allocator = Heap]: pub own rec
 		}
 		
 		own *memory = value
-		ret DynBox[K, A](memory, alloc)
+		ret DynBox[K](memory, alloc)
 	}
 	
 	*: op(self) -> imm[dyn[K]] => self.object
@@ -31,9 +32,4 @@ DynBox[K: trait, A: Allocator = Heap]: pub own rec
 		if layout.size > 0
 			self.alloc.release(self.object, layout)
 	}
-}
-
-DynBox[K: trait, A: Allocator + new]: impl
-{
-	of[T: K]: fun(value: T) -> DynBox[K, A] => DynBox[K, A].of(value, A())
 }

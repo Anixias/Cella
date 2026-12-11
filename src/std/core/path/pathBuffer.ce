@@ -3,20 +3,30 @@
 use std.[Hash, HashBuilder, View]
 use std.cmp.Eq
 use std.containers.List
-use std.mem.[Allocator, Heap]
+use std.mem.Alloc
 
-PathBuffer[A: Allocator = Heap]: pub own rec
+PathBuffer: pub own rec
 {
-	bytes: mod List[u8, A]
+	bytes: mod List[u8]
 	
-	new: op(alloc: A)
+	new: op
 	{
-		self.bytes = List[u8, A](alloc)
+		self.bytes = List[u8]()
 	}
 	
-	new: op(path: Path, alloc: A)
+	new: op(alloc: Alloc)
 	{
-		self.bytes = List[u8, A](alloc)
+		self.bytes = List[u8](alloc)
+	}
+	
+	new: op(path: Path)
+	{
+		self = PathBuffer(path, Alloc())
+	}
+	
+	new: op(path: Path, alloc: Alloc)
+	{
+		self.bytes = List[u8](alloc)
 		self.bytes.addAll(path.bytes)
 	}
 	
@@ -73,34 +83,21 @@ PathBuffer[A: Allocator = Heap]: pub own rec
 	}
 }
 
-PathBuffer[A: Allocator + new]: impl
+PathBuffer: impl Eq
 {
-	new: op
-	{
-		self = PathBuffer[A](A())
-	}
+	==: op(left: PathBuffer, right: PathBuffer) -> bool => Path(left) == Path(right)
 	
-	new: op(path: Path)
-	{
-		self = PathBuffer[A](path, A())
-	}
+	!=: op(left: PathBuffer, right: PathBuffer) -> bool => !(left == right)
 }
 
-PathBuffer[A: Allocator]: impl Eq
-{
-	==: op(left: PathBuffer[A], right: PathBuffer[A]) -> bool => Path(left) == Path(right)
-	
-	!=: op(left: PathBuffer[A], right: PathBuffer[A]) -> bool => !(left == right)
-}
-
-PathBuffer[A: Allocator]: impl Hash
+PathBuffer: impl Hash
 {
 	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => hashBuilder.writeBytes(...Path(self).bytes)
 }
 
-PathBuffer[A: Allocator]: impl Eq[Path]
+PathBuffer: impl Eq[Path]
 {
-	==: op(left: PathBuffer[A], right: Path) -> bool => Path(left) == right
+	==: op(left: PathBuffer, right: Path) -> bool => Path(left) == right
 	
-	!=: op(left: PathBuffer[A], right: Path) -> bool => !(left == right)
+	!=: op(left: PathBuffer, right: Path) -> bool => !(left == right)
 }

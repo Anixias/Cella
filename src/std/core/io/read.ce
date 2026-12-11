@@ -2,7 +2,6 @@
 
 use std.[Result, Span, View]
 use std.containers.List
-use std.mem.Allocator
 
 Read: pub trait
 {
@@ -32,7 +31,7 @@ Read: pub trait
 	}
 }
 
-readToEnd[A: Allocator]: pub fun(source: ptr[dyn[Read]], bytes: ptr[List[u8, A]]) -> Result[IoError]
+readToEnd: pub fun(source: ptr[dyn[Read]], bytes: ptr[List[u8]]) -> Result[IoError]
 {
 	var chunk: array[u8, 4096]
 	loop

@@ -2,7 +2,7 @@
 
 use std.[Hash, HashBuilder, Option, View]
 use std.cmp.Eq
-use std.mem.[Allocator, Heap]
+use std.mem.Alloc
 use std.text.[Utf8, findMalformed]
 
 Path: pub rec
@@ -108,20 +108,20 @@ Path: pub rec
 		ret Path(name.bytes.slice(dot + 1, name.length))
 	}
 	
-	join: fun(self, other: Path) -> PathBuffer[Heap] => self.join(other, Heap())
+	join: fun(self, other: Path) -> PathBuffer => self.join(other, Alloc())
 	
-	join[A: Allocator]: fun(self, other: Path, alloc: A) -> PathBuffer[A]
+	join: fun(self, other: Path, alloc: Alloc) -> PathBuffer
 	{
-		var result = PathBuffer[A](self, alloc)
+		var result = PathBuffer(self, alloc)
 		result.add(other)
 		ret result
 	}
 	
-	normalized: fun(self) -> PathBuffer[Heap] => self.normalized(Heap())
+	normalized: fun(self) -> PathBuffer => self.normalized(Alloc())
 	
-	normalized[A: Allocator]: fun(self, alloc: A) -> PathBuffer[A]
+	normalized: fun(self, alloc: Alloc) -> PathBuffer
 	{
-		var result = PathBuffer[A](alloc)
+		var result = PathBuffer(alloc)
 		if prefixOf(self.bytes).isVerbatim
 		{
 			result.bytes.addAll(self.bytes)

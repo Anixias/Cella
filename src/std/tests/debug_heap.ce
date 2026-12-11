@@ -1,6 +1,5 @@
-mod test
+﻿mod test
 
-use std.[DefHashBuilder]
 use std.containers.[HashMap, List, Pool]
 use std.io.printLine
 use std.mem.[DebugHeap, DynBox, Layout]
@@ -8,17 +7,18 @@ use std.text.String
 
 main: fun
 {
-	var list = List[i32, DebugHeap]()
+	var debug = DebugHeap()
+	var list = List[i32](@debug)
 	for i in 0..100
 		list.add(i)
 
-	var map = HashMap[i32, i32, DefHashBuilder, DebugHeap]()
+	var map = HashMap[i32, i32](@debug)
 	for i in 0..50
 		map.add(i, i * 2)
 
-	var pool = Pool[String, DebugHeap]()
+	var pool = Pool[String](@debug)
 	val name = pool.add(String("Ada"))
-	val box = DynBox[fun[-> i32], DebugHeap].of(fun -> i32 => 5)
+	val box = DynBox[fun[-> i32]].of(fun -> i32 => 5, @debug)
 	printLine("{list[99]} {list.count} {map.count} {box()} {pool.count} {pool.contains(name)}")
 
 	var heap = DebugHeap()

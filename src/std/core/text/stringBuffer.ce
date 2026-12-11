@@ -4,18 +4,22 @@ use std.[Result, Span, View]
 use std.cmp.Eq
 use std.fmt.[Display, TextWrite, writeTemplate]
 use std.io.IoError
-use std.mem.[Allocator, Heap, Layout]
+use std.mem.[Alloc, Layout]
 
-StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub own rec
+StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
 	capacity: pvt set usize
-	alloc: pvt req A
+	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.length == 0
 	
-	new: op(allocator: A)
+	new: op
+	{
+	}
+	
+	new: op(allocator: Alloc)
 	{
 		self.alloc = allocator
 	}
@@ -28,9 +32,11 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 		self.alloc.release(self.data, Layout.arrayOf[T](self.capacity))
 	}
 	
-	withCapacity: fun(capacity: usize, allocator: A) -> StringBuffer[E, A]
+	withCapacity: fun(capacity: usize) -> StringBuffer[E] => StringBuffer[E].withCapacity(capacity, Alloc())
+	
+	withCapacity: fun(capacity: usize, allocator: Alloc) -> StringBuffer[E]
 	{
-		var buffer = StringBuffer[E, A](allocator)
+		var buffer = StringBuffer[E](allocator)
 		buffer.reserve(capacity)
 		ret buffer
 	}
@@ -94,12 +100,12 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 		writeTemplate(@self, text, false)
 	}
 	
-	terminated: mod fun(own self) -> CString[E, A]
+	terminated: mod fun(own self) -> CString[E]
 	{
 		var data = own self.data
 		val length = own self.length
 		val capacity = own self.capacity
-		var alloc = own self.alloc
+		val alloc = self.alloc
 		val layout = Layout.arrayOf[T](length + 1)
 		val memory = match data == null
 		{
@@ -112,18 +118,18 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 		
 		data = ptr[T](memory)
 		data[length] = T()
-		ret CString[E, A](data, length, alloc)
+		ret CString[E](data, length, alloc)
 	}
 	
 	as: op(self) -> Text[E] => Text[E](View[T](self.data, self.length))
 	as: op(self) -> View[T] => View[T](self.data, self.length)
 	
-	new: op(own self) -> String[E, A]
+	new: op(own self) -> String[E]
 	{
 		var data = own self.data
 		val length = own self.length
 		val capacity = own self.capacity
-		var alloc = own self.alloc
+		val alloc = self.alloc
 		if data != null && length == 0
 		{
 			alloc.release(data, Layout.arrayOf[T](capacity))
@@ -136,21 +142,11 @@ StringBuffer[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: p
 				panic "out of memory"
 		}
 		
-		ret String[E, A](data, length, alloc)
+		ret String[E](data, length, alloc)
 	}
 }
 
-StringBuffer[E: Encoding[T: copy + Eq + default], A: Allocator + default]: impl
-{
-	new: op
-	{
-		self = StringBuffer[E, A](A())
-	}
-	
-	withCapacity: fun(capacity: usize) -> StringBuffer[E, A] => StringBuffer[E, A].withCapacity(capacity, A())
-}
-
-StringBuffer[E: Encoding[T: copy + Eq + default], A: Allocator]: impl TextWrite
+StringBuffer[E: Encoding[T: copy + Eq + default]]: impl TextWrite
 {
 	write: fun(mut self, text: str) -> Result[IoError]
 	{

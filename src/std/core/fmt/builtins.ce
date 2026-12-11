@@ -3,7 +3,6 @@
 use std.[Result, View]
 use std.cmp.Eq
 use std.io.IoError
-use std.mem.Allocator
 use std.text.[CString, Encoding, String, Text, Utf8, untilZero]
 
 i8: impl Display
@@ -120,12 +119,12 @@ Text[E: Encoding[T]]: impl Display
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
 }
 
-String[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Display
+String[E: Encoding[T: copy + Eq + default]]: impl Display
 {
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
 }
 
-CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Display
+CString[E: Encoding[T: copy + Eq + default]]: impl Display
 {
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
 }

@@ -4,7 +4,7 @@ use when windows
 
 use std.[Option, Result, Span, View]
 use std.io.[IoError, SeekFrom]
-use std.mem.[Allocator, BitSet, Heap, Layout]
+use std.mem.[Alloc, BitSet, Heap, Layout]
 use std.path.[Path, PathBuffer]
 
 pvt ext
@@ -453,7 +453,7 @@ wideToBytes: pvt fun(units: View[u16], bytes: ptr[u8]) -> usize
 	ret written
 }
 
-canonicalPath[A: Allocator]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
+canonicalPath: mod fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	checkPath(path)?
 	val handle = withWidePath(path, fun(wide) => CreateFileW(wide, Access.readAttributes,
@@ -563,14 +563,14 @@ queryWide[F: fun[ptr[u16], u32 -> u32]]: pvt fun(query: F) -> Result[PathBuffer,
 		ret err(errorFrom(code))
 	}
 	
-	val path = pathFromWide(View[u16](units, usize(length)), Heap())
+	val path = pathFromWide(View[u16](units, usize(length)), Alloc())
 	if onHeap
 		heap.release(units, Layout.arrayOf[u16](capacity))
 	
 	ret ok(path)
 }
 
-pathFromWide[A: Allocator]: pvt fun(units: View[u16], alloc: A) -> PathBuffer[A]
+pathFromWide: pvt fun(units: View[u16], alloc: Alloc) -> PathBuffer
 {
 	var heap = Heap()
 	val layout = Layout.arrayOf[u8](units.length * 3)
@@ -579,7 +579,7 @@ pathFromWide[A: Allocator]: pvt fun(units: View[u16], alloc: A) -> PathBuffer[A]
 		panic "out of memory"
 	
 	val length = wideToBytes(units, bytes)
-	val result = PathBuffer[A](Path(View[u8](bytes, length)), alloc)
+	val result = PathBuffer(Path(View[u8](bytes, length)), alloc)
 	heap.release(bytes, layout)
 	ret result
 }
@@ -1315,7 +1315,7 @@ createHardLinkWide: pvt fun(existing: ptr[u16], link: ptr[u16]) -> Result[IoErro
 	ret err(errorFrom(code))
 }
 
-readLinkPath[A: Allocator]: mod fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError]
+readLinkPath: mod fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	checkPath(path)?
 	val handle = withWidePath(path, fun(wide) => CreateFileW(wide, Access.readAttributes,

@@ -2,36 +2,39 @@
 
 use std.[Hash, HashBuilder, Result, Span, View]
 use std.cmp.Eq
-use std.mem.[Allocator, Heap, Layout]
+use std.mem.[Alloc, Layout]
 
 NulError: pub rec
 {
 	position: usize
 }
 
-CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub own rec
+CString[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
 {
 	data: pvt ptr[T]
 	length: pvt set usize
-	alloc: pvt req A
+	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.length == 0
 	
-	new: mod op(data: ptr[T], length: usize, allocator: A)
+	new: mod op(data: ptr[T], length: usize, allocator: Alloc)
 	{
 		self.data = data
 		self.length = length
 		self.alloc = allocator
 	}
 	
-	from: fun(text: str, allocator: A) -> Result[CString[E, A], NulError] =>
-		CString[E, A].from(Text[Utf8](View[u8](text.data, text.byteLength)), allocator)
+	from: fun(text: str) -> Result[CString[E], NulError] => CString[E].from(text, Alloc())
 	
-	from[F: Encoding[U]]: fun(source: Text[F], allocator: A) -> Result[CString[E, A], NulError]
+	from[F: Encoding[U]]: fun(source: Text[F]) -> Result[CString[E], NulError] => CString[E].from(source, Alloc())
+	
+	from: fun(text: str, allocator: Alloc) -> Result[CString[E], NulError] =>
+		CString[E].from(Text[Utf8](View[u8](text.data, text.byteLength)), allocator)
+	
+	from[F: Encoding[U]]: fun(source: Text[F], alloc: Alloc) -> Result[CString[E], NulError]
 	{
-		var alloc = allocator
 		val length = measure[F, E](source)
-		val data = allocateUnits(@alloc, length + 1)
+		val data = allocateUnits(alloc, length + 1)
 		transcode[F, E](source, Span[T](data, length))
 		data[length] = T()
 		for i in 0..length
@@ -43,10 +46,10 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 			}
 		}
 		
-		ret ok(CString[E, A](data, length, alloc))
+		ret ok(CString[E](data, length, alloc))
 	}
 	
-	from: fun(buffer: StringBuffer[E, A]) -> Result[CString[E, A], NulError]
+	from: fun(buffer: StringBuffer[E]) -> Result[CString[E], NulError]
 	{
 		val units: View[T] = buffer
 		for i in 0..units.length
@@ -71,23 +74,7 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 	
 	chars: fun(self) -> CharCursor[E] => CharCursor[E](View[T](self.data, self.length))
 	
-	==[B: Allocator]: op(left: CString[E, A], right: CString[E, B]) -> bool
-	{
-		if left.length != right.length
-			ret false
-		
-		for i in 0..left.length
-		{
-			if left.data[i] != right.data[i]
-				ret false
-		}
-		
-		ret true
-	}
-	
-	!=[B: Allocator]: op(left: CString[E, A], right: CString[E, B]) -> bool => !(left == right)
-	
-	allocateUnits: pvt fun(alloc: ptr[A], length: usize) -> ptr[T]
+	allocateUnits: pvt fun(alloc: Alloc, length: usize) -> ptr[T]
 	{
 		val memory = alloc.allocate(Layout.arrayOf[T](length))
 		if memory == null
@@ -97,16 +84,9 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8, A: Allocator = Heap]: pub ow
 	}
 }
 
-CString[E: Encoding[T: copy + Eq + default], A: Allocator + default]: impl
+CString[E: Encoding[T: copy + Eq + default]]: impl Eq
 {
-	from: fun(text: str) -> Result[CString[E, A], NulError] => CString[E, A].from(text, A())
-	
-	from[F: Encoding[U]]: fun(source: Text[F]) -> Result[CString[E, A], NulError] => CString[E, A].from(source, A())
-}
-
-CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Eq
-{
-	==: op(left: CString[E, A], right: CString[E, A]) -> bool
+	==: op(left: CString[E], right: CString[E]) -> bool
 	{
 		if left.length != right.length
 			ret false
@@ -120,18 +100,23 @@ CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Eq
 		ret true
 	}
 	
-	!=: op(left: CString[E, A], right: CString[E, A]) -> bool => !(left == right)
+	!=: op(left: CString[E], right: CString[E]) -> bool => !(left == right)
 }
 
-CString[E: Encoding[T: copy + Eq + default], A: Allocator]: impl Hash
+CString[E: Encoding[T: copy + Eq + default]]: impl Hash
 {
 	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) =>
 		hashBuilder.writeBytes(...View[u8](ptr[u8](self.data), self.length * sizeOf(T)))
 }
 
-CString[Utf8, A: Allocator]: impl
+CString[Utf8]: impl
 {
-	new: op(text: cstr, allocator: A)
+	new: op(text: cstr)
+	{
+		self = CString[Utf8](text, Alloc())
+	}
+	
+	new: op(text: cstr, allocator: Alloc)
 	{
 		var units = View[u8](null, 0)
 		if text != null
@@ -153,21 +138,13 @@ CString[Utf8, A: Allocator]: impl
 	as: op(self) -> cstr => cstr(ptr(self.data))
 }
 
-CString[Utf8, A: Allocator + default]: impl
+CString[Utf8]: impl Eq[str]
 {
-	new: op(text: cstr)
-	{
-		self = CString[Utf8, A](text, A())
-	}
-}
-
-CString[Utf8, A: Allocator]: impl Eq[str]
-{
-	==: op(left: CString[Utf8, A], right: str) -> bool
+	==: op(left: CString[Utf8], right: str) -> bool
 	{
 		val text: str = left
 		ret text == right
 	}
 	
-	!=: op(left: CString[Utf8, A], right: str) -> bool => !(left == right)
+	!=: op(left: CString[Utf8], right: str) -> bool => !(left == right)
 }

@@ -3,12 +3,17 @@
 use std.[Hash, HashBuilder]
 use std.cmp.Eq
 
-Box[T, A: Allocator = Heap]: pub own rec
+Box[T]: pub own rec
 {
 	data: pvt req ptr[T]
-	alloc: pvt req A
+	alloc: pvt set Alloc
 	
-	new: op(value: T, allocator: A)
+	new: op(value: T)
+	{
+		self = Box[T](value, Alloc())
+	}
+	
+	new: op(value: T, allocator: Alloc)
 	{
 		self.alloc = allocator
 		
@@ -48,21 +53,13 @@ Box[T, A: Allocator = Heap]: pub own rec
 	*: op(mut self) -> ptr[T] => @*self.data
 }
 
-Box[T, A: Allocator + new]: impl
-{
-	new: op(value: T)
-	{
-		self = Box[T, A](value, A())
-	}
-}
-
-Box[T: Hash, A: Allocator]: impl Hash
+Box[T: Hash]: impl Hash
 {
 	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => (*self).hash(hashBuilder)
 }
 
-Box[T: Eq, A: Allocator]: impl Eq
+Box[T: Eq]: impl Eq
 {
-	==: op(left: Box[T, A], right: Box[T, A]) -> bool => *left == *right
-	!=: op(left: Box[T, A], right: Box[T, A]) -> bool => !(*left == *right)
+	==: op(left: Box[T], right: Box[T]) -> bool => *left == *right
+	!=: op(left: Box[T], right: Box[T]) -> bool => !(*left == *right)
 }

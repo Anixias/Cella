@@ -2,7 +2,7 @@
 
 use std.[Cursor, Hash, HashBuilder, Option]
 use std.cmp.Eq
-use std.mem.[Allocator, Heap]
+use std.mem.Alloc
 
 Handle[T]: pub rec
 {
@@ -39,19 +39,25 @@ PoolSlot[T]: mod enum
 	live(generation: u32, value: T)
 }
 
-Pool[T, A: Allocator = Heap]: pub own rec
+Pool[T]: pub own rec
 {
 	noSlot: pvt const u32 = 0xFFFFFFFF
 	
-	slots: pvt List[PoolSlot[T], A]
+	slots: pvt List[PoolSlot[T]]
 	firstFree: pvt u32
 	count: pvt set usize
 	
 	isEmpty: get(self) -> bool => self.count == 0
 	
-	new: op(alloc: A)
+	new: op
 	{
-		self.slots = List[PoolSlot[T], A](alloc)
+		self.slots = List[PoolSlot[T]]()
+		self.firstFree = noSlot
+	}
+	
+	new: op(alloc: Alloc)
+	{
+		self.slots = List[PoolSlot[T]](alloc)
 		self.firstFree = noSlot
 	}
 	
@@ -128,14 +134,6 @@ Pool[T, A: Allocator = Heap]: pub own rec
 	}
 	
 	in: op(self) -> PoolCursor[T] => PoolCursor[T](self.slots.data, self.slots.count)
-}
-
-Pool[T, A: Allocator + new]: impl
-{
-	new: op
-	{
-		self = Pool[T, A](A())
-	}
 }
 
 PoolCursor[T]: pub rec impl Cursor[imm[T]]

@@ -2,32 +2,32 @@
 
 use std.Result
 use std.io.IoError
-use std.mem.[Allocator, Heap]
-use std.text.[String, StringBuffer, Utf8]
+use std.mem.Alloc
+use std.text.[String, StringBuffer]
 
 format: pub fun(out: ptr[dyn[TextWrite]], text: fstr[Display]) -> Result[IoError] => writeTemplate(out, text, true)
 
-format: pub fun(text: fstr[Display]) -> String => format(text, Heap())
+format: pub fun(text: fstr[Display]) -> String => format(text, Alloc())
 
-format[A: Allocator]: pub fun(text: fstr[Display], alloc: A) -> String[Utf8, A]
+format: pub fun(text: fstr[Display], alloc: Alloc) -> String
 {
-	var buffer = StringBuffer[Utf8, A](alloc)
+	var buffer = StringBuffer(alloc)
 	buffer.add(text)
-	ret String[Utf8, A](buffer)
+	ret String(buffer)
 }
 
-format[T: Display]: pub fun(value: imm[T], spec: str = "") -> String => format(value, spec, Heap())
+format[T: Display]: pub fun(value: imm[T], spec: str = "") -> String => format(value, spec, Alloc())
 
-format[T: Display + copy]: pub fun(value: T, spec: str = "") -> String => format(value, spec, Heap())
+format[T: Display + copy]: pub fun(value: T, spec: str = "") -> String => format(value, spec, Alloc())
 
-format[T: Display, A: Allocator]: pub fun(value: imm[T], spec: str, alloc: A) -> String[Utf8, A]
+format[T: Display]: pub fun(value: imm[T], spec: str, alloc: Alloc) -> String
 {
-	var buffer = StringBuffer[Utf8, A](alloc)
+	var buffer = StringBuffer(alloc)
 	writeValue(@buffer, value, spec)
-	ret String[Utf8, A](buffer)
+	ret String(buffer)
 }
 
-format[T: Display + copy, A: Allocator]: pub fun(value: T, spec: str, alloc: A) -> String[Utf8, A] =>
+format[T: Display + copy]: pub fun(value: T, spec: str, alloc: Alloc) -> String =>
 	format(@value, spec, alloc)
 
 CharCounter: pvt rec impl TextWrite

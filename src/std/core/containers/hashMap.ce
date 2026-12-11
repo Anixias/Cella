@@ -2,7 +2,7 @@
 
 use std.[Cursor, DefHashBuilder, Hash, HashBuilder, Option]
 use std.cmp.Eq
-use std.mem.[Allocator, fillBytes, Heap, Layout]
+use std.mem.[Alloc, fillBytes, Layout]
 
 MapSlot[K: Hash + Eq, V]: mod enum
 {
@@ -18,18 +18,18 @@ SlotSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
-HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder, A: Allocator = Heap]: pub own rec
+HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder]: pub own rec
 {
 	data: pvt ptr[MapSlot[K, V]]
 	count: pvt set usize
 	capacity: pvt set usize
 	used: pvt usize
 	hashBuilder: pvt H
-	alloc: pvt A
+	alloc: pvt set Alloc
 	
 	isEmpty: get(self) -> bool => self.count == 0
 	
-	new: op(hashBuilder: H, alloc: A)
+	new: op(hashBuilder: H, alloc: Alloc)
 	{
 		self.hashBuilder = hashBuilder
 		self.alloc = alloc
@@ -151,15 +151,20 @@ HashMap[K: Hash + Eq, V, H: HashBuilder + copy = DefHashBuilder, A: Allocator = 
 	editValues: fun(mut self) -> HashMapValueEditor[K, V] => HashMapValueEditor[K, V](self.data, self.capacity)
 }
 
-HashMap[K: Hash + Eq, V, H: HashBuilder + copy + new, A: Allocator + new]: impl
+HashMap[K: Hash + Eq, V, H: HashBuilder + copy + new]: impl
 {
 	new: op
 	{
-		self = HashMap[K, V, H, A](H(), A())
+		self = HashMap[K, V, H](H(), Alloc())
+	}
+	
+	new: op(alloc: Alloc)
+	{
+		self = HashMap[K, V, H](H(), alloc)
 	}
 }
 
-HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy, A: Allocator]: impl
+HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy]: impl
 {
 	get: fun(self, key: imm[Q]) -> Option[imm[V]]
 	{
@@ -232,7 +237,7 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy, A: Allocator]: imp
 	}
 }
 
-HashMap[K: Hash + Eq + Eq[Q: Hash + copy], V, H: HashBuilder + copy, A: Allocator]: impl
+HashMap[K: Hash + Eq + Eq[Q: Hash + copy], V, H: HashBuilder + copy]: impl
 {
 	get: fun(self, key: Q) -> Option[imm[V]] => self.get(@key)
 	edit: fun(mut self, key: Q) -> Option[ptr[V]] => self.edit(@key)

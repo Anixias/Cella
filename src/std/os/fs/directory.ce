@@ -3,7 +3,7 @@
 use std.[Cursor, Result, View]
 use std.containers.List
 use std.io.IoError
-use std.mem.[Allocator, Heap]
+use std.mem.Alloc
 use std.path.[Path, PathBuffer]
 
 Entry: pub rec
@@ -112,10 +112,10 @@ WalkFrame: pvt rec
 	depth: usize
 }
 
-Walk[F: fun[WalkEntry -> bool], A: Allocator + copy]: pub own rec impl Cursor[Result[WalkEntry, IoError]]
+Walk[F: fun[WalkEntry -> bool]]: pub own rec impl Cursor[Result[WalkEntry, IoError]]
 {
-	frames: pvt List[WalkFrame, A]
-	path: pvt List[u8, A]
+	frames: pvt List[WalkFrame]
+	path: pvt List[u8]
 	keep: pvt F
 	order: pvt WalkOrder
 	descend: pvt bool
@@ -125,10 +125,10 @@ Walk[F: fun[WalkEntry -> bool], A: Allocator + copy]: pub own rec impl Cursor[Re
 	nameStart: pvt usize
 	depth: pvt usize
 	
-	new: mod op(root: Path, listing: NativeListing, keep: F, order: WalkOrder, alloc: A)
+	new: mod op(root: Path, listing: NativeListing, keep: F, order: WalkOrder, alloc: Alloc)
 	{
-		self.frames = List[WalkFrame, A](alloc)
-		self.path = List[u8, A](alloc)
+		self.frames = List[WalkFrame](alloc)
+		self.path = List[u8](alloc)
 		self.keep = keep
 		self.order = order
 		self.descend = false
@@ -259,17 +259,17 @@ Walk[F: fun[WalkEntry -> bool], A: Allocator + copy]: pub own rec impl Cursor[Re
 	}
 }
 
-walk: pub fun(path: Path, order: WalkOrder = parentsFirst) -> Result[Walk[fun[WalkEntry -> bool], Heap], IoError] =>
-	walk[fun[WalkEntry -> bool], Heap](path, keepWalkEntry, Heap(), order)
+walk: pub fun(path: Path, order: WalkOrder = parentsFirst) -> Result[Walk[fun[WalkEntry -> bool]], IoError] =>
+	walk[fun[WalkEntry -> bool]](path, keepWalkEntry, Alloc(), order)
 
 walk[F: fun[WalkEntry -> bool]]: pub fun(path: Path, keep: F, order: WalkOrder = parentsFirst)
-	-> Result[Walk[F, Heap], IoError] => walk[F, Heap](path, keep, Heap(), order)
+	-> Result[Walk[F], IoError] => walk[F](path, keep, Alloc(), order)
 
-walk[F: fun[WalkEntry -> bool], A: Allocator + copy]: pub fun(path: Path, keep: F, alloc: A,
-	order: WalkOrder = parentsFirst) -> Result[Walk[F, A], IoError]
+walk[F: fun[WalkEntry -> bool]]: pub fun(path: Path, keep: F, alloc: Alloc,
+	order: WalkOrder = parentsFirst) -> Result[Walk[F], IoError]
 {
 	val listing = NativeListing.open(path, true)?
-	ret ok(Walk[F, A](path, listing, keep, order, alloc))
+	ret ok(Walk[F](path, listing, keep, order, alloc))
 }
 
 keepWalkEntry: pvt fun(entry: WalkEntry) -> bool => true
@@ -370,9 +370,9 @@ createLink: pub fun(target: Path, link: Path) -> Result[IoError]
 
 createHardLink: pub fun(target: Path, link: Path) -> Result[IoError] => createHardLinkPath(target, link)
 
-readLink: pub fun(path: Path) -> Result[PathBuffer, IoError] => readLinkPath(path, Heap())
+readLink: pub fun(path: Path) -> Result[PathBuffer, IoError] => readLinkPath(path, Alloc())
 
-readLink[A: Allocator]: pub fun(path: Path, alloc: A) -> Result[PathBuffer[A], IoError] =>
+readLink: pub fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError] =>
 	readLinkPath(path, alloc)
 
 removeContents: mod fun(listing: ptr[NativeListing]) -> Result[IoError]
