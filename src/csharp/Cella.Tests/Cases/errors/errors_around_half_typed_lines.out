@@ -1,0 +1,91 @@
+Error at errors_around_half_typed_lines.ce:16:14
+15 │ {
+16 │     val n = 1 / 0
+                     ^ Division by zero
+
+Error at errors_around_half_typed_lines.ce:18:2
+17 │ val half =
+18 │ val text = Text(1)
+     ╘═╛ Expected an expression
+
+Error at errors_around_half_typed_lines.ce:20:6
+19 │ consume(text)
+20 │ ret text.id
+         ╘═════╛ Cannot use moved values
+               | Moved on line 19
+
+Error at errors_around_half_typed_lines.ce:25:6
+24 │ {
+25 │     text.
+             ^ Expected a name after '.'
+
+Error at errors_around_half_typed_lines.ce:26:14
+25 │ text.
+26 │ val n = 1 / 0
+                 ^ Division by zero
+
+Error at errors_around_half_typed_lines.ce:29:6
+28 │ consume(other)
+29 │ ret other.id
+         ╘══════╛ Cannot use moved values
+                | Moved on line 28
+
+Error at errors_around_half_typed_lines.ce:34:14
+33 │ {
+34 │     val n = 1 / 0
+                     ^ Division by zero
+
+Error at errors_around_half_typed_lines.ce:36:2
+35 │ consume(
+36 │ val text = Text(1)
+     ╘═╛ Expected ')'
+       | To match the '(' on line 35
+
+Error at errors_around_half_typed_lines.ce:38:10
+37 │ consume(text)
+38 │ consume(text)
+             ╘══╛ Cannot use moved values
+                | Moved on line 37
+
+Error at errors_around_half_typed_lines.ce:43:2
+42 │ {
+43 │     if
+         ╘╛ Expected a condition
+
+Error at errors_around_half_typed_lines.ce:45:15
+44 │ {
+45 │     val n = 1 / 0
+                     ^ Division by zero
+
+Error at errors_around_half_typed_lines.ce:48:14
+47 │ 
+48 │ val m = 2 / 0
+                 ^ Division by zero
+
+Error at errors_around_half_typed_lines.ce:53:14
+52 │ {
+53 │     val n = 1 / 0
+                     ^ Division by zero
+
+Error at errors_around_half_typed_lines.ce:54:12
+53 │ val n = 1 / 0
+54 │ val sum = -
+               ^ Expected an expression
+
+Hint at errors_around_half_typed_lines.ce:58:1
+57 │ 
+58 │ last: fun -> i32
+     ╘══╛ 'last' is never used
+
+Error at errors_around_half_typed_lines.ce:62:10
+61 │ consume(text)
+62 │ consume(text)
+             ╘══╛ Cannot use moved values
+                | Moved on line 61
+
+Error at errors_around_half_typed_lines.ce:63:2
+62 │ consume(text)
+63 │ ret
+     ╘═╛ 'last' must return a value
+
+[compilation failed]

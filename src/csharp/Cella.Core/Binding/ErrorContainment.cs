@@ -10,9 +10,11 @@ public sealed class ErrorContainment : IDiagnosticGate
 	private sealed class Group
 	{
 		public bool IsBroken { get; set; }
+		public bool IsSkipped { get; set; }
 	}
 	
-	public readonly record struct Owner(IDeclarationNode? Declaration, bool IsSilenced);
+	public readonly record struct Owner
+		(IDeclarationNode? Declaration, bool IsSilenced, IStatementNode? Statement = null);
 	
 	public readonly struct Scope(ErrorContainment? containment) : IDisposable
 	{
@@ -20,14 +22,19 @@ public sealed class ErrorContainment : IDiagnosticGate
 	}
 	
 	private readonly HashSet<IStatementNode> _brokenStatements = new(ReferenceEqualityComparer.Instance);
+	private readonly HashSet<IStatementNode> _failedStatements = new(ReferenceEqualityComparer.Instance);
+	private readonly HashSet<IStatementNode> _affectedStatements = new(ReferenceEqualityComparer.Instance);
+	private readonly Dictionary<IStatementNode, IStatementNode> _holders = new(ReferenceEqualityComparer.Instance);
 	private readonly HashSet<IDeclarationNode> _brokenDeclarations = new(ReferenceEqualityComparer.Instance);
 	private readonly HashSet<IDeclarationNode> _syntaxErrors = new(ReferenceEqualityComparer.Instance);
 	private readonly HashSet<IDeclarationNode> _signatureErrors = new(ReferenceEqualityComparer.Instance);
 	private readonly HashSet<IDeclarationNode> _resolutionErrors = new(ReferenceEqualityComparer.Instance);
+	private readonly HashSet<IDeclarationNode> _unplacedErrors = new(ReferenceEqualityComparer.Instance);
 	private readonly Dictionary<IDeclarationNode, PropertyNode> _accessors = new(ReferenceEqualityComparer.Instance);
 	private readonly List<Owner> _frames = [];
+	private IStatementNode? holder;
 	
-	private readonly Dictionary<Diagnostic, (IDeclarationNode Declaration, bool IsResolving)> _owners =
+	private readonly Dictionary<Diagnostic, (Owner Owner, bool IsResolving)> _owners =
 		new(ReferenceEqualityComparer.Instance);
 	
 	private readonly Dictionary<IResolvedDeclarationNode, Group> _groups = [];
@@ -49,10 +56,12 @@ public sealed class ErrorContainment : IDiagnosticGate
 	{
 		get
 		{
+			IStatementNode? statement = null;
 			for (var i = _frames.Count - 1; i >= 0; i--)
 			{
+				statement ??= _frames[i].Statement;
 				if (_frames[i] is { IsSilenced: true } or { Declaration: not null })
-					return _frames[i];
+					return _frames[i] with { Statement = statement };
 			}
 			
 			return default;
@@ -64,14 +73,21 @@ public sealed class ErrorContainment : IDiagnosticGate
 	
 	public void Enter(Owner owner) => _frames.Add(owner);
 	
-	public bool Enter(IStatementNode statement)
+	public void Enter(IStatementNode statement)
 	{
-		if (!_brokenStatements.Contains(statement))
-			return false;
-		
-		_frames.Add(new(null, true));
-		return true;
+		_frames.Add(new(null, _brokenStatements.Contains(statement), statement));
+		if (holder is not null)
+			_holders[statement] = holder;
 	}
+	
+	public IStatementNode? EnterLambda()
+	{
+		var outer = holder;
+		holder = Current.Statement;
+		return outer;
+	}
+	
+	public void ExitLambda(IStatementNode? outer) => holder = outer;
 	
 	public void Exit() => _frames.RemoveAt(_frames.Count - 1);
 	
@@ -82,29 +98,32 @@ public sealed class ErrorContainment : IDiagnosticGate
 		if (_owners.ContainsKey(diagnostic))
 			return true;
 		
-		for (var i = _frames.Count - 1; i >= 0; i--)
-		{
-			var (declaration, isSilenced) = _frames[i];
-			if (isSilenced)
-				return false;
-			
-			if (declaration is null)
-				continue;
-			
-			if (_brokenDeclarations.Contains(declaration) || IsResolving && _signatureErrors.Contains(declaration))
-				return false;
-			
-			_owners[diagnostic] = (declaration, IsResolving);
-			return true;
-		}
+		var owner = Current;
+		if (owner.IsSilenced)
+			return false;
 		
+		if (owner.Declaration is not { } declaration)
+			return true;
+		
+		if (_brokenDeclarations.Contains(declaration) || IsResolving && _signatureErrors.Contains(declaration))
+			return false;
+		
+		_owners[diagnostic] = (owner, IsResolving);
 		return true;
 	}
 	
 	public void Record(Diagnostic diagnostic)
 	{
-		if (diagnostic.Severity == DiagnosticSeverity.Error && _owners.TryGetValue(diagnostic, out var owner))
-			(owner.IsResolving ? _resolutionErrors : _signatureErrors).Add(owner.Declaration);
+		if (diagnostic.Severity != DiagnosticSeverity.Error || !_owners.TryGetValue(diagnostic, out var entry))
+			return;
+		
+		var (_, _, statement) = entry.Owner;
+		var declaration = entry.Owner.Declaration!;
+		(entry.IsResolving ? _resolutionErrors : _signatureErrors).Add(declaration);
+		if (statement is null)
+			_unplacedErrors.Add(declaration);
+		else
+			Mark(statement);
 	}
 	
 	public void AddDeclarations(IEnumerable<ResolvedFileNode> files)
@@ -122,7 +141,13 @@ public sealed class ErrorContainment : IDiagnosticGate
 				if (outer is not { } current || extent.Start < current.Range.Start || extent.End > current.Range.End)
 					outer = (extent, new Group());
 				
-				outer.Value.Group.IsBroken |= HasErrors(Canonical(node.Syntax));
+				var declaration = Canonical(node.Syntax);
+				outer.Value.Group.IsBroken |= HasErrors(declaration);
+				outer.Value.Group.IsSkipped |= _brokenDeclarations.Contains(declaration) ||
+				                               _signatureErrors.Contains(declaration) ||
+				                               _unplacedErrors.Contains(declaration) ||
+				                               node is ResolvedFunctionNode { Body: null } && HasErrors(declaration);
+				
 				_groups[node] = outer.Value.Group;
 			}
 		}
@@ -134,7 +159,36 @@ public sealed class ErrorContainment : IDiagnosticGate
 			group.IsBroken = true;
 	}
 	
+	public void Mark(IStatementNode statement)
+	{
+		_failedStatements.Add(statement);
+		for (var outer = _holders.GetValueOrDefault(statement);
+		     outer is not null;
+		     outer = _holders.GetValueOrDefault(outer))
+			_affectedStatements.Add(outer);
+	}
+	
+	public void Skip(IResolvedDeclarationNode node)
+	{
+		Mark(node);
+		if (_groups.TryGetValue(node, out var group))
+			group.IsSkipped = true;
+	}
+	
 	public bool IsBroken(IResolvedDeclarationNode node) => _groups.TryGetValue(node, out var group) && group.IsBroken;
+	
+	public bool IsSkipped(IResolvedDeclarationNode node) => _groups.TryGetValue(node, out var group) && group.IsSkipped;
+	
+	public bool HasSyntaxErrors(IStatementNode statement) => _brokenStatements.Contains(statement);
+	
+	public bool IsBroken(IStatementNode statement) =>
+		HasOwnErrors(statement) || _affectedStatements.Contains(statement);
+	
+	public bool IsDiscarded(IStatementNode statement) =>
+		_holders.TryGetValue(statement, out var outer) && (HasOwnErrors(outer) || IsDiscarded(outer));
+	
+	private bool HasOwnErrors(IStatementNode statement) =>
+		_brokenStatements.Contains(statement) || _failedStatements.Contains(statement);
 	
 	private void AddAccessors(IEnumerable<IDeclarationNode> declarations)
 	{

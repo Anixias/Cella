@@ -13,6 +13,11 @@ Error at uninferred_locals.ce:19:6
 19 │ val q  @buffer
          ^ Cannot infer the type of 'q'
 
+Error at uninferred_locals.ce:19:9
+18 │ var buffer = [u8(1), u8(2)]
+19 │ val q  @buffer
+            ╘═════╛ Cannot use values as statements
+
 Error at uninferred_locals.ce:25:13
 24 │ {
 25 │     var pair = pair(1)

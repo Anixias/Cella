@@ -196,7 +196,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 			return new ResolvedInvalidStatementNode(node);
 		}
 		
-		var isBroken = Containment?.Enter(node) == true;
+		Containment?.Enter(node);
 		var visited = _visited.Count;
 		var result = ((IStatementNodeVisitor<IResolvedStatementNode>)this).Visit(node);
 		if (RecordName is not null && result is ResolvedInvalidStatementNode invalid && _visited.Count > visited)
@@ -204,9 +204,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 				{ Parts = [..invalid.Parts, .._visited.Skip(visited)] };
 		
 		_visited.RemoveRange(visited, _visited.Count - visited);
-		if (isBroken)
-			Containment!.Exit();
-		
+		Containment?.Exit();
 		return result;
 	}
 	
@@ -469,9 +467,10 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		TypeSymbol? ReturnType
 	);
 	
-	private sealed class LambdaFrame(ResolutionContext outer)
+	private sealed class LambdaFrame(ResolutionContext outer, IStatementNode? holder)
 	{
 		public ResolutionContext Outer { get; } = outer;
+		public IStatementNode? Holder { get; } = holder;
 		public Dictionary<string, LocalVariableSymbol> Bindings { get; } = [];
 		public List<(LocalVariableSymbol Binding, VarExpressionNode Use)> Captures { get; } = [];
 	}

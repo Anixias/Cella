@@ -3,9 +3,29 @@ Hint at pattern_writes.ce:11:1
 11 │ readOnly: fun(e: Effect)
      ╘══════╛ 'readOnly' is never used
 
+Error at pattern_writes.ce:22:14
+21 │ {
+22 │     hit(@n) => *n += 1
+                    ╘╛ Cannot write through read-only pointers
+
+Error at pattern_writes.ce:27:3
+26 │ if fixed is hit(@n)
+27 │     *n = 2
+         ╘╛ Cannot write through read-only pointers
+
 Error at pattern_writes.ce:29:8
 28 │ 
 29 │ match make()
            ╘════╛ Cannot take the address of unstored values
+
+Error at pattern_writes.ce:31:14
+30 │ {
+31 │     hit(@n) => *n += 1
+                    ╘╛ Cannot write through read-only pointers
+
+Error at pattern_writes.ce:37:3
+36 │ if e is hit(val n)
+37 │     n = 5
+         ^ Cannot reassign read-only pattern bindings
 
 [compilation failed]

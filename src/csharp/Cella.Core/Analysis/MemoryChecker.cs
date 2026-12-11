@@ -28,6 +28,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	private readonly ShapeLayout _layout = new(typePool);
 	private readonly ValueEvaluator _values = new(evaluator);
 	
+	private LoweredFunction currentFunction = null!;
 	private ParameterSymbol? destructorSelf;
 	private ParameterSymbol? ownSelf;
 	private List<Diagnostic> pending = [];
@@ -36,6 +37,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	
 	public void Check(LoweredFunction function)
 	{
+		currentFunction = function;
 		destructorSelf = function.Info.Symbol is { Kind: FunctionKind.Destructor, Parameters: [var self] }
 			? self
 			: null;
@@ -411,6 +413,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	
 	private void CheckAccess(AccessEvent access, InitState state, MovePaths paths)
 	{
+		if (paths.FindPrefix(access.Place).Path is null)
+			return;
+		
 		if (access.Kind == AccessKind.Move && GetMoveError(access.Place, paths) is { } error)
 		{
 			if (access.CopyWrite is { } write)
@@ -610,6 +615,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	
 	private void Report(SourceLocation location, string message, IEnumerable<string> hints, VariableSymbol? root)
 	{
+		if (currentFunction.SkippedCode.Count > 0 && (root is null || currentFunction.SkipsName(root.Name)))
+			return;
+		
 		if (root is not null)
 			errorRoots.Add(root);
 		

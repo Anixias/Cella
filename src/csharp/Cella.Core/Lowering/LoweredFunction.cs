@@ -1,4 +1,5 @@
-﻿using Cella.Core.Binding;
+﻿using System.Text.RegularExpressions;
+using Cella.Core.Binding;
 using Cella.Core.Symbols;
 using Cella.Core.Text;
 
@@ -19,6 +20,7 @@ public sealed class LoweredFunction(FunctionInfo info)
 	public List<StatementStart> Statements { get; } = [];
 	public SourceLocation ExitLocation { get; set; } = SourceLocation.None;
 	public bool IsCheckOnly { get; init; }
+	public List<SourceLocation> SkippedCode { get; } = [];
 	public List<SourceLocation> InlinedBodies { get; } = [];
 	public List<SourceLocation> InlineReturns { get; } = [];
 	
@@ -27,6 +29,9 @@ public sealed class LoweredFunction(FunctionInfo info)
 	
 	private static bool Contains(SourceLocation outer, SourceLocation inner) =>
 		outer.Source == inner.Source && outer.Range.Contains(inner.Range);
+	
+	public bool SkipsName(string name) =>
+		SkippedCode.Any(code => Regex.IsMatch(code.GetText(), $@"\b{Regex.Escape(name)}\b"));
 	
 	public void Normalize()
 	{

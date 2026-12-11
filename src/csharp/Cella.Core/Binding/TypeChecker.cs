@@ -32,12 +32,17 @@ public sealed class TypeChecker
 	private readonly List<(IResolvedExpressionNode Value, List<Diagnostic> Diagnostics)> _returnedValues = [];
 	private IResolvedDeclarationNode? currentDeclaration;
 	private List<Diagnostic> currentDiagnostics = [];
+	private List<Diagnostic> declarationDiagnostics = [];
+	private IResolvedStatementNode? currentStatement;
+	private bool isStatementBroken;
+	private bool isLeftover;
 	private readonly List<LocalVariableSymbol> _vars = [];
 	private readonly List<(LocalVariableSymbol Local, List<Diagnostic> Diagnostics)> _declaredVars = [];
 	private readonly Dictionary<LocalVariableSymbol, Token> _varKeywords = [];
 	private readonly HashSet<LocalVariableSymbol> _changedVars = [];
 	private readonly List<LocalVariableSymbol> _locals = [];
 	private readonly List<(LocalVariableSymbol Local, List<Diagnostic> Diagnostics)> _declaredLocals = [];
+	private readonly List<CheckedStatement> _statements = [];
 	private bool sawInvalid;
 	private bool isInWhenCall;
 	private int continueDepth;
@@ -50,19 +55,26 @@ public sealed class TypeChecker
 	
 	public void Complete()
 	{
-		ReportUnchangedVars();
 		ReportKeptAddresses();
 		foreach (var (node, _, isInvalid) in _checked)
 		{
 			if (isInvalid)
-				containment.Mark(node);
+				containment.Skip(node);
 		}
 		
 		var brokenUsers = AttachInlinedUses();
+		foreach (var (syntax, _, found, target) in _statements)
+		{
+			target.AddRange(found);
+			if (found.Any(IsError))
+				containment.Mark(syntax);
+		}
+		
+		ReportUnchangedVars();
 		var failed = new List<IResolvedDeclarationNode>();
 		foreach (var (node, diagnostics, _) in _checked)
 		{
-			if (containment.IsBroken(node))
+			if (containment.IsSkipped(node))
 				continue;
 			
 			Diagnostics.AddRange(diagnostics);
@@ -70,9 +82,13 @@ public sealed class TypeChecker
 				failed.Add(node);
 		}
 		
-		foreach (var node in brokenUsers.Concat(failed))
+		foreach (var node in failed)
 			containment.Mark(node);
 		
+		foreach (var node in brokenUsers)
+			containment.Skip(node);
+		
+		_statements.Clear();
 		_checked.Clear();
 		_inlineDeclarations.Clear();
 		_inlinedUses.Clear();
@@ -96,7 +112,7 @@ public sealed class TypeChecker
 	
 	private HashSet<IResolvedDeclarationNode> AttachInlinedUses()
 	{
-		var errors = _checked.Where(static entry => entry.Diagnostics.Any(IsError))
+		var errors = _statements.Where(static entry => entry.Found.Any(IsError))
 			.Select(static entry => entry.Node)
 			.ToHashSet();
 		
@@ -135,6 +151,14 @@ public sealed class TypeChecker
 	
 	private static bool IsError(Diagnostic diagnostic) => diagnostic.Severity == DiagnosticSeverity.Error;
 	
+	private readonly record struct CheckedStatement
+	(
+		IStatementNode Syntax,
+		IResolvedDeclarationNode Node,
+		List<Diagnostic> Found,
+		List<Diagnostic> Target
+	);
+	
 	private readonly record struct InlinedUse
 	(
 		IResolvedDeclarationNode User,
@@ -145,10 +169,10 @@ public sealed class TypeChecker
 	
 	private void Contain(IResolvedDeclarationNode node, Action check)
 	{
-		if (containment.IsBroken(node))
+		if (containment.IsSkipped(node))
 			return;
 		
-		var diagnostics = new List<Diagnostic>();
+		var diagnostics = declarationDiagnostics = new List<Diagnostic>();
 		var previous = Diagnostics.Redirect(diagnostics);
 		var firstVar = _vars.Count;
 		var firstLocal = _locals.Count;
@@ -158,11 +182,15 @@ public sealed class TypeChecker
 		check();
 		(currentDeclaration, currentDiagnostics) = (outerDeclaration, outerDiagnostics);
 		Diagnostics.Redirect(previous);
-		_declaredVars.AddRange(_vars.Skip(firstVar).Select(local => (local, diagnostics)));
+		if (!containment.IsBroken(node))
+		{
+			_declaredVars.AddRange(_vars.Skip(firstVar).Select(local => (local, diagnostics)));
+			_declaredLocals.AddRange(_locals.Skip(firstLocal).Select(local => (local, diagnostics)));
+		}
+		
 		_vars.RemoveRange(firstVar, _vars.Count - firstVar);
-		_declaredLocals.AddRange(_locals.Skip(firstLocal).Select(local => (local, diagnostics)));
 		_locals.RemoveRange(firstLocal, _locals.Count - firstLocal);
-		_checked.Add((node, diagnostics, sawInvalid));
+		_checked.Add((node, diagnostics, sawInvalid && node is ResolvedGlobalNode));
 	}
 	
 	private void ReportUnchangedVars()
@@ -237,9 +265,36 @@ public sealed class TypeChecker
 		_ => null
 	};
 	
-	private void VisitNode(IResolvedStatementNode node) => ((IResolvedStatementNodeVisitor)this).Visit(node);
+	private void VisitNode(IResolvedStatementNode node)
+	{
+		var outer = (currentStatement, currentDiagnostics, isStatementBroken, isLeftover);
+		var found = new List<Diagnostic>();
+		isLeftover |= currentStatement is not null && containment.HasSyntaxErrors(currentStatement.Syntax);
+		(currentStatement, currentDiagnostics) = (node, found);
+		isStatementBroken = containment.IsBroken(node.Syntax) || containment.IsDiscarded(node.Syntax);
+		var previous = Diagnostics.Redirect(found);
+		((IResolvedStatementNodeVisitor)this).Visit(node);
+		Diagnostics.Redirect(previous);
+		if (!isStatementBroken)
+			_statements.Add(new(node.Syntax, currentDeclaration!, found, declarationDiagnostics));
+		else if (!containment.IsBroken(node.Syntax))
+			containment.Mark(node.Syntax);
+		
+		if (isStatementBroken)
+			containment.Mark(currentDeclaration!);
+		
+		(currentStatement, currentDiagnostics, isStatementBroken, isLeftover) = outer;
+	}
+	
 	private void VisitNode(IResolvedDeclarationNode node) => ((IResolvedDeclarationNodeVisitor)this).Visit(node);
-	private void VisitNode(IResolvedExpressionNode node) => ((IResolvedExpressionNodeVisitor)this).Visit(node);
+	
+	private void VisitNode(IResolvedExpressionNode node)
+	{
+		if (TypePool.ContainsInvalid(node.Type))
+			sawInvalid = isStatementBroken = true;
+		
+		((IResolvedExpressionNodeVisitor)this).Visit(node);
+	}
 	
 	public void Visit(ResolvedFileNode node)
 	{
@@ -337,8 +392,11 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedBlockStatementNode node)
 	{
-		foreach (var statement in node.Statements)
-			VisitNode(statement);
+		for (var i = 0; i < node.Statements.Length; i++)
+		{
+			isLeftover = i > 0 && containment.HasSyntaxErrors(node.Statements[i - 1].Syntax);
+			VisitNode(node.Statements[i]);
+		}
 	}
 	
 	public void Visit(ResolvedDeferStatementNode node)
@@ -366,7 +424,7 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedExpressionStatementNode node)
 	{
-		if (!IsAllowedAsStatement(node.Expression))
+		if (!isLeftover && !IsAllowedAsStatement(node.Expression))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
 				"Cannot use values as statements"));
 		
@@ -402,7 +460,7 @@ public sealed class TypeChecker
 			VisitNode(@else);
 	}
 	
-	public void Visit(ResolvedInvalidStatementNode node) => sawInvalid = true;
+	public void Visit(ResolvedInvalidStatementNode node) => isStatementBroken = true;
 	
 	public void Visit(ResolvedMatchStatementNode node)
 	{
@@ -1217,7 +1275,7 @@ public sealed class TypeChecker
 		_ => null
 	};
 	
-	public void Visit(ResolvedInvalidExpressionNode node) => sawInvalid = true;
+	public void Visit(ResolvedInvalidExpressionNode node) => sawInvalid = isStatementBroken = true;
 	
 	public void Visit(ResolvedLiteralExpressionNode node)
 	{

@@ -109,6 +109,28 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		return await _server.WaitAsync(TimeSpan.FromSeconds(30), Token);
 	}
 	
+	[Theory]
+	[InlineData("")]
+	[InlineData("val half =")]
+	[InlineData("missing(")]
+	[InlineData("numbers.")]
+	[InlineData("missing()")]
+	public async Task KeepsOtherErrorsWhileTyping(string line)
+	{
+		await InitializeAsync();
+		await SetTextAsync($"mod test\n\nmain: fun -> i32\n{{\n\tval numbers = [1, 2]\n\t{line}\n" +
+		                   "\tval n = 1 / 0\n\tval late: i32\n\tret late\n}\n");
+		
+		var published = await ReadDiagnosticsAsync(static diagnostics => diagnostics.Count > 0);
+		var messages = ((JsonArray)published["params"]!["diagnostics"]!)
+			.Select(static diagnostic => (string)diagnostic!["message"]!)
+			.ToList();
+		
+		Assert.Contains("Division by zero", messages);
+		Assert.Contains("Cannot use uninitialized values", messages);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task ClearsDiagnosticsOfCleanOpenFilesOnFirstCheck()
 	{

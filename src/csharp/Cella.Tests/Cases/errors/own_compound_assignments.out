@@ -8,4 +8,9 @@ Error at own_compound_assignments.ce:27:2
 27 │ own *p += 5
      ╘═╛ Cannot use 'own' on compound assignments
 
+Error at own_compound_assignments.ce:30:2
+29 │ val q = @i
+30 │ own *q += 1
+     ╘═╛ Cannot use 'own' on compound assignments
+
 [compilation failed]

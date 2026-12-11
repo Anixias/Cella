@@ -53,8 +53,8 @@ public sealed partial class Lowerer
 	
 	public void Visit(ResolvedFunctionNode node)
 	{
-		if (!containment.IsBroken(node))
-			currentFile?.Functions.Add(FunctionLowerer.Lower(node, evaluator, typePool, getGlobalInfo,
+		if (!containment.IsSkipped(node))
+			currentFile?.Functions.Add(FunctionLowerer.Lower(node, evaluator, typePool, getGlobalInfo, containment,
 				node.IsInline || IsFoldedOnly(node.FunctionInfo.Symbol)));
 	}
 	
@@ -110,6 +110,7 @@ public sealed partial class Lowerer
 		);
 		
 		private readonly LoweredFunction _function;
+		private readonly ErrorContainment _containment;
 		private readonly ConstantEvaluator _evaluator;
 		private readonly TypePool _typePool;
 		private readonly PatternCoverage _coverage;
@@ -133,9 +134,10 @@ public sealed partial class Lowerer
 		private readonly record struct ScopeExit(VariableInfo? Dropped, IResolvedStatementNode? Deferred);
 		
 		private FunctionLowerer(LoweredFunction function, ConstantEvaluator evaluator, TypePool typePool,
-			Func<GlobalSymbol, GlobalInfo> getGlobalInfo)
+			Func<GlobalSymbol, GlobalInfo> getGlobalInfo, ErrorContainment containment)
 		{
 			_function = function;
+			_containment = containment;
 			_evaluator = evaluator;
 			_typePool = typePool;
 			_coverage = new PatternCoverage(typePool, evaluator);
@@ -162,10 +164,10 @@ public sealed partial class Lowerer
 			: _loopsByLabel[label];
 		
 		public static LoweredFunction Lower(ResolvedFunctionNode node, ConstantEvaluator evaluator, TypePool typePool,
-			Func<GlobalSymbol, GlobalInfo> getGlobalInfo, bool isCheckOnly)
+			Func<GlobalSymbol, GlobalInfo> getGlobalInfo, ErrorContainment containment, bool isCheckOnly)
 		{
 			var function = new LoweredFunction(node.FunctionInfo) { IsCheckOnly = isCheckOnly };
-			var lower = new FunctionLowerer(function, evaluator, typePool, getGlobalInfo);
+			var lower = new FunctionLowerer(function, evaluator, typePool, getGlobalInfo, containment);
 			
 			if (node.Body is IResolvedStatementNode statement)
 			{
@@ -231,7 +233,13 @@ public sealed partial class Lowerer
 			EndCurrentScope();
 		}
 		
-		private void VisitNode(IResolvedStatementNode node) => ((IResolvedStatementNodeVisitor)this).Visit(node);
+		private void VisitNode(IResolvedStatementNode node)
+		{
+			if (_containment.IsBroken(node.Syntax))
+				_function.SkippedCode.Add(node.Syntax.SourceLocation);
+			else
+				((IResolvedStatementNodeVisitor)this).Visit(node);
+		}
 		
 		private Value VisitNode(IResolvedExpressionNode node) =>
 			LowerConstant(_evaluator.EvaluateWithoutDrops(node), node.Syntax.SourceLocation) ?? VisitPlace(node);

@@ -228,7 +228,7 @@ public sealed partial class Resolver
 	
 	private LambdaFrame EnterLambda(ResolutionContext outer, FunctionInfo info)
 	{
-		var frame = new LambdaFrame(outer);
+		var frame = new LambdaFrame(outer, Containment?.EnterLambda());
 		_lambdaFrames.Add(frame);
 		_resolutionContexts.Push(outer with
 		{
@@ -247,6 +247,7 @@ public sealed partial class Resolver
 	private void ExitLambda()
 	{
 		_resolutionContexts.Pop();
+		Containment?.ExitLambda(_lambdaFrames[^1].Holder);
 		_lambdaFrames.RemoveAt(_lambdaFrames.Count - 1);
 	}
 	

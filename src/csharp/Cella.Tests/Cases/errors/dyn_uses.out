@@ -28,6 +28,11 @@ Error at dyn_uses.ce:49:8
 49 │ shape.mix()
            ╘═╛ 'mix' is private to its trait
 
+Error at dyn_uses.ce:50:2
+49 │ shape.mix()
+50 │ shape.scale(2.0)
+     ╘═══╛ Cannot write through read-only pointers
+
 Error at dyn_uses.ce:51:8
 50 │ shape.scale(2.0)
 51 │ shape.missing()

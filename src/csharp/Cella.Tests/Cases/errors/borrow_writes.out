@@ -33,6 +33,21 @@ Error at borrow_writes.ce:49:18
 49 │ val taken = own held.buffer
                      ╘═════════╛ Cannot move through read-only pointers
 
+Error at borrow_writes.ce:56:2
+55 │ val r = @p
+56 │ r.x = 5
+     ╘═╛ Cannot write through read-only pointers
+
+Error at borrow_writes.ce:57:2
+56 │ r.x = 5
+57 │ r.x += 1
+     ╘═╛ Cannot write through read-only pointers
+
+Error at borrow_writes.ce:62:2
+61 │ val fixed = @a
+62 │ fixed = @b
+     ╘═══╛ Cannot reassign values
+
 Error at borrow_writes.ce:64:7
 63 │ var c: imm[i32] = @a
 64 │ c = @5

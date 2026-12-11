@@ -1,0 +1,176 @@
+mod test
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Choice: enum
+{
+	first
+	second
+}
+
+consume: fun(text: Text) -> i32 => text.id
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+names: fun -> i32
+{
+	missing()
+	val n = 1 / 0
+	val text = Text(1)
+	consume(text)
+	ret text.id
+}
+
+types: fun -> i32
+{
+	val wrong: i32 = "text"
+	val r = @wrong
+	val n = 1 / 0
+	val other: i32
+	ret other
+}
+
+typeChecks: fun
+{
+	val zero = 1 / 0
+	val text = Text(1)
+	consume(text)
+	consume(text)
+}
+
+mentioned: fun
+{
+	val text = Text(1)
+	consume(text)
+	missing(text)
+	consume(text)
+
+	val other = Text(2)
+	consume(other)
+	consume(other)
+}
+
+declared: fun -> i32
+{
+	val text = missing()
+	consume(text)
+	val sum = text.id + 1
+	ret sum
+}
+
+nested: fun(flag: bool)
+{
+	if missing
+	{
+		val n = 1 / 0
+	}
+
+	if flag
+	{
+		missing()
+		val n = 2 / 0
+		val text = Text(1)
+		consume(text)
+		consume(text)
+	}
+
+	for i in missing
+	{
+		val n = 3 / 0
+	}
+}
+
+unmatched: fun(choice: Choice)
+{
+	val picked = match choice
+	{
+		first => 1
+	}
+
+	val text = Text(1)
+	consume(text)
+	consume(text)
+}
+
+returns: fun(flag: bool) -> i32
+{
+	if flag
+		ret 1
+
+	missing()
+}
+
+loops: fun
+{
+	while true
+	{
+		missing()
+	}
+
+	val n = 1 / 0
+}
+
+insideLambda: fun
+{
+	call(fun -> i32
+	{
+		missing()
+		val n = 1 / 0
+		ret 1
+	})
+
+	val m = 2 / 0
+}
+
+aroundLambda: fun
+{
+	missing(fun -> i32
+	{
+		val n = 1 / 0
+		ret 1
+	})
+
+	val m = 2 / 0
+}
+
+captured: fun
+{
+	val text = Text(1)
+	call(fun -> i32
+	{
+		missing()
+		ret text.id
+	})
+
+	consume(text)
+	val other = Text(2)
+	consume(other)
+	consume(other)
+}
+
+fieldInit: rec
+{
+	x: i32
+	y: i32
+
+	new: op
+	{
+		missing()
+		self.x = 1
+	}
+
+	reset: fun(self)
+	{
+		missing()
+		self.x = 5
+	}
+}
+
+main: fun -> i32 => 0

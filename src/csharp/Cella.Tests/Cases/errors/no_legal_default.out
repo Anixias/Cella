@@ -21,4 +21,9 @@ Error at no_legal_default.ce:43:10
              ╘══════╛ No constructor for 'Box[R]' accepts these arguments
                     | 'Box[R]' takes one argument for each field: value
 
+Error at no_legal_default.ce:44:10
+43 │ val b = Box[R]()
+44 │ val f = v.x
+             ╘═╛ Cannot use uninitialized values
+
 [compilation failed]

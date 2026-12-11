@@ -9,6 +9,9 @@ public sealed class ControlFlowAnalyzer(DiagnosticList diagnostics)
 {
 	public bool Analyze(LoweredFunction function)
 	{
+		if (function.SkippedCode.Count > 0)
+			return false;
+		
 		DetectUnreachableCode(function);
 		DetectEndlessRecursion(function);
 		return AllPathsReturn(function);
