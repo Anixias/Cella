@@ -1,0 +1,59 @@
+drop 1
+- direct
+- temporary
+drop 3
+- nested
+drop 7
+drop 6
+- both
+drop 8
+- part
+drop 9
+- rest
+drop 10
+- receiver
+drop 11
+forwarded
+forwarded
+- generic
+drop 13
+- captured
+drop 14
+- matched
+drop 15
+- flushed
+drop 50
+chose
+drop 51
+drop 51
+chose
+drop 50
+drop 60
+stopped
+running
+drop 60
+drop 70
+- loop
+drop 71
+- loop
+drop 80
+- refilled 81
+drop 1
+stayed
+6
+kept 2
+drop 2
+drop 21
+one left
+drop 20
+drop 30
+- each
+drop 31
+- each
+drop 32
+- each
+note 90
+drop 90
+- noted
+drop 81
+[exit code 0]

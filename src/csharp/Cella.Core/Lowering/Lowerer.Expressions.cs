@@ -246,9 +246,11 @@ public sealed partial class Lowerer
 		{
 			var location = node.Syntax.SourceLocation;
 			var erasedBlock = CreateBlock("erased");
+			var skippedBlock = CreateBlock("skipped");
 			var afterBlock = CreateBlock("after_erased");
+			var blockCount = _function.Blocks.Count;
 			GetOrMakeBlock().SetTerminator(
-				new ConditionalBranchTerminator(NotRunValue.Instance, erasedBlock, afterBlock, location));
+				new ConditionalBranchTerminator(NotRunValue.Instance, erasedBlock, skippedBlock, location));
 			
 			currentBlock = erasedBlock;
 			BeginScope(location, true);
@@ -263,7 +265,33 @@ public sealed partial class Lowerer
 			
 			EndCurrentScope();
 			currentBlock?.FillTerminator(new BranchTerminator(afterBlock, location));
+			
+			currentBlock = skippedBlock;
+			var moves = new SkippedMoves(_function, erasedBlock, _function.Blocks.Skip(blockCount), _typePool).Find();
+			foreach (var move in moves)
+				DropSkipped(move);
+			
+			currentBlock.FillTerminator(new BranchTerminator(afterBlock, location));
 			ContinueWith(afterBlock);
+		}
+		
+		private void DropSkipped(SkippedMove move)
+		{
+			var keptBlock = move.Guards.Count > 0 ? CreateBlock("kept") : null;
+			foreach (var guard in move.Guards)
+			{
+				var movedBlock = CreateBlock("moved");
+				GetOrMakeBlock().SetTerminator(guard.Redirect(movedBlock, keptBlock!));
+				currentBlock = movedBlock;
+			}
+			
+			var location = move.Place.SourceLocation;
+			GetOrMakeBlock().Instructions.Add(new DropInstruction(move.Place, location) { LeavesEmpty = true });
+			if (keptBlock is null)
+				return;
+			
+			GetOrMakeBlock().SetTerminator(new BranchTerminator(keptBlock, location));
+			currentBlock = keptBlock;
 		}
 		
 		public Value Visit(ResolvedTrapExpressionNode node)

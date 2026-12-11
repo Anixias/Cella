@@ -224,7 +224,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 				
 				switch (memoryEvent)
 				{
-					case AccessEvent access:
+					case AccessEvent { IsSkipped: false } access:
 						CheckAccess(access, state, paths);
 						break;
 					

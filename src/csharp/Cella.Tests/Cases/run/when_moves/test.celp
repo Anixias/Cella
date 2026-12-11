@@ -1,0 +1,7 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+
+[Flags]
+tracing = false
+logging = true

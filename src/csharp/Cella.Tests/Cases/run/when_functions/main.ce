@@ -25,7 +25,7 @@ measure: fun(value: i32) when profiling
 	printf("measure %d\n", value)
 }
 
-show[T: copy]: fun(value: T, code: i32) when profiling
+show[T]: fun(value: T, code: i32) when profiling
 {
 	printf("show %d\n", code)
 }
@@ -38,6 +38,21 @@ Show: trait
 i32: impl Show
 {
 	code: fun(self) -> i32 => self
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+keep: fun(text: Text) when profiling
+{
+	printf("keep %d\n", text.id)
 }
 
 log: fun(message: fstr[Show]) when logging
@@ -78,6 +93,7 @@ main: fun -> i32
 	trace(count(1))
 	measure(count(2))
 	show(count(3), 4)
+	keep(Text(9))
 	var m = Meter(5)
 	m.tick(count(6))
 	m.note()

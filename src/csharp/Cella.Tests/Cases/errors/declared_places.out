@@ -6,7 +6,7 @@ Hint at declared_places.ce:31:1
 Error at declared_places.ce:33:16
 32 │ {
 33 │     val texture = (*shelf)[0]
-                       ╘═════════╛ Cannot move 'Texture' values implicitly
+                       ╘═════════╛ Cannot move values out of 'Shelf'
 
 Hint at declared_places.ce:37:1
 36 │ 

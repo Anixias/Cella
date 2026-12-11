@@ -36,6 +36,6 @@ Hint at dereference_writes.ce:78:1
 Error at dereference_writes.ce:80:23
 79 │ {
 80 │     val buffer: Buffer = **boxed
-                              ╘═════╛ Cannot move 'Buffer' values implicitly
+                              ╘═════╛ Cannot move values out of 'BufferBox'
 
 [compilation failed]

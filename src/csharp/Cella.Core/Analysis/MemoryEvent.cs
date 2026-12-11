@@ -24,6 +24,8 @@ public abstract record MemoryEvent(SourceLocation Location);
 public sealed record AccessEvent(Place Place, AccessKind Kind, SourceLocation Location) : MemoryEvent(Location)
 {
 	public SourceLocation? CopyWrite { get; init; }
+	public Value? Moved { get; init; }
+	public bool IsSkipped { get; init; }
 }
 
 public sealed record WriteEvent(Place Place, SourceLocation Location) : MemoryEvent(Location);

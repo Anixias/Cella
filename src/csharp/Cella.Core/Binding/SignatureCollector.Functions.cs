@@ -134,9 +134,6 @@ public sealed partial class SignatureCollector
 			var paramType = _typePool.GetPassedType(declaredType, paramSymbol.Mode);
 			declaredTypes.Add(declaredType);
 			
-			if (paramSymbol.Mode == ParameterMode.Value && node.When is not null && !param.IsVariadic)
-				_copiedParameters.Add(paramType, param.Identifier.SourceLocation);
-			
 			if (reportsHiddenTypes)
 				ReportHiddenType(param.Type, paramType, visibility, name);
 			
@@ -185,7 +182,7 @@ public sealed partial class SignatureCollector
 	}
 	
 	private static bool CannotConsumeSelf(FunctionSymbol function, FunctionNode node) =>
-		function.Property is not null || node.When is not null || IsDereference(node) || IsIndexer(node);
+		function.Property is not null || IsDereference(node) || IsIndexer(node);
 	
 	private bool ReportWhenFunction(FunctionNode node, ResolutionContext context)
 	{

@@ -39,6 +39,7 @@ public sealed class TypeChecker
 	private readonly List<LocalVariableSymbol> _locals = [];
 	private readonly List<(LocalVariableSymbol Local, List<Diagnostic> Diagnostics)> _declaredLocals = [];
 	private bool sawInvalid;
+	private bool isInWhenCall;
 	private int continueDepth;
 	private int breakDepth;
 	private HashSet<LabelSymbol>? deferLabels;
@@ -379,7 +380,7 @@ public sealed class TypeChecker
 		if (target is ResolvedInvalidExpressionNode)
 			return;
 		
-		if (!IsThroughPointer(target))
+		if (!IsThroughPointer(target) || FindPlaceOwner(target) is not null)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, target.Syntax.SourceLocation,
 				"Cannot use 'drop' except through pointers"));
 		else if (IsThroughReadOnlyPointer(target))
@@ -819,7 +820,7 @@ public sealed class TypeChecker
 		if (node.Operation is not null)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, own.Keyword.SourceLocation,
 				"Cannot use 'own' on compound assignments"));
-		else if (!IsThroughPointer(node.Left))
+		else if (!IsThroughPointer(node.Left) || FindPlaceOwner(node.Left) is not null)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, own.SourceLocation,
 				"Cannot assign with 'own' except through pointers"));
 		else if (node.Type is not InvalidType && !typePool.NeedsDrop(node.Type))
@@ -914,6 +915,8 @@ public sealed class TypeChecker
 	{
 		var args = node.Arguments;
 		var signature = node.Function.Signature;
+		var wasInWhenCall = isInWhenCall;
+		isInWhenCall |= node.Function.Symbol.Syntax is FunctionNode { When: not null };
 		for (var i = 0; i < args.Length; i++)
 		{
 			var arg = args[i];
@@ -927,6 +930,8 @@ public sealed class TypeChecker
 			if (signature.GetMode(i) == ParameterMode.Value)
 				CheckConsumed(arg);
 		}
+		
+		isInWhenCall = wasInWhenCall;
 	}
 	
 	private void CheckOwnArgument(IExpressionNode call, IResolvedExpressionNode arg, FunctionSignature signature,
@@ -976,8 +981,13 @@ public sealed class TypeChecker
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move {DescribeUnstored(place)}"));
 		else if (FindGlobal(place) is { } global)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move {DescribeGlobals(global)}"));
+		else if (!typePool.IsCopy(node.Value.Type) && FindPlaceOwner(place) is { } owner)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move values out of '{owner.Name}'"));
 		else if (!typePool.IsCopy(node.Value.Type) && IsThroughReadOnlyPointer(place))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, "Cannot move through read-only pointers"));
+		else if (isInWhenCall && !typePool.IsCopy(node.Value.Type) && IsThroughPointer(place))
+			Diagnostics.Add(new(DiagnosticSeverity.Error, location,
+				"Cannot move through pointers in calls to 'when' functions"));
 		else if (!typePool.IsCopy(node.Value.Type) && ReportUnwritable(place) is { } unwritable)
 			Diagnostics.Add(unwritable);
 		
@@ -994,6 +1004,9 @@ public sealed class TypeChecker
 		if (FindGlobal(place) is { } global)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
 				$"Cannot move {DescribeGlobals(global)}"));
+		else if (FindPlaceOwner(place) is { } owner)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
+				$"Cannot move values out of '{owner.Name}'"));
 		else if (IsThroughPointer(place))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
 				$"Cannot move '{value.Type.Name}' values implicitly"));
@@ -1053,6 +1066,17 @@ public sealed class TypeChecker
 			Symbol: ParameterSymbol { Mode: ParameterMode.Mut } or LocalVariableSymbol { IsAlias: true }
 		},
 		_ => false
+	};
+	
+	private static TypeSymbol? FindPlaceOwner(IResolvedExpressionNode place) => place switch
+	{
+		ResolvedAccessExpressionNode n => FindPlaceOwner(n.Target),
+		ResolvedIndexerExpressionNode n => FindPlaceOwner(n.Target),
+		ResolvedUnaryOpExpressionNode
+		{
+			Operand: ResolvedFunctionCallExpressionNode { PlaceOperator: not null } call
+		} => call.Function.Signature.GetDeclaredType(0),
+		_ => null
 	};
 	
 	private static TypeSymbol? FindIndexedString(IResolvedExpressionNode place) =>

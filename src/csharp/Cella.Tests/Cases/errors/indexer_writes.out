@@ -21,12 +21,12 @@ Error at indexer_writes.ce:73:14
 Error at indexer_writes.ce:75:18
 74 │ val boxes = Boxes([Buffer(1), Buffer(2)])
 75 │ val moved = own boxes[0]
-                     ╘══════╛ Cannot move through read-only pointers
+                     ╘══════╛ Cannot move values out of 'Boxes'
 
 Error at indexer_writes.ce:76:23
 75 │ val moved = own boxes[0]
 76 │ val copied: Buffer = boxes[1]
-                          ╘══════╛ Cannot move 'Buffer' values implicitly
+                          ╘══════╛ Cannot move values out of 'Boxes'
 
 Error at indexer_writes.ce:78:2
 77 │ var text = "abc"

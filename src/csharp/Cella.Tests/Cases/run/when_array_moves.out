@@ -1,0 +1,53 @@
+Hint at main.ce:50:9
+49 │ val data = [Text(1), Text(2), Text(3)]
+50 │ record(own data[0])
+            ╘═╛ Redundant 'own'
+
+drop 1
+- own
+drop 2
+- nested
+drop 10
+- refilled
+drop 22
+- nested array
+drop 30
+- loop
+drop 31
+- loop
+drop 33
+- offset
+drop 34
+- offset
+drop 37
+drop 35
+- pairs
+drop 38
+drop 36
+- pairs
+drop 60
+- some
+- some
+drop 62
+- some
+- chosen
+drop 71
+- chosen
+drop 41
+- through fields
+drop 50
+- handed over
+end
+drop 51
+drop 52
+drop 40
+drop 70
+drop 61
+drop 32
+drop 23
+drop 21
+drop 20
+drop 11
+drop 12
+drop 3
+[exit code 0]

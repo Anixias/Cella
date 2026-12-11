@@ -1,0 +1,121 @@
+mod test
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Player: own rec
+{
+	name: Text
+	level: i32
+}
+
+Option[T]: enum
+{
+	some(value: T)
+	none
+}
+
+List[T]: own rec
+{
+	data: ptr[T]
+
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
+	[]: op(mut self, i: usize) -> ptr[T] => @self.data[i]
+
+	removeAt: fun(mut self, i: usize) -> T => own self.data[i]
+
+	drop: op
+	{
+	}
+}
+
+Box[T]: own rec
+{
+	data: ptr[T]
+
+	*: op(self) -> imm[T] => @*self.data
+	*: op(mut self) -> ptr[T] => @*self.data
+
+	drop: op
+	{
+	}
+}
+
+Grid: own rec
+{
+	rows: List[List[Text]]
+}
+
+consume: fun(text: Text)
+{
+}
+
+move: fun(texts: ptr[List[Text]], players: ptr[List[Player]], box: ptr[Box[Text]], grid: ptr[Grid])
+{
+	consume(own (*texts)[0])
+	consume((*texts)[0])
+	consume(own (*players)[0].name)
+	consume(own **box)
+	consume(**box)
+	consume(own grid.rows[0][1])
+	val taken = own (*texts)[1]
+}
+
+view: fun(texts: imm[List[Text]])
+{
+	consume(own (*texts)[0])
+	consume((*texts)[0])
+}
+
+write: fun(texts: ptr[List[Text]], players: ptr[List[Player]], box: ptr[Box[Text]], counts: ptr[List[i32]])
+{
+	own (*texts)[0] = Text(1)
+	own (*players)[0].name = Text(2)
+	own **box = Text(3)
+	own (*counts)[0] = 4
+}
+
+clear: fun(texts: ptr[List[Text]], box: ptr[Box[Text]])
+{
+	drop (*texts)[0]
+	drop **box
+}
+
+test: fun(options: ptr[List[Option[Text]]]) -> i32
+{
+	if own (*options)[0] is some(val text)
+		ret text.id
+
+	ret 0
+}
+
+pick: fun(options: ptr[List[Option[Text]]]) -> i32
+{
+	ret match own (*options)[1]
+	{
+		some(val text) => text.id
+		none => 0
+	}
+}
+
+allowed: fun(texts: ptr[List[Text]], slots: ptr[Text], pointers: ptr[List[ptr[Text]]], counts: ptr[List[i32]]) -> i32
+{
+	consume(own slots[0])
+	own slots[0] = Text(5)
+	drop slots[1]
+	consume(own *(*pointers)[0])
+	own *(*pointers)[0] = Text(6)
+	texts.removeAt(1)
+	(*texts)[0] = Text(7)
+	consume(texts.removeAt(0))
+	(*texts)[0].id = 8
+	ret (*counts)[0]
+}
+
+main: fun -> i32 => 0

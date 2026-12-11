@@ -31,7 +31,7 @@ public sealed class EventLinearizer
 		return function.Blocks.ToDictionary(static b => b, linearizer.Linearize);
 	}
 	
-	private List<MemoryEvent> Linearize(BasicBlock block) =>
+	public List<MemoryEvent> Linearize(BasicBlock block) =>
 		[..block.Instructions.SelectMany(Linearize), ..Linearize(block.Terminator)];
 	
 	public List<MemoryEvent> Linearize(IInstruction instruction)
@@ -83,8 +83,16 @@ public sealed class EventLinearizer
 			
 			case DropInstruction i:
 				AddOperands(i.Value);
-				if (FindPlace(i.Value) is { } place)
-					events.Add(new DropEvent(place, i));
+				if (FindPlace(i.Value) is not { } place)
+					break;
+				
+				events.Add(new DropEvent(place, i));
+				if (i.LeavesEmpty)
+					events.Add(new AccessEvent(place, AccessKind.Move, i.SourceLocation)
+					{
+						Moved = i.Value,
+						IsSkipped = true
+					});
 				
 				break;
 			
@@ -244,7 +252,11 @@ public sealed class EventLinearizer
 	{
 		AddOperands(place);
 		if (FindPlace(place) is { } target)
-			events.Add(new AccessEvent(target, kind, place.SourceLocation) { CopyWrite = copyWrite });
+			events.Add(new AccessEvent(target, kind, place.SourceLocation)
+			{
+				CopyWrite = copyWrite,
+				Moved = kind == AccessKind.Move ? place : null
+			});
 	}
 	
 	private void AddOperands(Value place)

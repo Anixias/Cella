@@ -70,4 +70,5 @@ public sealed class DropInstruction
 	public SourceLocation SourceLocation { get; } = sourceLocation;
 	public Value? Guard { get; } = guard;
 	public bool IsReassignment { get; } = isReassignment;
+	public bool LeavesEmpty { get; init; }
 }

@@ -14,13 +14,12 @@ public static class CfgUtils
 		_ => Array.Empty<BasicBlock>()
 	};
 	
-	public static List<BasicBlock> GetReversePostorder(LoweredFunction function)
+	public static List<BasicBlock> GetReversePostorder(LoweredFunction function) =>
+		function.Blocks.Count == 0 ? [] : GetReversePostorder(function.Blocks[0]);
+	
+	public static List<BasicBlock> GetReversePostorder(BasicBlock entry)
 	{
-		var order = new List<BasicBlock>(function.Blocks.Count);
-		if (function.Blocks.Count == 0)
-			return order;
-		
-		var entry = function.Blocks[0];
+		var order = new List<BasicBlock>();
 		var visited = new HashSet<BasicBlock> { entry };
 		var stack = new Stack<(BasicBlock Block, int Next)>();
 		stack.Push((entry, 0));

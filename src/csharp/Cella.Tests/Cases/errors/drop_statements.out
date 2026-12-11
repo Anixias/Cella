@@ -26,7 +26,7 @@ Hint at drop_statements.ce:29:1
 Error at drop_statements.ce:31:7
 30 │ {
 31 │     drop *b
-              ╘╛ Cannot move through read-only pointers
+              ╘╛ Cannot use 'drop' except through pointers
 
 Hint at drop_statements.ce:34:1
 33 │ 
