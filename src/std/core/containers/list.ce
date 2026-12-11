@@ -6,8 +6,8 @@ use std.mem.[Allocator, Heap, Layout, swap]
 
 List[T, A: Allocator = Heap]: pub own rec
 {
-	data: pvt req ptr[T]
-	count: pvt set usize
+	data: mod req ptr[T]
+	count: mod set usize
 	capacity: pvt set usize
 	alloc: pvt req A
 	
@@ -137,9 +137,18 @@ List[T, A: Allocator = Heap]: pub own rec
 	
 	in: op(self) -> ListCursor[T] => ListCursor[T](self.data, self.count)
 	in: op(mut self) -> ListEditor[T] => ListEditor[T](self.data, self.count)
+	in: op(own self) -> ListTaker[T, A] => ListTaker[T, A](self)
 	
 	as: op(self) -> View[T] => View[T](self.data, self.count)
 	as: op(mut self) -> Span[T] => Span[T](self.data, self.count)
+	
+	[]: op(self, index: usize) -> imm[T]
+	{
+		if index >= self.count
+			panic "index out of bounds"
+		
+		ret @self.data[index]
+	}
 	
 	[]: op(mut self, index: usize) -> ptr[T]
 	{
@@ -236,4 +245,35 @@ ListEditor[T]: pub rec impl Cursor[ptr[T]]
 	}
 	
 	*: op(self) -> ptr[T] => @self.data[self.position - 1]
+}
+
+ListTaker[T, A: Allocator]: pub own rec impl Cursor[T]
+{
+	list: pvt List[T, A]
+	position: pvt usize
+	
+	new: mod op(list: List[T, A])
+	{
+		self.list = list
+		self.position = 0
+	}
+	
+	drop: op
+	{
+		for i in self.position..self.list.count
+			drop self.list.data[i]
+		
+		self.list.count = 0
+	}
+	
+	for: op(mut self) -> bool
+	{
+		if self.position == self.list.count
+			ret false
+		
+		self.position += 1
+		ret true
+	}
+	
+	*: op(self) -> T => own self.list.data[self.position - 1]
 }
