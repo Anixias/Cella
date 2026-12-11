@@ -1,6 +1,0 @@
-Error at unstored_imm_arguments.ce:11:21
-10 │ val r = *borrowIt(@v)
-11 │ val s = *borrowIt(@42)
-                        ╘╛ Cannot take the address of unstored values
-
-[compilation failed]

@@ -86,11 +86,19 @@ public sealed partial class Resolver
 			return false;
 		
 		var address = _typePool.GetPointerType(source.Type, pointer.IsReadOnly);
-		return address == target || CanConvertToDyn(address, target) || CouldStillBecome(source, pointer.BaseType);
+		return address == target || CanConvertToDyn(address, target) || CouldBecome(source, pointer.BaseType) ||
+		       CouldStillBecome(source, pointer.BaseType);
 	}
 	
-	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) => IsAddressable(place) &&
-		!TypeChecker.IsConstantPlace(place) && (isReadOnly || IsWritablePlace(place));
+	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) =>
+		!TypeChecker.IsConstantPlace(place) && (IsAddressable(place)
+			? isReadOnly || IsWritablePlace(place)
+			: isReadOnly && IsSimpleTemporary(place));
+	
+	private static bool IsSimpleTemporary(IResolvedExpressionNode value) =>
+		!IsInvalid(value) && value is not ResolvedCaseNameExpressionNode && IsTemporary(value) &&
+		value.Syntax is LiteralExpressionNode or ArrayExpressionNode or CallExpressionNode or AccessExpressionNode
+			or IndexerExpressionNode or VarExpressionNode;
 	
 	private DiagnosticFix? AddAddresses(IResolvedExpressionNode[] args, IEnumerable<ICallable> candidates,
 		Func<IResolvedExpressionNode[], bool> succeeds)

@@ -1,0 +1,137 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Rect: rec
+{
+	x: i32
+	y: i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("  drop %d\n", self.id)
+	}
+}
+
+Choice: enum
+{
+	none
+	some(value: i32)
+}
+
+draw: fun(rect: imm[Rect]) => printf("  draw %d %d\n", rect.x, rect.y)
+show: fun(text: imm[Text]) => printf("  show %d\n", text.id)
+same: fun(text: imm[Text]) -> imm[Text] => text
+small: fun(value: imm[u8]) => printf("  small %d\n", *value)
+shorts: fun(values: imm[array[u16, 2]]) => printf("  shorts %d %d\n", (*values)[0], (*values)[1])
+choose: fun(choice: imm[Choice])
+{
+	match *choice
+	{
+		some(val value) => printf("  some %d\n", value)
+		none => printf("  none\n")
+	}
+}
+
+oneLine: fun => show(@Text(90))
+returned: fun(number: i32) -> i32 => same(@Text(number)).id
+
+maybe: fun(flag: bool)
+{
+	if flag && same(@Text(7)).id == 7
+		printf("  yes\n")
+
+	printf("  after\n")
+}
+
+pick: fun(flag: bool)
+{
+	val text = match flag
+	{
+		true => @Text(20)
+		false => @Text(21)
+	}
+	printf("  picked %d\n", text.id)
+}
+
+early: fun(flag: bool) -> i32
+{
+	val text = @Text(30)
+	if flag
+		ret text.id
+
+	show(@Text(31))
+	ret 0
+}
+
+main: fun -> i32
+{
+	printf("argument\n")
+	draw(@Rect(1, 2))
+	show(@Text(1))
+	printf("  next statement\n")
+
+	printf("kept\n")
+	val text = @Text(2)
+	printf("  %d\n", text.id)
+	val through = same(@Text(3))
+	printf("  %d\n", through.id)
+
+	printf("loop\n")
+	for i in 0..2
+		show(@Text(10 + i))
+
+	printf("while\n")
+	var n = 0
+	while same(@Text(40 + n)).id < 42
+	{
+		printf("  pass %d\n", n)
+		n += 1
+	}
+
+	printf("do\n")
+	n = 0
+	do
+		n += 1
+	while same(@Text(50 + n)).id < 52
+
+	printf("break\n")
+	for i in 0..5
+	{
+		show(@Text(60 + i))
+		if i == 1
+			break
+	}
+
+	printf("functions\n")
+	oneLine()
+	printf("  %d\n", returned(91))
+	maybe(true)
+	maybe(false)
+	pick(true)
+	pick(false)
+	early(true)
+	early(false)
+
+	printf("literals\n")
+	small(@3)
+	shorts(@[1, 500])
+	choose(@some(5))
+	choose(@none)
+	val eight = @8
+	small(eight)
+	val wide: imm[i64] = @9
+	printf("  %lld\n", *wide)
+	printf("  %d\n", *@(n + 1))
+
+	printf("end\n")
+	ret 0
+}

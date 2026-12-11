@@ -1,0 +1,84 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("  drop %d\n", self.id)
+	}
+}
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Square: rec
+{
+	side: i32
+}
+
+Square: impl Shape
+{
+	area: fun(self) -> i32 => self.side * self.side
+}
+
+show: fun(text: imm[Text]) => printf("  show %d\n", text.id)
+measure: fun(shape: imm[dyn[Shape]]) => printf("  area %d\n", shape.area())
+first[T: copy]: fun(value: imm[T]) -> T => *value
+call: fun(f: imm[dyn[fun[i32 -> i32]]]) => printf("  call %d\n", (*f)(4))
+pair: fun(a: imm[Text], b: imm[Text]) => printf("  pair %d %d\n", a.id, b.id)
+next: fun(number: i32) -> i32
+{
+	printf("  next %d\n", number)
+	ret number
+}
+
+fold: const fun(value: i32) -> i32
+{
+	val pointer = @(value * 2)
+	ret *pointer + *@3
+}
+
+folded: const i32 = fold(4)
+
+main: fun -> i32
+{
+	measure(@Square(3))
+	printf("  %d\n", first(@3))
+	printf("  %f\n", first(@1.5))
+	val n = 10
+	call(@(fun(x: i32) -> i32 => x + n))
+	pair(@Text(next(1)), @Text(next(2)))
+	val text = Text(5)
+	show(@own text)
+	printf("  moved\n")
+	printf("  %d\n", folded)
+	defer show(@Text(6))
+	match n
+	{
+		10 => show(@Text(7))
+		else => show(@Text(8))
+	}
+	printf("  after match\n")
+	var last: imm[Text] = @Text(9)
+	for i in 0..2
+	{
+		val inner = @Text(20 + i)
+		if i == 0
+			cont
+
+		show(inner)
+	}
+	last = @Text(11)
+	show(last)
+	printf("end\n")
+	ret 0
+}

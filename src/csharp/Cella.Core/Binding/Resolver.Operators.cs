@@ -22,7 +22,7 @@ public sealed partial class Resolver
 		if (op.Type == TokenType.OpAt)
 			placeTarget = node.Operand;
 		
-		var operand = VisitNode(node.Operand, null);
+		var operand = VisitNode(node.Operand, settledTypes?.GetValueOrDefault(node));
 		placeTarget = outerTarget;
 		var consumed = isLiteral && _unaryOpJobs.Pop().Consumed;
 		
@@ -31,7 +31,7 @@ public sealed partial class Resolver
 				? new ResolvedLiteralExpressionNode(literal.Type, literal.Value, node)
 				: operand;
 		
-		if (IsInvalid(operand))
+		if (IsInvalid(operand) && (op.Type != TokenType.OpAt || !IsUndecidedCase(node.Operand, operand)))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		if (operand.Type is NeverType && op.Type != TokenType.OpAt)
@@ -110,18 +110,47 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode ResolveAddressOf(IResolvedExpressionNode operand, UnaryOpExpressionNode node)
 	{
-		if (!IsInvalid(operand) && !IsAddressable(operand))
-			return Error(node.Operand, $"Cannot take the address of {TypeChecker.DescribeUnstored(operand)}",
-				CurrentTargetType);
-		
 		if (TypeChecker.IsConstantPlace(operand))
 			return Error(node.Operand, "Cannot take the address of constants", CurrentTargetType);
 		
-		return TakeAddress(operand, node);
+		if (IsAddressable(operand))
+			return TakeAddress(operand, node);
+		
+		if (!IsTemporary(operand))
+			return Error(node.Operand, $"Cannot take the address of {TypeChecker.DescribeUnstored(operand)}",
+				CurrentTargetType);
+		
+		var open = DeclareIfOpen(node, new(node.Op.Type, node.Operand.SourceLocation), node.Operand, operand);
+		operand = MaterializeAsDefault(operand);
+		if (open is null && IsInvalid(operand))
+			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
+		
+		var temporary = new ResolvedTemporaryExpressionNode(operand, node.Operand);
+		if (open is not null)
+			survey!.Bind(temporary, open);
+		
+		return TakeAddress(temporary, node);
 	}
+	
+	private static bool IsTemporary(IResolvedExpressionNode value) =>
+		value.Type is not (NeverType or DynType) && !ReadsPlace(value);
+	
+	private static bool ReadsPlace(IResolvedExpressionNode value) => value switch
+	{
+		ResolvedPropertyExpressionNode or ResolvedPropertyAssignmentExpressionNode
+			or ResolvedValueParameterExpressionNode or ResolvedTypeConstantExpressionNode => true,
+		ResolvedFunctionCallExpressionNode call => call.PlaceOperator is not null || TypeChecker.IsGetterCall(call),
+		ResolvedAccessExpressionNode access => access.Member is not FieldSymbol || ReadsPlace(access.Target),
+		ResolvedIndexerExpressionNode indexer => ReadsPlace(indexer.Target),
+		ResolvedAssignmentExpressionNode assignment => ReadsPlace(assignment.Left),
+		_ => false
+	};
 	
 	private ResolvedUnaryOpExpressionNode TakeAddress(IResolvedExpressionNode place, IExpressionNode syntax)
 	{
+		if (!IsAddressable(place))
+			place = new ResolvedTemporaryExpressionNode(MaterializeAsDefault(place), place.Syntax);
+		
 		var isWritable = IsWritablePlace(place);
 		if (isWritable)
 			place = MakeWritable(place);
@@ -160,6 +189,7 @@ public sealed partial class Resolver
 			Operand: ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsAlias: true } binding }
 		} => binding.IsMutBinding,
 		ResolvedAssignmentExpressionNode assignment => IsWritablePlace(assignment.Left),
+		ResolvedTemporaryExpressionNode => false,
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar, Operand.Type: var pointer } =>
 			pointer is PointerType { IsReadOnly: false },
 		_ => true
@@ -167,7 +197,7 @@ public sealed partial class Resolver
 	
 	private bool IsAddressable(IResolvedExpressionNode place) => place switch
 	{
-		ResolvedVarExpressionNode or ResolvedGlobalExpressionNode => true,
+		ResolvedVarExpressionNode or ResolvedGlobalExpressionNode or ResolvedTemporaryExpressionNode => true,
 		ResolvedAccessExpressionNode { Member: FieldSymbol } e => e.Target.Type is PointerType ||
 		                                                          IsAddressable(e.Target),
 		ResolvedIndexerExpressionNode { Target.Type: StringType or PointerType } => true,

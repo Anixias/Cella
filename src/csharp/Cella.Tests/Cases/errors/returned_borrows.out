@@ -18,10 +18,15 @@ Error at returned_borrows.ce:42:27
 42 │     hold(val buffer) => ret @buffer
                                  ╘═════╛ Cannot return addresses of locals
 
-Error at returned_borrows.ce:47:43
+Hint at returned_borrows.ce:47:1
 46 │ 
 47 │ returnTemporary: fun -> Holder => Holder(@make(3))
-                                               ╘═════╛ Cannot take the address of unstored values
+     ╘═════════════╛ 'returnTemporary' is never used
+
+Error at returned_borrows.ce:47:42
+46 │ 
+47 │ returnTemporary: fun -> Holder => Holder(@make(3))
+                                              ╘══════╛ Cannot return addresses of locals
 
 Hint at returned_borrows.ce:49:1
 48 │ 

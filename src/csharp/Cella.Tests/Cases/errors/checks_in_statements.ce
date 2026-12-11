@@ -1,16 +1,5 @@
 mod test
 
-Point: rec
-{
-	x: i32
-}
-
-make: fun -> Point
-{
-	var point: Point
-	ret point
-}
-
 check: fun -> i32
 {
 	var count = 3
@@ -29,14 +18,16 @@ check: fun -> i32
 	ret undef
 }
 
+limit: const i32 = 3
+
 addresses: fun -> i32
 {
-	if @make().x == null
+	if @limit == null
 		ret 1
 
 	do
 	{
-	} while @make().x == null
+	} while @limit == null
 
 	ret 0
 }

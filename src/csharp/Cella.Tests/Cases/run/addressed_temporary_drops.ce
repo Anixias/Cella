@@ -1,0 +1,65 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Box: own rec
+{
+	id: i32
+
+	new: op(id: i32)
+	{
+		self.id = id
+	}
+
+	drop: op
+	{
+		if self.id != 0
+			printf("  drop %d\n", self.id)
+	}
+}
+
+Pair: own rec
+{
+	box: Box
+	number: i32
+}
+
+makePair: fun(id: i32) -> Pair => Pair(Box(id), 2)
+take: fun(box: imm[Box]) => printf("  take %d\n", box.id)
+
+main: fun -> i32
+{
+	printf("value\n")
+	val g = makePair(1).box
+	take(@g)
+	printf("address\n")
+	take(@makePair(2).box)
+	printf("  %d\n", *@makePair(3).number)
+	printf("after\n")
+	val boxes = @[Box(4), Box(5)]
+	printf("  %d\n", (*boxes)[1].id)
+	var n = 0
+	var last: imm[Box] = @Box(6)
+	while (last = @Box(30 + n)).id < 32
+	{
+		take(last)
+		n += 1
+	}
+	if same(@Box(7)).id == 7
+		take(@Box(8))
+	else
+		take(@Box(9))
+
+	loop
+	{
+		take(@Box(10 + n))
+		break
+	}
+	printf("end\n")
+	ret 0
+}
+
+same: fun(box: imm[Box]) -> imm[Box] => box

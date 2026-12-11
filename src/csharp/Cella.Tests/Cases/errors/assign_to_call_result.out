@@ -8,9 +8,4 @@ Error at assign_to_call_result.ce:23:2
 23 │ numbers()[0] = 2
      ╘══════════╛ Cannot assign to unstored values
 
-Error at assign_to_call_result.ce:29:17
-28 │ {
-29 │     var address = @make().x
-                        ╘══════╛ Cannot take the address of unstored values
-
 [compilation failed]

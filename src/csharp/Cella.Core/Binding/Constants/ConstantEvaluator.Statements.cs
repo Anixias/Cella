@@ -523,6 +523,9 @@ public sealed partial class ConstantEvaluator
 			case ResolvedOwnExpressionNode owned:
 				return EvalPlace(owned.Value);
 			
+			case ResolvedTemporaryExpressionNode temporary:
+				return Temporary(Value(temporary.Value));
+			
 			case ResolvedFunctionCallExpressionNode { PlaceOperator: not null } call:
 				return Value(call) is ReferenceConstant result ? result.Place : Temporary(Value(call));
 			

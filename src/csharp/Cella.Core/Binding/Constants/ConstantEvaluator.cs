@@ -166,6 +166,7 @@ public sealed partial class ConstantEvaluator
 		ResolvedBinaryOpExpressionNode n => [n.Left, n.Right],
 		ResolvedChainedExpressionNode n => n.Operands,
 		ResolvedConversionExpressionNode n => [n.Source],
+		ResolvedTemporaryExpressionNode n => [n.Value],
 		ResolvedAccessExpressionNode n => [n.Target],
 		ResolvedIndexerExpressionNode n => [n.Target, n.Index],
 		ResolvedRecordExpressionNode n => n.Fields.Select(static f => f.Value),

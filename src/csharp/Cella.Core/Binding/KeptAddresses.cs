@@ -170,7 +170,7 @@ public sealed class KeptAddresses
 	{
 		LocalVariableSymbol local => local is { IsAlias: false, IsMutBinding: false, IsConstant: false },
 		ParameterSymbol parameter => parameter is { Mode: ParameterMode.Value, IsDestructorSelf: false },
-		_ => false
+		_ => place is ResolvedTemporaryExpressionNode
 	};
 	
 	private static Symbol? FindRoot(IResolvedExpressionNode place) => place switch

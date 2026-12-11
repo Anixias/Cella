@@ -25,12 +25,18 @@ public sealed partial class Lowerer
 			// Condition
 			currentBlock = condBlock;
 			var scopeDepth = _activeScopes.Count;
-			var scope = BeginScope(node.Condition.Syntax.SourceLocation, true);
+			var scope = BeginScope(node.Condition.Syntax.SourceLocation, ScopeKind.Condition);
 			var doneBlock = CreateBlock($"while{id}_done");
 			var endsEarly = !BindsNames(node.Condition);
 			var enterBlock = endsEarly ? CreateBlock($"while{id}_enter") : bodyBlock;
 			LowerBranch(node.Condition, enterBlock, doneBlock);
 			ExitScope(doneBlock, scope, exitBlock);
+			if (endsEarly && _holdingScopes.Contains(scope.Id))
+			{
+				endsEarly = false;
+				enterBlock.SetTerminator(new BranchTerminator(bodyBlock, scope.Location));
+			}
+			
 			if (endsEarly)
 			{
 				_activeScopes.Pop();
@@ -253,7 +259,7 @@ public sealed partial class Lowerer
 				new ConditionalBranchTerminator(NotRunValue.Instance, erasedBlock, skippedBlock, location));
 			
 			currentBlock = erasedBlock;
-			BeginScope(location, true);
+			BeginScope(location, ScopeKind.Statement);
 			var call = VisitNode(node.Call);
 			if (currentBlock is not null)
 			{
@@ -412,6 +418,17 @@ public sealed partial class Lowerer
 		
 		public Value Visit(ResolvedUndefExpressionNode node) =>
 			new UndefValue(node.Type);
+		
+		public Value Visit(ResolvedTemporaryExpressionNode node)
+		{
+			var value = Consume(VisitNode(node.Value));
+			var location = node.Syntax.SourceLocation;
+			var symbol = CreateTempSymbol(node.Type, "addressed");
+			var scopeId = HoldingScopeId;
+			_holdingScopes.Add(scopeId);
+			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, value, location, scopeId));
+			return new VariableValue(new(symbol, node.Type), location);
+		}
 		
 		public Value Visit(ResolvedOwnExpressionNode node) => new MoveValue(VisitPlace(node.Value));
 		

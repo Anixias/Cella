@@ -1,6 +1,0 @@
-Error at borrow_sources.ce:26:23
-25 │ {
-26 │     val holder = Holder(@make(3))
-                              ╘═════╛ Cannot take the address of unstored values
-
-[compilation failed]

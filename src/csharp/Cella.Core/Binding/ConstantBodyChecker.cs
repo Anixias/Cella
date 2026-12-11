@@ -383,6 +383,8 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	
 	public void Visit(ResolvedOwnExpressionNode node) => VisitNode(node.Value);
 	
+	public void Visit(ResolvedTemporaryExpressionNode node) => VisitNode(node.Value);
+	
 	public void Visit(ResolvedPackExpressionNode node) => VisitAll(node.Values);
 	
 	public void Visit(ResolvedPropertyAssignmentExpressionNode node)

@@ -1,7 +1,12 @@
-Error at borrow_writes.ce:26:47
+Hint at borrow_writes.ce:26:1
 25 │ 
 26 │ first: fun(point: ptr[Point]) -> imm[i32] => @make()
-                                                   ╘════╛ Cannot take the address of unstored values
+     ╘═══╛ 'first' is never used
+
+Error at borrow_writes.ce:26:46
+25 │ 
+26 │ first: fun(point: ptr[Point]) -> imm[i32] => @make()
+                                                  ╘═════╛ Cannot return addresses of locals
 
 Error at borrow_writes.ce:32:20
 31 │ val r = @p
@@ -47,20 +52,5 @@ Error at borrow_writes.ce:62:2
 61 │ val fixed = @a
 62 │ fixed = @b
      ╘═══╛ Cannot reassign values
-
-Error at borrow_writes.ce:64:7
-63 │ var c: imm[i32] = @a
-64 │ c = @5
-          ^ Cannot take the address of unstored values
-
-Error at borrow_writes.ce:66:11
-65 │ 
-66 │ val t = @make()
-              ╘════╛ Cannot take the address of unstored values
-
-Error at borrow_writes.ce:67:21
-66 │ val t = @make()
-67 │ val s: imm[i32] = @5
-                        ^ Cannot take the address of unstored values
 
 [compilation failed]

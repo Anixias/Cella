@@ -20,7 +20,7 @@ public sealed partial class Lowerer
 		);
 		
 		private void LowerMatch(IResolvedExpressionNode value, IReadOnlyList<LoweredArm> arms, SourceLocation location,
-			bool ownsValue, Action<int> lowerArm)
+			bool ownsValue, ScopeKind armKind, Action<int> lowerArm)
 		{
 			var scrutinee = value.Type is DynType ? LowerDynAddress(value) : LowerScrutinee(value);
 			var mergeBlock = CreateBlock("match_end");
@@ -59,7 +59,7 @@ public sealed partial class Lowerer
 				}
 				
 				currentBlock = armBlocks[i];
-				var scope = BeginScope(armLocation);
+				var scope = BeginScope(armLocation, armKind);
 				if (patterns is [var single])
 					BindPattern(scrutinee, single, ownsValue, ownsValue && guard is null);
 				

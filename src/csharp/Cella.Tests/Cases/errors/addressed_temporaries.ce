@@ -1,0 +1,94 @@
+mod test
+
+Rect: rec
+{
+	x: i32
+	y: i32
+}
+
+Keeper: rec
+{
+	rect: imm[Rect]
+
+	new: op
+	{
+		self.rect = @Rect(1, 2)
+	}
+}
+
+Box: own rec
+{
+	id: i32
+	size: prop i32
+	{
+		get(self) => 3
+		set(mut self, value)
+		{
+			self.id = value
+		}
+	}
+
+	[]: op(self, index: usize) -> i32 => self.id
+
+	new: op(id: i32)
+	{
+		self.id = id
+	}
+
+	drop: op
+	{
+	}
+}
+
+Pair: own rec
+{
+	box: Box
+	number: i32
+}
+
+shared: val imm[Rect] = @Rect(1, 2)
+makePair: fun -> Pair => Pair(Box(1), 2)
+take: fun(box: imm[Box]) => ret
+
+write: fun(rect: ptr[Rect])
+{
+	rect.x = 1
+}
+
+tiny: fun(value: imm[u8]) => ret
+wide: fun(value: imm[u32]) => ret
+nothing: fun => ret
+limit: const i32 = 5
+direct: fun -> imm[Rect] => @Rect(1, 2)
+constants[const N: i32]: fun -> i32 => *@N
+
+through: fun -> imm[Rect]
+{
+	ret match limit
+	{
+		5 => @Rect(1, 2)
+		else => @Rect(3, 4)
+	}
+}
+
+main: fun -> i32
+{
+	write(@Rect(1, 2))
+	val c = @limit
+	val d = @nothing()
+	val f = @undef
+	val i = @3
+	tiny(i)
+	wide(i)
+	tiny(@300)
+	val j = @Missing(1)
+	val box = Box(1)
+	val a = @box.size
+	val b = @box[0]
+	val g = @makePair().box
+	val h = @makePair().number
+	take(Box(3))
+	take(@Box(3))
+	val arrow: imm[Rect] = Rect(1, 2)
+	ret 0
+}

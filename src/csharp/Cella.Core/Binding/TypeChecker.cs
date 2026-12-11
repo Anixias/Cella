@@ -680,7 +680,7 @@ public sealed class TypeChecker
 		_ => false
 	};
 	
-	private static bool IsGetterCall(IResolvedExpressionNode node) => node is ResolvedFunctionCallExpressionNode
+	internal static bool IsGetterCall(IResolvedExpressionNode node) => node is ResolvedFunctionCallExpressionNode
 	{
 		Function.Symbol: { Property.Getter: FunctionAccessor { Function: var getter } } function
 	} && getter == function;
@@ -1173,6 +1173,12 @@ public sealed class TypeChecker
 	}
 	
 	public void Visit(ResolvedImplicitAddressExpressionNode node) => VisitNode(node.Place);
+	
+	public void Visit(ResolvedTemporaryExpressionNode node)
+	{
+		VisitNode(node.Value);
+		CheckConsumed(node.Value);
+	}
 	
 	private void CheckMutPlace(IResolvedExpressionNode place)
 	{

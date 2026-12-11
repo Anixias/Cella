@@ -118,7 +118,8 @@ public sealed partial class Lowerer
 		private readonly Stack<LoopContext> _loopStack = [];
 		private readonly Dictionary<LabelSymbol, LoopContext> _loopsByLabel = [];
 		private readonly Stack<ActiveScope> _activeScopes = [];
-		private readonly HashSet<int> _temporaryScopes = [];
+		private readonly HashSet<int> _prunableScopes = [];
+		private readonly HashSet<int> _holdingScopes = [];
 		private readonly Dictionary<int, List<ScopeExit>> _scopeExits = [];
 		private readonly HashSet<LocalVariableSymbol> _temporaries = [];
 		private readonly HashSet<ResolvedPattern> _heldSlots = new(ReferenceEqualityComparer.Instance);
@@ -127,9 +128,23 @@ public sealed partial class Lowerer
 		private ulong nextTempId;
 		private int nextScopeId;
 		private int CurrentScopeId => _activeScopes.TryPeek(out var scope) ? scope.Id : 0;
-		private int BlockScopeId => _activeScopes.FirstOrDefault(static scope => !scope.IsTemporary).Id;
 		
-		private readonly record struct ActiveScope(int Id, SourceLocation Location, bool IsTemporary);
+		private int BlockScopeId => _activeScopes
+			.FirstOrDefault(static scope => scope.Kind is ScopeKind.Block or ScopeKind.Body or ScopeKind.Arm).Id;
+		
+		private int HoldingScopeId => _activeScopes
+			.FirstOrDefault(static scope => scope.Kind is ScopeKind.Block or ScopeKind.Body or ScopeKind.Condition).Id;
+		
+		private enum ScopeKind
+		{
+			Block,
+			Body,
+			Arm,
+			Condition,
+			Statement
+		}
+		
+		private readonly record struct ActiveScope(int Id, SourceLocation Location, ScopeKind Kind);
 		
 		private readonly record struct ScopeExit(VariableInfo? Dropped, IResolvedStatementNode? Deferred);
 		
@@ -223,12 +238,25 @@ public sealed partial class Lowerer
 			
 			if (parameters.Length == 0)
 			{
-				VisitNode(body);
+				VisitBody(body);
 				return;
 			}
 			
 			var scope = BeginScope(node.Syntax.SourceLocation);
 			_scopeExits[scope.Id].AddRange(parameters.Select(static parameter => new ScopeExit(parameter, null)));
+			VisitNode(body);
+			EndCurrentScope();
+		}
+		
+		private void VisitBody(IResolvedStatementNode body)
+		{
+			if (body is ResolvedBlockStatementNode)
+			{
+				VisitNode(body);
+				return;
+			}
+			
+			BeginScope(body.Syntax.SourceLocation, ScopeKind.Body);
 			VisitNode(body);
 			EndCurrentScope();
 		}
@@ -258,14 +286,14 @@ public sealed partial class Lowerer
 			_ => null
 		};
 		
-		private ActiveScope BeginScope(SourceLocation location, bool isTemporary = false)
+		private ActiveScope BeginScope(SourceLocation location, ScopeKind kind = ScopeKind.Block)
 		{
-			var scope = new ActiveScope(++nextScopeId, location, isTemporary);
+			var scope = new ActiveScope(++nextScopeId, location, kind);
 			GetOrMakeBlock().Instructions.Add(new BeginScopeInstruction(scope.Id, location));
 			_activeScopes.Push(scope);
 			_scopeExits[scope.Id] = [];
-			if (isTemporary)
-				_temporaryScopes.Add(scope.Id);
+			if (kind is ScopeKind.Body or ScopeKind.Condition or ScopeKind.Statement)
+				_prunableScopes.Add(scope.Id);
 			
 			return scope;
 		}
@@ -334,7 +362,7 @@ public sealed partial class Lowerer
 			
 			return;
 			
-			bool IsEmptyTemporary(int scopeId) => _temporaryScopes.Contains(scopeId) && !used.Contains(scopeId);
+			bool IsEmptyTemporary(int scopeId) => _prunableScopes.Contains(scopeId) && !used.Contains(scopeId);
 		}
 		
 		private void EndCurrentScope()
@@ -395,7 +423,7 @@ public sealed partial class Lowerer
 				return;
 			}
 			
-			BeginScope(node.Syntax.SourceLocation, true);
+			BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
 			var expression = node.Expression is ResolvedAssignmentExpressionNode assignment
 				? LowerAssignment(assignment, false)
 				: VisitNode(node.Expression);
@@ -415,7 +443,7 @@ public sealed partial class Lowerer
 		
 		public void Visit(ResolvedDropStatementNode node)
 		{
-			BeginScope(node.Syntax.SourceLocation, true);
+			BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
 			var target = VisitPlace(node.Target);
 			currentBlock?.Instructions.Add(new DropInstruction(target, node.Syntax.SourceLocation));
 			EndCurrentScope();
@@ -423,7 +451,7 @@ public sealed partial class Lowerer
 		
 		public void Visit(ResolvedIfStatementNode node)
 		{
-			var scope = BeginScope(node.Syntax.SourceLocation, true);
+			var scope = BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
 			var thenBlock = CreateBlock("then");
 			var elseBlock = node.Else is null ? null : CreateBlock("else");
 			var mergeBlock = CreateBlock("merge");
@@ -444,14 +472,14 @@ public sealed partial class Lowerer
 			
 			// Then block
 			currentBlock = thenBlock;
-			VisitNode(node.Then);
+			VisitBody(node.Then);
 			currentBlock?.FillTerminator(new BranchTerminator(mergeBlock, node.Syntax.SourceLocation));
 			
 			// Else block
 			if (node.Else is { } @else)
 			{
 				currentBlock = elseBlock!;
-				VisitNode(@else);
+				VisitBody(@else);
 				currentBlock?.FillTerminator(new BranchTerminator(mergeBlock, node.Syntax.SourceLocation));
 			}
 			
@@ -474,13 +502,13 @@ public sealed partial class Lowerer
 		
 		public void Visit(ResolvedMatchStatementNode node)
 		{
-			BeginScope(node.Syntax.SourceLocation, true);
+			BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
 			LowerMatch(node.Value,
 				[
 					..node.Arms.Select(static arm =>
 						new LoweredArm(arm.Patterns, arm.Guard, arm.Body.Syntax.SourceLocation))
 				],
-				node.Syntax.SourceLocation, node.OwnsValue, index => VisitNode(node.Arms[index].Body));
+				node.Syntax.SourceLocation, node.OwnsValue, ScopeKind.Block, index => VisitNode(node.Arms[index].Body));
 			
 			EndCurrentScope();
 		}
@@ -498,13 +526,13 @@ public sealed partial class Lowerer
 				result = new VariableValue(new(symbol, node.Type), location);
 			}
 			
-			BeginScope(location, true);
+			BeginScope(location, ScopeKind.Statement);
 			LowerMatch(node.Value,
 				[
 					..node.Arms.Select(static arm =>
 						new LoweredArm(arm.Patterns, arm.Guard, arm.Value.Syntax.SourceLocation))
 				],
-				location, node.OwnsValue, index =>
+				location, node.OwnsValue, ScopeKind.Arm, index =>
 				{
 					var arm = node.Arms[index].Value;
 					var value = Consume(VisitNode(arm));

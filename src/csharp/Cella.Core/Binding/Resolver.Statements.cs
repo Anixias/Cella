@@ -225,12 +225,7 @@ public sealed partial class Resolver
 		else
 		{
 			var value = VisitNode(initializerNode, null);
-			if (survey is not null && (IsOpenValue(value) || IsOpenSyntax(initializerNode)))
-				open = DeclareOpen(new(node, node.Identifier, initializerNode, resolutionContext)
-				{
-					Value = value,
-					IsCaseName = IsCaseNameSyntax(initializerNode)
-				}, [value]);
+			open = DeclareIfOpen(node, node.Identifier, initializerNode, value);
 			
 			initializer = MaterializeAsDefault(value);
 		}

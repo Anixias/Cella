@@ -54,7 +54,7 @@ public sealed partial class Lowerer
 		
 		public void Visit(ResolvedVarStatementNode node)
 		{
-			BeginScope(node.Syntax.SourceLocation, true);
+			BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
 			var value = node switch
 			{
 				{ Initializer: { } initializer } => Consume(VisitNode(initializer)),
@@ -76,7 +76,7 @@ public sealed partial class Lowerer
 				_loopsByLabel[label] = loopContext;
 			
 			_loopStack.Push(loopContext);
-			VisitNode(body);
+			VisitBody(body);
 			_loopStack.Pop();
 		}
 		
@@ -96,7 +96,7 @@ public sealed partial class Lowerer
 			
 			// Condition
 			currentBlock = condBlock;
-			var scope = BeginScope(node.Condition.Syntax.SourceLocation, true);
+			var scope = BeginScope(node.Condition.Syntax.SourceLocation, ScopeKind.Condition);
 			var againBlock = CreateBlock($"dowhile{id}_again");
 			var doneBlock = CreateBlock($"dowhile{id}_done");
 			LowerBranch(node.Condition, againBlock, doneBlock);
@@ -128,7 +128,7 @@ public sealed partial class Lowerer
 			var id = NextLoopId();
 			var location = node.Syntax.SourceLocation;
 			var breakDepth = _activeScopes.Count;
-			var scope = BeginScope(location, true);
+			var scope = BeginScope(location, ScopeKind.Statement);
 			if (node.Source is { Symbol: var source, Value: var sourceValue })
 			{
 				var address = source.Type is not PointerType || sourceValue is ResolvedMutArgumentExpressionNode
@@ -234,7 +234,7 @@ public sealed partial class Lowerer
 			var id = NextLoopId();
 			var location = node.Syntax.SourceLocation;
 			var breakDepth = _activeScopes.Count;
-			var scope = BeginScope(location, true);
+			var scope = BeginScope(location, ScopeKind.Statement);
 			var (cursor, cursorValue) = node.Cursor;
 			var value = VisitNode(cursorValue);
 			Declare(GetOrMakeBlock(), new LocalVarInstruction(cursor,

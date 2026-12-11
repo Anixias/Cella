@@ -1,7 +1,7 @@
-Error at unstored_mut_arguments.ce:14:31
+Error at unstored_mut_arguments.ce:14:30
 13 │ 
 14 │ unstored: fun -> i32 => bump(@Counter(4))
-                                   ╘════════╛ Cannot take the address of unstored values
+                                  ╘═════════╛ Cannot convert type 'imm[Counter]' to 'ptr[Counter]'
 
 Error at unstored_mut_arguments.ce:19:15
 18 │ var c = Counter(1)

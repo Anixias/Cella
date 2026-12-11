@@ -66,6 +66,23 @@ public sealed partial class Resolver
 		return local;
 	}
 	
+	private OpenLocal? DeclareIfOpen(ISyntaxNode declaration, Token name, IExpressionNode initializer,
+		IResolvedExpressionNode value)
+	{
+		if (survey is null || !IsOpenValue(value) && !IsOpenSyntax(initializer))
+			return null;
+		
+		var isCaseName = IsCaseNameSyntax(initializer);
+		return DeclareOpen(new(declaration, name, initializer, CurrentResolutionContext)
+		{
+			Value = isCaseName ? CreateCaseName(GetCaseToken(initializer)!.Value, initializer) : value,
+			IsCaseName = isCaseName
+		}, [value]);
+	}
+	
+	private bool IsUndecidedCase(IExpressionNode syntax, IResolvedExpressionNode value) =>
+		survey is not null && (IsCaseNameSyntax(syntax) || FindOpenPlace(value) is { IsCaseName: true });
+	
 	private void Link(OpenLocal local, OpenLocal other)
 	{
 		if (survey is not { } activeSurvey || local == other)

@@ -23,8 +23,3 @@ main: fun -> i32
 	numbers()[0] = 2
 	ret 0
 }
-
-addresses: fun
-{
-	var address = @make().x
-}
