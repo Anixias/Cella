@@ -1,0 +1,8 @@
+Error at ambiguous_callbacks.ce:13:21
+12 │ 
+13 │ main: fun -> i32 => two(stop, stop)
+                         ╘═╛ Call to 'two' is ambiguous
+                           | Candidate on line 10
+                           | Candidate on line 11
+
+[compilation failed]

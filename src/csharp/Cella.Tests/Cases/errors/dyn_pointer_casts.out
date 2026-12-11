@@ -1,0 +1,21 @@
+Error at dyn_pointer_casts.ce:24:10
+23 │ val p = Plain(3)
+24 │ val a = imm[dyn[Shape]](@p)
+             ╘═════════════════╛ No constructor for 'imm[dyn[Shape]]' accepts argument of type 'imm[Plain]'
+
+Error at dyn_pointer_casts.ce:25:10
+24 │ val a = imm[dyn[Shape]](@p)
+25 │ val b = ptr[dyn[Shape]](@c)
+             ╘═════════════════╛ No constructor for 'ptr[dyn[Shape]]' accepts argument of type 'imm[Circle]'
+
+Error at dyn_pointer_casts.ce:26:10
+25 │ val b = ptr[dyn[Shape]](@c)
+26 │ val d = imm[dyn[Shape]](c)
+             ╘════════════════╛ No constructor for 'imm[dyn[Shape]]' accepts argument of type 'Circle'
+
+Error at dyn_pointer_casts.ce:28:10
+27 │ val e = imm[dyn[Shape]](null)
+28 │ val f = imm[dyn[Shape]](@c, @c)
+             ╘═════════════════════╛ No constructor for 'imm[dyn[Shape]]' accepts these arguments
+
+[compilation failed]

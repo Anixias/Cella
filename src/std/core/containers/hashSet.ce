@@ -189,6 +189,12 @@ HashSet[T: Hash + Eq + Eq[Q: Hash], H: HashBuilder + copy, A: Allocator]: impl
 	}
 }
 
+HashSet[T: Hash + Eq + Eq[Q: Hash + copy], H: HashBuilder + copy, A: Allocator]: impl
+{
+	contains: fun(self, value: Q) -> bool => self.contains(@value)
+	remove: fun(mut self, value: Q) -> bool => self.remove(@value)
+}
+
 HashSetCursor[T: Hash + Eq]: pub rec impl Cursor[imm[T]]
 {
 	data: pvt ptr[SetSlot[T]]

@@ -1,0 +1,13 @@
+mod test
+
+ext
+{
+	exit: fun(code: i32) -> never
+}
+
+stop: fun(code: i32) -> never => exit(code)
+
+two[F: fun[i32 -> i64], G: fun[i32 -> never]]: fun(f: F, g: G) -> i32 => 1
+two[F: fun[i32 -> never], G: fun[i32 -> i64]]: fun(f: F, g: G) -> i32 => 2
+
+main: fun -> i32 => two(stop, stop)

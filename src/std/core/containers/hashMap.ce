@@ -219,6 +219,13 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V, H: HashBuilder + copy, A: Allocator]: imp
 	}
 }
 
+HashMap[K: Hash + Eq + Eq[Q: Hash + copy], V, H: HashBuilder + copy, A: Allocator]: impl
+{
+	get: fun(self, key: Q) -> Option[imm[V]] => self.get(@key)
+	contains: fun(self, key: Q) -> bool => self.contains(@key)
+	remove: fun(mut self, key: Q) -> Option[V] => self.remove(@key)
+}
+
 KeyValue[K, V]: pub rec
 {
 	key: imm[K]

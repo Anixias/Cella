@@ -42,7 +42,7 @@ public sealed partial class Resolver
 		{
 			// Special unary operators that aren't stored in the registry
 			case TokenType.OpAt:
-				return ResolveAddressOf(op.Type, operand, node);
+				return ResolveAddressOf(operand, node);
 			
 			case TokenType.OpStar:
 				return ResolveDereference(op.Type, operand, node);
@@ -108,8 +108,7 @@ public sealed partial class Resolver
 		_ => Error(node, $"Cannot dereference type '{operand.Type.Name}'", CurrentTargetType)
 	};
 	
-	private IResolvedExpressionNode ResolveAddressOf(TokenType opType, IResolvedExpressionNode operand,
-		UnaryOpExpressionNode node)
+	private IResolvedExpressionNode ResolveAddressOf(IResolvedExpressionNode operand, UnaryOpExpressionNode node)
 	{
 		if (!IsInvalid(operand) && !IsAddressable(operand))
 			return Error(node.Operand, $"Cannot take the address of {TypeChecker.DescribeUnstored(operand)}",
@@ -118,12 +117,17 @@ public sealed partial class Resolver
 		if (TypeChecker.IsConstantPlace(operand))
 			return Error(node.Operand, "Cannot take the address of constants", CurrentTargetType);
 		
-		var isWritable = IsWritablePlace(operand);
+		return TakeAddress(operand, node);
+	}
+	
+	private ResolvedUnaryOpExpressionNode TakeAddress(IResolvedExpressionNode place, IExpressionNode syntax)
+	{
+		var isWritable = IsWritablePlace(place);
 		if (isWritable)
-			operand = MakeWritable(operand);
+			place = MakeWritable(place);
 		
-		var ptrType = _typePool.GetPointerType(operand.Type, !isWritable);
-		return new ResolvedUnaryOpExpressionNode(operand, new NativeImpl(opType, ptrType), node);
+		var type = _typePool.GetPointerType(place.Type, !isWritable);
+		return new ResolvedUnaryOpExpressionNode(place, new NativeImpl(TokenType.OpAt, type), syntax);
 	}
 	
 	private bool IsWritablePlace(IResolvedExpressionNode place) => place switch

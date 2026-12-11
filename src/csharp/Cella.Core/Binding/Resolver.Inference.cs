@@ -123,11 +123,17 @@ public sealed partial class Resolver
 		}
 		
 		var instantiated = InstantiateDeclared(info, arguments);
+		var standInCount = _typePool.CountStandIns(candidate.ParameterTypes, TypePool.CreateMap(open, arguments));
 		ICallable specialized = candidate is FunctionCallable
-			? new FunctionCallable(instantiated, Repack(candidate, instantiated)) { IsGeneric = true }
+			? new FunctionCallable(instantiated, Repack(candidate, instantiated))
+			{
+				IsGeneric = true,
+				StandInCount = standInCount
+			}
 			: new ReceiverCallable(instantiated, instantiated.Signature.ReturnType, Repack(candidate, instantiated))
 			{
-				IsGeneric = true
+				IsGeneric = true,
+				StandInCount = standInCount
 			};
 		
 		RecordGenericUses(args, specialized);
@@ -516,11 +522,12 @@ public sealed partial class Resolver
 		IReadOnlyList<TypeSymbol> arguments, Func<int, SourceLocation> locate, FunctionInfo? owner = null)
 	{
 		var map = TypePool.CreateMap(parameters, arguments);
-		if (owner is { TypeArguments.IsDefaultOrEmpty: false } info)
+		if (owner is { Symbol: var symbol, TypeArguments: var ownerArguments })
 		{
-			var outer = info.Symbol.TypeParameters.Length - info.Symbol.DeclaredTypeParameters.Length;
+			var outer = symbol.TypeParameters.Length - symbol.DeclaredTypeParameters.Length;
 			for (var i = 0; i < outer; i++)
-				map.TryAdd(info.Symbol.TypeParameters[i], info.TypeArguments[i]);
+				map.TryAdd(symbol.TypeParameters[i],
+					ownerArguments.IsDefaultOrEmpty ? symbol.TypeParameters[i] : ownerArguments[i]);
 		}
 		
 		for (var i = 0; i < parameters.Length; i++)

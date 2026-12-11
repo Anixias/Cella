@@ -1,0 +1,46 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Eq[Rhs = Self]: trait
+{
+	==: op(left: Self, right: Rhs) -> bool
+}
+
+i32: impl Eq
+
+Text: own rec impl Eq[i32]
+{
+	id: i32
+
+	==: op(left: Text, right: i32) -> bool => left.id == right
+}
+
+Set[T]: own rec
+{
+	item: T
+}
+
+Set[T: Eq[Q]]: impl
+{
+	contains: fun(self, value: imm[Q]) -> bool => self.item == *value
+}
+
+Set[T: Eq[Q: copy]]: impl
+{
+	contains: fun(self, value: Q) -> bool => self.contains(@value)
+}
+
+main: fun -> i32
+{
+	val numbers = Set(3)
+	val three = 3
+	printf("%d %d %d\n", i32(numbers.contains(3)), i32(numbers.contains(4)), i32(numbers.contains(@three)))
+
+	val texts = Set(Text(3))
+	printf("%d %d %d\n", i32(texts.contains(3)), i32(texts.contains(4)), i32(texts.contains(@three)))
+	ret 0
+}

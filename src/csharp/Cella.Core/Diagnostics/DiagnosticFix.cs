@@ -20,6 +20,9 @@ public sealed record DiagnosticFix(string Title, ImmutableArray<TextEdit> Edits)
 	public static DiagnosticFix Replace(string title, SourceLocation location, string text) =>
 		new(title, new TextEdit(location, text));
 	
+	public static DiagnosticFix Insert(string title, SourceLocation location, string text) =>
+		new(title, new TextEdit(location.Start, text));
+	
 	public static DiagnosticFix RemoveRedundant(SourceLocation location) =>
 		Remove($"Remove redundant '{location.GetText()}'", location);
 	

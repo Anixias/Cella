@@ -69,8 +69,46 @@ public sealed partial class Resolver
 			return Retain(source, Error(source.Syntax, literalMismatch, target));
 		
 		var from = DiagnosticReporter.DescribeType(source.Type);
-		return Retain(source, Error(source.Syntax,
-			$"Cannot convert type '{from}' to '{DiagnosticReporter.DescribeType(target)}'", target));
+		return Retain(source, Error(source.Syntax, new Diagnostic(DiagnosticSeverity.Error,
+			source.Syntax.SourceLocation,
+			$"Cannot convert type '{from}' to '{DiagnosticReporter.DescribeType(target)}'")
+		{
+			Fixes = FitsByAddress(source, target)
+				? [DiagnosticFix.Insert("Add '@'", source.Syntax.SourceLocation, "@")]
+				: []
+		}, target));
+	}
+	
+	private bool FitsByAddress(IResolvedExpressionNode source, TypeSymbol target)
+	{
+		if (target is not PointerType pointer || !CanTakeAddress(source, pointer.IsReadOnly))
+			return false;
+		
+		var address = _typePool.GetPointerType(source.Type, pointer.IsReadOnly);
+		return address == target || CanConvertToDyn(address, target);
+	}
+	
+	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) => IsAddressable(place) &&
+		!TypeChecker.IsConstantPlace(place) && (isReadOnly || IsWritablePlace(place));
+	
+	private DiagnosticFix? AddAddresses(IResolvedExpressionNode[] args, IEnumerable<ICallable> candidates,
+		Func<IResolvedExpressionNode[], bool> succeeds)
+	{
+		foreach (var candidate in candidates)
+		{
+			var missing = Enumerable.Range(0, Math.Min(args.Length, candidate.ParameterTypes.Length))
+				.Where(i => candidate.ParameterTypes[i] is PointerType pointer && args[i].Type is not PointerType &&
+				            CanTakeAddress(args[i], pointer.IsReadOnly))
+				.ToHashSet();
+			
+			if (missing.Count > 0 && succeeds([
+				    ..args.Select((arg, i) => missing.Contains(i) ? TakeAddress(arg, arg.Syntax) : arg)
+			    ]))
+				return new("Add '@'",
+					missing.Order().Select(i => new TextEdit(args[i].Syntax.SourceLocation.Start, "@")).ToArray());
+		}
+		
+		return null;
 	}
 	
 	private IntegerType? SmallestFittingType(BigInteger value)

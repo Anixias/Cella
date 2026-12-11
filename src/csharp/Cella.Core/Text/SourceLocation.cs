@@ -3,6 +3,7 @@
 public readonly record struct SourceLocation(ISource Source, TextRange Range)
 {
 	public static readonly SourceLocation None = new(StringSource.Empty, TextRange.Empty);
+	public SourceLocation Start => new(Source, new(Range.Start, Range.Start));
 	public SourceLocation End => new(Source, new(Range.End - 1, Range.End));
 	
 	public ReadOnlySpan<char> GetText() => Source.GetText(Range);

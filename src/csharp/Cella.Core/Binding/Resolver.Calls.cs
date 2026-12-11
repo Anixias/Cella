@@ -204,7 +204,7 @@ public sealed partial class Resolver
 		var needsTarget = specialized.Length == 0 && failures.Count > 0 && failures.All(_inferenceFailures.Contains);
 		if (specialized.Length == 0 && shaped.Length == 1 && failures is [var failure])
 		{
-			Diagnostics.Add(failure);
+			Diagnostics.Add(AddAddresses(args, shaped, Succeeds) is { } fix ? failure with { Fixes = [fix] } : failure);
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType) { NeedsTargetType = needsTarget };
 		}
 		
@@ -234,8 +234,11 @@ public sealed partial class Resolver
 		
 		if (!resolutionSet.HasResult)
 		{
-			var error = Error(node, $"No overload of '{functionName}' accepts these arguments", CurrentTargetType,
-				node.Target);
+			var error = Error(node, new Diagnostic(DiagnosticSeverity.Error, node.Target.SourceLocation,
+				$"No overload of '{functionName}' accepts these arguments")
+			{
+				Fixes = AddAddresses(args, shaped, Succeeds) is { } fix ? [fix] : []
+			}, CurrentTargetType);
 			
 			return needsTarget ? new ResolvedInvalidExpressionNode(node, error.Type) { NeedsTargetType = true } : error;
 		}
@@ -453,10 +456,15 @@ public sealed partial class Resolver
 		var form = new CallForm(omitted, element, Math.Max(count - fixedCount, 0));
 		return candidate switch
 		{
-			FunctionCallable callable => new FunctionCallable(callable.Info, form) { IsGeneric = callable.IsGeneric },
+			FunctionCallable callable => new FunctionCallable(callable.Info, form)
+			{
+				IsGeneric = callable.IsGeneric,
+				StandInCount = callable.StandInCount
+			},
 			ReceiverCallable callable => new ReceiverCallable(callable.Info, callable.ReturnType, form)
 			{
-				IsGeneric = callable.IsGeneric
+				IsGeneric = callable.IsGeneric,
+				StandInCount = callable.StandInCount
 			},
 			FunctionTypeCallable callable => new FunctionTypeCallable(callable.Type, form),
 			_ => candidate

@@ -1,0 +1,30 @@
+mod test
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Circle: rec impl Shape
+{
+	r: i32
+
+	area: fun(self) -> i32 => self.r
+}
+
+Plain: rec
+{
+	r: i32
+}
+
+main: fun -> i32
+{
+	val c = Circle(3)
+	val p = Plain(3)
+	val a = imm[dyn[Shape]](@p)
+	val b = ptr[dyn[Shape]](@c)
+	val d = imm[dyn[Shape]](c)
+	val e = imm[dyn[Shape]](null)
+	val f = imm[dyn[Shape]](@c, @c)
+	ret 0
+}

@@ -373,6 +373,10 @@ public sealed partial class Resolver
 		if (isAmbiguous)
 			return Error(node, $"Conversion to '{targetType.Name}' is ambiguous", targetType, node);
 		
+		if (targetType is PointerType { BaseType: DynType } && args is [var pointer] &&
+		    ConvertToDyn(pointer, targetType) is { } converted)
+			return converted;
+		
 		return ResolveConstructorCall(node, targetType, args, ctorCandidates, targetType);
 		
 		bool Accepts(ICallable[] candidates, IResolvedExpressionNode[] values) =>

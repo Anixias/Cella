@@ -1,0 +1,36 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	exit: fun(code: i32) -> never
+}
+
+stop: fun(code: i32) -> never => exit(code)
+wide: fun(code: i32) -> i64 => 5
+
+pick[F: fun[i32 -> i64]]: fun(f: F) -> i32 => 1
+pick[F: fun[i32 -> never]]: fun(f: F) -> i32 => 2
+
+wrap[F: fun[i32 -> never]]: fun(f: F) -> i32 => pick(f)
+
+Runner: rec
+{
+	x: i32
+
+	run[F: fun[i32 -> i64]]: fun(self, f: F) -> i32 => 1
+	run[F: fun[i32 -> never]]: fun(self, f: F) -> i32 => 2
+}
+
+direct: fun(f: fun[i32 -> i64]) -> i32 => 1
+direct: fun(f: fun[i32 -> never]) -> i32 => 2
+
+main: fun -> i32
+{
+	printf("%d %d\n", pick(wide), pick(fun(code: i32) -> i64 => 4))
+	printf("%d %d\n", direct(wide), direct(stop))
+	printf("%d\n", pick(stop))
+	printf("%d\n", pick(fun(code: i32) -> never => exit(code)))
+	printf("%d %d\n", wrap(stop), Runner(1).run(stop))
+	ret 0
+}

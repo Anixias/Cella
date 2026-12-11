@@ -286,6 +286,54 @@ public sealed partial class LanguageServerTests
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
+	private const string PointerCalls = "mod test\n\n" +
+	                                    "Shape: trait\n{\n\tarea: fun(self) -> i32\n}\n\n" +
+	                                    "Circle: rec impl Shape\n{\n\tr: i32\n\n\tarea: fun(self) -> i32 => self.r\n}\n\n" +
+	                                    "bump: fun(n: ptr[i32])\n{\n}\n\n" +
+	                                    "read: fun(n: imm[i32]) -> i32 => *n\n\n" +
+	                                    "swap[T]: fun(a: ptr[T], b: ptr[T])\n{\n}\n\n" +
+	                                    "keep[T]: fun(value: T, other: imm[T])\n{\n}\n\n" +
+	                                    "size: fun(n: ptr[i32]) -> i32 => 4\n" +
+	                                    "size: fun(n: ptr[u8]) -> i32 => 1\n\n" +
+	                                    "draw: fun(shape: imm[dyn[Shape]])\n{\n}\n\n" +
+	                                    "main: fun -> i32\n{\n" +
+	                                    "\tvar n = 1\n\tval k = 2\n\tconst c = 3\n\tval circle = Circle(4)\n" +
+	                                    "\tval items = [5, 6]\n\tCALL\n\tret 0\n}\n";
+	
+	[Theory]
+	[InlineData("bump(‸n)", "bump(@n)")]
+	[InlineData("read(‸k)", "read(@k)")]
+	[InlineData("read(‸circle.r)", "read(@circle.r)")]
+	[InlineData("read(‸items[1])", "read(@items[1])")]
+	[InlineData("draw(‸circle)", "draw(@circle)")]
+	[InlineData("‸swap(n, n)", "swap(@n, @n)")]
+	[InlineData("swap(@n, ‸n)", "swap(@n, @n)")]
+	[InlineData("keep(k, ‸k)", "keep(k, @k)")]
+	[InlineData("‸size(n)", "size(@n)")]
+	[InlineData("val p: imm[i32] = ‸k", "val p: imm[i32] = @k")]
+	public async Task AddsMissingAddresses(string marked, string replacement)
+	{
+		Assert.Equal(PointerCalls.Replace("CALL", replacement),
+			await FixAsync(PointerCalls.Replace("CALL", marked), "Add '@'"));
+		
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Theory]
+	[InlineData("bump(‸k)")]
+	[InlineData("read(‸c)")]
+	[InlineData("read(‸7)")]
+	[InlineData("read(‸circle)")]
+	[InlineData("draw(‸n)")]
+	[InlineData("‸swap(k, n)")]
+	[InlineData("‸size(k)")]
+	[InlineData("‸size(circle)")]
+	public async Task AddsNoAddressesThatDoNotFit(string marked)
+	{
+		Assert.DoesNotContain("Add '@'", await ActionTitlesAsync(PointerCalls.Replace("CALL", marked)));
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task RemovesUnreachableCode()
 	{

@@ -203,6 +203,12 @@ List[T: Eq[Q], A: Allocator]: impl
 	}
 }
 
+List[T: Eq[Q: copy], A: Allocator]: impl
+{
+	contains: fun(self, value: Q) -> bool => self.contains(@value)
+	remove: fun(mut self, value: Q) -> Option[T] => self.remove(@value)
+}
+
 ListCursor[T]: pub rec impl Cursor[imm[T]]
 {
 	data: pvt ptr[T]

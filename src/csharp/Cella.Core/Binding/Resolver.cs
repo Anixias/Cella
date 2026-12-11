@@ -554,6 +554,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public FunctionInfo Info { get; } = info;
 		public CallForm? Form { get; } = form;
 		public bool IsGeneric { get; init; }
+		public int StandInCount { get; init; }
 		public ImmutableArray<TypeSymbol> ParameterTypes { get; } = Expand(info.Signature.ParameterTypes, form);
 		public TypeSymbol ReturnType => Info.Signature.ReturnType;
 		public bool IsVariadic => Info.Signature.IsVariadic;
@@ -597,6 +598,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public FunctionInfo Info { get; } = info;
 		public CallForm? Form { get; } = form;
 		public bool IsGeneric { get; init; }
+		public int StandInCount { get; init; }
 		
 		public ImmutableArray<TypeSymbol> ParameterTypes { get; } =
 			Expand([..info.Signature.ParameterTypes.Skip(1)], form); // Skip implicit self
@@ -619,6 +621,7 @@ public interface ICallable
 	bool IsVariadic => false;
 	bool HasVariadicParameter => false;
 	bool IsGeneric => false;
+	int StandInCount => 0;
 	bool Accepts(IReadOnlyList<IResolvedExpressionNode> arguments) => true;
 	ParameterMode GetMode(int index) => ParameterMode.Value;
 	string? GetParameterName(int index) => null;

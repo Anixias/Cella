@@ -21,7 +21,7 @@ public sealed partial class Resolver
 			if (!candidate.Accepts(args))
 				continue;
 			
-			var conversionCost = 0;
+			var conversionCost = candidate.StandInCount;
 			var distance = 0;
 			var materializationCost = 0;
 			var argumentConversions = new Conversion?[args.Count];
