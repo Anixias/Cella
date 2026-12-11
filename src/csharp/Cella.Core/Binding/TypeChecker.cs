@@ -103,20 +103,23 @@ public sealed class TypeChecker
 		{
 			diagnostics.AddRange(_keptAddresses.FindLocals(value)
 				.Select(static address => new Diagnostic(DiagnosticSeverity.Error, address.Syntax.SourceLocation,
-					$"Cannot return addresses of {DescribeAddressed(address)}")));
+					$"Cannot return {DescribeKept(address)}")));
 		}
 		
 		_returnedValues.Clear();
 		foreach (var (address, diagnostics) in _keptAddresses.FindStoredLocals())
 			diagnostics.Add(new(DiagnosticSeverity.Error, address.Syntax.SourceLocation,
-				$"Cannot keep addresses of {DescribeAddressed(address)}"));
+				$"Cannot keep {DescribeKept(address)}"));
 	}
 	
-	private static string DescribeAddressed(IResolvedExpressionNode address) =>
-		address is ResolvedUnaryOpExpressionNode { Operand: ResolvedTemporaryExpressionNode { Value: var value } } &&
-		IsConstantPlace(value)
-			? "constants"
-			: "locals";
+	private static string DescribeKept(IResolvedExpressionNode address) => address switch
+	{
+		ResolvedFStrExpressionNode { Text: null } => "templates with holes",
+		ResolvedFStrExpressionNode => "templates of locals",
+		ResolvedUnaryOpExpressionNode { Operand: ResolvedTemporaryExpressionNode { Value: var value } } when
+			IsConstantPlace(value) => "addresses of constants",
+		_ => "addresses of locals"
+	};
 	
 	private HashSet<IResolvedDeclarationNode> AttachInlinedUses()
 	{

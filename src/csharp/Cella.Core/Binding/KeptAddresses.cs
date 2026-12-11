@@ -114,6 +114,8 @@ public sealed class KeptAddresses
 		ResolvedVarExpressionNode => [new(value, value, false)],
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt } address =>
 			[new(address.Operand, address, true)],
+		ResolvedFStrExpressionNode { Text: { } text } template => [new(text, template, true)],
+		ResolvedFStrExpressionNode { Values.IsEmpty: false } template => [new(template, template, true)],
 		ResolvedConversionExpressionNode { Type: not IntegerType } conversion => FindKept(conversion.Source),
 		ResolvedOwnExpressionNode owned => FindKept(owned.Value),
 		ResolvedMatchExpressionNode match => match.Arms.SelectMany(arm => FindKept(arm.Value)),
@@ -170,7 +172,8 @@ public sealed class KeptAddresses
 	{
 		LocalVariableSymbol local => local is { IsAlias: false, IsMutBinding: false, IsConstant: false },
 		ParameterSymbol parameter => parameter is { Mode: ParameterMode.Value, IsDestructorSelf: false },
-		_ => place is ResolvedTemporaryExpressionNode
+		_ => place is ResolvedTemporaryExpressionNode or ResolvedFStrExpressionNode
+			or ResolvedFunctionCallExpressionNode { PlaceOperator: null } or ResolvedIndirectCallExpressionNode
 	};
 	
 	private static Symbol? FindRoot(IResolvedExpressionNode place) => place switch

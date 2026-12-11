@@ -142,12 +142,16 @@ public sealed partial class Lowerer
 			_ => false
 		};
 		
-		private UnaryOpValue LowerAddress(IResolvedExpressionNode argument)
+		private UnaryOpValue LowerAddress(IResolvedExpressionNode argument, bool isHeld = false)
 		{
 			var value = VisitNode(argument);
 			var location = argument.Syntax.SourceLocation;
-			var place = IsPlaceValue(value) ? value : StoreTemporary(value, "temporary", location);
-			return new UnaryOpValue(_typePool.GetPointerType(argument.Type), place, UnaryOperation.AddressOf, location);
+			if (!IsPlaceValue(value))
+				value = isHeld
+					? HoldTemporary(value, "temporary", location)
+					: StoreTemporary(value, "temporary", location);
+			
+			return new UnaryOpValue(_typePool.GetPointerType(argument.Type), value, UnaryOperation.AddressOf, location);
 		}
 		
 		private static bool IsPlace(IResolvedExpressionNode node) => node switch

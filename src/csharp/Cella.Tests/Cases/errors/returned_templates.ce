@@ -1,0 +1,57 @@
+mod test
+
+Display: trait
+{
+	print: fun(self)
+}
+
+i32: impl Display
+{
+	print: fun(self)
+	{
+	}
+}
+
+Message: rec
+{
+	text: fstr[Display]
+}
+
+Passed: rec
+{
+	text: fstr[Display]
+
+	new: op(text: fstr[Display])
+	{
+		self.text = text
+	}
+}
+
+Kept: rec
+{
+	text: fstr[Display]
+
+	new: op(n: i32)
+	{
+		self.text = "{n}"
+	}
+}
+
+size: val i32 = 8
+title: val str = "title"
+
+name: fun -> str => "name"
+
+stored: fun -> fstr[Display] => "{size} items"
+picked: fun(n: i32) -> fstr[Display] => match n { 1 => "one", else => "{n}" }
+wrapped: fun -> Message => Message("{size}")
+passed: fun -> Passed => Passed("{size}")
+text: fun(text: str) -> fstr[Display] => text
+made: fun -> fstr[Display] => name()
+called: fun(make: fun[-> str]) -> fstr[Display] => make()
+
+plain: fun -> fstr[Display] => "plain"
+global: fun -> fstr[Display] => title
+given: fun(text: fstr[Display]) -> fstr[Display] => text
+
+main: fun -> i32 => 0

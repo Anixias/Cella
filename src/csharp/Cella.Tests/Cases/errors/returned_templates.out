@@ -1,0 +1,91 @@
+Error at returned_templates.ce:36:15
+35 │ {
+36 │     self.text = "{n}"
+                     ╘═══╛ Cannot keep templates with holes
+
+Hint at returned_templates.ce:45:1
+44 │ 
+45 │ stored: fun -> fstr[Display] => "{size} items"
+     ╘════╛ 'stored' is never used
+
+Error at returned_templates.ce:45:33
+44 │ 
+45 │ stored: fun -> fstr[Display] => "{size} items"
+                                     ╘════════════╛ Cannot return templates with holes
+
+Hint at returned_templates.ce:46:1
+45 │ stored: fun -> fstr[Display] => "{size} items"
+46 │ picked: fun(n: i32) -> fstr[Display] => match n { 1 => "one", else => "{n}" }
+     ╘════╛ 'picked' is never used
+
+Error at returned_templates.ce:46:71
+45 │ stored: fun -> fstr[Display] => "{size} items"
+46 │ picked: fun(n: i32) -> fstr[Display] => match n { 1 => "one", else => "{n}" }
+                                                                           ╘═══╛ Cannot return templates with holes
+
+Hint at returned_templates.ce:47:1
+46 │ picked: fun(n: i32) -> fstr[Display] => match n { 1 => "one", else => "{n}" }
+47 │ wrapped: fun -> Message => Message("{size}")
+     ╘═════╛ 'wrapped' is never used
+
+Error at returned_templates.ce:47:36
+46 │ picked: fun(n: i32) -> fstr[Display] => match n { 1 => "one", else => "{n}" }
+47 │ wrapped: fun -> Message => Message("{size}")
+                                        ╘══════╛ Cannot return templates with holes
+
+Hint at returned_templates.ce:48:1
+47 │ wrapped: fun -> Message => Message("{size}")
+48 │ passed: fun -> Passed => Passed("{size}")
+     ╘════╛ 'passed' is never used
+
+Error at returned_templates.ce:48:33
+47 │ wrapped: fun -> Message => Message("{size}")
+48 │ passed: fun -> Passed => Passed("{size}")
+                                     ╘══════╛ Cannot return templates with holes
+
+Hint at returned_templates.ce:49:1
+48 │ passed: fun -> Passed => Passed("{size}")
+49 │ text: fun(text: str) -> fstr[Display] => text
+     ╘══╛ 'text' is never used
+
+Error at returned_templates.ce:49:42
+48 │ passed: fun -> Passed => Passed("{size}")
+49 │ text: fun(text: str) -> fstr[Display] => text
+                                              ╘══╛ Cannot return templates of locals
+
+Hint at returned_templates.ce:50:1
+49 │ text: fun(text: str) -> fstr[Display] => text
+50 │ made: fun -> fstr[Display] => name()
+     ╘══╛ 'made' is never used
+
+Error at returned_templates.ce:50:31
+49 │ text: fun(text: str) -> fstr[Display] => text
+50 │ made: fun -> fstr[Display] => name()
+                                   ╘════╛ Cannot return templates of locals
+
+Hint at returned_templates.ce:51:1
+50 │ made: fun -> fstr[Display] => name()
+51 │ called: fun(make: fun[-> str]) -> fstr[Display] => make()
+     ╘════╛ 'called' is never used
+
+Error at returned_templates.ce:51:52
+50 │ made: fun -> fstr[Display] => name()
+51 │ called: fun(make: fun[-> str]) -> fstr[Display] => make()
+                                                        ╘════╛ Cannot return templates of locals
+
+Hint at returned_templates.ce:53:1
+52 │ 
+53 │ plain: fun -> fstr[Display] => "plain"
+     ╘═══╛ 'plain' is never used
+
+Hint at returned_templates.ce:54:1
+53 │ plain: fun -> fstr[Display] => "plain"
+54 │ global: fun -> fstr[Display] => title
+     ╘════╛ 'global' is never used
+
+Hint at returned_templates.ce:55:1
+54 │ global: fun -> fstr[Display] => title
+55 │ given: fun(text: fstr[Display]) -> fstr[Display] => text
+     ╘═══╛ 'given' is never used
+
+[compilation failed]

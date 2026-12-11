@@ -372,11 +372,21 @@ public sealed partial class Lowerer
 		private VariableValue StoreTemporary(Value value, string hint) =>
 			StoreTemporary(value, hint, value.SourceLocation);
 		
-		private VariableValue StoreTemporary(Value value, string hint, SourceLocation location)
+		private VariableValue StoreTemporary(Value value, string hint, SourceLocation location) =>
+			StoreTemporary(value, hint, location, CurrentScopeId);
+		
+		private VariableValue HoldTemporary(Value value, string hint, SourceLocation location)
+		{
+			var scopeId = HoldingScopeId;
+			_holdingScopes.Add(scopeId);
+			return StoreTemporary(value, hint, location, scopeId);
+		}
+		
+		private VariableValue StoreTemporary(Value value, string hint, SourceLocation location, int scopeId)
 		{
 			var symbol = CreateTempSymbol(value.Type, hint);
 			
-			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, value, location, CurrentScopeId));
+			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, value, location, scopeId));
 			
 			return new VariableValue(new(symbol, value.Type), location);
 		}

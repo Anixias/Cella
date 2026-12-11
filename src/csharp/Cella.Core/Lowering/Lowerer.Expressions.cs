@@ -384,18 +384,15 @@ public sealed partial class Lowerer
 			var location = node.Syntax.SourceLocation;
 			var type = (FStrType)node.Type;
 			if (node.Text is { } text)
-				return new FStrValue(type, [], LowerAddress(text), null, 0, location);
+				return new FStrValue(type, [], LowerAddress(text, true), null, 0, location);
 			
 			if (node.Values.IsEmpty)
 				return new FStrValue(type, node.Texts, null, null, 0, location);
 			
 			var arrayType = _typePool.GetArrayType(_typePool.GetPointerType(type.Value, true), node.Values.Length);
-			var symbol = CreateTempSymbol(arrayType, "fstr");
 			var elements = new ArrayValue(arrayType, LowerOperands(node.Values), location);
-			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, elements, location, BlockScopeId));
-			
 			var values = new UnaryOpValue(_typePool.GetPointerType(arrayType),
-				new VariableValue(new(symbol, arrayType), location), UnaryOperation.AddressOf, location);
+				HoldTemporary(elements, "fstr", location), UnaryOperation.AddressOf, location);
 			
 			return new FStrValue(type, node.Texts, null, values, node.Values.Length, location);
 		}
@@ -423,12 +420,7 @@ public sealed partial class Lowerer
 		{
 			var lowered = VisitNode(node.Value);
 			var value = TypeChecker.IsConstantPlace(node.Value) ? lowered : Consume(lowered);
-			var location = node.Syntax.SourceLocation;
-			var symbol = CreateTempSymbol(node.Type, "addressed");
-			var scopeId = HoldingScopeId;
-			_holdingScopes.Add(scopeId);
-			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, value, location, scopeId));
-			return new VariableValue(new(symbol, node.Type), location);
+			return HoldTemporary(value, "addressed", node.Syntax.SourceLocation);
 		}
 		
 		public Value Visit(ResolvedOwnExpressionNode node) => new MoveValue(VisitPlace(node.Value));
@@ -458,7 +450,7 @@ public sealed partial class Lowerer
 			var value = VisitPlace(node.Place);
 			var place = IsPlaceValue(value)
 				? value
-				: StoreTemporary(value, "temporary", node.Place.Syntax.SourceLocation);
+				: HoldTemporary(value, "temporary", node.Place.Syntax.SourceLocation);
 			
 			return new UnaryOpValue(node.Type, place, UnaryOperation.AddressOf, node.Syntax.SourceLocation);
 		}
