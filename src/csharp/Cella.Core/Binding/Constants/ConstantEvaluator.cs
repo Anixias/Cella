@@ -357,6 +357,7 @@ public sealed partial class ConstantEvaluator
 		ResolvedConstructorCallExpressionNode n => FoldConstruction(n),
 		ResolvedFunctionCallExpressionNode n => FoldCall(n),
 		ResolvedOwnExpressionNode n => Evaluate(n.Value),
+		ResolvedTemporaryExpressionNode n => Evaluate(n.Value),
 		ResolvedNewExpressionNode n => FoldNew(n),
 		ResolvedFunctionReferenceExpressionNode n => ReferenceFunction(n),
 		ResolvedEnumCaseExpressionNode n =>

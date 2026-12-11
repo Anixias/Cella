@@ -83,7 +83,7 @@ public sealed partial class Resolver
 	
 	private static bool IsStored(IResolvedExpressionNode value) => value switch
 	{
-		ResolvedVarExpressionNode or ResolvedGlobalExpressionNode => true,
+		ResolvedVarExpressionNode or ResolvedGlobalExpressionNode or ResolvedTemporaryExpressionNode => true,
 		ResolvedAccessExpressionNode { Member: FieldSymbol } e => IsStored(e.Target),
 		ResolvedIndexerExpressionNode e => IsStored(e.Target),
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar } => true,

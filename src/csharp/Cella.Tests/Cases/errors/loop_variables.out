@@ -3,10 +3,10 @@ Error at loop_variables.ce:28:7
 28 │     inc(@i)
              ╘╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
 
-Error at loop_variables.ce:33:12
-32 │ {
-33 │     for @v in [1, 2]
-                   ╘════╛ Cannot take the address of unstored values
+Hint at loop_variables.ce:31:1
+30 │ 
+31 │ temporaries: fun
+     ╘═════════╛ 'temporaries' is never used
 
 Error at loop_variables.ce:42:3
 41 │ {

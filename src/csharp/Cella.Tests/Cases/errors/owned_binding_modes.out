@@ -1,7 +1,7 @@
-Error at owned_binding_modes.ce:26:8
-25 │ {
-26 │     match make(2)
-               ╘═════╛ Cannot take the address of unstored values
+Hint at owned_binding_modes.ce:24:1
+23 │ 
+24 │ owned: fun -> i32
+     ╘═══╛ 'owned' is never used
 
 Hint at owned_binding_modes.ce:35:1
 34 │ 

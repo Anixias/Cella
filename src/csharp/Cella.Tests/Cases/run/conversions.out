@@ -2,11 +2,11 @@
 [Ada]
 [Ada]
 [temp]
-free temp
 [made]
+[Ada]
+[Ada]
 free made
-[Ada]
-[Ada]
+free temp
 free Ada
 3 3.0 5.0
 int 5

@@ -1,0 +1,12 @@
+kept 1
+show 2
+id 3
+drop taken 4
+send 4
+close 4
+end of block
+close 3
+close 2
+close 1
+done
+[exit code 0]

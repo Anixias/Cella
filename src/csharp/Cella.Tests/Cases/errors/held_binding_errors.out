@@ -1,0 +1,66 @@
+Error at held_binding_errors.ce:29:22
+28 │ 
+29 │ as: op(mut self) -> i32 => self.value
+                         ╘═╛ Cannot return 'i32' from 'as' with 'mut self'
+
+Error at held_binding_errors.ce:30:22
+29 │ as: op(mut self) -> i32 => self.value
+30 │ as: op(mut self) -> str => "count"
+                         ╘═╛ Cannot return 'str' from 'as' with 'mut self'
+
+Error at held_binding_errors.ce:31:22
+30 │ as: op(mut self) -> str => "count"
+31 │ as: op(mut self) -> imm[i32] => @self.value
+                         ╘══════╛ Cannot return 'imm[i32]' from 'as' with 'mut self'
+
+Hint at held_binding_errors.ce:38:1
+37 │ 
+38 │ local: fun -> imm[File]
+     ╘═══╛ 'local' is never used
+
+Error at held_binding_errors.ce:41:34
+40 │ val slot = make()
+41 │ ret match slot { held(@file) => file, else => null }
+                                     ╘══╛ Cannot return addresses of locals
+
+Hint at held_binding_errors.ce:44:1
+43 │ 
+44 │ parameter: fun(slot: Slot) -> imm[File] => match slot { held(@file) => file, else => null }
+     ╘═══════╛ 'parameter' is never used
+
+Error at held_binding_errors.ce:44:72
+43 │ 
+44 │ parameter: fun(slot: Slot) -> imm[File] => match slot { held(@file) => file, else => null }
+                                                                            ╘══╛ Cannot return addresses of locals
+
+Hint at held_binding_errors.ce:45:1
+44 │ parameter: fun(slot: Slot) -> imm[File] => match slot { held(@file) => file, else => null }
+45 │ temporary: fun -> imm[File] => match make() { held(@file) => file, else => null }
+     ╘═══════╛ 'temporary' is never used
+
+Error at held_binding_errors.ce:45:62
+44 │ parameter: fun(slot: Slot) -> imm[File] => match slot { held(@file) => file, else => null }
+45 │ temporary: fun -> imm[File] => match make() { held(@file) => file, else => null }
+                                                                  ╘══╛ Cannot return addresses of locals
+
+Hint at held_binding_errors.ce:46:1
+45 │ temporary: fun -> imm[File] => match make() { held(@file) => file, else => null }
+46 │ pointed: fun(slot: imm[Slot]) -> imm[File] => match *slot { held(@file) => file, else => null }
+     ╘═════╛ 'pointed' is never used
+
+Error at held_binding_errors.ce:51:3
+50 │ for @count in counts()
+51 │     *count += 1
+         ╘════╛ Cannot write through read-only pointers
+
+Error at held_binding_errors.ce:55:18
+54 │ {
+55 │     held(@file) => file.id = 2
+                        ╘═════╛ Cannot write through read-only pointers
+
+Error at held_binding_errors.ce:60:16
+59 │ val box = Box(3)
+60 │ for @count in box.counts
+                   ╘════════╛ Cannot take the address of properties
+
+[compilation failed]

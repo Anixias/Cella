@@ -1,0 +1,65 @@
+mod test
+
+File: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Slot: own enum
+{
+	none
+	held(file: File)
+}
+
+Box: rec
+{
+	value: i32
+
+	counts: get(self) -> array[i32, 2] => [self.value, self.value]
+}
+
+Counter: rec
+{
+	value: i32
+
+	as: op(mut self) -> i32 => self.value
+	as: op(mut self) -> str => "count"
+	as: op(mut self) -> imm[i32] => @self.value
+	as: op(mut self) -> ptr[i32] => @self.value
+}
+
+make: fun -> Slot => Slot.held(File(1))
+counts: fun -> array[i32, 2] => [1, 2]
+
+local: fun -> imm[File]
+{
+	val slot = make()
+	ret match slot { held(@file) => file, else => null }
+}
+
+parameter: fun(slot: Slot) -> imm[File] => match slot { held(@file) => file, else => null }
+temporary: fun -> imm[File] => match make() { held(@file) => file, else => null }
+pointed: fun(slot: imm[Slot]) -> imm[File] => match *slot { held(@file) => file, else => null }
+
+main: fun -> i32
+{
+	for @count in counts()
+		*count += 1
+
+	match make()
+	{
+		held(@file) => file.id = 2
+		else => {}
+	}
+
+	val box = Box(3)
+	for @count in box.counts
+	{
+	}
+
+	ret 0
+}

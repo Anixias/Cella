@@ -118,7 +118,9 @@ public sealed class KeptAddresses
 		ResolvedFStrExpressionNode { Values.IsEmpty: false } template => [new(template, template, true)],
 		ResolvedConversionExpressionNode { Type: not IntegerType } conversion => FindKept(conversion.Source),
 		ResolvedOwnExpressionNode owned => FindKept(owned.Value),
-		ResolvedMatchExpressionNode match => match.Arms.SelectMany(arm => FindKept(arm.Value)),
+		ResolvedMatchExpressionNode match => match.Arms.SelectMany(arm =>
+			FindKept(arm.Value)
+				.Select(kept => PointsIntoInput(kept, arm) ? new(match.Value, kept.Source, true) : kept)),
 		ResolvedRecordExpressionNode record => record.Fields.SelectMany(field => FindKept(field.Value)),
 		ResolvedEnumCaseExpressionNode enumCase => enumCase.Payload.SelectMany(FindKept),
 		ResolvedArrayExpressionNode array => array.Values.SelectMany(FindKept),
@@ -150,6 +152,12 @@ public sealed class KeptAddresses
 			yield return new(place, place, true);
 		}
 	}
+	
+	private static bool PointsIntoInput(Kept kept, ResolvedMatchExpressionArm arm) => kept is
+	{
+		IsAddress: false,
+		Node: ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { IsPointerBinding: true } binding }
+	} && arm.Patterns.Any(pattern => pattern.AllBindings.Contains(binding));
 	
 	private static FieldSymbol? FindReceiverField(FunctionSymbol function, IResolvedExpressionNode place) =>
 		place is ResolvedAccessExpressionNode

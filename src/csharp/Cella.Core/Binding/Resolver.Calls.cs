@@ -635,17 +635,20 @@ public sealed partial class Resolver
 	}
 	
 	private IResolvedExpressionNode CreateReceiver(IResolvedExpressionNode receiver, FunctionInfo method,
-		PlaceOperator? place = null) =>
-		method.Signature.GetMode(0) == ParameterMode.Mut
-			? new ResolvedMutArgumentExpressionNode(MakeWritable(receiver), _typePool.GetPointerType(receiver.Type),
-				receiver.Syntax)
-			{
-				OnlyMutOperator = place is { } op &&
-				                  FindPlaceOperator(receiver.Type, op.GetName(), ParameterMode.Value) is null
-					? op.GetName()
-					: null
-			}
-			: receiver;
+		PlaceOperator? place = null) => method.Signature.GetMode(0) switch
+	{
+		ParameterMode.Mut => new ResolvedMutArgumentExpressionNode(MakeWritable(receiver),
+			_typePool.GetPointerType(receiver.Type), receiver.Syntax)
+		{
+			OnlyMutOperator = place is { } op &&
+			                  FindPlaceOperator(receiver.Type, op.GetName(), ParameterMode.Value) is null
+				? op.GetName()
+				: null
+		},
+		ParameterMode.Imm when !IsAddressable(receiver) && IsTemporary(receiver) =>
+			new ResolvedTemporaryExpressionNode(MaterializeAsDefault(receiver), receiver.Syntax),
+		_ => receiver
+	};
 	
 	private IResolvedExpressionNode VisitArgument(IExpressionNode node, IEnumerable<TypeSymbol> expected,
 		TypeSymbol? hint = null)

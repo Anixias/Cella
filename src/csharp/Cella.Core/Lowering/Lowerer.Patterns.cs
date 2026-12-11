@@ -440,7 +440,7 @@ public sealed partial class Lowerer
 				return;
 			
 			var location = binding.Identifier.SourceLocation;
-			if (binding is { Type: PointerType pointer } && (binding.IsAlias || binding.IsPointerBinding))
+			if (binding is { Type: PointerType pointer } && PointsToSlot(binding))
 				GetOrMakeBlock().Instructions.Add(new LocalVarInstruction(binding,
 					new UnaryOpValue(pointer, slot, UnaryOperation.AddressOf, location), location, CurrentScopeId));
 			else if (_typePool.NeedsDrop(slot.Type))
@@ -476,7 +476,7 @@ public sealed partial class Lowerer
 			var payloadTypes = _typePool.GetPayloadTypes((EnumSymbol)subject.Type, enumCase);
 			for (var i = 0; i < pattern.Bindings.Length; i++)
 			{
-				if (pattern.Bindings[i] is not null)
+				if (TakesSlot(pattern.Bindings[i]))
 					continue;
 				
 				var payload = new EnumPayloadValue(payloadTypes[i], subject, enumCase, i, subject.SourceLocation);
@@ -508,12 +508,17 @@ public sealed partial class Lowerer
 					if (_typePool.NeedsDrop(value.Type))
 						StoreTemporary(new MoveValue(value), "unbound");
 				}
-				else if (pattern.Bindings[index] is null)
+				else if (!TakesSlot(pattern.Bindings[index]))
 				{
 					ReleaseSlot(value, pattern.Elements[index]);
 				}
 			}
 		}
+		
+		private static bool PointsToSlot(LocalVariableSymbol binding) =>
+			binding.Type is PointerType && (binding.IsAlias || binding.IsPointerBinding);
+		
+		private static bool TakesSlot(LocalVariableSymbol? binding) => binding is not null && !PointsToSlot(binding);
 		
 		private bool MovesParts(ResolvedPattern pattern) =>
 			pattern.AllBindings.Any(binding => !binding.IsAlias && _typePool.NeedsDrop(binding.Type));

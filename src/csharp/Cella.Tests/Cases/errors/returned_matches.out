@@ -48,9 +48,14 @@ Error at returned_matches.ce:46:10
 46 │ else => @x
              ╘╛ Cannot return addresses of locals
 
-Error at returned_matches.ce:49:59
+Hint at returned_matches.ce:49:1
 48 │ 
 49 │ owned: fun(fallback: imm[Buffer]) -> imm[Buffer] => match make()
-                                                               ╘════╛ Cannot take the address of unstored values
+     ╘═══╛ 'owned' is never used
+
+Error at returned_matches.ce:51:19
+50 │ {
+51 │     hold(@buffer) => buffer
+                          ╘════╛ Cannot return addresses of locals
 
 [compilation failed]

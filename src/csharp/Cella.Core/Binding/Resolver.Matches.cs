@@ -14,7 +14,7 @@ public sealed partial class Resolver
 	public IResolvedExpressionNode Visit(IsExpressionNode node)
 	{
 		var (value, _) = ResolveMatchedValue(node.Value);
-		RejectUnstoredBindings(value, [node.Pattern]);
+		value = HoldForBindings(value, [node.Pattern]);
 		var isMut = BindsPointers(node.Pattern) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut, [node.Pattern]);
 		var ownsValue = OwnsValue(value);
@@ -26,11 +26,18 @@ public sealed partial class Resolver
 		return invalid;
 	}
 	
-	private void RejectUnstoredBindings(IResolvedExpressionNode value, IEnumerable<PatternNode> patterns)
+	private IResolvedExpressionNode HoldForBindings(IResolvedExpressionNode value, IEnumerable<PatternNode> patterns)
 	{
-		if (!IsInvalid(value) && patterns.Any(BindsPointers) && !IsAddressable(value))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
-				"Cannot take the address of unstored values"));
+		if (IsInvalid(value) || !patterns.Any(BindsPointers) || IsAddressable(value))
+			return value;
+		
+		if (IsTemporary(value))
+			return new ResolvedTemporaryExpressionNode(value, value.Syntax);
+		
+		Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
+			$"Cannot take the address of {TypeChecker.DescribeUnstored(value)}"));
+		
+		return value;
 	}
 	
 	private (List<ResolvedPattern> Patterns, List<LocalVariableSymbol?> Bindings) ResolveArmPatterns(
@@ -79,7 +86,7 @@ public sealed partial class Resolver
 	public IResolvedStatementNode Visit(MatchStatementNode node)
 	{
 		var (value, enumType) = ResolveMatchedValue(node.Value);
-		RejectUnstoredBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
+		value = HoldForBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
 		var isMut = node.Arms.SelectMany(static arm => arm.Patterns).Any(BindsPointers) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut,
 			node.Arms.SelectMany(static arm => arm.Patterns));
@@ -109,7 +116,7 @@ public sealed partial class Resolver
 		var target = CurrentTargetType;
 		var hint = target is null ? ExpectedType : null;
 		var (value, enumType) = ResolveMatchedValue(node.Value);
-		RejectUnstoredBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
+		value = HoldForBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
 		var isMut = node.Arms.SelectMany(static arm => arm.Patterns).Any(BindsPointers) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut,
 			node.Arms.SelectMany(static arm => arm.Patterns));

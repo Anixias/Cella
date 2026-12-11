@@ -199,7 +199,13 @@ public sealed partial class Resolver
 			return ResolveOwnedArrayIteration(node, source, array);
 		
 		if (bindsPointer && !IsAddressable(source))
-			return RejectIteration(node, "Cannot take the address of unstored values", node.Source.SourceLocation);
+		{
+			if (!IsTemporary(source))
+				return RejectIteration(node, $"Cannot take the address of {TypeChecker.DescribeUnstored(source)}",
+					node.Source.SourceLocation);
+			
+			source = new ResolvedTemporaryExpressionNode(source, source.Syntax);
+		}
 		
 		var isMut = bindsPointer && IsWritableSource(source);
 		var syntax = node.Source;

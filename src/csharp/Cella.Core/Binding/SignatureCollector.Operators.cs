@@ -117,7 +117,9 @@ public sealed partial class SignatureCollector
 			{ Parameters: [var parameter, ..] } =>
 				(parameter.SourceLocation, $"Cannot take parameters in '{name}' operators with 'self'"),
 			{ ReturnType: null } => (node.Identifier.SourceLocation, $"'{name}' operators need a return type"),
-			_ when result is PointerType { IsReadOnly: true } && mode == ParameterMode.Mut =>
+			_ when mode == ParameterMode.Mut &&
+			       result is PointerType { IsReadOnly: true }
+				       or not (PointerType or NamedTypeSymbol or TypeParameterSymbol) =>
 				(resultLocation,
 					$"Cannot return '{result.Name}' from '{name}' with '{DescribeConversionReceiver(mode)}'"),
 			_ when GetIndexedType(signature) == type => (resultLocation, $"Cannot convert '{type.Name}' to itself"),
