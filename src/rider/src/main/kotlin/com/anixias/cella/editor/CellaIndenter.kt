@@ -7,6 +7,7 @@ object CellaIndenter {
 	private val headerKeywords = setOf("if", "else", "while", "for", "loop", "do", "defer")
 	private val loopKeywords = setOf("while", "for", "loop", "do")
 	private val bareKeywords = setOf("else", "loop", "do", "defer")
+	private val ifKeywords = setOf("if", "else")
 	private val blockKeywords = setOf("match", "when")
 	private val continuingWords = setOf("is", "in", "as")
 	private val skipped = setOf(CellaToken.WHITESPACE, CellaToken.LINE_COMMENT, CellaToken.BLOCK_COMMENT)
@@ -87,7 +88,11 @@ object CellaIndenter {
 		if (start.text in blockKeywords && start.type == CellaToken.CONTROL_KEYWORD)
 			return scan.indentOf(start.line)
 		
+		val continuesIf = startsWord(text, restStart, "else")
 		while (true) {
+			if (continuesIf && keywordOf(scan, start)?.text in ifKeywords)
+				break
+
 			if (start.type == CellaToken.RIGHT_BRACE) {
 				val owner = start.opener?.let(scan::previous)?.takeIf { it.type != CellaToken.LEFT_BRACE } ?: break
 				start = headerStart(scan, owner) ?: statementStart(scan, owner)
@@ -180,6 +185,9 @@ object CellaIndenter {
 	
 	private fun isLeading(token: Token) = token.type == CellaToken.DOT || token.text == "->"
 	
+	private fun startsWord(text: CharSequence, start: Int, word: String) =
+		text.startsWith(word, start) && text.getOrNull(start + word.length)?.let { it.isLetterOrDigit() || it == '_' } != true
+
 	private fun startsContinuation(text: CharSequence, start: Int) =
 		text.startsWith("->", start) || text.getOrNull(start) == '.' && text.getOrNull(start + 1) != '.'
 	
