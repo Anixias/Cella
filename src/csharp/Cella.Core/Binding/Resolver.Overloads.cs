@@ -123,12 +123,7 @@ public sealed partial class Resolver
 				continue;
 			}
 			
-			if (FindOpenAddress(arg) is var (open, _) && target is PointerType { BaseType: var pointee })
-			{
-				var stored = FindOpenConformer(open, pointee) ?? pointee;
-				RecordUse(open, stored, LocalUseKind.Read);
-				RecordUse(open, stored, LocalUseKind.Write);
-			}
+			RecordAddressUse(arg, target);
 			
 			if (arg is ResolvedCaseNameExpressionNode caseName)
 				arg = ResolveCaseName(caseName, target);
@@ -162,10 +157,7 @@ public sealed partial class Resolver
 		var declared = target is PointerType { BaseType: var baseType } ? baseType : argument.Place.Type;
 		
 		if (FindOpenPlace(argument.Place) is { } open)
-		{
-			RecordUse(open, declared, LocalUseKind.Read);
-			RecordUse(open, declared, LocalUseKind.Write);
-		}
+			RecordPlaceUse(open, declared);
 		
 		var place = argument.Place.Type == declared ? argument.Place : AsPlace(argument.Place);
 		if (declared is DynType && place.Type != declared && !IsInvalid(place))
@@ -267,9 +259,18 @@ public sealed partial class Resolver
 			return (int.MaxValue, null);
 		}
 		
-		if (FindOpenAddress(arg) is var (addressed, isReadOnly) && target is PointerType pointer)
-			return (isReadOnly && !pointer.IsReadOnly ? int.MaxValue : MatchOpenAddress(addressed, pointer.BaseType),
-				null);
+		if (FindOpenAddress(arg) is var (addressed, isReadOnly))
+		{
+			if (target is PointerType pointer)
+				return (isReadOnly && !pointer.IsReadOnly
+					? int.MaxValue
+					: MatchOpenAddress(addressed, pointer.BaseType), null);
+			
+			if (FindAddressedArray(addressed, target) is { } array)
+				return (MatchOpenPlace(addressed, array) is var cost and < int.MaxValue
+					? cost + UserConversionCost
+					: int.MaxValue, null);
+		}
 		
 		if (arg is not ResolvedMutArgumentExpressionNode argument)
 			return NeedsLending(arg, target, parameterMode) && IsStored(arg) && IsWritablePlace(arg)
@@ -300,6 +301,38 @@ public sealed partial class Resolver
 			? (open, pointer.IsReadOnly)
 			: null;
 	
+	private void RecordAddressUse(IResolvedExpressionNode address, TypeSymbol target)
+	{
+		if (FindOpenAddress(address) is not var (open, _))
+			return;
+		
+		if (target is PointerType { BaseType: var pointee })
+		{
+			if (pointee != NativeSymbols.Void && (open.Value is null || HaveSameShape(open.Value.Type, pointee)))
+				RecordPlaceUse(open, FindOpenConformer(open, pointee) ?? pointee);
+		}
+		else if (FindAddressedArray(open, target) is { } array)
+			RecordPlaceUse(open, array);
+	}
+	
+	private ArrayType? FindAddressedArray(OpenLocal open, TypeSymbol target)
+	{
+		if (open.Value is not { Type: ArrayType { LengthParameter: null } value })
+			return null;
+		
+		var arrays = GetInwardConversions(target)
+			.Where(static info => info.Signature.GetMode(0) == ParameterMode.Value)
+			.Where(static info => info.Signature.ParameterTypes[0] is PointerType { IsReadOnly: true })
+			.Select(static info => ((PointerType)info.Signature.ParameterTypes[0]).BaseType)
+			.OfType<ArrayType>()
+			.Where(source => source.LengthParameter is not null || source.Length == value.Length)
+			.Select(source => _typePool.GetArrayType(source.ElementType, value.Length))
+			.Distinct()
+			.ToList();
+		
+		return arrays is [var only] ? only : null;
+	}
+	
 	private int MatchOpenAddress(OpenLocal open, TypeSymbol pointee) =>
 		FindOpenConformer(open, pointee) is { } conformer && MatchOpenPlace(open, conformer) is var cost &&
 		cost < int.MaxValue
@@ -314,6 +347,8 @@ public sealed partial class Resolver
 	private int MatchOpenPlace(OpenLocal open, TypeSymbol target) => open.Value switch
 	{
 		null => 0,
+		{ Type: ArrayType type } when type == target => 0,
+		{ Type: ArrayType } when target is ArrayType => CanResolveAs(open, target) ? 1 : int.MaxValue,
 		var value when !CouldBecome(value, target) => int.MaxValue,
 		ResolvedCaseNameExpressionNode or { Type: FunctionGroupType } => 0,
 		{ Type: UntypedType untyped } => untyped.MaterializationCost(target, MaterializationMode.Overload),
@@ -357,6 +392,12 @@ public sealed partial class Resolver
 				.Where(info => info.Signature.ParameterTypes.Length == 1 &&
 				               info.Signature.GetMode(0) == ParameterMode.Mut && info.Signature.ReturnType == target)
 			: [];
+	
+	private static bool HaveSameShape(TypeSymbol first, TypeSymbol second) => (first, second) switch
+	{
+		(ArrayType a, ArrayType b) => HaveSameLength(a, b) && HaveSameShape(a.ElementType, b.ElementType),
+		_ => first is not ArrayType && second is not ArrayType
+	};
 	
 	private static bool HaveSameLength(TypeSymbol first, TypeSymbol second) =>
 		first is ArrayType { LengthParameter: null } a && second is ArrayType { LengthParameter: null } b &&

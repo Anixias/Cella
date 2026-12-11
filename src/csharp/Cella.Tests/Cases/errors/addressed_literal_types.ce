@@ -1,0 +1,62 @@
+mod test
+
+scalar: fun(n: imm[u16])
+{
+}
+
+items: fun(n: imm[array[u16, 2]])
+{
+}
+
+floats: fun(n: imm[array[f32, 2]])
+{
+}
+
+write: fun(n: ptr[array[u16, 2]])
+{
+}
+
+lengths: fun
+{
+	val n = [1, 2, 3]
+	items(@n)
+}
+
+values: fun
+{
+	val n = [1, 70000]
+	items(@n)
+	val m = 70000
+	val p: imm[u16] = @m
+}
+
+shapes: fun
+{
+	val n = [1, 2]
+	scalar(@n)
+	val m = 1
+	items(@m)
+}
+
+conflicts: fun
+{
+	val n = [1, 500]
+	items(@n)
+	floats(@n)
+}
+
+constants: fun
+{
+	val n = [1, 2]
+	write(@n)
+	const c = 5
+	scalar(@c)
+}
+
+texts: fun
+{
+	val n = ["a", "b"]
+	items(@n)
+}
+
+main: fun -> i32 => 0

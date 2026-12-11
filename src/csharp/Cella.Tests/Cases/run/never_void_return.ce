@@ -4,14 +4,14 @@ ext
 {
 	printf: fun(format: cstr, ...) -> i32
 	fflush: fun(stream: ptr) -> i32
-	abort: fun -> never
+	exit: fun(code: i32) -> never
 }
 
 fail: fun -> never
 {
 	printf("failing\n")
 	fflush(null)
-	abort()
+	exit(3)
 }
 
 stop: fun(code: i32)

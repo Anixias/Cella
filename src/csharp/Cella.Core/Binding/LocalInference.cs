@@ -52,6 +52,7 @@ public sealed class LocalSurvey
 {
 	private readonly Dictionary<ISyntaxNode, OpenLocal> _locals = [];
 	private readonly Dictionary<LocalVariableSymbol, OpenLocal> _symbols = [];
+	private readonly Dictionary<IResolvedExpressionNode, OpenLocal> _elements = [];
 	private readonly Dictionary<IResolvedExpressionNode, ImmutableArray<TrackedLocal>> _tracked = [];
 	private readonly HashSet<IResolvedExpressionNode> _defaulted = [];
 	private readonly List<LocalUse> _uses = [];
@@ -69,7 +70,16 @@ public sealed class LocalSurvey
 	
 	public void Bind(LocalVariableSymbol symbol, OpenLocal local) => _symbols[symbol] = local;
 	
+	public void Bind(ResolvedIndexerExpressionNode place, OpenLocal element) => _elements[place] = element;
+	
 	public OpenLocal? Find(LocalVariableSymbol symbol) => _symbols.GetValueOrDefault(symbol);
+	
+	public OpenLocal? Find(IResolvedExpressionNode place) => place is ResolvedVarExpressionNode
+	{
+		Symbol: LocalVariableSymbol local
+	}
+		? Find(local)
+		: _elements.GetValueOrDefault(place);
 	
 	public void Track(IResolvedExpressionNode node, IEnumerable<TrackedLocal> locals)
 	{

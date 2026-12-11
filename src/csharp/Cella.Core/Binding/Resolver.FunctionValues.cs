@@ -81,7 +81,18 @@ public sealed partial class Resolver
 	}
 	
 	public IResolvedExpressionNode Visit(IndexerExpressionNode node) =>
-		ResolveExplicitFunctionValue(node) ?? RejectTypeValue(node) ?? ResolveIndexing(node, VisitNode(node.Target));
+		ResolveExplicitFunctionValue(node) ?? RejectTypeValue(node) ?? ResolveIndexing(node, VisitIndexed(node));
+	
+	private IResolvedExpressionNode VisitIndexed(IndexerExpressionNode node)
+	{
+		if (node != placeTarget)
+			return VisitNode(node.Target);
+		
+		placeTarget = node.Target;
+		var target = VisitNode(node.Target);
+		placeTarget = node;
+		return target;
+	}
 	
 	private IResolvedExpressionNode? RejectTypeValue(IndexerExpressionNode node) =>
 		node.Target is VarExpressionNode or AccessExpressionNode &&

@@ -4,7 +4,7 @@ ext
 {
 	printf: fun(format: cstr, ...) -> i32
 	fflush: fun(stream: ptr) -> i32
-	abort: fun -> never
+	exit: fun(code: i32) -> never
 }
 
 Choice: enum
@@ -29,7 +29,7 @@ halt: fun(message: str) -> never
 {
 	printf("Panic: %.*s\n", i32(message.byteLength), message.data)
 	fflush(null)
-	abort()
+	exit(3)
 }
 
 relay: fun(message: str) -> never => halt(message)

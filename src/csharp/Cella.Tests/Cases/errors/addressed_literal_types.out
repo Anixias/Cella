@@ -1,0 +1,51 @@
+Error at addressed_literal_types.ce:22:8
+21 │ val n = [1, 2, 3]
+22 │ items(@n)
+           ╘╛ Cannot convert type 'imm[array[i32, 3]]' to 'imm[array[u16, 2]]'
+
+Error at addressed_literal_types.ce:27:14
+26 │ {
+27 │     val n = [1, 70000]
+                     ╘═══╛ '70000' doesn't fit in 'u16'
+
+Error at addressed_literal_types.ce:29:10
+28 │ items(@n)
+29 │ val m = 70000
+             ╘═══╛ '70000' doesn't fit in 'u16'
+
+Error at addressed_literal_types.ce:36:9
+35 │ val n = [1, 2]
+36 │ scalar(@n)
+            ╘╛ Cannot convert type 'imm[array[i32, 2]]' to 'imm[u16]'
+
+Error at addressed_literal_types.ce:38:8
+37 │ val m = 1
+38 │ items(@m)
+           ╘╛ Cannot convert type 'imm[i32]' to 'imm[array[u16, 2]]'
+
+Error at addressed_literal_types.ce:43:6
+42 │ {
+43 │     val n = [1, 500]
+             ^ Cannot infer the type of 'n' from 'array[u16, 2]' and 'array[f32, 2]'
+
+Error at addressed_literal_types.ce:51:8
+50 │ val n = [1, 2]
+51 │ write(@n)
+           ╘╛ Cannot convert type 'imm[array[u16, 2]]' to 'ptr[array[u16, 2]]'
+
+Error at addressed_literal_types.ce:53:10
+52 │ const c = 5
+53 │ scalar(@c)
+             ^ Cannot take the address of constants
+
+Error at addressed_literal_types.ce:58:11
+57 │ {
+58 │     val n = ["a", "b"]
+                  ╘═╛ Cannot convert type 'string literal' to 'u16'
+
+Error at addressed_literal_types.ce:58:16
+57 │ {
+58 │     val n = ["a", "b"]
+                       ╘═╛ Cannot convert type 'string literal' to 'u16'
+
+[compilation failed]

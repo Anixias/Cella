@@ -138,7 +138,7 @@ public sealed partial class Resolver
 	
 	private OpenLocal? FindElement(IResolvedExpressionNode array)
 	{
-		foreach (var tracked in survey?.GetTracked(array) ?? [])
+		foreach (var tracked in FindStoredLocals(array))
 		{
 			var syntax = tracked.Local.Initializer as ArrayExpressionNode;
 			for (var i = 0; i < tracked.Lengths.Length && syntax is not null; i++)
@@ -208,10 +208,25 @@ public sealed partial class Resolver
 		_ => false
 	};
 	
-	private OpenLocal? FindOpenPlace(IResolvedExpressionNode node) =>
-		survey is { } activeSurvey && node is ResolvedVarExpressionNode { Symbol: LocalVariableSymbol local }
-			? activeSurvey.Find(local)
-			: null;
+	private OpenLocal? FindOpenPlace(IResolvedExpressionNode node) => survey?.Find(node);
+	
+	private void RecordPlaceUse(OpenLocal open, TypeSymbol type)
+	{
+		var (local, lengths) = open.Tracked;
+		RecordUse(local, Wrap(type, lengths), LocalUseKind.Read);
+		RecordUse(local, Wrap(type, lengths), LocalUseKind.Write);
+	}
+	
+	private bool CanResolveAs(OpenLocal open, TypeSymbol type)
+	{
+		var checkpoint = OpenCheckpoint();
+		_resolutionContexts.Push(open.Context);
+		var value = VisitNode(open.Initializer, type);
+		_resolutionContexts.Pop();
+		var fits = !checkpoint.HasErrors && value.Type == type;
+		Rollback(checkpoint);
+		return fits;
+	}
 	
 	private IResolvedExpressionNode Substitute(OpenLocal local)
 	{

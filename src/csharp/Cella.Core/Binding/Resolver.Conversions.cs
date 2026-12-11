@@ -20,6 +20,7 @@ public sealed partial class Resolver
 		if (source is null)
 			return null;
 		
+		RecordAddressUse(source, target);
 		if (source.Type == target)
 			return source;
 		

@@ -162,9 +162,15 @@ public sealed partial class Resolver
 			return RejectIndexing(node, target, Error(node, DescribeIndexCount(target.Type, 1), elementType));
 		
 		var index = VisitNode(node.Arguments[0], NativeSymbols.UIntSize);
-		return FindElement(target) is { } element
-			? Substitute(element)
-			: new ResolvedIndexerExpressionNode(elementType, target, index, node);
+		var place = new ResolvedIndexerExpressionNode(elementType, target, index, node);
+		if (FindElement(target) is not { } element)
+			return place;
+		
+		if (target is ResolvedArrayExpressionNode)
+			return Substitute(element);
+		
+		survey!.Bind(place, element);
+		return place;
 	}
 	
 	private IResolvedExpressionNode ResolvePointerIndexing(IndexerExpressionNode node, IResolvedExpressionNode target,

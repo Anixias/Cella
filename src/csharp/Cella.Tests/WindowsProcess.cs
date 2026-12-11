@@ -13,6 +13,11 @@ internal static partial class WindowsProcess
 	private const int UseStandardHandles = 0x00000100;
 	private const uint HandleFlagInherit = 0x00000001;
 	private const nint HandleListAttribute = 0x00020002;
+	private const nint JobListAttribute = 0x0002000D;
+	private const int ExtendedLimitInformation = 9;
+	private const uint DieOnUnhandledException = 0x00000400;
+	
+	private static readonly SafeFileHandle _job = CreateJob();
 	
 	public static async Task<(int ExitCode, string Output, string Error)> RunAsync(string executablePath,
 		IEnumerable<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
@@ -70,14 +75,24 @@ internal static partial class WindowsProcess
 		return (read, write);
 	}
 	
+	private static unsafe SafeFileHandle CreateJob()
+	{
+		var job = CreateJobObjectW(null, null);
+		var limits = new JobLimits { Flags = DieOnUnhandledException };
+		if (job.IsInvalid || !SetInformationJobObject(job, ExtendedLimitInformation, &limits, (uint)sizeof(JobLimits)))
+			throw new Win32Exception();
+		
+		return job;
+	}
+	
 	private static unsafe ProcessInformation Start(string commandLine, nint[] inherited)
 	{
 		nuint size = 0;
-		InitializeProcThreadAttributeList(null, 1, 0, ref size);
+		InitializeProcThreadAttributeList(null, 2, 0, ref size);
 		var attributes = NativeMemory.Alloc(size);
 		try
 		{
-			if (!InitializeProcThreadAttributeList(attributes, 1, 0, ref size))
+			if (!InitializeProcThreadAttributeList(attributes, 2, 0, ref size))
 				throw new Win32Exception();
 			
 			try
@@ -86,6 +101,11 @@ internal static partial class WindowsProcess
 				{
 					if (!UpdateProcThreadAttribute(attributes, 0, HandleListAttribute, handles,
 						    (nuint)(sizeof(nint) * inherited.Length), null, null))
+						throw new Win32Exception();
+					
+					var job = _job.DangerousGetHandle();
+					if (!UpdateProcThreadAttribute(attributes, 0, JobListAttribute, &job, (nuint)sizeof(nint), null,
+						    null))
 						throw new Win32Exception();
 					
 					var startup = new StartupInfoEx
@@ -199,6 +219,13 @@ internal static partial class WindowsProcess
 		}
 	}
 	
+	[StructLayout(LayoutKind.Explicit, Size = 144)]
+	private struct JobLimits
+	{
+		[FieldOffset(16)]
+		public uint Flags;
+	}
+	
 	[StructLayout(LayoutKind.Sequential)]
 	private struct StartupInfo
 	{
@@ -237,6 +264,14 @@ internal static partial class WindowsProcess
 		public int ProcessId;
 		public int ThreadId;
 	}
+	
+	[LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+	private static unsafe partial SafeFileHandle CreateJobObjectW(void* attributes, string? name);
+	
+	[LibraryImport("kernel32.dll", SetLastError = true)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static unsafe partial bool SetInformationJobObject(SafeHandle job, int informationClass, void* information,
+		uint size);
 	
 	[LibraryImport("kernel32.dll", SetLastError = true)]
 	[return: MarshalAs(UnmanagedType.Bool)]

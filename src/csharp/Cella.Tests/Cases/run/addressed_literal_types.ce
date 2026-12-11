@@ -1,0 +1,111 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+View[T]: rec
+{
+	data: imm[T]
+	length: usize
+
+	as[const count: usize]: op(values: imm[array[T, count]]) -> View[T] => View[T](imm[T](values), count)
+}
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+i32: impl Shape
+{
+	area: fun(self) -> i32 => self * 2
+}
+
+items: fun(n: imm[array[u16, 2]]) -> i32 => i32((*n)[1])
+first: fun(n: imm[u16]) -> i32 => i32(n[1])
+grid: fun(n: imm[array[array[u8, 2], 2]]) -> i32 => i32((*n)[1][0])
+floats: fun(n: imm[array[f32, 2]]) -> f64 => f64((*n)[1])
+view: fun(values: View[u16]) -> i32 => i32(values.data[1])
+raw: fun(n: imm) -> i32 => 1
+
+pick: fun(n: imm[array[u8, 2]]) -> i32 => 8
+pick: fun(n: imm[array[u16, 2]]) -> i32 => 16
+
+same[T]: fun(a: imm[T], b: T) -> i32 => i32(sizeOf(T))
+
+replace: fun(n: ptr[array[u16, 2]])
+{
+	(*n)[0] = 7
+}
+
+set: fun(n: ptr[u16])
+{
+	*n = 9
+}
+
+main: fun -> i32
+{
+	val passed = [1, 500]
+	printf("%d %d\n", items(@passed), i32(sizeOf(passed)))
+
+	var written = [1, 500]
+	replace(@written)
+	set(@written[1])
+	printf("%d %d\n", written[0], written[1])
+
+	val element = [1, 500]
+	printf("%d\n", first(@element[0]))
+
+	val stored = [1, 500]
+	val whole: imm[array[u16, 2]] = @stored
+	val part: imm[u16] = @stored[0]
+	printf("%d %d\n", (*whole)[1], part[1])
+
+	val number = 500
+	val address: imm[u16] = @number
+	printf("%d\n", *address)
+
+	val viewed = [1, 500]
+	val view2: View[u16] = @viewed
+	printf("%d %d\n", view(@viewed), view2.data[1])
+
+	val rows = [[1, 2], [3, 4]]
+	printf("%d\n", grid(@rows))
+
+	var cells = [[1, 2], [3, 500]]
+	set(@cells[1][0])
+	printf("%d %d\n", cells[1][0], cells[1][1])
+
+	val halves = [1, 2]
+	printf("%.1f\n", floats(@halves))
+
+	val fits = [1, 500]
+	printf("%d\n", pick(@fits))
+
+	val inferred = [1, 2]
+	printf("%d\n", same(@inferred[0], u16(3)))
+
+	val untyped = [1, 2]
+	printf("%d %d\n", raw(@untyped), i32(sizeOf(untyped)))
+
+	var looped = [1, 500]
+	for i in 0..2
+		set(@looped[i])
+
+	printf("%d %d\n", looped[0], looped[1])
+
+	val captured = [1, 500]
+	val read = fun -> i32 => items(@captured)
+	printf("%d\n", read())
+
+	val copied = [1, 500]
+	val copy = copied
+	printf("%d %d\n", items(@copy), copied[1])
+
+	val conformer = 6
+	val shape: imm[dyn[Shape]] = @conformer
+	printf("%d\n", shape.area())
+	ret 0
+}
