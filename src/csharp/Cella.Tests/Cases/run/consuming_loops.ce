@@ -1,0 +1,212 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Bag[T]: own rec
+{
+	data: ptr[T]
+	count: usize
+
+	in: op(self) -> Reader[T] => Reader(self.data, self.count, 0)
+
+	in: op(own self) -> Taker[T]
+	{
+		val taker = Taker(self.data, self.count, 0)
+		self.count = 0
+		self.data = null
+		ret taker
+	}
+
+	drop: op
+	{
+		for i in 0..self.count
+			drop self.data[i]
+
+		free(self.data)
+	}
+}
+
+Reader[T]: rec
+{
+	data: imm[T]
+	count: usize
+	at: usize
+
+	for: op(mut self) -> bool
+	{
+		self.at += 1
+		ret self.at <= self.count
+	}
+
+	*: op(self) -> imm[T] => self.data + (self.at - 1)
+}
+
+Taker[T]: own rec
+{
+	data: ptr[T]
+	count: usize
+	at: usize
+
+	for: op(mut self) -> bool
+	{
+		self.at += 1
+		ret self.at <= self.count
+	}
+
+	*: op(self) -> T => own self.data[self.at - 1]
+
+	drop: op
+	{
+		for i in self.at..self.count
+			drop self.data[i]
+
+		free(self.data)
+	}
+}
+
+Shelf: own rec
+{
+	label: i32
+	bag: Bag[Token]
+}
+
+Steps: rec
+{
+	count: i32
+
+	in: op(own self) -> Walk => Walk(self.count)
+}
+
+Walk: rec
+{
+	left: i32
+
+	for: op(mut self) -> bool
+	{
+		self.left -= 1
+		ret self.left >= 0
+	}
+
+	*: op(self) -> i32 => self.left
+}
+
+Holder: rec
+{
+	steps: Steps
+}
+
+fill: fun(first: i32) -> Bag[Token]
+{
+	val data = ptr[Token](malloc(sizeOf(Token) * 3))
+	for i in 0..3
+		own data[i] = Token(first + i)
+
+	ret Bag(data, 3)
+}
+
+count: fun -> Bag[i32]
+{
+	val data = ptr[i32](malloc(sizeOf(i32) * 3))
+	for i in 0..3
+		data[i] = i * 10
+
+	ret Bag(data, 3)
+}
+
+keep: fun(token: Token) -> i32 => token.id
+
+each[T]: fun(bag: Bag[T]) -> i32
+{
+	var seen = 0
+	for value in bag
+		seen += 1
+
+	ret seen
+}
+
+find: fun(bag: Bag[Token], id: i32) -> i32
+{
+	for token in bag
+	{
+		if token.id == id
+			ret token.id
+	}
+
+	ret -1
+}
+
+walk: fun(holder: ptr[Holder])
+{
+	for step in holder.steps
+		printf("%d\n", step)
+}
+
+main: fun -> i32
+{
+	printf("elements\n")
+	val bag = fill(0)
+	for @token in bag
+		printf("see %d\n", token.id)
+
+	for token in bag
+		printf("use %d\n", token.id)
+
+	printf("break\n")
+	val stopped = fill(10)
+	for token in stopped
+	{
+		if token.id == 11
+			break
+
+		printf("use %d\n", token.id)
+	}
+
+	printf("temporary\n")
+	for token in fill(20)
+		printf("use %d\n", token.id)
+
+	printf("moved elements\n")
+	for token in fill(30)
+		printf("kept %d\n", keep(token))
+
+	printf("field\n")
+	val shelf = Shelf(7, fill(40))
+	for token in shelf.bag
+		printf("use %d\n", token.id)
+
+	printf("label %d\n", shelf.label)
+
+	printf("return\n")
+	printf("found %d\n", find(fill(50), 51))
+
+	printf("generic\n")
+	printf("seen %d\n", each(fill(60)))
+
+	printf("copied\n")
+	val numbers = count()
+	for number in numbers
+		printf("%d\n", number)
+
+	printf("seen %d of %d\n", each(numbers), 3)
+
+	printf("pointed\n")
+	var holder = Holder(Steps(2))
+	walk(@holder)
+	walk(@holder)
+	ret 0
+}

@@ -184,8 +184,8 @@ public sealed partial class SignatureCollector
 		{
 			{ Receiver: null } => (node.Identifier.SourceLocation,
 				$"Cannot declare '{name}' operators without '{(isStep ? "mut self" : "self")}'"),
-			{ Receiver: { Mode: null } receiver } when isStep =>
-				(receiver.SourceLocation, "Cannot take 'self' in 'for' operators"),
+			{ Receiver: { Mode: not { Type: TokenType.KeywordMut } } receiver } when isStep =>
+				(receiver.SourceLocation, $"Cannot take '{DescribeReceiver(receiver)}' in 'for' operators"),
 			{ Parameters: [var parameter, ..] } =>
 				(parameter.SourceLocation, $"Cannot take parameters in '{name}' operators"),
 			{ ReturnType: null } => (node.Identifier.SourceLocation, $"'{name}' operators need a return type"),
@@ -311,7 +311,7 @@ public sealed partial class SignatureCollector
 			$"Cannot return '{signature.ReturnType.Name}' from '*' with '{DescribeReceiver(signature.GetMode(0))}'")
 	};
 	
-	private static string DescribeReceiver(ParameterMode mode) => mode == ParameterMode.Mut ? "mut self" : "self";
+	private static string DescribeReceiver(ParameterMode mode) => DiagnosticReporter.DescribeReceiver(mode);
 	
 	private static string DescribeReceiver(ReceiverNode receiver) =>
 		receiver.Mode is { } mode ? $"{mode.Text} self" : "self";

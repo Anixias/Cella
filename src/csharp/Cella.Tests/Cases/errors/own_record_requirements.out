@@ -33,16 +33,41 @@ Error at own_record_requirements.ce:81:15
 81 │     opened(file: File)
                       ╘══╛ Cannot store owning values in enums that aren't 'own'
 
-Error at own_record_requirements.ce:98:27
-97 │ val held = Holder[File](Option.none)
-98 │ ret copy(numbers).left + copy(files).left.handle + copy(held).value
-                              ╘══╛ 'copy' requires 'T: copy'
-                                 | 'Pair[File, File]' can't be copied
+Error at own_record_requirements.ce:95:9
+94 │ {
+95 │     value: T
+                ^ Cannot store owning values in records that aren't 'own'
 
-Error at own_record_requirements.ce:98:53
-97 │ val held = Holder[File](Option.none)
-98 │ ret copy(numbers).left + copy(files).left.handle + copy(held).value
-                                                        ╘══╛ 'copy' requires 'T: copy'
-                                                           | 'Holder[File]' can't be copied
+Error at own_record_requirements.ce:100:9
+ 99 │ {
+100 │     value: T
+                 ^ Cannot store owning values in records that aren't 'own'
+
+Error at own_record_requirements.ce:105:8
+104 │ {
+105 │     pair: Pair[i32, T]
+                ╘══════════╛ Cannot store owning values in records that aren't 'own'
+
+Error at own_record_requirements.ce:106:10
+105 │ pair: Pair[i32, T]
+106 │ option: Option[T]
+              ╘═══════╛ Cannot store owning values in records that aren't 'own'
+
+Error at own_record_requirements.ce:112:14
+111 │ {
+112 │     some(value: T)
+                      ^ Cannot store owning values in enums that aren't 'own'
+
+Error at own_record_requirements.ce:128:27
+127 │ val held = Holder[File](Option.none)
+128 │ ret copy(numbers).left + copy(files).left.handle + copy(held).value
+                               ╘══╛ 'copy' requires 'T: copy'
+                                  | 'Pair[File, File]' can't be copied
+
+Error at own_record_requirements.ce:128:53
+127 │ val held = Holder[File](Option.none)
+128 │ ret copy(numbers).left + copy(files).left.handle + copy(held).value
+                                                         ╘══╛ 'copy' requires 'T: copy'
+                                                            | 'Holder[File]' can't be copied
 
 [compilation failed]

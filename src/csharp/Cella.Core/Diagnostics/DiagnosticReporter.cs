@@ -124,6 +124,13 @@ public static class DiagnosticReporter
 		IEnumerable<string> caseNames) =>
 		ReportUndefined(location, $"'{enumName}' has no case '{missingName}'", missingName, caseNames);
 	
+	public static string DescribeReceiver(ParameterMode mode) => mode switch
+	{
+		ParameterMode.Mut => "mut self",
+		ParameterMode.Value => "own self",
+		_ => "self"
+	};
+	
 	public static string DescribeType(TypeSymbol type) => type switch
 	{
 		NamedTypeSymbol { IsGenericDefinition: true } generic =>

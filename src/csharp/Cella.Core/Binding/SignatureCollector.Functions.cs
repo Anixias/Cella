@@ -185,8 +185,7 @@ public sealed partial class SignatureCollector
 	}
 	
 	private static bool CannotConsumeSelf(FunctionSymbol function, FunctionNode node) =>
-		function.Property is not null || node.When is not null || IsDereference(node) || IsIndexer(node) ||
-		IsLoopOperator(node);
+		function.Property is not null || node.When is not null || IsDereference(node) || IsIndexer(node);
 	
 	private bool ReportWhenFunction(FunctionNode node, ResolutionContext context)
 	{

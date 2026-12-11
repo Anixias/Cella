@@ -281,18 +281,16 @@ public sealed partial class Resolver
 		if (accessible.Count == 0)
 			return RejectIteration(node, ReportHiddenMember(location, "in", operators.Select(static m => m.Function)));
 		
-		var modes = !bindsPointer && IsOwnedOutright(source)
-			? new[] { ParameterMode.Imm, ParameterMode.Value }
-			: IsWritableSource(source) && bindsPointer
-				? new[] { ParameterMode.Mut, ParameterMode.Imm }
-				: new[] { ParameterMode.Imm };
+		List<ParameterMode> modes = [ParameterMode.Imm];
+		if (IsWritableSource(source))
+			modes.Insert(bindsPointer ? 0 : 1, ParameterMode.Mut);
 		
-		if (modes is [ParameterMode.Imm, ParameterMode.Value] &&
-		    FindCollectionElement(type, accessible, ParameterMode.Imm) is { } shared && !_typePool.IsCopy(shared))
-			modes = [ParameterMode.Value, ParameterMode.Imm];
+		var movesElements = (!IsStored(source) || IsOwnedOutright(source)) &&
+		                    modes.Any(mode => FindCollectionElement(type, accessible, mode) is { } element &&
+		                                      !_typePool.IsCopy(element));
 		
-		if (!bindsPointer && IsWritableSource(source))
-			modes = [..modes, ParameterMode.Mut];
+		if (!bindsPointer)
+			modes.Insert(movesElements ? 0 : modes.Count, ParameterMode.Value);
 		
 		foreach (var mode in modes)
 		{

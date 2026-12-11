@@ -10,7 +10,7 @@ Copier[Element: copy]: rec
 	value: Element
 }
 
-Dropper[Element: drop]: rec
+Dropper[Element: drop]: own rec
 {
 	value: Element
 }

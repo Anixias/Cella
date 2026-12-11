@@ -88,6 +88,36 @@ Ticket: own enum
 	closed
 }
 
+Resource: trait req drop
+
+Dropping[T: drop]: rec
+{
+	value: T
+}
+
+Required[T: Resource]: rec
+{
+	value: T
+}
+
+Nested[T: drop]: rec
+{
+	pair: Pair[i32, T]
+	option: Option[T]
+	address: ptr[T]
+}
+
+Choice[T: drop]: enum
+{
+	some(value: T)
+	none
+}
+
+Owning[T: drop]: own rec
+{
+	value: T
+}
+
 copy[T: copy]: fun(value: T) -> T => value
 
 main: fun -> i32

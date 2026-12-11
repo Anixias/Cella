@@ -53,8 +53,11 @@ public sealed partial class TypePool
 	{
 		switch (type)
 		{
-			case InvalidType or TypeParameterSymbol:
+			case InvalidType:
 				return false;
+			
+			case TypeParameterSymbol parameter:
+				return parameter.HasDrop;
 			
 			case RecordSymbol { IsOwn: true } or RecordSymbol { HasDestructor: true } or EnumSymbol { IsOwn: true }:
 				return true;

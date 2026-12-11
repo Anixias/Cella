@@ -866,15 +866,8 @@ public sealed class SemanticModel
 	
 	private static string DescribeParameter(string name, FunctionSignature signature, int index) =>
 		name == "self"
-			? DescribeReceiver(signature.GetMode(index))
+			? DiagnosticReporter.DescribeReceiver(signature.GetMode(index))
 			: $"{name}: {TypeName(signature.GetDeclaredType(index))}";
-	
-	private static string DescribeReceiver(ParameterMode mode) => mode switch
-	{
-		ParameterMode.Mut => "mut self",
-		ParameterMode.Value => "own self",
-		_ => "self"
-	};
 	
 	private static string TypeName(TypeSymbol type) => DiagnosticReporter.DescribeType(type);
 	
