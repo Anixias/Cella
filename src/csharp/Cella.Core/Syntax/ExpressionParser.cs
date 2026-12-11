@@ -214,6 +214,9 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		return Binary(left, op, right);
 	}
 	
+	public static bool IsAssignment(IExpressionNode node) =>
+		node is BinaryOpExpressionNode { Op.Type: var op } && _assignmentOps.Contains(op);
+	
 	private AtomicExpressionNode? ParseAtomicWrite(ref int index)
 	{
 		var start = index;

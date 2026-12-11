@@ -179,7 +179,8 @@ public sealed partial class Resolver
 		}
 		
 		var resolved = arms.Select((v, i) =>
-			new ResolvedMatchExpressionArm(patterns[i], guards[i], CoerceToType(v, type)));
+			new ResolvedMatchExpressionArm(patterns[i], guards[i],
+				v.Type is NeverType && type is UntypedType ? v : CoerceToType(v, type)));
 		
 		var bindsMut = isMut || patterns.Any(static armPatterns => armPatterns.Any(static p => p.HasMutBindings));
 		return new ResolvedMatchExpressionNode(value, resolved, bindsMut, ownsValue, type, node);

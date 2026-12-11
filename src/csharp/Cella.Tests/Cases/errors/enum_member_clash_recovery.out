@@ -1,0 +1,26 @@
+Error at enum_member_clash_recovery.ce:5:2
+4 │ {
+5 │     count: i32
+        ╘═══╛ Cannot declare fields in enums
+
+Error at enum_member_clash_recovery.ce:6:2
+5 │ count: i32
+6 │ hit(n: i32)
+    ╘═╛ 'hit' is declared more than once in 'Effect'
+
+Error at enum_member_clash_recovery.ce:7:2
+6 │ hit(n: i32)
+7 │ miss
+    ╘══╛ 'miss' is declared more than once in 'Effect'
+
+Error at enum_member_clash_recovery.ce:9:2
+8 │ 
+9 │ hit: fun(self) => ret
+    ╘═╛ 'hit' is declared more than once in 'Effect'
+
+Error at enum_member_clash_recovery.ce:11:2
+10 │ 
+11 │ miss: prop i32
+     ╘══╛ 'miss' is declared more than once in 'Effect'
+
+[compilation failed]

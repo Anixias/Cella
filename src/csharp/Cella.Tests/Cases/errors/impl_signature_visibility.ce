@@ -1,0 +1,66 @@
+mod test
+
+Writer: trait
+{
+	put: fun(mut self, value: i32)
+}
+
+Secret: pvt enum
+{
+	one
+}
+
+Display: trait
+{
+	show: fun(self, out: ptr[dyn[Writer]])
+}
+
+Base: pub trait
+{
+	level: fun(self, out: ptr[dyn[Writer]])
+}
+
+More: trait req Base
+{
+	extra: fun(self)
+}
+
+Leaky: trait
+{
+	leak: fun(self) -> Secret
+}
+
+Inside: pub rec impl Display
+{
+	x: i32
+
+	show: fun(self, out: ptr[dyn[Writer]]) => ret
+}
+
+Outside: pub rec
+{
+	x: i32
+}
+
+Outside: impl Display
+{
+	show: fun(self, out: ptr[dyn[Writer]]) => ret
+}
+
+i32: impl More
+{
+	level: fun(self, out: ptr[dyn[Writer]]) => ret
+	extra: fun(self) => ret
+}
+
+u8: impl Leaky
+{
+	leak: fun(self) -> Secret => Secret.one
+}
+
+i64: pub impl
+{
+	open: fun(self, out: ptr[dyn[Writer]]) => ret
+}
+
+main: fun -> i32 => 0

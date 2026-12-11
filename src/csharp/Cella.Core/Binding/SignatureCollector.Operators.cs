@@ -467,8 +467,10 @@ public sealed partial class SignatureCollector
 				? $"Field '{sameName.Key}' is declared more than once in '{owner}'"
 				: $"'{sameName.Key}' is declared more than once in '{owner}'";
 			
+			var declaration = sameName.Select(static member => member.Member).FirstOrDefault(static m => m is not null);
 			foreach (var member in sameName)
-				ReportOn(member.Member, new(DiagnosticSeverity.Error, member.Name.SourceLocation, message));
+				ReportOn(member.Member ?? declaration,
+					new(DiagnosticSeverity.Error, member.Name.SourceLocation, message));
 		}
 	}
 	

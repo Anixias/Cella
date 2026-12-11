@@ -158,16 +158,39 @@ public sealed partial class Resolver
 		if (peerType is UntypedType)
 			return operand;
 		
+		if (operand.Syntax is ArrayExpressionNode row)
+			return peerType is ArrayType && operand.Type != peerType && IsOpenSyntax(row)
+				? TryResolveAs(row, peerType) ?? operand
+				: operand;
+		
 		var materialized = MaterializeExpression(operand, peerType);
 		return materialized.Type is UntypedType
 			? operand
 			: materialized;
 	}
 	
+	private IResolvedExpressionNode? TryResolveAs(IExpressionNode syntax, TypeSymbol type)
+	{
+		var checkpoint = OpenCheckpoint();
+		var value = VisitNode(syntax, type);
+		if (!checkpoint.HasErrors && value.Type == type)
+		{
+			Commit(checkpoint);
+			return value;
+		}
+		
+		Rollback(checkpoint);
+		return null;
+	}
+	
 	private IResolvedExpressionNode MaterializeAsDefault(IResolvedExpressionNode node)
 	{
 		if (node is ResolvedCaseNameExpressionNode caseName)
 			return GetFallback(caseName);
+		
+		if (node is ResolvedMatchExpressionNode { Type: UntypedType } match &&
+		    UnifyTypes([..match.Arms.Select(static arm => arm.Value)]) is { } common)
+			return MaterializeExpression(match, common);
 		
 		switch (node.Type)
 		{

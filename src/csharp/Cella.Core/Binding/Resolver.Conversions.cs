@@ -87,7 +87,8 @@ public sealed partial class Resolver
 		
 		var address = _typePool.GetPointerType(source.Type, pointer.IsReadOnly);
 		return address == target || CanConvertToDyn(address, target) || CouldBecome(source, pointer.BaseType) ||
-		       CouldStillBecome(source, pointer.BaseType);
+		       CouldStillBecome(source, pointer.BaseType) ||
+		       source.Syntax is ArrayExpressionNode array && CanResolveAs(array, pointer.BaseType);
 	}
 	
 	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) => HasAddress(place)

@@ -128,9 +128,9 @@ public sealed partial class Resolver
 			switch (declaration)
 			{
 				case ResolvedFunctionNode { Syntax: FunctionNode { IsExternal: false } syntax } function when
-					syntax.Identifier.Type == TokenType.Identifier && syntax.Identifier.Text != "main" &&
+					syntax.Identifier.Type == TokenType.Identifier &&
 					function.FunctionInfo.Symbol is { Visibility: not Visibility.Public, Property: null } symbol &&
-					!_signatures.IsWitness(symbol):
+					!_signatures.IsEntryPoint(symbol) && !_signatures.IsWitness(symbol):
 					yield return (function, syntax.Identifier);
 					break;
 				

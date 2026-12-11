@@ -77,6 +77,11 @@ public sealed partial class SignatureCollector
 			: $"'{_entryPointName}' must take no parameters";
 	}
 	
+	public bool IsEntryPoint(FunctionSymbol function) => function.Name == "main" &&
+	                                                     (_entryPointName is null || QualifiesEntryPoint ||
+	                                                      _entryPoints.Count == 0 ||
+	                                                      _entryPoints.Any(entry => entry.Symbol == function));
+	
 	private bool IsEntryPointName(FileNode file, Token name) => _entryPointName is not null &&
 	                                                            (QualifiesEntryPoint
 		                                                            ? $"{file.ModuleName.Text}.{name.Text}"

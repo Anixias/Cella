@@ -111,17 +111,19 @@ public sealed partial class Resolver
 		var visited = new IResolvedExpressionNode?[node.Values.Length];
 		for (var i = 0; i < node.Values.Length; i++)
 		{
-			if (elementType is not null || !IsCaseNameSyntax(node.Values[i]))
+			if (elementType is not null || !IsCaseNameSyntax(node.Values[i]) && !IsCaseRow(node.Values[i]))
 				visited[i] = VisitNode(node.Values[i], elementType);
 		}
 		
 		var peers = visited.OfType<IResolvedExpressionNode>().Select(static value => value.Type).ToList();
-		if (survey is not null && peers.Count == 0 && node.Values.Length > 0)
+		if (survey is not null && node.Values is [_, ..] && visited.All(static value => value is null) &&
+		    node.Values.All(IsCaseNameSyntax))
 			return new ResolvedArrayExpressionNode(_typePool.GetArrayType(CaseNameType.Instance, node.Values.Length),
 				[..node.Values.Select(value => CreateCaseName(GetCaseToken(value)!.Value, value))], node);
 		
 		var values = node.Values
-			.Select((expression, i) => visited[i] ?? VisitCaseName(expression, peers) ?? VisitNode(expression, null))
+			.Select((expression, i) => visited[i] ?? VisitCaseName(expression, peers) ??
+				VisitNode(expression, FindRowPeer(expression, peers)))
 			.ToList();
 		
 		if (values.Count == 0)
@@ -162,6 +164,15 @@ public sealed partial class Resolver
 		var type = _typePool.GetArrayType(elementType, node.Values.Length);
 		return new ResolvedArrayExpressionNode(type, values, node);
 	}
+	
+	private bool IsCaseRow(IExpressionNode node) => node is ArrayExpressionNode { Values: [_, ..] } row &&
+	                                                row.Values.All(value => IsCaseNameSyntax(value) ||
+	                                                                        IsCaseRow(value));
+	
+	private static ArrayType? FindRowPeer(IExpressionNode node, List<TypeSymbol> peers) =>
+		node is ArrayExpressionNode { Values.Length: var length }
+			? peers.OfType<ArrayType>().FirstOrDefault(peer => peer.LengthParameter is null && peer.Length == length)
+			: null;
 	
 	private TypeSymbol? UnifyRows(ArrayExpressionNode node, List<IResolvedExpressionNode> values)
 	{

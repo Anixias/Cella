@@ -71,14 +71,13 @@ public sealed partial class SignatureCollector
 			return type;
 		
 		var context = _declarations[property].Context;
-		var owner = GetVisibilityOwner(context);
 		type = RejectValueDyn(typeNode, context.ResolveType(typeNode));
 		_propertyTypes[property] = type;
 		
 		var visibility = property.Node!.Accessors
 			.Select(accessor => (FunctionSymbol)_symbolTable.DeclarationSymbols[accessor])
-			.Select(accessor => GetEffectiveVisibility(accessor.Visibility, owner))
-			.DefaultIfEmpty(GetEffectiveVisibility(property.Visibility, owner))
+			.Select(accessor => GetEffectiveVisibility(accessor.Visibility, context, property.Name))
+			.DefaultIfEmpty(GetEffectiveVisibility(property.Visibility, context, property.Name))
 			.Max();
 		
 		ReportHiddenType(typeNode, type, visibility, property.Name);

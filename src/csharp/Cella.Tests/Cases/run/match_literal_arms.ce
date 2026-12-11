@@ -1,0 +1,67 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+size[T]: fun(value: imm[T]) => printf("%d\n", i32(sizeOf(T)))
+
+show: fun(role: i32)
+{
+	val real = match role
+	{
+		1 => 1.5
+		else => match role
+		{
+			2 => -2.5
+			else => 3.5
+		}
+	}
+	printf("%f %f\n", real, real + 1)
+	val text = match role
+	{
+		1 => "one"
+		else => "other"
+	}
+	printf("%d\n", i32(text.byteLength))
+	val wide = match role
+	{
+		1 => 1
+		else => 5000000000
+	}
+	size(@wide)
+	val narrow: f32 = match role
+	{
+		1 => 1.5
+		else => 2.5
+	}
+	size(@narrow)
+	val stops = match role
+	{
+		1 => 4.5
+		2 => 5.5
+		else => ret
+	}
+	printf("%f\n", stops)
+	val count = match role
+	{
+		1 => 7
+		else => ret
+	}
+	size(@count)
+	val word = match role
+	{
+		1 => "yes"
+		else => ret
+	}
+	printf("%d\n", i32(word.byteLength))
+}
+
+main: fun -> i32
+{
+	show(1)
+	show(2)
+	show(3)
+	ret 0
+}

@@ -361,10 +361,7 @@ public sealed partial class SignatureCollector
 		
 		var node = (GlobalNode)declaration.Node;
 		type = RejectValueDyn(node.Type, declaration.Context.ResolveType(node.Type));
-		var visibility = global.ContainingType is { } owner
-			? GetEffectiveVisibility(global.Visibility, owner)
-			: global.Visibility;
-		
+		var visibility = GetEffectiveVisibility(global.Visibility, declaration.Context, global.Name);
 		ReportHiddenType(node.Type, type, visibility, global.Name);
 		_globalTypes[global] = type;
 		Exit();

@@ -327,8 +327,8 @@ public sealed partial class FileParser
 		}
 		
 		var source = ParseExpression(ref index);
-		Token? rangeOperator = Match(ref index, out var op, _rangeOperators) ? op : null;
-		if (rangeOperator is not null && StartsBody(index))
+		Token? rangeOperator = IsOnSameLine(index) && Match(ref index, out var op, _rangeOperators) ? op : null;
+		if (rangeOperator is not null && !HasRangeEnd(index))
 		{
 			ReportMissing(index, "an expression");
 			var missingEnd = Missing(index);
@@ -375,6 +375,25 @@ public sealed partial class FileParser
 				BindingMode = bindingMode
 			}
 			: null;
+	}
+	
+	private bool HasRangeEnd(int index)
+	{
+		if (IsOnSameLine(index))
+			return !Peek(index, TokenType.OpOpenBrace);
+		
+		if (AtEnd(index) || StartsDeclarationStatement(index))
+			return false;
+		
+		try
+		{
+			var end = new ExpressionParser(Tokens, ContextualKeywords).Parse(ref index);
+			return !ExpressionParser.IsAssignment(end) && StartsBody(index);
+		}
+		catch (ParseException)
+		{
+			return false;
+		}
 	}
 	
 	private IStatementNode? ParseIncompleteBody(ref int index) =>

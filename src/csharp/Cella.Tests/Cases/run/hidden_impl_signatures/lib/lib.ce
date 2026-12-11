@@ -1,0 +1,93 @@
+mod lib
+
+Writer: trait
+{
+	put: fun(mut self, value: i32)
+}
+
+Level: enum
+{
+	low
+	high
+}
+
+Display: trait
+{
+	level: const Level
+	show: fun(self, out: ptr[dyn[Writer]])
+	rank: prop Level
+	{
+		get(self)
+		set(mut self, value)
+	}
+}
+
+Total: rec impl Writer
+{
+	sum: i32
+
+	put: fun(mut self, value: i32)
+	{
+		self.sum += value
+	}
+}
+
+Point: pub rec
+{
+	x: i32
+	y: i32
+}
+
+Point: impl Display
+{
+	level: const Level = Level.high
+	show: fun(self, out: ptr[dyn[Writer]])
+	{
+		self.x.show(out)
+		self.y.show(out)
+	}
+
+	rank: prop Level
+	{
+		get(self) => rankOf(self.x)
+		set(mut self, value)
+		{
+			self.x = i32(value)
+		}
+	}
+}
+
+i32: impl Display
+{
+	level: const Level = Level.low
+	show: fun(self, out: ptr[dyn[Writer]]) => out.put(self)
+	rank: prop Level
+	{
+		get(self) => rankOf(self)
+		set(mut self, value)
+		{
+			self = i32(value)
+		}
+	}
+}
+
+rankOf: fun(value: i32) -> Level => match value
+{
+	0 => Level.low
+	else => Level.high
+}
+
+sum[T: Display]: fun(value: imm[T]) -> i32
+{
+	var total = Total(0)
+	value.show(@total)
+	if T.level == Level.high
+		total.sum += 100
+
+	if value.rank == Level.high
+		total.sum += 1000
+
+	ret total.sum
+}
+
+describe: pub fun(point: Point) -> i32 => sum(@point) + sum(@point.x)

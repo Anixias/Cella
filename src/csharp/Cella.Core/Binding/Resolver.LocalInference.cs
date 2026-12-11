@@ -295,10 +295,16 @@ public sealed partial class Resolver
 	
 	private bool CanResolveAs(OpenLocal open, TypeSymbol type)
 	{
-		var checkpoint = OpenCheckpoint();
 		_resolutionContexts.Push(open.Context);
-		var value = VisitNode(open.Initializer, type);
+		var fits = CanResolveAs(open.Initializer, type);
 		_resolutionContexts.Pop();
+		return fits;
+	}
+	
+	private bool CanResolveAs(IExpressionNode syntax, TypeSymbol type)
+	{
+		var checkpoint = OpenCheckpoint();
+		var value = VisitNode(syntax, type);
 		var fits = !checkpoint.HasErrors && value.Type == type;
 		Rollback(checkpoint);
 		return fits;
@@ -317,7 +323,8 @@ public sealed partial class Resolver
 		
 		_resolutionContexts.Pop();
 		var tracked = local.Tracked;
-		if (expected is not null && !IsInvalid(value) && value.Type is not UntypedType)
+		if (expected is not null && !IsInvalid(value) && value.Type is not UntypedType &&
+		    GuidesType(local.Initializer, expected))
 			RecordUse(tracked.Local,
 				Wrap(local.Initializer is LambdaExpressionNode ? expected : value.Type, tracked.Lengths),
 				LocalUseKind.Read);
@@ -325,6 +332,10 @@ public sealed partial class Resolver
 		survey!.Track(value, [tracked]);
 		return value;
 	}
+	
+	private bool GuidesType(IExpressionNode initializer, TypeSymbol expected) =>
+		initializer is not ArrayExpressionNode array || expected is ArrayType ||
+		FindConvertedElementType(expected, array.Values.Length) is not null;
 	
 	private ImmutableArray<TrackedLocal> FindStoredLocals(IResolvedExpressionNode node) =>
 		FindOpenPlace(node) is { } open ? [open.Tracked] : survey?.GetTracked(node) ?? [];

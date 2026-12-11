@@ -296,6 +296,7 @@ public sealed partial class LanguageServerTests
 	                                    "size: fun(n: ptr[i32]) -> i32 => 4\n" +
 	                                    "size: fun(n: ptr[u8]) -> i32 => 1\n\n" +
 	                                    "small: fun(n: imm[u8]) -> i32 => 1\n\n" +
+	                                    "shorts: fun(n: imm[array[u16, 2]]) -> i32 => 1\n\n" +
 	                                    "draw: fun(shape: imm[dyn[Shape]])\n{\n}\n\n" +
 	                                    "main: fun -> i32\n{\n" +
 	                                    "\tvar n = 1\n\tval k = 2\n\tconst c = 3\n\tval circle = Circle(4)\n" +
@@ -309,6 +310,8 @@ public sealed partial class LanguageServerTests
 	[InlineData("draw(‸circle)", "draw(@circle)")]
 	[InlineData("small(‸n)", "small(@n)")]
 	[InlineData("read(‸7)", "read(@7)")]
+	[InlineData("shorts(‸items)", "shorts(@items)")]
+	[InlineData("shorts(‸[7, 8])", "shorts(@[7, 8])")]
 	[InlineData("read(‸c)", "read(@c)")]
 	[InlineData("small(‸7)", "small(@7)")]
 	[InlineData("read(‸size(@n))", "read(@size(@n))")]
@@ -336,6 +339,7 @@ public sealed partial class LanguageServerTests
 	[InlineData("read(‸circle)")]
 	[InlineData("draw(‸n)")]
 	[InlineData("small(‸circle.r)")]
+	[InlineData("small(‸items)")]
 	[InlineData("‸swap(k, n)")]
 	[InlineData("‸size(k)")]
 	[InlineData("‸size(circle)")]

@@ -246,12 +246,14 @@ public abstract class OperationImpl(TokenType op, TypeSymbol result, params Immu
 	public TypeSymbol Owner { get; init; } = parameters.FirstOrDefault() ?? result;
 	public TypeSymbol? AnchorType { get; init; }
 	
-	public bool Accepts(IReadOnlyList<IResolvedExpressionNode> arguments) => AnchorType is not { } anchor ||
-	                                                                         arguments.Any(argument =>
-		                                                                         argument.Type == anchor) ||
-	                                                                         anchor == NativeSymbols.VoidPtr &&
-	                                                                         arguments.All(static argument =>
-		                                                                         argument.Type is UntypedType);
+	public bool Accepts(IReadOnlyList<IResolvedExpressionNode> arguments) =>
+		AnchorType is not { } anchor ||
+		arguments.Any(argument => argument.Type == anchor || ComparesErased(argument.Type, anchor)) ||
+		anchor == NativeSymbols.VoidPtr && arguments.All(static argument => argument.Type is UntypedType);
+	
+	private bool ComparesErased(TypeSymbol type, TypeSymbol anchor) =>
+		Op is TokenType.OpEqualEqual or TokenType.OpBangEqual && TypePool.IsFatPointer(type) &&
+		anchor == (type is PointerType { IsReadOnly: true } ? NativeSymbols.ReadOnlyVoidPtr : NativeSymbols.VoidPtr);
 }
 
 public sealed class NativeImpl(TokenType op, TypeSymbol result, params ImmutableArray<TypeSymbol> parameters)

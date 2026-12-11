@@ -65,13 +65,33 @@ public sealed partial class SignatureCollector
 		return member < Visibility.Project && member < ownerVisibility ? member : ownerVisibility;
 	}
 	
-	private static Visibility GetOwnerVisibility(Symbol owner, ResolutionContext context) =>
+	private Visibility GetOwnerVisibility(Symbol owner, ResolutionContext context) =>
 		owner is FunctionSymbol function
 			? GetEffectiveVisibility(function, context)
 			: ModuleIndex.GetVisibility(owner);
 	
-	private static Visibility GetEffectiveVisibility(FunctionSymbol function, ResolutionContext context) =>
-		GetEffectiveVisibility(function.Visibility, GetVisibilityOwner(context));
+	private Visibility GetEffectiveVisibility(FunctionSymbol function, ResolutionContext context) =>
+		GetEffectiveVisibility(function.Visibility, context, function.Property?.Name ?? function.DeclaredName);
+	
+	private Visibility GetEffectiveVisibility(Visibility member, ResolutionContext context, string name)
+	{
+		var visibility = GetEffectiveVisibility(member, GetVisibilityOwner(context));
+		if (context is not { Trait: null, ImplBlock.Traits: [_, ..] traits })
+			return visibility;
+		
+		var implemented = traits.Select(static trait => trait.Trait).ToList();
+		implemented.AddRange([..implemented.SelectMany(GetAllRequiredTraits).Select(static trait => trait.Trait)]);
+		var reach = implemented.Where(trait => DeclaresMember(trait, name))
+			.Select(static trait => trait.Visibility)
+			.DefaultIfEmpty(visibility)
+			.Max();
+		
+		return reach < visibility ? reach : visibility;
+	}
+	
+	private static bool DeclaresMember(TraitSymbol trait, string name) =>
+		trait.Functions.Any(method => method.Name == name) || trait.Properties.Any(p => p.Name == name) ||
+		trait.Constants.Any(constant => constant.Name == name);
 	
 	private static Symbol? GetVisibilityOwner(ResolutionContext context) =>
 		context.ImplBlock is { IsExtension: true } ? null : (Symbol?)context.Trait ?? context.ContainingType;

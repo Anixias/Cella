@@ -1,0 +1,28 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+main: fun -> i32
+{
+	var total = 0
+	for i in 0..
+		3
+	{
+		total += i
+	}
+	for i in 1..=
+		3
+		total += i
+
+	for i in total -
+		9..
+		total -
+		7
+		total += i
+
+	printf("%d\n", total)
+	ret 0
+}
