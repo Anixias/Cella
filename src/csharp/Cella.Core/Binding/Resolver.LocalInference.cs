@@ -33,8 +33,10 @@ public sealed partial class Resolver
 				$"Cannot infer the type of '{local.Identifier.Text}' from {JoinNames(types)}"));
 		
 		settledTypes = settlement.Types.ToDictionary();
+		settledSurvey = activeSurvey;
 		var result = resolve();
 		settledTypes = null;
+		settledSurvey = null;
 		return result;
 	}
 	
@@ -148,12 +150,23 @@ public sealed partial class Resolver
 				return new(tracked.Local.Declaration, tracked.Local.Identifier, element, tracked.Local.Context)
 				{
 					Owner = tracked.Local,
+					Value = ResolveElement(element, tracked.Local.Context),
 					Lengths = [..tracked.Lengths, syntax.Values.Length],
 					IsCaseName = IsCaseNameSyntax(element)
 				};
 		}
 		
 		return null;
+	}
+	
+	private IResolvedExpressionNode ResolveElement(IExpressionNode element, ResolutionContext context)
+	{
+		var checkpoint = OpenCheckpoint();
+		_resolutionContexts.Push(context);
+		var value = VisitNode(element, null);
+		_resolutionContexts.Pop();
+		Rollback(checkpoint);
+		return value;
 	}
 	
 	private bool CouldBecome(IResolvedExpressionNode node, TypeSymbol type) => node switch
@@ -210,12 +223,58 @@ public sealed partial class Resolver
 	
 	private OpenLocal? FindOpenPlace(IResolvedExpressionNode node) => survey?.Find(node);
 	
+	private IResolvedExpressionNode ReadPointee(IResolvedExpressionNode pointer, IResolvedExpressionNode place)
+	{
+		if (FindOpenAddress(pointer) is not var (open, _))
+			return place;
+		
+		if (place.Syntax != storeTarget && place.Syntax != placeTarget)
+			return Substitute(open);
+		
+		survey!.Bind(place, open);
+		return place;
+	}
+	
+	private ResolvedInvalidExpressionNode RecordRepointing(BinaryOpExpressionNode node, OpenLocal pointee)
+	{
+		RecordPointee(pointee, VisitNode(node.Right, null));
+		return new(node, CurrentTargetType);
+	}
+	
+	private bool RecordComparison(IResolvedExpressionNode left, IResolvedExpressionNode right)
+	{
+		if (FindOpenAddress(left) is var (first, _))
+			RecordPointee(first, right);
+		else if (FindOpenAddress(right) is var (second, _))
+			RecordPointee(second, left);
+		else
+			return false;
+		
+		return true;
+	}
+	
+	private void RecordPointee(OpenLocal pointee, IResolvedExpressionNode pointer)
+	{
+		if (FindOpenAddress(pointer) is var (other, _))
+		{
+			if (pointee.Tracked.IsWhole && other.Tracked.IsWhole)
+				Link(pointee, other);
+		}
+		else if (pointer.Type is PointerType { BaseType: var type } && type != NativeSymbols.Void)
+			RecordPlaceUse(pointee, type);
+	}
+	
 	private void RecordPlaceUse(OpenLocal open, TypeSymbol type)
 	{
 		var (local, lengths) = open.Tracked;
 		RecordUse(local, Wrap(type, lengths), LocalUseKind.Read);
 		RecordUse(local, Wrap(type, lengths), LocalUseKind.Write);
 	}
+	
+	private bool CouldStillBecome(IResolvedExpressionNode place, TypeSymbol type) =>
+		place is ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { Identifier: var name } } &&
+		settledSurvey?.Find(name) is { } open && settledTypes?.ContainsKey(open.Declaration) == false &&
+		CanResolveAs(open, type);
 	
 	private bool CanResolveAs(OpenLocal open, TypeSymbol type)
 	{

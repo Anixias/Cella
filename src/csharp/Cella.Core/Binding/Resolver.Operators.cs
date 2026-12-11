@@ -97,7 +97,7 @@ public sealed partial class Resolver
 	{
 		PointerType { BaseType: { } baseType } => baseType == NativeSymbols.Void
 			? Error(node, "Cannot dereference untyped pointers", CurrentTargetType)
-			: new ResolvedUnaryOpExpressionNode(operand, new NativeImpl(opType, baseType), node),
+			: ReadPointee(operand, new ResolvedUnaryOpExpressionNode(operand, new NativeImpl(opType, baseType), node)),
 		var type when (FindDereference(type, ParameterMode.Value) ?? FindDereference(type, ParameterMode.Mut)) is
 			{ } dereference => IsAmbiguousOperator(type, dereference)
 				? Error(node, DescribeAmbiguousOperator("*", type), CurrentTargetType)
@@ -221,6 +221,9 @@ public sealed partial class Resolver
 			if (FindStoredLocals(left) is [_, ..] stored)
 				return RecordStore(node, stored);
 			
+			if (op.Type == TokenType.OpEqual && FindOpenAddress(left) is var (pointee, _))
+				return RecordRepointing(node, pointee);
+			
 			if (left is ResolvedPropertyExpressionNode property)
 				return ResolvePropertyAssignment(node, property, isOwnStore);
 			
@@ -278,6 +281,9 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode VisitRightOperand(IExpressionNode syntax, Token op, IResolvedExpressionNode left)
 	{
+		if (FindOpenAddress(left) is not null)
+			return AsPlace(VisitNode(syntax, null));
+		
 		var leftType = left.Type;
 		var operators = _operatorRegistry.GetBinaryCandidates(op.Type);
 		return AsPlace(VisitPeerOperand(syntax,
@@ -293,6 +299,9 @@ public sealed partial class Resolver
 		var candidates = _operatorRegistry.GetBinaryCandidates(op.Type);
 		if (AnyInvalid(left, right))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
+		
+		if (left.Type is PointerType && right.Type is PointerType && RecordComparison(left, right))
+			return new ResolvedLiteralExpressionNode(NativeSymbols.Bool, false, node);
 		
 		if (left.Type is NeverType)
 			return left;

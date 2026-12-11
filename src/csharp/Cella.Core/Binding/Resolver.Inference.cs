@@ -327,7 +327,7 @@ public sealed partial class Resolver
 					? new(declared, type) { Literal = literal }
 					: new(declared, type) { IsExact = true };
 		
-		if (FindOpenAddress(arg) is not null && arg is ResolvedUnaryOpExpressionNode { Operand.Type: var addressed } &&
+		if (FindOpenAddress(arg) is not null && arg.Type is PointerType { BaseType: var addressed } &&
 		    parameter is PointerType { BaseType: var pointee } && FindLiteralType(addressed) is { } open)
 			return new(pointee, addressed) { Literal = open };
 		

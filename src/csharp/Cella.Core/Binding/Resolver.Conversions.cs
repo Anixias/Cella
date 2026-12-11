@@ -86,7 +86,7 @@ public sealed partial class Resolver
 			return false;
 		
 		var address = _typePool.GetPointerType(source.Type, pointer.IsReadOnly);
-		return address == target || CanConvertToDyn(address, target);
+		return address == target || CanConvertToDyn(address, target) || CouldStillBecome(source, pointer.BaseType);
 	}
 	
 	private bool CanTakeAddress(IResolvedExpressionNode place, bool isReadOnly) => IsAddressable(place) &&

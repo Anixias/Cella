@@ -1,5 +1,6 @@
 ﻿using Cella.Core.Binding.Conversions;
 using Cella.Core.Binding.Nodes;
+using Cella.Core.Binding.Operations;
 using Cella.Core.Symbols;
 using Cella.Core.Text;
 
@@ -123,7 +124,8 @@ public sealed partial class Resolver
 				continue;
 			}
 			
-			RecordAddressUse(arg, target);
+			if (resolution.Callable is not OperationImpl)
+				RecordAddressUse(arg, target);
 			
 			if (arg is ResolvedCaseNameExpressionNode caseName)
 				arg = ResolveCaseName(caseName, target);
@@ -295,11 +297,28 @@ public sealed partial class Resolver
 			: null;
 	}
 	
-	private (OpenLocal Open, bool IsReadOnly)? FindOpenAddress(IResolvedExpressionNode arg) =>
-		arg is ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt, Type: PointerType pointer } address &&
-		FindOpenPlace(address.Operand) is { } open
-			? (open, pointer.IsReadOnly)
-			: null;
+	private OpenAddress? FindOpenAddress(IResolvedExpressionNode arg) => arg switch
+	{
+		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt, Type: PointerType pointer } address =>
+			FindOpenPlace(address.Operand) is { } open ? new(open, pointer.IsReadOnly) : null,
+		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { Captured: null } local } =>
+			survey?.FindAddress(local),
+		ResolvedUnaryOpExpressionNode
+		{
+			Operation.Op: TokenType.OpStar,
+			Operand: ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { Captured: not null } captured }
+		} => survey?.FindAddress(GetCapturedLocal(captured)),
+		ResolvedBinaryOpExpressionNode { Operation: PointerOffsetImpl } offset => FindOpenAddress(offset.Left),
+		_ => null
+	};
+	
+	private static LocalVariableSymbol GetCapturedLocal(LocalVariableSymbol local)
+	{
+		while (local.Captured is LocalVariableSymbol captured)
+			local = captured;
+		
+		return local;
+	}
 	
 	private void RecordAddressUse(IResolvedExpressionNode address, TypeSymbol target)
 	{

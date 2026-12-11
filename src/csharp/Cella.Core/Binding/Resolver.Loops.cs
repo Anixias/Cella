@@ -104,7 +104,12 @@ public sealed partial class Resolver
 	
 	private ForHeader ResolveIteration(ForStatementNode node)
 	{
+		var outerTarget = placeTarget;
+		if (node.BindingMode is not null)
+			placeTarget = node.Source;
+		
 		var source = VisitNode(node.Source);
+		placeTarget = outerTarget;
 		if (!IsInvalid(source) && source.Type is UntypedType)
 			source = MaterializeAsDefault(source);
 		
@@ -223,8 +228,13 @@ public sealed partial class Resolver
 				$"Cannot copy '{elementType.Name}'"));
 		
 		var binding = CreateLoopBinding(node.Binding, elementType, bindsPointer, isMut);
-		if (!bindsPointer && binding is not null && FindElement(source) is { } open)
-			survey!.Bind(binding, open);
+		if (binding is not null && FindElement(source) is { } open)
+		{
+			if (bindsPointer)
+				survey!.Bind(binding, new OpenAddress(open, !isMut));
+			else
+				survey!.Bind(binding, open);
+		}
 		
 		var element = binding is null
 			? null

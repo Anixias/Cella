@@ -82,6 +82,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private int lambdaCount;
 	private LocalSurvey? survey;
 	private IReadOnlyDictionary<ISyntaxNode, TypeSymbol>? settledTypes;
+	private LocalSurvey? settledSurvey;
 	private IExpressionNode? placeTarget;
 	private ResolutionContext CurrentResolutionContext => _resolutionContexts.Peek();
 	private Scope? CurrentScope => CurrentResolutionContext.LocalScope;

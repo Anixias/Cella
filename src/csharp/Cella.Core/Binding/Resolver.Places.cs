@@ -187,7 +187,8 @@ public sealed partial class Resolver
 		
 		var offset = new PointerOffsetImpl(TokenType.OpPlus, pointer, offsetType);
 		var address = new ResolvedBinaryOpExpressionNode(target, index, offset, node);
-		return new ResolvedUnaryOpExpressionNode(address, new NativeImpl(TokenType.OpStar, pointer.BaseType), node);
+		return ReadPointee(target,
+			new ResolvedUnaryOpExpressionNode(address, new NativeImpl(TokenType.OpStar, pointer.BaseType), node));
 	}
 	
 	private IResolvedExpressionNode ResolveDeclaredIndexing(IndexerExpressionNode node, IResolvedExpressionNode target,

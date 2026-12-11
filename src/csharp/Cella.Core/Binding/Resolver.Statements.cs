@@ -284,6 +284,8 @@ public sealed partial class Resolver
 		resolutionContext.LocalScope!.Define(symbol);
 		if (open is not null)
 			survey!.Bind(symbol, open);
+		else if (node.Type is null && initializer is not null && FindOpenAddress(initializer) is { } address)
+			survey!.Bind(symbol, address);
 		
 		return new ResolvedVarStatementNode(symbol, initializer, node);
 	}

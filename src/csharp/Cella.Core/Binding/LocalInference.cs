@@ -32,6 +32,8 @@ public readonly record struct TrackedLocal(OpenLocal Local, ImmutableArray<BigIn
 	public bool IsWhole => Lengths.IsEmpty;
 }
 
+public readonly record struct OpenAddress(OpenLocal Local, bool IsReadOnly);
+
 public enum LocalUseKind
 {
 	Read,
@@ -52,7 +54,8 @@ public sealed class LocalSurvey
 {
 	private readonly Dictionary<ISyntaxNode, OpenLocal> _locals = [];
 	private readonly Dictionary<LocalVariableSymbol, OpenLocal> _symbols = [];
-	private readonly Dictionary<IResolvedExpressionNode, OpenLocal> _elements = [];
+	private readonly Dictionary<IResolvedExpressionNode, OpenLocal> _places = [];
+	private readonly Dictionary<LocalVariableSymbol, OpenAddress> _addresses = [];
 	private readonly Dictionary<IResolvedExpressionNode, ImmutableArray<TrackedLocal>> _tracked = [];
 	private readonly HashSet<IResolvedExpressionNode> _defaulted = [];
 	private readonly List<LocalUse> _uses = [];
@@ -70,7 +73,14 @@ public sealed class LocalSurvey
 	
 	public void Bind(LocalVariableSymbol symbol, OpenLocal local) => _symbols[symbol] = local;
 	
-	public void Bind(ResolvedIndexerExpressionNode place, OpenLocal element) => _elements[place] = element;
+	public OpenLocal? Find(Token name) => _locals.Values.FirstOrDefault(local => local.Identifier == name);
+	
+	public void Bind(IResolvedExpressionNode place, OpenLocal local) => _places[place] = local;
+	
+	public void Bind(LocalVariableSymbol pointer, OpenAddress address) => _addresses[pointer] = address;
+	
+	public OpenAddress? FindAddress(LocalVariableSymbol pointer) =>
+		_addresses.TryGetValue(pointer, out var address) ? address : null;
 	
 	public OpenLocal? Find(LocalVariableSymbol symbol) => _symbols.GetValueOrDefault(symbol);
 	
@@ -79,7 +89,7 @@ public sealed class LocalSurvey
 		Symbol: LocalVariableSymbol local
 	}
 		? Find(local)
-		: _elements.GetValueOrDefault(place);
+		: _places.GetValueOrDefault(place);
 	
 	public void Track(IResolvedExpressionNode node, IEnumerable<TrackedLocal> locals)
 	{

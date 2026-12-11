@@ -48,4 +48,14 @@ Error at addressed_literal_types.ce:58:16
 58 │     val n = ["a", "b"]
                        ╘═╛ Cannot convert type 'string literal' to 'u16'
 
+Error at addressed_literal_types.ce:64:6
+63 │ {
+64 │     val n = 500
+             ^ Cannot infer the type of 'n' from 'u16' and 'f32'
+
+Error at addressed_literal_types.ce:72:9
+71 │ val typed: imm[i32] = @m
+72 │ scalar(typed)
+            ╘═══╛ Cannot convert type 'imm[i32]' to 'imm[u16]'
+
 [compilation failed]

@@ -24,7 +24,7 @@ i32: impl Shape
 }
 
 items: fun(n: imm[array[u16, 2]]) -> i32 => i32((*n)[1])
-first: fun(n: imm[u16]) -> i32 => i32(n[1])
+first: fun(n: imm[u16]) -> i32 => i32(*n)
 grid: fun(n: imm[array[array[u8, 2], 2]]) -> i32 => i32((*n)[1][0])
 floats: fun(n: imm[array[f32, 2]]) -> f64 => f64((*n)[1])
 view: fun(values: View[u16]) -> i32 => i32(values.data[1])
@@ -40,9 +40,68 @@ replace: fun(n: ptr[array[u16, 2]])
 	(*n)[0] = 7
 }
 
+wide: fun(n: u16) -> i32 => i32(n)
+
 set: fun(n: ptr[u16])
 {
 	*n = 9
+}
+
+storedPointers: fun
+{
+	var items = [1, 500]
+	for @item in items
+		printf("%d ", first(item))
+
+	for @item in items
+		set(item)
+
+	printf("%d %d\n", items[0], items[1])
+
+	val number = 500
+	val pointer = @number
+	val again = pointer
+	printf("%d %d %d\n", first(again), wide(*pointer), i32(sizeOf(number)))
+
+	var target = 500
+	val writer = @target
+	*writer = u16(4)
+	printf("%d %d\n", target, i32(sizeOf(target)))
+
+	val values = [1, 500]
+	val start = @values[0]
+	printf("%d %d %d\n", first(start + 1), wide(start[1]), i32((start + 1) - start))
+
+	var small = 1
+	var large = 500
+	var moving = @small
+	moving = @large
+	printf("%d %d\n", first(moving), i32(sizeOf(small)))
+
+	val shared = 500
+	val captured = @shared
+	val read = fun -> i32 => first(captured)
+	printf("%d\n", read())
+
+	val rows = [[1, 500], [3, 4]]
+	for @row in rows
+		printf("%d ", pick(row))
+
+	val bytes = [[u8(1), 2], [u8(3), 4]]
+	for @row in bytes
+		printf("%d ", pick(row))
+
+	printf("\n")
+}
+
+comparisons: fun
+{
+	val a = 1
+	val b = 500
+	if @a == @b
+		printf("same\n")
+
+	printf("%d %d\n", first(@b), i32(sizeOf(a)))
 }
 
 main: fun -> i32
@@ -107,5 +166,7 @@ main: fun -> i32
 	val conformer = 6
 	val shape: imm[dyn[Shape]] = @conformer
 	printf("%d\n", shape.area())
+	storedPointers()
+	comparisons()
 	ret 0
 }

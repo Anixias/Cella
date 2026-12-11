@@ -59,4 +59,17 @@ texts: fun
 	items(@n)
 }
 
+stored: fun
+{
+	val n = 500
+	val p = @n
+	scalar(p)
+	val q: imm[f32] = p
+	val written: imm[i32] = @n
+
+	val m = 500
+	val typed: imm[i32] = @m
+	scalar(typed)
+}
+
 main: fun -> i32 => 0
