@@ -35,20 +35,17 @@ foreach ($component in Get-Components) {
 	if (-not $archive -or -not (Test-Path $archive)) {
 		if (-not $indexRead) {
 			$index = try {
-				Invoke-RestMethod -Uri $IndexUrl
+				(Invoke-WebRequest -Uri $IndexUrl -UseBasicParsing).Content | ConvertFrom-Json -AsHashtable
 			}
 			catch {
-				if (-not (Test-NotFound $_)) {
-					throw
-				}
-
+				Write-Host "Building missing components because $IndexUrl can't be read: $($_.Exception.Message)"
 				$null
 			}
 			$indexRead = $true
 		}
 
-		$release = if ($index) { $index.versions.($component.Version) } else { $null }
-		$published = if ($release) { $release.($component.Kind).($component.Name) } else { $null }
+		$release = if ($index) { $index.versions[$component.Version] } else { $null }
+		$published = if ($release) { $release[$component.Kind][$component.Name] } else { $null }
 		if ($published) {
 			$archive = Join-Path $downloads $asset
 			Write-Host "Downloading $($published.url)"
