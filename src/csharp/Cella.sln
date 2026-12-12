@@ -12,6 +12,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cella.LanguageServer", "Cel
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cella.Launcher", "Cella.Launcher\Cella.Launcher.csproj", "{D8EDF53A-300A-446E-9ADD-6378B69A68E1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cella.Bindings", "Cella.Bindings\Cella.Bindings.csproj", "{EEDDE011-E265-4DFB-9A0B-7EE182116561}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -94,6 +96,18 @@ Global
 		{D8EDF53A-300A-446E-9ADD-6378B69A68E1}.Release|x64.Build.0 = Release|Any CPU
 		{D8EDF53A-300A-446E-9ADD-6378B69A68E1}.Release|x86.ActiveCfg = Release|Any CPU
 		{D8EDF53A-300A-446E-9ADD-6378B69A68E1}.Release|x86.Build.0 = Release|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Debug|x64.Build.0 = Debug|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Debug|x86.Build.0 = Debug|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Release|x64.ActiveCfg = Release|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Release|x64.Build.0 = Release|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Release|x86.ActiveCfg = Release|Any CPU
+		{EEDDE011-E265-4DFB-9A0B-7EE182116561}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

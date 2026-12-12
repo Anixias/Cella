@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>cella-bind</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cella.Core\Cella.Core.csproj"/>
+  </ItemGroup>
+
+  <Target Name="AddStandInHeaders" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Include="headers\**\*.h" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <None Remove="headers\**\*.h"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cella.Tests"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CsToml" Version="1.8.2"/>
+  </ItemGroup>
+
+</Project>

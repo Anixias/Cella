@@ -1,0 +1,19 @@
+drawing 1
+1 of 2
+circles 1, sum 2.5
+center 5.0 3.0
+points 10.5
+order 42, letter 66
+variadic 15, renamed 123
+flags 21, mixed 321
+from C 9 -200 9 1 abcdef0123 250
+to C 1
+packed 1, 3735928559 1.5 7.0 33 2500
+globals 6, 0.25, 24
+va_list 60
+wrappers 42 1 0 10203
+reset 0, platform 1
+shapes "1.2" {beta}
+4 -3 -2147483648 12
+1 0.1 1e-30 2.0 1
+[exit code 0]

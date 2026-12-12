@@ -1,0 +1,533 @@
+mod shapes
+
+Canvas: pub rec
+
+Opaque: pub rec
+
+ShapeKind: pub ext enum
+{
+	circle = 1
+	shape2DBox = 2
+	matchValue = 9
+}
+
+WideSet: pub ext enum
+{
+	none = 0
+	all = -1
+}
+
+Point: pub rec
+{
+	x: f32
+	y: f32
+}
+
+ShapeDataBox: pub rec
+{
+	min: Point
+	max: Point
+}
+
+ShapeData: pub union
+{
+	radius: f32
+	box: ShapeDataBox
+}
+
+Mixed: pub rec
+{
+	before: u8
+	packed: Packed
+	flags: Flags
+}
+
+Lines: pub rec
+
+Tail: pub rec
+{
+	count: u32
+	items: array[u16, 0]
+}
+
+Listener: pub rec
+{
+	visit: Callback[ext fun[ptr, imm[Shape] -> bool]]
+	data: ptr
+}
+
+when windows
+{
+	Shape: pub rec
+	{
+		kind: ShapeKind
+		id: u32
+		data: ShapeData
+		label: array[i8, 12]
+		weights: array[array[f64, 3], 2]
+		order: i32
+		letter: u16
+		inValue: bool
+		next: ptr[Shape]
+	}
+
+	Flags: pub rec
+	{
+		rawStorage: array[u64, 4]
+
+		first: prop u32
+		{
+			get(self) => u32((u128(self.rawStorage[0]) & 0x7))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x7
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFFFFFFF8) | u64((bits & 0x7))
+			}
+		}
+
+		second: prop u32
+		{
+			get(self) => u32(((u128(self.rawStorage[0]) >> 3) & 0x1F))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x1F
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFFFFFF07) | u64(((bits & 0x1F) << 3))
+			}
+		}
+
+		level: prop i32
+		{
+			get(self) => i32(i128(((u128(self.rawStorage[0]) >> 12) & 0x1FF) ^ 0x100) - 0x100)
+
+			set(mut self, value)
+			{
+				val bits = u128(i128(value) & 0x1FF)
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFFE00FFF) | u64(((bits & 0x1FF) << 12))
+			}
+		}
+
+		kind: prop ShapeKind
+		{
+			get(self) => ShapeKind(i32(i128(((u128(self.rawStorage[0]) >> 21) & 0x1F) ^ 0x10) - 0x10))
+
+			set(mut self, value)
+			{
+				val bits = u128(i128(i32(value)) & 0x1F)
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFC1FFFFF) | u64(((bits & 0x1F) << 21))
+			}
+		}
+
+		visible: prop bool
+		{
+			get(self) => ((u128(self.rawStorage[0]) >> 32) & 0x1) != 0
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x1
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFEFFFFFFFF) | u64(((bits & 0x1) << 32))
+			}
+		}
+
+		wide: prop u64
+		{
+			get(self) => u64((u128(self.rawStorage[1]) & 0xFFFFFFFFFF))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0xFFFFFFFFFF
+				self.rawStorage[1] = (self.rawStorage[1] & 0xFFFFFF0000000000) | u64((bits & 0xFFFFFFFFFF))
+			}
+		}
+
+		storage: prop u8
+		{
+			get(self)
+			{
+				var value: u8 = undef
+				*ptr[array[u8, 1]](@value) = *imm[array[u8, 1]](imm[u8](@self.rawStorage[0]) + 16)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 1]](ptr[u8](@self.rawStorage[0]) + 16) = *imm[array[u8, 1]](@value)
+			}
+		}
+
+		origin: prop ptr[Point]
+		{
+			get(self)
+			{
+				var value: ptr[Point] = undef
+				*ptr[array[u8, 8]](@value) = *imm[array[u8, 8]](imm[u8](@self.rawStorage[0]) + 24)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 8]](ptr[u8](@self.rawStorage[0]) + 24) = *imm[array[u8, 8]](@value)
+			}
+		}
+	}
+
+	Packed: pub rec
+	{
+		storage: array[u8, 21]
+
+		tag: prop u8
+		{
+			get(self)
+			{
+				var value: u8 = undef
+				*ptr[array[u8, 1]](@value) = *imm[array[u8, 1]](imm[u8](@self.storage[0]) + 0)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 1]](ptr[u8](@self.storage[0]) + 0) = *imm[array[u8, 1]](@value)
+			}
+		}
+
+		value: prop u32
+		{
+			get(self)
+			{
+				var value: u32 = undef
+				*ptr[array[u8, 4]](@value) = *imm[array[u8, 4]](imm[u8](@self.storage[0]) + 1)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 4]](ptr[u8](@self.storage[0]) + 1) = *imm[array[u8, 4]](@value)
+			}
+		}
+
+		ratio: prop f32
+		{
+			get(self)
+			{
+				var value: f32 = undef
+				*ptr[array[u8, 4]](@value) = *imm[array[u8, 4]](imm[u8](@self.storage[0]) + 5)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 4]](ptr[u8](@self.storage[0]) + 5) = *imm[array[u8, 4]](@value)
+			}
+		}
+
+		corner: prop Point
+		{
+			get(self)
+			{
+				var value: Point = undef
+				*ptr[array[u8, 8]](@value) = *imm[array[u8, 8]](imm[u8](@self.storage[0]) + 9)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 8]](ptr[u8](@self.storage[0]) + 9) = *imm[array[u8, 8]](@value)
+			}
+		}
+
+		low: prop u32
+		{
+			get(self) => u32((u128(self.storage[17]) & 0x3F))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x3F
+				self.storage[17] = (self.storage[17] & 0xC0) | u8((bits & 0x3F))
+			}
+		}
+
+		high: prop u32
+		{
+			get(self) => u32((((u128(self.storage[17]) >> 6) & 0x3) | ((u128(self.storage[18]) & 0xFF) << 2) | ((u128(self.storage[19]) & 0x3) << 10)))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0xFFF
+				self.storage[17] = (self.storage[17] & 0x3F) | u8(((bits & 0x3) << 6))
+				self.storage[18] = (self.storage[18] & 0x0) | u8(((bits >> 2) & 0xFF))
+				self.storage[19] = (self.storage[19] & 0xFC) | u8(((bits >> 10) & 0x3))
+			}
+		}
+	}
+}
+
+when linux
+{
+	Shape: pub rec
+	{
+		kind: ShapeKind
+		id: u32
+		data: ShapeData
+		label: array[i8, 12]
+		weights: array[array[f64, 3], 2]
+		order: i64
+		letter: i32
+		inValue: bool
+		next: ptr[Shape]
+	}
+
+	Flags: pub rec
+	{
+		rawStorage: array[u64, 3]
+
+		first: prop u32
+		{
+			get(self) => u32((u128(self.rawStorage[0]) & 0x7))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x7
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFFFFFFF8) | u64((bits & 0x7))
+			}
+		}
+
+		second: prop u32
+		{
+			get(self) => u32(((u128(self.rawStorage[0]) >> 3) & 0x1F))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x1F
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFFFFFF07) | u64(((bits & 0x1F) << 3))
+			}
+		}
+
+		level: prop i32
+		{
+			get(self) => i32(i128(((u128(self.rawStorage[0]) >> 12) & 0x1FF) ^ 0x100) - 0x100)
+
+			set(mut self, value)
+			{
+				val bits = u128(i128(value) & 0x1FF)
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFFE00FFF) | u64(((bits & 0x1FF) << 12))
+			}
+		}
+
+		kind: prop ShapeKind
+		{
+			get(self) => ShapeKind(i32(((u128(self.rawStorage[0]) >> 21) & 0x1F)))
+
+			set(mut self, value)
+			{
+				val bits = u128(i128(i32(value)) & 0x1F)
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFC1FFFFF) | u64(((bits & 0x1F) << 21))
+			}
+		}
+
+		visible: prop bool
+		{
+			get(self) => ((u128(self.rawStorage[0]) >> 26) & 0x1) != 0
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x1
+				self.rawStorage[0] = (self.rawStorage[0] & 0xFFFFFFFFFBFFFFFF) | u64(((bits & 0x1) << 26))
+			}
+		}
+
+		wide: prop u64
+		{
+			get(self) => u64((u128(self.rawStorage[1]) & 0xFFFFFFFFFF))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0xFFFFFFFFFF
+				self.rawStorage[1] = (self.rawStorage[1] & 0xFFFFFF0000000000) | u64((bits & 0xFFFFFFFFFF))
+			}
+		}
+
+		storage: prop u8
+		{
+			get(self)
+			{
+				var value: u8 = undef
+				*ptr[array[u8, 1]](@value) = *imm[array[u8, 1]](imm[u8](@self.rawStorage[0]) + 13)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 1]](ptr[u8](@self.rawStorage[0]) + 13) = *imm[array[u8, 1]](@value)
+			}
+		}
+
+		origin: prop ptr[Point]
+		{
+			get(self)
+			{
+				var value: ptr[Point] = undef
+				*ptr[array[u8, 8]](@value) = *imm[array[u8, 8]](imm[u8](@self.rawStorage[0]) + 16)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 8]](ptr[u8](@self.rawStorage[0]) + 16) = *imm[array[u8, 8]](@value)
+			}
+		}
+	}
+
+	Packed: pub rec
+	{
+		storage: array[u8, 20]
+
+		tag: prop u8
+		{
+			get(self)
+			{
+				var value: u8 = undef
+				*ptr[array[u8, 1]](@value) = *imm[array[u8, 1]](imm[u8](@self.storage[0]) + 0)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 1]](ptr[u8](@self.storage[0]) + 0) = *imm[array[u8, 1]](@value)
+			}
+		}
+
+		value: prop u32
+		{
+			get(self)
+			{
+				var value: u32 = undef
+				*ptr[array[u8, 4]](@value) = *imm[array[u8, 4]](imm[u8](@self.storage[0]) + 1)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 4]](ptr[u8](@self.storage[0]) + 1) = *imm[array[u8, 4]](@value)
+			}
+		}
+
+		ratio: prop f32
+		{
+			get(self)
+			{
+				var value: f32 = undef
+				*ptr[array[u8, 4]](@value) = *imm[array[u8, 4]](imm[u8](@self.storage[0]) + 5)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 4]](ptr[u8](@self.storage[0]) + 5) = *imm[array[u8, 4]](@value)
+			}
+		}
+
+		corner: prop Point
+		{
+			get(self)
+			{
+				var value: Point = undef
+				*ptr[array[u8, 8]](@value) = *imm[array[u8, 8]](imm[u8](@self.storage[0]) + 9)
+				ret value
+			}
+
+			set(mut self, value)
+			{
+				*ptr[array[u8, 8]](ptr[u8](@self.storage[0]) + 9) = *imm[array[u8, 8]](@value)
+			}
+		}
+
+		low: prop u32
+		{
+			get(self) => u32((u128(self.storage[17]) & 0x3F))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0x3F
+				self.storage[17] = (self.storage[17] & 0xC0) | u8((bits & 0x3F))
+			}
+		}
+
+		high: prop u32
+		{
+			get(self) => u32((((u128(self.storage[17]) >> 6) & 0x3) | ((u128(self.storage[18]) & 0xFF) << 2) | ((u128(self.storage[19]) & 0x3) << 10)))
+
+			set(mut self, value)
+			{
+				val bits = u128(value) & 0xFFF
+				self.storage[17] = (self.storage[17] & 0x3F) | u8(((bits & 0x3) << 6))
+				self.storage[18] = (self.storage[18] & 0x0) | u8(((bits >> 2) & 0xFF))
+				self.storage[19] = (self.storage[19] & 0xFC) | u8(((bits >> 10) & 0x3))
+			}
+		}
+	}
+}
+
+Callback[T: null]: pub enum match T
+{
+	none = null
+	some(value) = else
+}
+
+pub ext("shapes")
+{
+	createCanvas: ext("SHP_CreateCanvas") fun(title: cstr, capacity: usize) -> ptr[Canvas]
+	destroyCanvas: ext("SHP_DestroyCanvas") fun(canvas: ptr[Canvas])
+	getTitle: ext("SHP_GetTitle") fun(canvas: imm[Canvas]) -> cstr
+	addShape: ext("SHP_AddShape") fun(canvas: ptr[Canvas], shape: imm[Shape]) -> bool
+	visit: ext("SHP_Visit") fun(canvas: imm[Canvas], listener: Listener) -> i32
+	visitWith: ext("SHP_VisitWith") fun(canvas: imm[Canvas], visitor: Callback[ext fun[ptr, imm[Shape] -> bool]], data: ptr) -> i32
+	getCenter: ext("SHP_GetCenter") fun(shape: Shape) -> Point
+	sumPoints: ext("SHP_SumPoints") fun(points: imm[Point], count: i32) -> f32
+	sum: ext("SHP_Sum") fun(count: i32, ...) -> i64
+	combine: ext("SHP_Match") fun(inValue: i32, strValue: i32, argument2: i32) -> i32
+	setFlags: ext("SHP_SetFlags") fun(flags: ptr[Flags], value: i32)
+	getFlags: ext("SHP_GetFlags") fun(flags: imm[Flags]) -> i32
+	readFlags: ext("SHP_ReadFlags") fun(flags: Flags) -> i32
+	readPacked: ext("SHP_ReadPacked") fun(packed: imm[Packed]) -> i32
+	readMixed: ext("SHP_ReadMixed") fun(mixed: imm[Mixed]) -> i32
+	sumList: ext("SHP_SumList") fun(count: i32, values: ptr) -> i64
+	log: ext("SHP_Log") fun(logger: Callback[ext fun[ptr, i32, ptr]], data: ptr, count: i32, ...)
+	counter: ext("SHP_counter") var i32
+	ratios: ext("SHP_ratios") val array[f64, 2]
+
+	when windows
+	{
+		nextOrder: ext("SHP_NextOrder") fun(order: i32, step: u32) -> i32
+		nextLetter: ext("SHP_NextLetter") fun(letter: u16) -> u16
+		readPackedValue: ext("SHP_ReadPackedValue") fun(packed: Packed) -> i32
+		platformWindows: ext("SHP_PlatformWindows") fun -> i32
+	}
+
+	when linux
+	{
+		nextOrder: ext("SHP_NextOrder") fun(order: i64, step: u64) -> i64
+		nextLetter: ext("SHP_NextLetter") fun(letter: i32) -> i32
+		platformUnix: ext("SHP_PlatformUnix") fun -> i32
+	}
+}
+
+pub ext("shapes-wrappers")
+{
+	twice: ext("cella_SHP_Twice") fun(value: i32) -> i32
+	contains: ext("cella_SHP_Contains") fun(min: imm[Point], max: imm[Point], point: Point) -> bool
+	reset: ext("cella_SHP_Reset") fun
+	pack: ext("cella_SHP_PACK") fun(r: i32, g: i32, b: i32) -> u32
+}
+
+corners: pub const i32 = 4
+below: pub const i32 = -3
+steps: pub const i32 = 24
+versionName: pub const cstr = "shapes \"1.2\" \{beta\}"
+flagFilled: pub const u64 = 9223372036854775808
+limit: pub const u32 = 12
+lowest: pub const i32 = -2147483648
+scale: pub const f32 = 0.1
+tiny: pub const f64 = 1e-30
+whole: pub const f64 = 2.0
+enabled: pub const bool = true

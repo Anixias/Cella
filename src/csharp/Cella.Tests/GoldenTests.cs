@@ -275,7 +275,7 @@ public sealed class GoldenTests
 			var objectPath = Path.ChangeExtension(source, ".o");
 			await RunToolAsync(clang,
 			[
-				"-c", "-O1", "-fno-stack-protector", $"--target={triple.ToLlvm()}", ..flags,
+				"-c", "-O1", "-fno-stack-protector", $"--target={triple.ToLlvm()}", $"-I{caseDirectory}", ..flags,
 				"-o", objectPath, source
 			], cancellationToken);
 			
@@ -350,7 +350,8 @@ public sealed class GoldenTests
 		
 		var files = Directory.EnumerateFiles(sourcePath, "*.ce", SearchOption.AllDirectories)
 			.Concat(Directory.EnumerateFiles(sourcePath, "*.celp", SearchOption.AllDirectories))
-			.Concat(Directory.EnumerateFiles(sourcePath, "*.c", SearchOption.AllDirectories));
+			.Concat(Directory.EnumerateFiles(sourcePath, "*.c", SearchOption.AllDirectories))
+			.Concat(Directory.EnumerateFiles(sourcePath, "*.h", SearchOption.AllDirectories));
 		
 		foreach (var file in files)
 		{

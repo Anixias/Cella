@@ -128,6 +128,14 @@ cella run [project file or folder] [--release] [-- program arguments]
 
 The target defaults to the system you're on. Other options: `--verbose`, `--hints`, `--flag <name>[=true|false]`, `--entry <module.function>`, `--emit-ir`, `--emit-asm`.
 
+`cella bind` generates bindings from a C library's headers. It needs LLVM installed, with `clang` and `libclang`:
+
+```
+cella bind <library.toml> --include <folder>
+```
+
+The [documentation](https://anixias.github.io/Cella-Site/docs/binding-c-libraries.html) covers the settings in `library.toml`.
+
 The launcher's own commands:
 
 ```

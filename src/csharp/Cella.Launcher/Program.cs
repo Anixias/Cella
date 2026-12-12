@@ -13,6 +13,7 @@ internal static class Program
 		"  build [project file or folder]  Build a project with its pinned Cella version\n" +
 		"  run [project file or folder]    Build a program and run it\n" +
 		"  new [name]                      Create a project\n" +
+		"  bind <library.toml>             Generate bindings for a C library\n" +
 		"  install [version]               Install a version (the latest when none is given)\n" +
 		"  uninstall <version>             Remove a version\n" +
 		"  list [--installed]              List installed and available versions\n" +
@@ -48,6 +49,8 @@ internal static class Program
 				["install" or "uninstall" or "list" or "self", ..] => PrintUsage(1),
 				["lsp", .. var rest] => Run(chosen ?? Pins.FindHighest(Environment.CurrentDirectory), "cella-lsp",
 					rest),
+				["bind", .. var rest] => Run(chosen ?? Pins.FindHighest(Environment.CurrentDirectory), "cella-bind",
+					rest),
 				[_, .. var rest] => Run(
 					chosen ?? Pins.FindHighest(Pins.FindProjectPath(rest) ?? Environment.CurrentDirectory),
 					"cella", args)
@@ -77,6 +80,9 @@ internal static class Program
 			throw new LauncherException($"Cella {version} isn't installed. Run 'cella install {version}'.");
 		
 		var path = Path.Combine(Home.GetVersionDirectory(version), Home.Executable(program));
+		if (!File.Exists(path))
+			throw new LauncherException($"Cella {version} doesn't include '{program}'.");
+		
 		var start = new ProcessStartInfo(path) { UseShellExecute = false };
 		foreach (var argument in args)
 			start.ArgumentList.Add(argument);

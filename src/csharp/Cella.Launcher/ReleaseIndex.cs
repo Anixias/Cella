@@ -8,7 +8,6 @@ internal sealed record Component(string Version, DownloadFile File);
 
 internal sealed record Release
 (
-	SemanticVersion Version,
 	IReadOnlyDictionary<string, DownloadFile> Hosts,
 	IReadOnlyDictionary<string, Component> Llvm,
 	IReadOnlyDictionary<string, Component> Toolchains
@@ -68,7 +67,7 @@ internal sealed class ReleaseIndex
 			var hosts = entry.Value.GetProperty("hosts").EnumerateObject()
 				.ToDictionary(static host => host.Name, static host => ParseFile(host.Value));
 			
-			releases[version] = new Release(version, hosts, ParseComponents(entry.Value.GetProperty("llvm")),
+			releases[version] = new Release(hosts, ParseComponents(entry.Value.GetProperty("llvm")),
 				ParseComponents(entry.Value.GetProperty("toolchains")));
 		}
 		

@@ -17,7 +17,7 @@ foreach ($folder in $staging, $launcher) {
 }
 
 $sources = Join-Path $Repository 'src/csharp'
-foreach ($project in 'Cella.Compiler', 'Cella.LanguageServer') {
+foreach ($project in 'Cella.Compiler', 'Cella.LanguageServer', 'Cella.Bindings') {
 	dotnet publish (Join-Path $sources $project) -c Release -r $hostName --self-contained `
 		-p:CellaComponentLayout=true -o $staging
 	if ($LASTEXITCODE -ne 0) {

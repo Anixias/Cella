@@ -19,10 +19,16 @@
   </ItemGroup>
   
   <ItemGroup>
+    <ProjectReference Include="..\Cella.Bindings\Cella.Bindings.csproj"/>
     <ProjectReference Include="..\Cella.Compiler\Cella.Compiler.csproj"/>
     <ProjectReference Include="..\Cella.Core\Cella.Core.csproj"/>
     <ProjectReference Include="..\Cella.LanguageServer\Cella.LanguageServer.csproj"/>
     <Compile Include="..\Cella.Launcher\Pins.cs" Link="Launcher\Pins.cs"/>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <None Remove="Cases\**\*.c"/>
+    <None Remove="Cases\**\*.h"/>
   </ItemGroup>
   
   <ItemGroup>
