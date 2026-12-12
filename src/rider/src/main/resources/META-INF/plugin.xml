@@ -1,8 +1,8 @@
 <idea-plugin>
-	<id>com.anixias.cella</id>
-	<name>Cella</name>
+	<id>com.anixias.celvi</id>
+	<name>Celvi</name>
 	<vendor>Anixias</vendor>
-	<description><![CDATA[Language support for Cella source (.ce) and project (.celp) files.]]></description>
+	<description><![CDATA[Language support for Celvi source (.ce) and project (.celp) files.]]></description>
 	
 	<depends>com.intellij.modules.platform</depends>
 	<depends>com.intellij.modules.rider</depends>
@@ -10,107 +10,107 @@
 	<depends>com.intellij.cidr.debugger</depends>
 	
 	<extensions defaultExtensionNs="com.intellij">
-		<fileType name="Cella" implementationClass="com.anixias.cella.CellaFileType" fieldName="INSTANCE"
-		          language="Cella" extensions="ce"/>
-		<fileType name="Cella Project" implementationClass="com.anixias.cella.CelpFileType" fieldName="INSTANCE"
-		          language="CellaProject" extensions="celp"/>
+		<fileType name="Celvi" implementationClass="com.anixias.celvi.CelviFileType" fieldName="INSTANCE"
+		          language="Celvi" extensions="ce"/>
+		<fileType name="Celvi Project" implementationClass="com.anixias.celvi.CelpFileType" fieldName="INSTANCE"
+		          language="CelviProject" extensions="celp"/>
 		
-		<lang.parserDefinition language="Cella" implementationClass="com.anixias.cella.psi.CellaParserDefinition"/>
-		<lang.parserDefinition language="CellaProject"
-		                       implementationClass="com.anixias.cella.psi.CelpParserDefinition"/>
-		<lang.syntaxHighlighterFactory language="Cella"
-		                               implementationClass="com.anixias.cella.highlighting.CellaHighlighterFactory"/>
-		<lang.syntaxHighlighterFactory language="CellaProject"
-		                               implementationClass="com.anixias.cella.highlighting.CelpHighlighterFactory"/>
-		<colorSettingsPage implementation="com.anixias.cella.highlighting.CellaColorSettingsPage"/>
-		<colorSettingsPage implementation="com.anixias.cella.highlighting.CelpColorSettingsPage"/>
+		<lang.parserDefinition language="Celvi" implementationClass="com.anixias.celvi.psi.CelviParserDefinition"/>
+		<lang.parserDefinition language="CelviProject"
+		                       implementationClass="com.anixias.celvi.psi.CelpParserDefinition"/>
+		<lang.syntaxHighlighterFactory language="Celvi"
+		                               implementationClass="com.anixias.celvi.highlighting.CelviHighlighterFactory"/>
+		<lang.syntaxHighlighterFactory language="CelviProject"
+		                               implementationClass="com.anixias.celvi.highlighting.CelpHighlighterFactory"/>
+		<colorSettingsPage implementation="com.anixias.celvi.highlighting.CelviColorSettingsPage"/>
+		<colorSettingsPage implementation="com.anixias.celvi.highlighting.CelpColorSettingsPage"/>
 		
-		<lang.commenter language="Cella" implementationClass="com.anixias.cella.editor.CellaCommenter"/>
-		<lang.commenter language="CellaProject" implementationClass="com.anixias.cella.editor.CelpCommenter"/>
-		<lang.braceMatcher language="Cella" implementationClass="com.anixias.cella.editor.CellaBraceMatcher"/>
-		<lang.foldingBuilder language="Cella" implementationClass="com.anixias.cella.editor.CellaFoldingBuilder"/>
-		<lang.braceMatcher language="CellaProject" implementationClass="com.anixias.cella.editor.CelpBraceMatcher"/>
-		<lang.quoteHandler language="Cella" implementationClass="com.anixias.cella.editor.CellaQuoteHandler"/>
-		<lang.quoteHandler language="CellaProject" implementationClass="com.anixias.cella.editor.CelpQuoteHandler"/>
-		<spellchecker.support language="Cella"
-		                      implementationClass="com.anixias.cella.editor.CellaSpellcheckingStrategy"/>
-		<spellchecker.support language="CellaProject"
-		                      implementationClass="com.anixias.cella.editor.CelpSpellcheckingStrategy"/>
-		<breadcrumbsInfoProvider implementation="com.anixias.cella.psi.CellaBreadcrumbsProvider"/>
-		<lineIndentProvider implementation="com.anixias.cella.editor.CellaLineIndentProvider"/>
-		<typedHandler implementation="com.anixias.cella.editor.CellaBraceIndentHandler"/>
-<langCodeStyleSettingsProvider implementation="com.anixias.cella.editor.CellaCodeStyleSettingsProvider"/>
-		<spellchecker.bundledDictionaryProvider implementation="com.anixias.cella.editor.CellaDictionaryProvider"/>
+		<lang.commenter language="Celvi" implementationClass="com.anixias.celvi.editor.CelviCommenter"/>
+		<lang.commenter language="CelviProject" implementationClass="com.anixias.celvi.editor.CelpCommenter"/>
+		<lang.braceMatcher language="Celvi" implementationClass="com.anixias.celvi.editor.CelviBraceMatcher"/>
+		<lang.foldingBuilder language="Celvi" implementationClass="com.anixias.celvi.editor.CelviFoldingBuilder"/>
+		<lang.braceMatcher language="CelviProject" implementationClass="com.anixias.celvi.editor.CelpBraceMatcher"/>
+		<lang.quoteHandler language="Celvi" implementationClass="com.anixias.celvi.editor.CelviQuoteHandler"/>
+		<lang.quoteHandler language="CelviProject" implementationClass="com.anixias.celvi.editor.CelpQuoteHandler"/>
+		<spellchecker.support language="Celvi"
+		                      implementationClass="com.anixias.celvi.editor.CelviSpellcheckingStrategy"/>
+		<spellchecker.support language="CelviProject"
+		                      implementationClass="com.anixias.celvi.editor.CelpSpellcheckingStrategy"/>
+		<breadcrumbsInfoProvider implementation="com.anixias.celvi.psi.CelviBreadcrumbsProvider"/>
+		<lineIndentProvider implementation="com.anixias.celvi.editor.CelviLineIndentProvider"/>
+		<typedHandler implementation="com.anixias.celvi.editor.CelviBraceIndentHandler"/>
+<langCodeStyleSettingsProvider implementation="com.anixias.celvi.editor.CelviCodeStyleSettingsProvider"/>
+		<spellchecker.bundledDictionaryProvider implementation="com.anixias.celvi.editor.CelviDictionaryProvider"/>
 		
-		<applicationConfigurable parentId="language" instance="com.anixias.cella.server.CellaConfigurable"
-		                         id="com.anixias.cella" displayName="Cella"/>
-		<notificationGroup id="Cella" displayType="BALLOON"/>
-		<editorFactoryListener implementation="com.anixias.cella.server.CellaEditorListener"/>
+		<applicationConfigurable parentId="language" instance="com.anixias.celvi.server.CelviConfigurable"
+		                         id="com.anixias.celvi" displayName="Celvi"/>
+		<notificationGroup id="Celvi" displayType="BALLOON"/>
+		<editorFactoryListener implementation="com.anixias.celvi.server.CelviEditorListener"/>
 		<platform.backend.documentation.targetProvider
-				implementation="com.anixias.cella.server.CellaDocumentationTargetProvider"/>
-		<gotoDeclarationHandler implementation="com.anixias.cella.server.CellaGotoDeclarationHandler"/>
-		<annotator language="Cella" implementationClass="com.anixias.cella.server.CellaHoverAnnotator"/>
-		<targetElementEvaluator language="Cella"
-		                        implementationClass="com.anixias.cella.server.CellaTargetElementEvaluator"/>
-		<psi.declarationProvider implementation="com.anixias.cella.server.CellaDeclarationProvider"/>
-		<psi.implicitReferenceProvider implementation="com.anixias.cella.server.CellaReferenceProvider"/>
-		<uiDataRule implementation="com.anixias.cella.server.CellaSearchTargetsRule"/>
+				implementation="com.anixias.celvi.server.CelviDocumentationTargetProvider"/>
+		<gotoDeclarationHandler implementation="com.anixias.celvi.server.CelviGotoDeclarationHandler"/>
+		<annotator language="Celvi" implementationClass="com.anixias.celvi.server.CelviHoverAnnotator"/>
+		<targetElementEvaluator language="Celvi"
+		                        implementationClass="com.anixias.celvi.server.CelviTargetElementEvaluator"/>
+		<psi.declarationProvider implementation="com.anixias.celvi.server.CelviDeclarationProvider"/>
+		<psi.implicitReferenceProvider implementation="com.anixias.celvi.server.CelviReferenceProvider"/>
+		<uiDataRule implementation="com.anixias.celvi.server.CelviSearchTargetsRule"/>
 		<searcher forClass="com.intellij.find.usages.api.UsageSearchParameters"
-		          implementationClass="com.anixias.cella.server.CellaUsageSearcher"/>
-		<completion.contributor language="Cella"
-		                        implementationClass="com.anixias.cella.server.CellaCompletionContributor"/>
-		<codeInsight.parameterInfo language="Cella"
-		                           implementationClass="com.anixias.cella.server.CellaParameterInfoHandler"/>
-		<typedHandler implementation="com.anixias.cella.server.CellaTypedHandler"/>
-		<writingAccessProvider implementation="com.anixias.cella.server.CellaLibraryWritingAccess"/>
-		<intentionMenuContributor implementation="com.anixias.cella.server.CellaIntentionMenuContributor"/>
-		<renameHandler implementation="com.anixias.cella.server.CellaRenameHandler"/>
+		          implementationClass="com.anixias.celvi.server.CelviUsageSearcher"/>
+		<completion.contributor language="Celvi"
+		                        implementationClass="com.anixias.celvi.server.CelviCompletionContributor"/>
+		<codeInsight.parameterInfo language="Celvi"
+		                           implementationClass="com.anixias.celvi.server.CelviParameterInfoHandler"/>
+		<typedHandler implementation="com.anixias.celvi.server.CelviTypedHandler"/>
+		<writingAccessProvider implementation="com.anixias.celvi.server.CelviLibraryWritingAccess"/>
+		<intentionMenuContributor implementation="com.anixias.celvi.server.CelviIntentionMenuContributor"/>
+		<renameHandler implementation="com.anixias.celvi.server.CelviRenameHandler"/>
 		
-		<configurationType implementation="com.anixias.cella.run.CellaConfigurationType"/>
-		<programRunner implementation="com.anixias.cella.run.CellaDebugRunner"/>
-		<runConfigurationProducer implementation="com.anixias.cella.run.CellaRunConfigurationProducer"/>
-		<runLineMarkerContributor language="Cella" implementationClass="com.anixias.cella.run.CellaRunLineMarker"/>
-		<stepsBeforeRunProvider implementation="com.anixias.cella.run.CellaBuildTaskProvider"/>
+		<configurationType implementation="com.anixias.celvi.run.CelviConfigurationType"/>
+		<programRunner implementation="com.anixias.celvi.run.CelviDebugRunner"/>
+		<runConfigurationProducer implementation="com.anixias.celvi.run.CelviRunConfigurationProducer"/>
+		<runLineMarkerContributor language="Celvi" implementationClass="com.anixias.celvi.run.CelviRunLineMarker"/>
+		<stepsBeforeRunProvider implementation="com.anixias.celvi.run.CelviBuildTaskProvider"/>
 
-		<solutionExplorerCustomization implementation="com.anixias.cella.projects.CellaSolutionExplorerCustomization"/>
-		<projectViewPane implementation="com.anixias.cella.projects.CellaExplorer" id="CellaExplorer"
+		<solutionExplorerCustomization implementation="com.anixias.celvi.projects.CelviSolutionExplorerCustomization"/>
+		<projectViewPane implementation="com.anixias.celvi.projects.CelviExplorer" id="CelviExplorer"
 		                 order="first, before SolutionExplorer"/>
-		<newProjectWizard.generator implementation="com.anixias.cella.projects.CellaProjectWizard"/>
-		<projectOpenProcessor implementation="com.anixias.cella.projects.CellaProjectOpenProcessor" order="first"/>
-		<postStartupActivity implementation="com.anixias.cella.server.CellaProblemsTab"/>
+		<newProjectWizard.generator implementation="com.anixias.celvi.projects.CelviProjectWizard"/>
+		<projectOpenProcessor implementation="com.anixias.celvi.projects.CelviProjectOpenProcessor" order="first"/>
+		<postStartupActivity implementation="com.anixias.celvi.server.CelviProblemsTab"/>
 	</extensions>
 	
 	<actions>
-		<action id="Cella.Build" class="com.anixias.cella.run.CellaBuildAction" text="Build Cella Project"
+		<action id="Celvi.Build" class="com.anixias.celvi.run.CelviBuildAction" text="Build Celvi Project"
 		        icon="AllIcons.Actions.Compile">
 			<add-to-group group-id="EditorPopupMenu" anchor="last"/>
 			<add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
 			<add-to-group group-id="SolutionExplorerPopupMenu" anchor="last"/>
 			<add-to-group group-id="ToolsMenu" anchor="last"/>
 		</action>
-		<action id="Cella.Properties" class="com.anixias.cella.projects.CellaPropertiesAction" text="Properties"
+		<action id="Celvi.Properties" class="com.anixias.celvi.projects.CelviPropertiesAction" text="Properties"
 		        use-shortcut-of="ShowIntentionActions">
 			<add-to-group group-id="SolutionExplorerPopupMenu" anchor="after" relative-to-action="EditPropertiesAction"/>
 		</action>
-		<action id="Cella.AddReference" class="com.anixias.cella.projects.CellaAddReferenceAction" text="Reference…">
+		<action id="Celvi.AddReference" class="com.anixias.celvi.projects.CelviAddReferenceAction" text="Reference…">
 			<add-to-group group-id="SolutionViewAddGroup.PrimarySection" anchor="after"
 			              relative-to-action="AddReferenceAction"/>
 		</action>
-		<action id="Cella.NewFile" class="com.anixias.cella.projects.CellaNewFileAction" text="Cella File">
+		<action id="Celvi.NewFile" class="com.anixias.celvi.projects.CelviNewFileAction" text="Celvi File">
 			<add-to-group group-id="SolutionViewAddGroup.PrimarySection" anchor="after" relative-to-action="NewFile"/>
 		</action>
-		<group id="Cella.ProblemFilters" class="com.anixias.cella.server.CellaProblemFilters">
+		<group id="Celvi.ProblemFilters" class="com.anixias.celvi.server.CelviProblemFilters">
 			<add-to-group group-id="ProblemsView.Options" anchor="after" relative-to-action="ProblemsView.SeverityFilters"/>
 		</group>
-		<action id="Cella.RemoveReference" class="com.anixias.cella.projects.CellaRemoveReferenceAction"
+		<action id="Celvi.RemoveReference" class="com.anixias.celvi.projects.CelviRemoveReferenceAction"
 		        text="Remove Reference" icon="AllIcons.General.Remove" use-shortcut-of="$Delete">
 			<add-to-group group-id="SolutionExplorerPopupMenu" anchor="first"/>
 		</action>
 	</actions>
 	
 	<extensions defaultExtensionNs="cidr.debugger">
-		<lineBreakpointFileTypesProvider implementation="com.anixias.cella.run.CellaBreakpointFileTypes"/>
-		<languageSupport language="Cella" implementationClass="com.anixias.cella.run.CellaDebuggerLanguageSupport"/>
-		<valueRendererFactory implementation="com.anixias.cella.run.CellaValueRendererFactory" order="first"/>
+		<lineBreakpointFileTypesProvider implementation="com.anixias.celvi.run.CelviBreakpointFileTypes"/>
+		<languageSupport language="Celvi" implementationClass="com.anixias.celvi.run.CelviDebuggerLanguageSupport"/>
+		<valueRendererFactory implementation="com.anixias.celvi.run.CelviValueRendererFactory" order="first"/>
 	</extensions>
 </idea-plugin>

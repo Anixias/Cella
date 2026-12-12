@@ -1,4 +1,4 @@
-# Cella Style Standard
+# Celvi Style Standard
 
 The standard library follows these rules, and they are the expected default for user code. Types are PascalCase and values are camelCase. The compiler gives hints about casing and about a `var` that never changes, and doesn't check the rest.
 
@@ -27,7 +27,7 @@ The standard library follows these rules, and they are the expected default for 
 - **Traits are bare capability or role words in PascalCase:** `Hash`, `Eq`, `Ord`, `Display`, `Iterator`, `Shape`. Abbreviations are fine, as the keywords are abbreviated too. No `-able` adjectives (`Hashable`) and no `I` prefix (`IShape`).
 - **Built-in constraints stay lowercase keywords:** `copy`, `default`, `ext`, `atomic`.
 
-```cella
+```celvi
 Shape: trait
 {
 	area: fun(self) -> f64
@@ -49,7 +49,7 @@ Circle: rec impl Shape
 4. **Conversions use the conversion operators,** `as` for implicit and `new: op(self) -> T` for explicit, never `toX` methods.
 5. **Named constructors are static functions named for how they build** (`empty`, `withCapacity`, `from`, `parse`). The plain constructor stays `new`, called as `List[T]()`.
 
-```cella
+```celvi
 Buffer: rec
 {
 	data: pvt ptr[i32]
@@ -79,7 +79,7 @@ Every value is camelCase: variables, parameters, fields, constants, trait consta
 - **Constants are camelCase too,** not SCREAMING\_CASE or PascalCase: `maxPlayers: const i32 = 4`, and in a type `array[Item, slotCount]`.
 - **Enum cases are camelCase,** with or without a payload: `north`, `holdPosition`, `moveTo(x: i32, y: i32)`, used as `Command.moveTo(3, 4)`.
 
-```cella
+```celvi
 maxPlayers: const i32 = 4
 
 Command: enum
@@ -94,7 +94,7 @@ Command: enum
 - **Type parameters are single uppercase letters:** `T`, `K` and `V` for keys and values, `T` and `E` for a result and its error. A descriptive PascalCase word is fine once letters stop being clear. No `T` prefix (`TKey`).
 - **Value parameters are values, so they're camelCase:** `capacity`, not `N`. The built-in array is `array[T, const length: usize]`.
 
-```cella
+```celvi
 Ring[T, const capacity: usize]: rec
 {
 	items: array[T, capacity]
@@ -124,7 +124,7 @@ Ring[T, const capacity: usize]: rec
 - **A body that is a single expression is written `=> expr`,** for functions, methods, operators, getters, setters and lambdas, actions included. A `match` can be the whole body: `=> match e` with its arms below.
 - **A long expression wraps after an operator or after `=>`,** never before: a line can't start with a binary operator, `=` or `=>`.
 
-```cella
+```celvi
 clamp: fun(value: i32, low: i32, high: i32) -> i32
 {
 	if value < low
@@ -153,7 +153,7 @@ grow: fun(counter: ptr[Counter]) => counter.value += 10
 2. **Let the compiler infer types.** Write a type only when the compiler needs it, or when inference would pick the wrong one.
 3. **A number that isn't the default type uses the shortest literal suffix that gives it:** `0u` for `u32`, `0u8`, `0i64`. Not `var total: u32 = 0` and not `u32(0)`.
 
-```cella
+```celvi
 val enemy = spawn(30)
 val count = 4
 var total = 0u
@@ -169,7 +169,7 @@ for i in 0..count
 - **`use when` lines come first,** right after `mod`.
 - A bare module import (`use game.geometry`, then `geometry.area(1, 1)`) and fully qualified paths stay for occasional use.
 
-```cella
+```celvi
 mod game.combat
 
 use game.geometry.[Point, area]
@@ -222,7 +222,7 @@ Group by kind first, then put the most visible first within each group, then bre
 
 A trait's members go in the group of their kind.
 
-```cella
+```celvi
 Buffer: pub own rec
 {
 	maxLength: const i32 = 64
@@ -272,7 +272,7 @@ Buffer: pub own rec
 - A `prop` with both accessors is placed by its getter's receiver.
 - An operator on two values only looks at them, as in `==: op(a: Buffer, b: Buffer)`, so it goes with the `self` members.
 
-```cella
+```celvi
 Inventory: rec
 {
 	items: ptr[i32]

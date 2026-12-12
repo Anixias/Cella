@@ -74,7 +74,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Build Cella and the launcher
+      - name: Build Celvi and the launcher
         shell: pwsh
         run: ./tools/build-version.ps1 -Output dist
 
@@ -113,8 +113,8 @@ jobs:
         run: |
           $version = (Get-Content version.txt -Raw).Trim()
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item "src/rider/build/distributions/cella-rider-$version.zip" dist/
-          Copy-Item "src/textmate/cella-$version.vsix" dist/
+          Copy-Item "src/rider/build/distributions/celvi-rider-$version.zip" dist/
+          Copy-Item "src/textmate/celvi-$version.vsix" dist/
 
       - uses: actions/upload-artifact@v4
         with:
@@ -160,7 +160,7 @@ jobs:
         run: |
           $version = (Get-Content version.txt -Raw).Trim()
           $prerelease = if ($version -match '-') { '--prerelease' } else { $null }
-          gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Cella $version" `
+          gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Celvi $version" `
             --notes-file artifacts/notes/notes.md @(@($prerelease) | Where-Object { $_ })
           gh release upload $env:GITHUB_REF_NAME dist/*
 

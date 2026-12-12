@@ -1,0 +1,8 @@
+mod test
+
+ext
+{
+	celvi_missing_function: fun -> i32
+}
+
+main: fun -> i32 => celvi_missing_function()

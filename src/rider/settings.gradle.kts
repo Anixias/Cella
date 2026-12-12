@@ -1,1 +1,1 @@
-rootProject.name = "cella-rider"
+rootProject.name = "celvi-rider"

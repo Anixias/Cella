@@ -1,18 +1,18 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$root = if ($env:CELLA_HOME) { $env:CELLA_HOME } else { 'C:\cella' }
-$base = 'https://github.com/Anixias/Cella/releases/latest/download'
-$asset = 'cella-launcher-win-x64.exe'
+$root = if ($env:CELVI_HOME) { $env:CELVI_HOME } else { 'C:\celvi' }
+$base = 'https://github.com/celvi-lang/celvi/releases/latest/download'
+$asset = 'celvi-launcher-win-x64.exe'
 
 if (-not [Environment]::Is64BitOperatingSystem) {
-	throw 'Cella needs 64-bit Windows'
+	throw 'Celvi needs 64-bit Windows'
 }
 
 $temporary = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory -Force $temporary | Out-Null
 try {
-	Write-Host 'Downloading the Cella launcher'
+	Write-Host 'Downloading the Celvi launcher'
 	Invoke-WebRequest -Uri "$base/$asset" -OutFile (Join-Path $temporary $asset) -UseBasicParsing
 	Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile (Join-Path $temporary 'SHA256SUMS') -UseBasicParsing
 
@@ -26,7 +26,7 @@ try {
 	}
 
 	New-Item -ItemType Directory -Force $root | Out-Null
-	$launcher = Join-Path $root 'cella.exe'
+	$launcher = Join-Path $root 'celvi.exe'
 	Copy-Item (Join-Path $temporary $asset) $launcher -Force
 }
 finally {

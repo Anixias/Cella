@@ -3,7 +3,7 @@ plugins {
 	id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
-group = "com.anixias.cella"
+group = "com.anixias.celvi"
 version = rootDir.resolve("../../version.txt").readText().trim()
 
 val riderPath = providers.gradleProperty("riderPath")
@@ -51,6 +51,6 @@ intellijPlatform {
 
 tasks.test {
 	useJUnitPlatform()
-	systemProperty("cella.cases", rootDir.resolve("../csharp/Cella.Tests/Cases").absolutePath)
-	systemProperty("cella.tokens", rootDir.resolve("../csharp/Cella.Core/Text/TokenType.cs").absolutePath)
+	systemProperty("celvi.cases", rootDir.resolve("../csharp/Celvi.Tests/Cases").absolutePath)
+	systemProperty("celvi.tokens", rootDir.resolve("../csharp/Celvi.Core/Text/TokenType.cs").absolutePath)
 }

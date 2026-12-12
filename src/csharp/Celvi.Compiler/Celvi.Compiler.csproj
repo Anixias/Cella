@@ -1,0 +1,52 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <AssemblyName>celvi</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+  </PropertyGroup>
+  
+  <PropertyGroup>
+    <CreateHardLinksForAdditionalFilesIfPossible>true</CreateHardLinksForAdditionalFilesIfPossible>
+  </PropertyGroup>
+
+  <Target Name="AddCelviComponents" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveCelviComponents"
+          Condition="'$(UsesCelviComponents)' == 'true'">
+    <ItemGroup>
+      <None Include="@(CelviComponentFile)" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <None Include="..\..\std\core\**\*" Exclude="..\..\std\core\**\bin\**;..\..\std\core\**\obj\**"
+          Link="lib\std\core\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+    <None Include="..\..\std\os\**\*" Exclude="..\..\std\os\**\bin\**;..\..\std\os\**\obj\**"
+          Link="lib\std\os\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" Visible="false"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\debug\natvis\celvi.natvis" LogicalName="celvi.natvis"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Celvi.Core\Celvi.Core.csproj"/>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <InternalsVisibleTo Include="Celvi.Tests"/>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="CsToml" Version="1.8.2"/>
+    <PackageReference Include="CsToml.Generator" Version="1.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

@@ -33,9 +33,9 @@ Allocator: pub trait
 
 pvt ext
 {
-	allocateHook: ext("cellaStdAllocate") fun(size: usize, alignment: usize) -> ptr
-	releaseHook: ext("cellaStdRelease") fun(memory: ptr, size: usize, alignment: usize)
-	resizeHook: ext("cellaStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr
+	allocateHook: ext("celviStdAllocate") fun(size: usize, alignment: usize) -> ptr
+	releaseHook: ext("celviStdRelease") fun(memory: ptr, size: usize, alignment: usize)
+	resizeHook: ext("celviStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr
 }
 
 Heap: pub rec impl Allocator

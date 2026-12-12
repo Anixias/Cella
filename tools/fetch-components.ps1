@@ -2,7 +2,7 @@
 param(
 	[Parameter(Mandatory)] [string] $Output,
 	[string] $Built,
-	[string] $Work = (Join-Path ([IO.Path]::GetTempPath()) 'cella-components')
+	[string] $Work = (Join-Path ([IO.Path]::GetTempPath()) 'celvi-components')
 )
 
 . "$PSScriptRoot/Release.Common.ps1"

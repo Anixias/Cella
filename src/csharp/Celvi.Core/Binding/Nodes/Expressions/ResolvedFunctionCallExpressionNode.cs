@@ -1,0 +1,20 @@
+﻿using System.Collections.Immutable;
+using Celvi.Core.Symbols;
+using Celvi.Core.Syntax.Nodes;
+
+namespace Celvi.Core.Binding.Nodes;
+
+public sealed class ResolvedFunctionCallExpressionNode
+(
+	FunctionInfo function,
+	IEnumerable<IResolvedExpressionNode> arguments,
+	IExpressionNode syntax
+) : IResolvedExpressionNode
+{
+	public FunctionInfo Function { get; } = function;
+	public ImmutableArray<IResolvedExpressionNode> Arguments { get; } = arguments.ToImmutableArray();
+	public TypeSymbol Type { get; } = function.Signature.ReturnType;
+	public IExpressionNode Syntax { get; } = syntax;
+	public bool IsConversion { get; init; }
+	public PlaceOperator? PlaceOperator { get; init; }
+}

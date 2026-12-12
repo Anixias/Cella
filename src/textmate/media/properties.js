@@ -2,7 +2,7 @@
 	const vscode = acquireVsCodeApi();
 	const root = document.getElementById("root");
 	const groups = [
-		["Application", ["OutputType", "AssemblyName", "CellaVersion", "StandardLibrary", "Referenceable"]],
+		["Application", ["OutputType", "AssemblyName", "CelviVersion", "StandardLibrary", "Referenceable"]],
 		["Build", ["BoundsChecks", "OverflowChecks", "DebugInfo", "SystemLinkPreference"]],
 		["Imports", ["Imports", "Prelude"]]
 	];

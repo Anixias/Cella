@@ -9,13 +9,13 @@ when windows
 		alignedFree: ext("_aligned_free") fun(memory: ptr)
 	}
 	
-	allocateHook: pub ext("cellaStdAllocate") fun(size: usize, alignment: usize) -> ptr =>
+	allocateHook: pub ext("celviStdAllocate") fun(size: usize, alignment: usize) -> ptr =>
 		alignedAlloc(size, alignment)
 	
-	resizeHook: pub ext("cellaStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr =>
+	resizeHook: pub ext("celviStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr =>
 		alignedResize(memory, newSize, alignment)
 	
-	releaseHook: pub ext("cellaStdRelease") fun(memory: ptr, size: usize, alignment: usize) =>
+	releaseHook: pub ext("celviStdRelease") fun(memory: ptr, size: usize, alignment: usize) =>
 		alignedFree(memory)
 }
 else
@@ -29,7 +29,7 @@ else
 		memcpy: fun(target: ptr, source: ptr, count: usize) -> ptr
 	}
 	
-	allocateHook: pub ext("cellaStdAllocate") fun(size: usize, alignment: usize) -> ptr
+	allocateHook: pub ext("celviStdAllocate") fun(size: usize, alignment: usize) -> ptr
 	{
 		if alignment <= 16
 			ret malloc(size)
@@ -37,7 +37,7 @@ else
 		ret alignedAllocate(alignment, (size + alignment - 1) / alignment * alignment)
 	}
 	
-	resizeHook: pub ext("cellaStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr
+	resizeHook: pub ext("celviStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr
 	{
 		if alignment <= 16
 			ret realloc(memory, newSize)
@@ -55,6 +55,6 @@ else
 		ret result
 	}
 	
-	releaseHook: pub ext("cellaStdRelease") fun(memory: ptr, size: usize, alignment: usize) =>
+	releaseHook: pub ext("celviStdRelease") fun(memory: ptr, size: usize, alignment: usize) =>
 		free(memory)
 }

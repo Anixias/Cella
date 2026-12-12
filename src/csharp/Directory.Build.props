@@ -1,8 +1,8 @@
 <Project>
 
   <PropertyGroup>
-    <CellaVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\version.txt').Trim())</CellaVersion>
-    <Version>$(CellaVersion)</Version>
+    <CelviVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\version.txt').Trim())</CelviVersion>
+    <Version>$(CelviVersion)</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 

@@ -1,4 +1,4 @@
-# Maintaining Cella
+# Maintaining Celvi
 
 The scripts in `tools/` need PowerShell 7 (`pwsh`).
 
@@ -10,7 +10,7 @@ A commit adds a changelog entry by putting `[~]` in its description. Everything 
 
 ## Installing a development build
 
-`tools/install-dev.cmd` (or `pwsh tools/install-dev.ps1`) builds the working tree the way a release does and installs it into `CELLA_HOME` as the `-dev` version in `version.txt`, replacing the one there. It also replaces the launcher, fetches any missing components, and stops processes running from that version's folder, such as an editor's language server. Projects without a `CellaVersion` pin use it as long as no newer release is installed.
+`tools/install-dev.cmd` (or `pwsh tools/install-dev.ps1`) builds the working tree the way a release does and installs it into `CELVI_HOME` as the `-dev` version in `version.txt`, replacing the one there. It also replaces the launcher, fetches any missing components, and stops processes running from that version's folder, such as an editor's language server. Projects without a `CelviVersion` pin use it as long as no newer release is installed.
 
 ## Releasing
 
@@ -55,7 +55,7 @@ To build a component on its own, run:
 
 The `linux-x64` LLVM (`-Kind llvm -Name linux-x64`) only builds on Linux.
 
-To fill a folder with the components for development builds, run this and set `CELLA_HOME` to the folder:
+To fill a folder with the components for development builds, run this and set `CELVI_HOME` to the folder:
 
 ```
 ./tools/fetch-components.ps1 -Output <folder>
@@ -68,7 +68,7 @@ It uses published archives where they exist and runs the recipes for the rest.
 1. Pin the upstream files in `tools/components/Upstream.ps1`.
 2. Write `tools/components/<target>.ps1`. It takes `-Output` (the folder to fill) and `-Work` (a cache for downloads), and copies the libraries and their licenses into `-Output`.
 3. Add `"<target>": "<next release>"` under `toolchains` in `components.json`.
-4. In `Cella.Compiler`:
+4. In `Celvi.Compiler`:
    - accept the name in `TargetTriple.Parse`;
    - add a `Toolchain` subclass in `Linking`, mapped in `Toolchain.FromTargetTriple`;
    - list the target in the `--target` usage text.

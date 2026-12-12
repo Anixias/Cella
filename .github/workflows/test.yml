@@ -51,5 +51,5 @@ jobs:
       - name: Run the suites
         shell: pwsh
         env:
-          CELLA_HOME: ${{ github.workspace }}/toolchain
-        run: dotnet test --project src/csharp/Cella.Tests -c ${{ matrix.configuration }}
+          CELVI_HOME: ${{ github.workspace }}/toolchain
+        run: dotnet test --project src/csharp/Celvi.Tests -c ${{ matrix.configuration }}

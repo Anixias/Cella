@@ -1,0 +1,27 @@
+﻿using Celvi.Core.Text;
+
+namespace Celvi.Core.Syntax.Nodes;
+
+public sealed class ForStatementNode
+(
+	SourceLocation sourceLocation,
+	Token binding,
+	IExpressionNode source,
+	Token? rangeOperator,
+	IExpressionNode? end,
+	IStatementNode body,
+	Token? label
+) : IStatementNode
+{
+	public SourceLocation SourceLocation { get; } = sourceLocation;
+	public Token Keyword { get; init; }
+	public Token? In { get; init; }
+	public Token Binding { get; } = binding;
+	public ForIndexNode? Index { get; init; }
+	public Token? BindingMode { get; init; }
+	public IExpressionNode Source { get; } = source;
+	public Token? RangeOperator { get; } = rangeOperator;
+	public IExpressionNode? End { get; } = end;
+	public IStatementNode Body { get; } = body;
+	public Token? Label { get; } = label;
+}

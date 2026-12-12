@@ -1,13 +1,13 @@
 ﻿<Project>
 
   <PropertyGroup>
-    <CellaHome>$(CELLA_HOME)</CellaHome>
-    <CellaHome Condition="'$(CellaHome)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">C:\cella</CellaHome>
-    <CellaHome Condition="'$(CellaHome)' == ''">$(HOME)/.cella</CellaHome>
-    <UsesCellaComponents Condition="'$(CellaComponentLayout)' != 'true' and Exists('$(CellaHome)')">true</UsesCellaComponents>
+    <CelviHome>$(CELVI_HOME)</CelviHome>
+    <CelviHome Condition="'$(CelviHome)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">C:\celvi</CelviHome>
+    <CelviHome Condition="'$(CelviHome)' == ''">$(HOME)/.celvi</CelviHome>
+    <UsesCelviComponents Condition="'$(CelviComponentLayout)' != 'true' and Exists('$(CelviHome)')">true</UsesCelviComponents>
   </PropertyGroup>
 
-  <UsingTask TaskName="ResolveCellaComponents" TaskFactory="RoslynCodeTaskFactory"
+  <UsingTask TaskName="ResolveCelviComponents" TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <Home ParameterType="System.String" Required="true"/>
@@ -28,7 +28,7 @@ if (!string.IsNullOrEmpty(LlvmDirectory))
 }
 else if (Host != BuildHost)
 {
-	Log.LogError($"'{Home}' holds LLVM for '{BuildHost}' only; set CellaLlvmDirectory to an LLVM for '{Host}'");
+	Log.LogError($"'{Home}' holds LLVM for '{BuildHost}' only; set CelviLlvmDirectory to an LLVM for '{Host}'");
 }
 else if (FindVersions("llvm").TryGetValue(Host, out var llvm))
 {
@@ -73,27 +73,27 @@ void AddComponent(string directory, string link)
     </Task>
   </UsingTask>
 
-  <Target Name="ResolveCellaComponents" Condition="'$(UsesCellaComponents)' == 'true'">
-    <ResolveCellaComponents Home="$(CellaHome)"
+  <Target Name="ResolveCelviComponents" Condition="'$(UsesCelviComponents)' == 'true'">
+    <ResolveCelviComponents Home="$(CelviHome)"
                             VersionsFile="$(MSBuildThisFileDirectory)..\..\components.json"
                             Host="$([MSBuild]::ValueOrDefault('$(RuntimeIdentifier)', '$(NETCoreSdkRuntimeIdentifier)'))"
                             BuildHost="$(NETCoreSdkRuntimeIdentifier)"
-                            LlvmDirectory="$(CellaLlvmDirectory)">
-      <Output TaskParameter="LlvmDirectory" PropertyName="CellaLlvmDirectory"/>
-      <Output TaskParameter="Files" ItemName="CellaComponentFile"/>
-    </ResolveCellaComponents>
+                            LlvmDirectory="$(CelviLlvmDirectory)">
+      <Output TaskParameter="LlvmDirectory" PropertyName="CelviLlvmDirectory"/>
+      <Output TaskParameter="Files" ItemName="CelviComponentFile"/>
+    </ResolveCelviComponents>
   </Target>
 
-  <Target Name="UseHostLibLLVM" AfterTargets="ResolvePackageAssets" DependsOnTargets="ResolveCellaComponents"
-          Condition="'$(UsesCellaComponents)' == 'true'">
-    <ItemGroup Condition="Exists('$(CellaLlvmDirectory)/libLLVM.so')">
+  <Target Name="UseHostLibLLVM" AfterTargets="ResolvePackageAssets" DependsOnTargets="ResolveCelviComponents"
+          Condition="'$(UsesCelviComponents)' == 'true'">
+    <ItemGroup Condition="Exists('$(CelviLlvmDirectory)/libLLVM.so')">
       <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libLLVM.so'"/>
       <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
                                     Condition="'%(Filename)%(Extension)' == 'libLLVM.so'"/>
     </ItemGroup>
   </Target>
 
-  <Target Name="UseComponentLibLLVM" AfterTargets="ResolvePackageAssets" Condition="'$(CellaComponentLayout)' == 'true'">
+  <Target Name="UseComponentLibLLVM" AfterTargets="ResolvePackageAssets" Condition="'$(CelviComponentLayout)' == 'true'">
     <ItemGroup>
       <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
                             Condition="'%(Filename)%(Extension)' == 'libLLVM.so' or '%(Filename)%(Extension)' == 'LLVM-C.dll'"/>

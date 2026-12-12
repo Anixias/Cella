@@ -1,23 +1,23 @@
 #Requires -Version 7
 param(
-	[string] $Work = (Join-Path ([IO.Path]::GetTempPath()) 'cella-install-dev')
+	[string] $Work = (Join-Path ([IO.Path]::GetTempPath()) 'celvi-install-dev')
 )
 
 . "$PSScriptRoot/Release.Common.ps1"
 
-$version = Get-CellaVersion
+$version = Get-CelviVersion
 if (-not $version.EndsWith('-dev')) {
 	throw "version.txt says $version; only -dev versions are installed from source"
 }
 
 $hostName = Get-HostName
-$cellaHome = Get-CellaHome
-$versionDirectory = Join-Path $cellaHome $version
-$launcherPath = Join-Path $cellaHome "cella$($Hosts[$hostName].Executable)"
+$celviHome = Get-CelviHome
+$versionDirectory = Join-Path $celviHome $version
+$launcherPath = Join-Path $celviHome "celvi$($Hosts[$hostName].Executable)"
 $output = Join-Path $Work 'dist'
 
 & "$PSScriptRoot/build-version.ps1" -Output $output -Work (Join-Path $Work 'build')
-& "$PSScriptRoot/fetch-components.ps1" -Output $cellaHome -Work (Join-Path $Work 'components')
+& "$PSScriptRoot/fetch-components.ps1" -Output $celviHome -Work (Join-Path $Work 'components')
 
 $running = Get-Process | Where-Object {
 	$_.Path -and $_.Path.StartsWith($versionDirectory + [IO.Path]::DirectorySeparatorChar,
@@ -32,7 +32,7 @@ foreach ($process in $running) {
 
 Expand-Asset -Path (Join-Path $output (Get-VersionAsset -Version $version -HostName $hostName)) `
 	-Destination $versionDirectory
-Write-Host "Installed Cella $version into $versionDirectory"
+Write-Host "Installed Celvi $version into $versionDirectory"
 
 if (Test-Path $launcherPath) {
 	Move-Item -Force $launcherPath "$launcherPath.old"

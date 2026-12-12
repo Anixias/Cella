@@ -1,0 +1,36 @@
+﻿using System.Collections.Immutable;
+using Celvi.Core.Text;
+
+namespace Celvi.Core.Syntax.Nodes;
+
+public sealed class LambdaExpressionNode
+(
+	Token keyword,
+	IEnumerable<LambdaParameterNode> parameters,
+	ITypeNode? returnType,
+	IExpressionNode? expressionBody,
+	BlockStatementNode? blockBody,
+	SourceLocation sourceLocation
+) : IExpressionNode
+{
+	public Token Keyword { get; } = keyword;
+	public SourceLocation? EmptyParentheses { get; init; }
+	public ImmutableArray<LambdaParameterNode> Parameters { get; } = parameters.ToImmutableArray();
+	public ITypeNode? ReturnType { get; } = returnType;
+	public IExpressionNode? ExpressionBody { get; } = expressionBody;
+	public BlockStatementNode? BlockBody { get; } = blockBody;
+	public SourceLocation SourceLocation { get; } = sourceLocation;
+	public bool IsContained => false;
+}
+
+public sealed class LambdaParameterNode(Token identifier, ITypeNode? type)
+{
+	public Token Identifier { get; } = identifier;
+	public ITypeNode? Type { get; } = type;
+}
+
+public sealed class LambdaDeclarationNode(LambdaExpressionNode lambda) : IDeclarationNode
+{
+	public LambdaExpressionNode Lambda { get; } = lambda;
+	public SourceLocation SourceLocation => Lambda.Keyword.SourceLocation;
+}

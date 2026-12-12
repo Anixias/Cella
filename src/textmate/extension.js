@@ -6,27 +6,27 @@ const path = require("path");
 const { register } = require("./projects");
 
 const cppTools = "ms-vscode.cpptools";
-const configurationKey = "cella.configuration";
+const configurationKey = "celvi.configuration";
 let client;
 let output;
 let state;
 let configurationItem;
 
 async function activate(context) {
-	output = vscode.window.createOutputChannel("Cella");
+	output = vscode.window.createOutputChannel("Celvi");
 	state = context.workspaceState;
 	configurationItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
-	configurationItem.command = "cella.selectConfiguration";
-	configurationItem.tooltip = "Cella build configuration";
+	configurationItem.command = "celvi.selectConfiguration";
+	configurationItem.tooltip = "Celvi build configuration";
 	showConfiguration();
 	context.subscriptions.push(
 		output,
 		configurationItem,
-		vscode.debug.registerDebugConfigurationProvider("cella", new DebugConfigurationProvider(context.extensionPath)),
-		vscode.languages.registerCodeLensProvider({ language: "cella" }, new RunLensProvider()),
-		vscode.tasks.registerTaskProvider("cella", new BuildTaskProvider()),
-		vscode.commands.registerCommand("cella.start", startProgram),
-		vscode.commands.registerCommand("cella.selectConfiguration", selectConfiguration),
+		vscode.debug.registerDebugConfigurationProvider("celvi", new DebugConfigurationProvider(context.extensionPath)),
+		vscode.languages.registerCodeLensProvider({ language: "celvi" }, new RunLensProvider()),
+		vscode.tasks.registerTaskProvider("celvi", new BuildTaskProvider()),
+		vscode.commands.registerCommand("celvi.start", startProgram),
+		vscode.commands.registerCommand("celvi.selectConfiguration", selectConfiguration),
 		vscode.workspace.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration("launch"))
 				configurationChanged();
@@ -34,10 +34,10 @@ async function activate(context) {
 	);
 
 	const projects = register(context, () => client, {
-		cellaCommand,
+		celviCommand,
 		findProject,
 		startProgram,
-		buildTask: project => new BuildTaskProvider().createTask({ type: "cella", project },
+		buildTask: project => new BuildTaskProvider().createTask({ type: "celvi", project },
 			vscode.workspace.getWorkspaceFolder(vscode.Uri.file(project)) ?? vscode.TaskScope.Workspace)
 	});
 
@@ -45,13 +45,13 @@ async function activate(context) {
 	const options = { cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath };
 	const server = configured
 		? { command: configured, transport: TransportKind.stdio, options }
-		: { command: cellaCommand(), args: ["lsp"], transport: TransportKind.stdio, options };
+		: { command: celviCommand(), args: ["lsp"], transport: TransportKind.stdio, options };
 
-	client = new LanguageClient("cella", "Cella", server, {
+	client = new LanguageClient("celvi", "Celvi", server, {
 		initializationOptions: () => ({ configuration: serverConfiguration(activeConfiguration()) }),
 		documentSelector: [
-			{ scheme: "file", language: "cella" },
-			{ scheme: "file", language: "cella-project" }
+			{ scheme: "file", language: "celvi" },
+			{ scheme: "file", language: "celvi-project" }
 		],
 		synchronize: {
 			fileEvents: vscode.workspace.createFileSystemWatcher("**/*.{ce,celp}")
@@ -70,7 +70,7 @@ async function activate(context) {
 		protectLibrary(vscode.window.activeTextEditor);
 		await projects.refresh();
 	} catch (error) {
-		vscode.window.showErrorMessage(`Couldn't start the Cella language server '${server.command}': ${error.message}`);
+		vscode.window.showErrorMessage(`Couldn't start the Celvi language server '${server.command}': ${error.message}`);
 	}
 }
 
@@ -89,11 +89,11 @@ function deactivate() {
 }
 
 function setting(name) {
-	return vscode.workspace.getConfiguration("cella").get(name);
+	return vscode.workspace.getConfiguration("celvi").get(name);
 }
 
-function cellaCommand() {
-	return setting("path") || "cella";
+function celviCommand() {
+	return setting("path") || "celvi";
 }
 
 function findProject(file) {
@@ -140,9 +140,9 @@ function build(project, release, entry, flags) {
 	const directory = path.dirname(project);
 	const name = projectName(project);
 	const args = buildArguments(project, release, entry, flags);
-	output.appendLine(`> ${cellaCommand()} ${args.join(" ")}`);
+	output.appendLine(`> ${celviCommand()} ${args.join(" ")}`);
 	return new Promise(resolve => {
-		const child = childProcess.spawn(cellaCommand(), args, { cwd: directory });
+		const child = childProcess.spawn(celviCommand(), args, { cwd: directory });
 		let text = "";
 		const collect = chunk => {
 			const piece = chunk.toString("utf8");
@@ -180,7 +180,7 @@ class DebugConfigurationProvider {
 
 		const active = activeConfiguration();
 		return {
-			type: "cella",
+			type: "celvi",
 			request: "launch",
 			name: projectName(project),
 			project,
@@ -194,7 +194,7 @@ class DebugConfigurationProvider {
 		if (!debuggers) {
 			const install = "Install";
 			if (await vscode.window.showErrorMessage(
-				"Running Cella programs needs Microsoft's C/C++ extension.", install) === install)
+				"Running Celvi programs needs Microsoft's C/C++ extension.", install) === install)
 				await vscode.commands.executeCommand("workbench.extensions.installExtension", cppTools);
 
 			return undefined;
@@ -202,7 +202,7 @@ class DebugConfigurationProvider {
 
 		const project = configuration.project && path.resolve(folder?.uri.fsPath ?? "", configuration.project);
 		if (!project || !fs.existsSync(project)) {
-			vscode.window.showErrorMessage(`Cella project '${configuration.project ?? ""}' not found`);
+			vscode.window.showErrorMessage(`Celvi project '${configuration.project ?? ""}' not found`);
 			return undefined;
 		}
 
@@ -235,7 +235,7 @@ class DebugConfigurationProvider {
 				externalConsole: false,
 				setupCommands: [
 					{ text: "-enable-pretty-printing", ignoreFailures: true },
-					{ text: `source ${path.join(this.extensionPath, "debug", "cella_gdb.py")}`, ignoreFailures: true }
+					{ text: `source ${path.join(this.extensionPath, "debug", "celvi_gdb.py")}`, ignoreFailures: true }
 				]
 			};
 	}
@@ -245,7 +245,7 @@ function startProgram(project, entry, noDebug) {
 	const folder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(project));
 	const active = activeConfiguration();
 	return vscode.debug.startDebugging(folder, {
-		type: "cella",
+		type: "celvi",
 		request: "launch",
 		name: entry ?? projectName(project),
 		project,
@@ -258,7 +258,7 @@ function startProgram(project, entry, noDebug) {
 function launchConfigurations() {
 	return (vscode.workspace.workspaceFolders ?? []).flatMap(folder =>
 		(vscode.workspace.getConfiguration("launch", folder.uri).get("configurations") ?? [])
-			.filter(configuration => configuration.type === "cella" && typeof configuration.name === "string"));
+			.filter(configuration => configuration.type === "celvi" && typeof configuration.name === "string"));
 }
 
 function activeConfiguration() {
@@ -290,7 +290,7 @@ function showConfiguration() {
 
 function configurationChanged() {
 	showConfiguration();
-	client?.sendNotification("cella/configuration", serverConfiguration(activeConfiguration()));
+	client?.sendNotification("celvi/configuration", serverConfiguration(activeConfiguration()));
 }
 
 async function selectConfiguration() {
@@ -317,7 +317,7 @@ class RunLensProvider {
 		if (!project || !client)
 			return [];
 
-		const runnables = await client.sendRequest("cella/runnables", {
+		const runnables = await client.sendRequest("celvi/runnables", {
 			textDocument: { uri: document.uri.toString() }
 		}).catch(() => []);
 
@@ -326,8 +326,8 @@ class RunLensProvider {
 			const range = client.protocol2CodeConverter.asRange(runnable.range);
 			const entry = runnable.main ? undefined : runnable.name;
 			return [
-				new vscode.CodeLens(range, { title: "Run", command: "cella.start", arguments: [project, entry, true] }),
-				new vscode.CodeLens(range, { title: "Debug", command: "cella.start", arguments: [project, entry, false] })
+				new vscode.CodeLens(range, { title: "Run", command: "celvi.start", arguments: [project, entry, true] }),
+				new vscode.CodeLens(range, { title: "Debug", command: "celvi.start", arguments: [project, entry, false] })
 			];
 		});
 	}
@@ -336,7 +336,7 @@ class RunLensProvider {
 class BuildTaskProvider {
 	async provideTasks() {
 		const projects = await vscode.workspace.findFiles("**/*.celp", "**/obj/**");
-		return projects.map(uri => this.createTask({ type: "cella", project: uri.fsPath },
+		return projects.map(uri => this.createTask({ type: "celvi", project: uri.fsPath },
 			vscode.workspace.getWorkspaceFolder(uri) ?? vscode.TaskScope.Workspace));
 	}
 
@@ -346,8 +346,8 @@ class BuildTaskProvider {
 
 	createTask(definition, scope) {
 		const project = path.resolve(scope?.uri?.fsPath ?? "", definition.project);
-		const task = new vscode.Task(definition, scope, `build ${projectName(project)}`, "cella",
-			new vscode.ProcessExecution(cellaCommand(), buildArguments(project, definition.release),
+		const task = new vscode.Task(definition, scope, `build ${projectName(project)}`, "celvi",
+			new vscode.ProcessExecution(celviCommand(), buildArguments(project, definition.release),
 				{ cwd: path.dirname(project) }));
 
 		task.group = vscode.TaskGroup.Build;

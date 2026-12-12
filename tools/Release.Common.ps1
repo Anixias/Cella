@@ -2,19 +2,19 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Repository = Split-Path -Parent $PSScriptRoot
-$IndexUrl = 'https://anixias.github.io/Cella/index.json'
-$ReleaseUrl = 'https://github.com/Anixias/Cella/releases/download'
+$IndexUrl = 'https://get.celvi-lang.org/index.json'
+$ReleaseUrl = 'https://github.com/celvi-lang/celvi/releases/download'
 $Hosts = [ordered]@{
 	'win-x64' = @{ Archive = '.zip'; Executable = '.exe' }
 	'linux-x64' = @{ Archive = '.tar.gz'; Executable = '' }
 }
 
-function Get-CellaVersion {
+function Get-CelviVersion {
 	(Get-Content (Join-Path $Repository 'version.txt') -Raw).Trim()
 }
 
-function Get-CellaHome {
-	if ($env:CELLA_HOME) { $env:CELLA_HOME } elseif ($IsWindows) { 'C:\cella' } else { Join-Path $HOME '.cella' }
+function Get-CelviHome {
+	if ($env:CELVI_HOME) { $env:CELVI_HOME } elseif ($IsWindows) { 'C:\celvi' } else { Join-Path $HOME '.celvi' }
 }
 
 function Get-ComponentVersions {
@@ -42,7 +42,7 @@ function Get-Component {
 }
 
 function Get-HostName {
-	$os = if ($IsWindows) { 'win' } elseif ($IsLinux) { 'linux' } else { throw "Cella doesn't build on this operating system" }
+	$os = if ($IsWindows) { 'win' } elseif ($IsLinux) { 'linux' } else { throw "Celvi doesn't build on this operating system" }
 	"$os-$([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())"
 }
 
@@ -56,7 +56,7 @@ function Test-NotFound {
 function Get-VersionAsset {
 	param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [string] $HostName)
 
-	"cella-$Version-$HostName$($Hosts[$HostName].Archive)"
+	"celvi-$Version-$HostName$($Hosts[$HostName].Archive)"
 }
 
 function Get-ComponentRecipe {
@@ -84,7 +84,7 @@ function Get-ComponentAsset {
 function Get-LauncherAsset {
 	param([Parameter(Mandatory)] [string] $HostName)
 
-	"cella-launcher-$HostName$($Hosts[$HostName].Executable)"
+	"celvi-launcher-$HostName$($Hosts[$HostName].Executable)"
 }
 
 function Get-Tar {

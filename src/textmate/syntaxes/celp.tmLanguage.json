@@ -1,6 +1,6 @@
 {
 	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-	"name": "Cella Project",
+	"name": "Celvi Project",
 	"scopeName": "source.celp",
 	"fileTypes": ["celp"],
 	"patterns": [

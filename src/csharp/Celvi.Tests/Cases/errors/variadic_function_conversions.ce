@@ -1,0 +1,31 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+View[T]: rec
+{
+	data: pvt ptr[T]
+	length: pvt set usize
+
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+}
+
+sum: fun(...values: View[i32]) -> i32 => 0
+plain: fun(values: View[i32]) -> i32 => 0
+
+main: fun -> i32
+{
+	val packed: fun[View[i32] -> i32] = sum
+	val unpacked: fun[...View[i32] -> i32] = plain
+	val fixed: ext fun[cstr -> i32] = printf
+	val celvi: fun[cstr, ...View[i32] -> i32] = printf
+	val lambda: fun[...View[i32] -> i32] = fun(values: i32) => values
+	ret 0
+}

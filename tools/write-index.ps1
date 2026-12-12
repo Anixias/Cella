@@ -8,7 +8,7 @@ param(
 
 . "$PSScriptRoot/Release.Common.ps1"
 
-$version = Get-CellaVersion
+$version = Get-CelviVersion
 if (-not $BaseUrl) {
 	$BaseUrl = "$ReleaseUrl/v$version"
 }
@@ -81,7 +81,7 @@ $manifest = [ordered]@{
 	toolchains = $components.toolchains
 }
 
-$manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $Assets 'cella-manifest.json')
+$manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $Assets 'celvi-manifest.json')
 $index.versions[$version] = $manifest
 if ($version -notmatch '-') {
 	$index.channels.stable = $version
@@ -91,4 +91,4 @@ if ($version -notmatch '-') {
 New-Item -ItemType Directory -Force $Site | Out-Null
 $index | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $Site 'index.json')
 Copy-Item (Join-Path $PSScriptRoot 'install/install.ps1'), (Join-Path $PSScriptRoot 'install/install.sh') $Site
-Write-Host "Wrote cella-manifest.json and index.json for Cella $version"
+Write-Host "Wrote celvi-manifest.json and index.json for Celvi $version"

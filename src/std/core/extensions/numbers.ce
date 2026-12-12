@@ -3,7 +3,7 @@
 use std.mem.Bitcast
 use std.num.[Float, SignedInteger, Transcendental, UnsignedInteger]
 
-// TODO Port these to Cella to guarantee exact computation on all platforms
+// TODO Port these to Celvi to guarantee exact computation on all platforms
 pvt ext
 {
 	sqrtF32: ext("sqrtf") fun(x: f32) -> f32

@@ -1,0 +1,22 @@
+﻿using System.Collections.Immutable;
+using Celvi.Core.Text;
+
+namespace Celvi.Core.Syntax.Nodes;
+
+public sealed class FunctionTypeNode
+(
+	SourceLocation sourceLocation,
+	Token keyword,
+	bool isExternal,
+	IEnumerable<ITypeNode> parameterTypes,
+	ITypeNode? returnType
+) : ITypeNode
+{
+	public SourceLocation SourceLocation { get; } = sourceLocation;
+	public Token Keyword { get; } = keyword;
+	public bool IsExternal { get; } = isExternal;
+	public ImmutableArray<ITypeNode> ParameterTypes { get; } = parameterTypes.ToImmutableArray();
+	public ITypeNode? ReturnType { get; } = returnType;
+	public ImmutableArray<Token?> Ellipses { get; init; } = [];
+	public Token? Variadic { get; init; }
+}

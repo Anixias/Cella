@@ -43,7 +43,7 @@ ext
 	fflush: fun(stream: ptr) -> i32
 }
 
-panicHook: pub ext("cellaStdPanic") fun(locData: ptr[u8], locLength: usize) -> never
+panicHook: pub ext("celviStdPanic") fun(locData: ptr[u8], locLength: usize) -> never
 {
 	val location = str(locData, locLength)
 	
@@ -54,7 +54,7 @@ panicHook: pub ext("cellaStdPanic") fun(locData: ptr[u8], locLength: usize) -> n
 	crash()
 }
 
-panicMessageHook: pub ext("cellaStdPanicMsg") fun(msgData: ptr[u8], msgLength: usize, locData: ptr[u8],
+panicMessageHook: pub ext("celviStdPanicMsg") fun(msgData: ptr[u8], msgLength: usize, locData: ptr[u8],
 	locLength: usize) -> never
 {
 	val location = str(locData, locLength)

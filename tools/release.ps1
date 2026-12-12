@@ -103,7 +103,7 @@ function Get-NextVersion {
 
 function Invoke-Prepare {
 	Assert-ReadyToRelease
-	$current = Get-CellaVersion
+	$current = Get-CelviVersion
 	if ($current -notmatch '-dev$') {
 		throw "version.txt already holds the release version $current; finish it with 'release.ps1 publish'"
 	}
@@ -155,7 +155,7 @@ function Invoke-Prepare {
 
 function Invoke-Publish {
 	Assert-ReadyToRelease
-	$release = Get-CellaVersion
+	$release = Get-CelviVersion
 	if ($release -match '-dev$' -or $release -notmatch $VersionPattern) {
 		throw "version.txt holds $release; run 'release.ps1 prepare' first"
 	}
@@ -179,7 +179,7 @@ function Invoke-Publish {
 		}
 	}
 
-	Invoke-Git tag -a $tagName -m "Cella $release" | Out-Null
+	Invoke-Git tag -a $tagName -m "Celvi $release" | Out-Null
 	Invoke-Git push --atomic $Remote $Branch $tagName | Out-Null
 	Write-Host "Tagged and pushed $tagName; GitHub is building the release"
 
@@ -198,7 +198,7 @@ function Invoke-Verify {
 		throw 'verify needs -Tag'
 	}
 
-	$release = Get-CellaVersion
+	$release = Get-CelviVersion
 	if ($Tag -ne "v$release") {
 		throw "The tag $Tag doesn't match version.txt ($release)"
 	}

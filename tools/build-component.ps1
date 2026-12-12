@@ -3,7 +3,7 @@ param(
 	[Parameter(Mandatory)] [ValidateSet('llvm', 'toolchains')] [string] $Kind,
 	[Parameter(Mandatory)] [string] $Name,
 	[Parameter(Mandatory)] [string] $Output,
-	[string] $Work = (Join-Path ([IO.Path]::GetTempPath()) 'cella-components')
+	[string] $Work = (Join-Path ([IO.Path]::GetTempPath()) 'celvi-components')
 )
 
 . "$PSScriptRoot/Release.Common.ps1"

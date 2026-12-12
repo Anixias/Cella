@@ -1,8 +1,0 @@
-﻿using Cella.Core.Text;
-
-namespace Cella.Core.Syntax.Nodes;
-
-public interface ISyntaxNode
-{
-	SourceLocation SourceLocation { get; }
-}

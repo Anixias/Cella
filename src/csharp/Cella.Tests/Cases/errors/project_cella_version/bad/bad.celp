@@ -1,4 +1,0 @@
-OutputType = "StaticLibrary"
-StandardLibrary = "None"
-SystemLinkPreference = "Dynamic"
-CellaVersion = "1.2"
