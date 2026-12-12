@@ -1,85 +1,86 @@
 ﻿mod std.fmt
 
-use std.[Result, View]
+use std.Result
 use std.cmp.Eq
 use std.io.IoError
-use std.text.[CString, Encoding, String, Text, Utf8, untilZero]
+use std.mem.Bitcast
+use std.text.[CString, Encoding, String, Text, untilZero]
 
 i8: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i16: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i32: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i64: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 i128: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, self)
 }
 
 isize: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
 }
 
 u8: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u16: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u32: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u64: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
 }
 
 u128: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, self, false)
 }
 
 usize: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
+}
+
+f32: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] =>
+		writeFloat(out, FloatParts(u64(Bitcast[f32, u32](self).to), 23, 8))
+}
+
+f64: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] =>
+		writeFloat(out, FloatParts(Bitcast[f64, u64](self).to, 52, 11))
 }
 
 bool: impl Display
 {
-	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeLimited(out, match self
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => out.write(match self
 	{
 		true => "true"
 		else => "false"
@@ -93,7 +94,7 @@ char: impl Display
 
 str: impl Display
 {
-	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeLimited(out, self)
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => out.write(self)
 }
 
 cstr: impl Display
@@ -104,13 +105,12 @@ cstr: impl Display
 			ret ok
 		
 		val bytes = untilZero(ptr[u8](self))
-		ret writeLimited(out, str(bytes.data, bytes.length))
+		ret out.write(str(bytes.data, bytes.length))
 	}
 }
 
 ptr: impl Display
 {
-	alignment: get(self) -> Align => right
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeAddress(out, usize(self))
 }
 
@@ -133,99 +133,6 @@ writeSigned: pvt fun(out: ptr[Formatter], value: i128) -> Result[IoError] => mat
 {
 	true => writeInteger(out, u128(-(value + 1)) + 1, true)
 	else => writeInteger(out, u128(value), false)
-}
-
-writeInteger: pvt fun(out: ptr[Formatter], magnitude: u128, isNegative: bool) -> Result[IoError]
-{
-	val spec = @out.spec
-	val radix: u64 = match spec.kind
-	{
-		"x", "X" => 16
-		"b" => 2
-		"o" => 8
-		else => 10
-	}
-	
-	var digits: array[u8, 128]
-	var count: usize = 0
-	var wide = magnitude
-	while wide > u128(u64.maxValue)
-	{
-		digits[count] = digitOf(u64(wide % u128(radix)), spec.kind)
-		wide /= u128(radix)
-		count += 1
-	}
-	
-	var narrow = u64(wide)
-	loop
-	{
-		digits[count] = digitOf(narrow % radix, spec.kind)
-		narrow /= radix
-		count += 1
-		if narrow == 0
-			break
-	}
-	
-	var text: array[u8, 160]
-	var length: usize = 0
-	if isNegative
-	{
-		text[0] = '-'u8
-		length = 1
-	}
-	else if spec.sign is always
-	{
-		text[0] = '+'u8
-		length = 1
-	}
-	else if spec.sign is space
-	{
-		text[0] = ' 'u8
-		length = 1
-	}
-	
-	if spec.isAlternate && radix != 10
-	{
-		text[length] = '0'u8
-		text[length + 1] = match spec.kind
-		{
-			"X" => 'X'u8
-			"b" => 'b'u8
-			"o" => 'o'u8
-			else => 'x'u8
-		}
-		
-		length += 2
-	}
-	
-	if spec.isZeroPadded && spec.width is some(val width) && width > length + count
-	{
-		var zeros = width - length - count
-		if zeros > text.length - length - count
-			zeros = text.length - length - count
-		
-		for _ in 0..zeros
-		{
-			text[length] = '0'u8
-			length += 1
-		}
-	}
-	
-	for i in 0..count
-		text[length + i] = digits[count - 1 - i]
-	
-	ret out.write(str(@text, length + count))
-}
-
-digitOf: pvt fun(digit: u64, kind: str) -> u8
-{
-	if digit < 10
-		ret '0'u8 + u8(digit)
-	
-	if kind == "X"
-		ret 'A'u8 + u8(digit - 10)
-	
-	ret 'a'u8 + u8(digit - 10)
 }
 
 writeAddress: pvt fun(out: ptr[Formatter], address: usize) -> Result[IoError]
@@ -251,40 +158,10 @@ writeAddress: pvt fun(out: ptr[Formatter], address: usize) -> Result[IoError]
 	ret out.write(str(@text, 2 + count))
 }
 
-writeLimited: pvt fun(out: ptr[Formatter], text: str) -> Result[IoError]
-{
-	if !out.spec.precision.hasValue
-		ret out.write(text)
-	
-	val limit = out.spec.precision.unwrap()
-	
-	val bytes = View[u8](text.data, text.byteLength)
-	var end: usize = 0
-	var taken: usize = 0
-	while end < bytes.length && taken < limit
-	{
-		var codePoint: char
-		var count: usize
-		Utf8.tryDecode(bytes.slice(end, bytes.length), @codePoint, @count)
-		end += count
-		taken += 1
-	}
-	
-	ret out.write(str(text.data, end))
-}
-
 writeText[E: Encoding[T]]: pvt fun(out: ptr[Formatter], text: Text[E]) -> Result[IoError]
 {
-	val limit = out.spec.precision.valueOr(usize.maxValue)
-	var taken: usize = 0
 	for character in text.chars()
-	{
-		if taken == limit
-			break
-		
 		out.write(character)?
-		taken += 1
-	}
 	
 	ret ok
 }

@@ -52,28 +52,17 @@ CharCounter: pvt rec impl TextWrite
 writeValue: pvt fun(out: ptr[dyn[TextWrite]], value: imm[dyn[Display]], text: str) -> Result[IoError]
 {
 	val spec = Spec(text)
-	if !spec.width.hasValue
+	var padding = 0usize
+	if spec.width > 0
 	{
-		var formatter = Formatter(out, spec)
-		ret value.display(@formatter)
-	}
-	
-	val width = spec.width.unwrap()
-	
-	var counter = CharCounter(0)
-	{
+		var counter = CharCounter(0)
 		var measuring = Formatter(@counter, spec)
 		value.display(@measuring)?
+		if counter.count < spec.width
+			padding = spec.width - counter.count
 	}
 	
-	if counter.count >= width
-	{
-		var formatter = Formatter(out, spec)
-		ret value.display(@formatter)
-	}
-	
-	val padding = width - counter.count
-	val before = match spec.align.valueOr(value.alignment)
+	val before = match spec.align
 	{
 		left => 0
 		right => padding

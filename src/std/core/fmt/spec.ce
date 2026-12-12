@@ -10,25 +10,17 @@ Align: pub enum
 	center
 }
 
-Sign: pub enum
-{
-	negativeOnly
-	always
-	space
-}
-
 Spec: pub rec
 {
 	text: pvt set str
 	isStandard: pvt set bool
 	fill: pvt set char
-	align: pvt set Option[Align]
-	sign: pvt set Sign
+	align: pvt set Align
+	width: pvt set usize
+	isSignShown: pvt set bool
 	isAlternate: pvt set bool
-	isZeroPadded: pvt set bool
-	width: pvt set Option[usize]
-	precision: pvt set Option[usize]
 	kind: pvt set str
+	digits: pvt set Option[usize]
 	
 	new: op(text: str)
 	{
@@ -39,13 +31,12 @@ Spec: pub rec
 		if !self.isStandard
 		{
 			self.fill = ' '
-			self.align = none
-			self.sign = negativeOnly
+			self.align = left
+			self.width = 0
+			self.isSignShown = false
 			self.isAlternate = false
-			self.isZeroPadded = false
-			self.width = none
-			self.precision = none
 			self.kind = ""
+			self.digits = none
 		}
 	}
 	
@@ -59,38 +50,30 @@ Spec: pub rec
 			alignmentOf(bytes[firstLength]) is some(val fillAlign)
 		{
 			self.fill = first
-			self.align = some(fillAlign)
+			self.align = fillAlign
 			position = firstLength + 1
 		}
 		else if !bytes.isEmpty && alignmentOf(bytes[0]) is some(val align)
 		{
-			self.align = some(align)
+			self.align = align
 			position = 1
 		}
 		
-		if position < bytes.length
+		if position > 0
 		{
-			match bytes[position]
-			{
-				'+'u8 =>
-				{
-					self.sign = always
-					position += 1
-				}
-				'-'u8 =>
-				{
-					self.sign = negativeOnly
-					position += 1
-				}
-				' 'u8 =>
-				{
-					self.sign = space
-					position += 1
-				}
-				else =>
-				{
-				}
-			}
+			if position >= bytes.length || !isDigit(bytes[position])
+				ret false
+			
+			if readNumber(bytes, @position) is some(val width)
+				self.width = width
+			else
+				ret false
+		}
+		
+		if position < bytes.length && bytes[position] == '+'u8
+		{
+			self.isSignShown = true
+			position += 1
 		}
 		
 		if position < bytes.length && bytes[position] == '#'u8
@@ -99,43 +82,20 @@ Spec: pub rec
 			position += 1
 		}
 		
-		if position < bytes.length && bytes[position] == '0'u8
-		{
-			self.isZeroPadded = true
-			position += 1
-		}
-		
-		if position < bytes.length && isDigit(bytes[position])
-		{
-			if readNumber(bytes, @position) is some(val width)
-				self.width = some(width)
-			else
-				ret false
-		}
-		
-		if position < bytes.length && bytes[position] == '.'u8
-		{
-			position += 1
-			if position >= bytes.length || !isDigit(bytes[position])
-				ret false
-			
-			if readNumber(bytes, @position) is some(val precision)
-				self.precision = some(precision)
-			else
-				ret false
-		}
-		
 		val kindStart = position
-		while position < bytes.length
-		{
-			if !isLetter(bytes[position])
-				ret false
-			
+		while position < bytes.length && isLetter(bytes[position])
 			position += 1
+		
+		self.kind = str(self.text.data + kindStart, position - kindStart)
+		if position > kindStart && position < bytes.length && isDigit(bytes[position])
+		{
+			if readNumber(bytes, @position) is some(val digits)
+				self.digits = some(digits)
+			else
+				ret false
 		}
 		
-		self.kind = str(self.text.data + kindStart, bytes.length - kindStart)
-		ret true
+		ret position == bytes.length
 	}
 }
 

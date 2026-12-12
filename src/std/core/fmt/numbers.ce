@@ -1,0 +1,215 @@
+﻿mod std.fmt
+
+use std.Result
+use std.io.IoError
+
+longestFraction: pvt const usize = 1074
+
+NumberWriter: pvt rec
+{
+	out: ptr[Formatter]
+	text: array[u8, 128]
+	length: usize
+	
+	new: op(out: ptr[Formatter])
+	{
+		self.out = out
+	}
+	
+	write: fun(mut self, byte: u8) -> Result[IoError]
+	{
+		if self.length == self.text.length
+			self.flush()?
+		
+		self.text[self.length] = byte
+		self.length += 1
+		ret ok
+	}
+	
+	writeSign: fun(mut self, isNegative: bool) -> Result[IoError]
+	{
+		if isNegative
+			ret self.write('-'u8)
+		
+		if self.out.spec.isSignShown
+			ret self.write('+'u8)
+		
+		ret ok
+	}
+	
+	writeDigits: fun(mut self, value: u128, radix: u64, least: usize) -> Result[IoError]
+	{
+		var reversed: array[u8, 128]
+		val count = splitDigits(value, radix, @reversed)
+		if least > count
+			for _ in count..least
+				self.write('0'u8)?
+		
+		for i in 0..count
+			self.write(digitOf(u64(reversed[count - 1 - i]), self.out.spec.kind))?
+		
+		ret ok
+	}
+	
+	writeFixed: fun(mut self, decimal: ptr[Decimal], fractionLength: usize) -> Result[IoError]
+	{
+		var integerLength = 0usize
+		var zeros = 0usize
+		if decimal.point > 0
+			integerLength = usize(decimal.point)
+		else
+		{
+			zeros = usize(-decimal.point)
+			self.write('0'u8)?
+		}
+		
+		for i in 0..integerLength
+			self.write(decimal.digitAt(i))?
+		
+		if fractionLength > 0
+			self.write('.'u8)?
+		
+		for i in 0..fractionLength
+			self.write(match i < zeros { true => '0'u8, else => decimal.digitAt(integerLength + i - zeros) })?
+		
+		ret ok
+	}
+	
+	writeExponent: fun(mut self, decimal: ptr[Decimal], fractionLength: usize, letter: u8) -> Result[IoError]
+	{
+		self.write(decimal.digitAt(0))?
+		if fractionLength > 0
+			self.write('.'u8)?
+		
+		for i in 0..fractionLength
+			self.write(decimal.digitAt(i + 1))?
+		
+		self.write(letter)?
+		val exponent = decimal.exponent
+		if exponent < 0
+			self.write('-'u8)?
+		
+		ret self.writeDigits(match exponent < 0 { true => u128(-exponent), else => u128(exponent) }, 10, 1)
+	}
+	
+	flush: fun(mut self) -> Result[IoError]
+	{
+		val length = self.length
+		self.length = 0
+		ret self.out.write(str(@self.text, length))
+	}
+}
+
+writeInteger: fun(out: ptr[Formatter], magnitude: u128, isNegative: bool) -> Result[IoError]
+{
+	val spec = @out.spec
+	if hasDecimalForm(spec)
+	{
+		var decimal = Decimal(magnitude, 0)
+		ret writeDecimal(out, @decimal, isNegative)
+	}
+	
+	val radix = radixOf(spec.kind)
+	var writer = NumberWriter(out)
+	writer.writeSign(isNegative)?
+	if spec.isAlternate && radix != 10
+	{
+		writer.write('0'u8)?
+		writer.write(spec.kind.data[0])?
+	}
+	
+	val least = match radix != 10 || spec.kind == "d" { true => spec.digits.valueOr(1), else => 1 }
+	writer.writeDigits(magnitude, radix, least)?
+	ret writer.flush()
+}
+
+writeFloat: fun(out: ptr[Formatter], value: FloatParts) -> Result[IoError]
+{
+	if value.isNan
+		ret out.write("nan")
+	
+	if value.isInfinite
+	{
+		if value.isNegative
+			ret out.write("-inf")
+		
+		ret out.write(match out.spec.isSignShown { true => "+inf", else => "inf" })
+	}
+	
+	var decimal = match hasDecimalForm(@out.spec) && out.spec.digits.hasValue
+	{
+		true => Decimal.exact(value)
+		else => Decimal.shortest(value)
+	}
+	
+	ret writeDecimal(out, @decimal, value.isNegative)
+}
+
+splitDigits: fun(value: u128, radix: u64, reversed: ptr[u8]) -> usize
+{
+	var count = 0usize
+	var wide = value
+	while wide > u128(u64.maxValue)
+	{
+		reversed[count] = u8(wide % u128(radix))
+		wide /= u128(radix)
+		count += 1
+	}
+	
+	var narrow = u64(wide)
+	loop
+	{
+		reversed[count] = u8(narrow % radix)
+		narrow /= radix
+		count += 1
+		if narrow == 0
+			ret count
+	}
+}
+
+digitOf: fun(digit: u64, kind: str) -> u8
+{
+	if digit < 10
+		ret '0'u8 + u8(digit)
+	
+	if kind == "X"
+		ret 'A'u8 + u8(digit - 10)
+	
+	ret 'a'u8 + u8(digit - 10)
+}
+
+radixOf: pvt fun(kind: str) -> u64 => match kind
+{
+	"x", "X" => 16
+	"b" => 2
+	"o" => 8
+	else => 10
+}
+
+hasDecimalForm: pvt fun(spec: imm[Spec]) -> bool => match spec.kind
+{
+	"f", "e", "E" => true
+	else => false
+}
+
+writeDecimal: pvt fun(out: ptr[Formatter], decimal: ptr[Decimal], isNegative: bool) -> Result[IoError]
+{
+	val kind = out.spec.kind
+	val isExponentAsked = kind == "e" || kind == "E"
+	if hasDecimalForm(@out.spec) && out.spec.digits is some(val digits) && digits < longestFraction
+		decimal.round(isize(digits) + match isExponentAsked { true => 1, else => decimal.point })
+	
+	val hasExponent = isExponentAsked || kind != "f" && (decimal.exponent < -4 || decimal.exponent >= 16)
+	var fractionLength = decimal.fractionLength(hasExponent)
+	if hasDecimalForm(@out.spec)
+		fractionLength = out.spec.digits.valueOr(fractionLength)
+	
+	var writer = NumberWriter(out)
+	writer.writeSign(isNegative)?
+	if hasExponent
+		writer.writeExponent(decimal, fractionLength, match kind { "E" => 'E'u8, else => 'e'u8 })?
+	else
+		writer.writeFixed(decimal, fractionLength)?
+	
+	ret writer.flush()
+}
