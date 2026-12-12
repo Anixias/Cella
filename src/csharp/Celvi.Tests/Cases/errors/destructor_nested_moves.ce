@@ -1,0 +1,29 @@
+mod test
+
+N: own rec
+{
+	id: i32
+
+	drop: op {}
+}
+
+Inner: own rec
+{
+	x: N
+
+	drop: op {}
+}
+
+W: own rec
+{
+	inner: Inner
+
+	drop: op
+	{
+		take(self.inner.x)
+	}
+}
+
+take: fun(n: N) {}
+
+main: fun -> i32 => 0

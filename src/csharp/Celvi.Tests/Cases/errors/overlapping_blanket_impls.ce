@@ -1,0 +1,58 @@
+mod test
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+Show: trait
+{
+	show: fun(self) -> cstr
+}
+
+Describe: trait
+{
+	name: fun(self) -> cstr
+}
+
+Size: trait
+{
+	size: fun(self) -> usize
+}
+
+Width: trait
+{
+	width: fun(self) -> usize
+}
+
+[T: Eq]: impl Describe
+{
+	name: fun(self) -> cstr => "comparable"
+}
+
+[T: Show]: impl Describe
+{
+	name: fun(self) -> cstr => "shown"
+}
+
+[T: copy]: impl Size
+{
+	size: fun(self) -> usize => 1
+}
+
+[U: copy]: impl Size
+{
+	size: fun(self) -> usize => 2
+}
+
+[T]: impl Width
+{
+	width: fun(self) -> usize => 1
+}
+
+[T: copy]: impl Width
+{
+	width: fun(self) -> usize => 2
+}
+
+main: fun -> i32 => 0

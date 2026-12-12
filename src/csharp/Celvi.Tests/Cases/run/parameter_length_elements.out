@@ -1,0 +1,53 @@
+Hint at parameter_length_elements.ce:22:15
+21 │ 
+22 │ firstOf[const N: usize]: fun(values: array[Token, N]) -> Token => values[0]
+                   ^ 'N' doesn't match {camelCase}
+
+Hint at parameter_length_elements.ce:24:16
+23 │ 
+24 │ middleOf[const N: usize]: fun(values: array[Token, N]) -> Token => values[1]
+                    ^ 'N' doesn't match {camelCase}
+
+Hint at parameter_length_elements.ce:26:12
+25 │ 
+26 │ make[const N: usize]: fun
+                ^ 'N' doesn't match {camelCase}
+
+Hint at parameter_length_elements.ce:34:13
+33 │ 
+34 │ maybe[const N: usize]: fun(values: array[Token, N], deep: bool)
+                 ^ 'N' doesn't match {camelCase}
+
+Hint at parameter_length_elements.ce:42:17
+41 │ 
+42 │ swapFirst[const N: usize]: fun(values: ptr[array[Token, N]])
+                     ^ 'N' doesn't match {camelCase}
+
+drop 3
+drop 2
+got 1
+drop 7
+drop 6
+drop 4
+got 5
+made
+drop 9
+drop 7
+kept
+drop 11
+drop 10
+drop 25
+kept
+drop 26
+drop 24
+drop 23
+drop 22
+drop 21
+drop 20
+drop 30
+99 31
+drop 31
+drop 99
+drop 5
+drop 1
+[exit code 0]

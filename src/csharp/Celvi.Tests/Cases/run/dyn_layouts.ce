@@ -1,0 +1,66 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+}
+
+Named: trait
+{
+	name: fun(self) -> i32
+}
+
+Shape: trait req Named
+{
+	area: fun(self) -> f64
+}
+
+Big: rec impl Shape
+{
+	values: array[i64, 5]
+
+	name: fun(self) -> i32 => 1
+	area: fun(self) -> f64 => 1.0
+}
+
+Small: rec impl Shape
+{
+	value: u16
+
+	name: fun(self) -> i32 => 2
+	area: fun(self) -> f64 => 2.0
+}
+
+Cell[K: trait]: rec
+{
+	object: ptr[dyn[K]]
+
+	*: op(self) -> imm[dyn[K]] => @*self.object
+}
+
+measure: fun(shape: imm[dyn[Shape]]) -> usize => sizeOf(*shape) * 100 + alignOf(*shape)
+
+named: fun(item: imm[dyn[Named]]) -> usize => sizeOf(*item)
+
+main: fun -> i32
+{
+	val big = Big([1, 2, 3, 4, 5])
+	val small = Small(7)
+	val bigShape: imm[dyn[Shape]] = @big
+	printf("%zu %zu %zu %zu\n", measure(@big), measure(@small), named(bigShape), usize(sizeOf(Big)))
+	val memory = ptr[Small](malloc(sizeOf(Small)))
+	*memory = small
+	val shape: ptr[dyn[Shape]] = memory
+	val wrapped = Cell[Shape](shape)
+	printf("%zu %zu %zu\n", sizeOf(*shape), alignOf(*wrapped), usize(sizeOf(shape)))
+	free(shape)
+	val other = ptr[Big](malloc(sizeOf(Big)))
+	*other = big
+	val shaped: ptr[dyn[Shape]] = other
+	val widened: ptr[dyn[Named]] = shaped
+	printf("%zu %d\n", sizeOf(*widened), widened.name())
+	free(ptr(widened))
+	ret 0
+}

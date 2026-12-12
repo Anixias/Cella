@@ -1,0 +1,13 @@
+mod test
+
+apply[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+answer: fun -> i32
+{
+	ret
+}
+
+main: fun -> i32
+{
+	ret apply(fun { ret })
+}

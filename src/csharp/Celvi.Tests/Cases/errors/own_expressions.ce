@@ -1,0 +1,54 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Holder: own rec
+{
+	buffer: Buffer
+	count: i32
+}
+
+counter: var i32 = 0
+limit: val i32 = 3
+
+bump: fun(buffer: ptr[Buffer])
+{
+	buffer.id += 1
+}
+
+take: fun(buffer: Buffer) -> i32 => buffer.id
+make: fun -> Holder => Holder(Buffer(1), 2)
+
+main: fun -> i32
+{
+	var a = Buffer(1)
+	val p = @(a)
+	bump(@a)
+	own a = Buffer(2)
+	own a
+
+	val field = own make().buffer
+	val global = own counter
+	val constant = own limit
+	var number = 4
+	val q = @number
+	val copied = own *q
+	var holder = Holder(Buffer(5), 6)
+	val h = @holder
+	val count = own h.count
+	val stored = own (counter = 5)
+	val through = own (*q = 7)
+
+	val implicit: Buffer = h.buffer
+	val whole: Holder = *h
+	val given = take(h.buffer)
+	val replaced: Buffer = (h.buffer = Buffer(8))
+	ret 0
+}

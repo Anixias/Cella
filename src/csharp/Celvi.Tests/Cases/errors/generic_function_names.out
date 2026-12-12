@@ -1,0 +1,42 @@
+Error at generic_function_names.ce:3:5
+2 │ 
+3 │ Box[T]: rec
+        ^ Type parameter 'T' is declared more than once
+
+Hint at generic_function_names.ce:7:2
+6 │ 
+7 │ map[T]: fun(self) -> i32 => 0
+    ╘═╛ 'map' is never used
+
+Error at generic_function_names.ce:7:6
+6 │ 
+7 │ map[T]: fun(self) -> i32 => 0
+        ^ Type parameter 'T' is declared more than once
+
+Error at generic_function_names.ce:9:8
+8 │ 
+9 │ other[U, U]: fun(self) -> i32 => 0
+          ^ Type parameter 'U' is declared more than once
+
+Error at generic_function_names.ce:9:11
+8 │ 
+9 │ other[U, U]: fun(self) -> i32 => 0
+             ^ Type parameter 'U' is declared more than once
+
+Error at generic_function_names.ce:12:7
+11 │ 
+12 │ twice[T, T]: fun -> i32 => 0
+           ^ Type parameter 'T' is declared more than once
+
+Error at generic_function_names.ce:12:10
+11 │ 
+12 │ twice[T, T]: fun -> i32 => 0
+              ^ Type parameter 'T' is declared more than once
+
+Error at generic_function_names.ce:14:28
+13 │ 
+14 │ misnamed[Item]: fun(value: Itme) -> i32 => 0
+                                ╘══╛ Type 'Itme' not found in this scope
+                                   | Did you mean 'Item'?
+
+[compilation failed]

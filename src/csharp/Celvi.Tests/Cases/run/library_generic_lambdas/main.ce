@@ -1,0 +1,17 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+main: fun -> i32
+{
+	lib.Box[i32].bump()
+	lib.Box[i32].bump()
+	{
+		val temporary1 = 1
+		printf("%zu %zu %zu %d\n", lib.Box[i32].size(), lib.Box[f64].size(), lib.measure(@temporary1), lib.Box[i32].count)
+	}
+	ret 0
+}

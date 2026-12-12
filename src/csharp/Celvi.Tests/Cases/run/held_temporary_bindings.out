@@ -1,0 +1,29 @@
+loop 1
+loop 2
+make 3
+is 3
+make 4
+match 4
+make 5
+value 5
+make 10
+pass 10
+close 10
+make 11
+pass 11
+close 11
+end of block
+close 5
+close 4
+close 3
+close 2
+close 1
+take 21
+close 21
+still 20
+close 20
+take 23
+close 23
+close 22
+end of mixed
+[exit code 0]

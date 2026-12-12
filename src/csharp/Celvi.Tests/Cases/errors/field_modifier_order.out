@@ -1,0 +1,31 @@
+Error at field_modifier_order.ce:6:9
+5 │ a: pvt req i32
+6 │ b: req pvt i32
+           ╘═╛ Cannot use 'pvt' after 'req'
+
+Error at field_modifier_order.ce:11:9
+10 │ {
+11 │     a: req req i32
+                ╘═╛ Cannot repeat 'req'
+
+Error at field_modifier_order.ce:16:5
+15 │ {
+16 │     h: set i32
+            ╘═╛ Expected 'pvt' or 'mod' before 'set'
+
+Error at field_modifier_order.ce:21:5
+20 │ {
+21 │     y: req val i32 = 1
+            ╘═╛ Cannot declare required static fields
+
+Error at field_modifier_order.ce:27:5
+26 │ x: i32
+27 │ y: req get(self) -> i32 = 1
+        ╘═╛ Cannot declare required properties
+
+Error at field_modifier_order.ce:33:14
+32 │ none
+33 │ hit(amount: req i32)
+                 ╘═╛ Cannot declare required fields in enums
+
+[compilation failed]

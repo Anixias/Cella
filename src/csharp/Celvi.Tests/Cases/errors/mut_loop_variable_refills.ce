@@ -1,0 +1,92 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Pair: own rec
+{
+	left: Buffer
+	right: Buffer
+}
+
+Wrapper: own rec
+{
+	pair: Pair
+
+	drop: op
+	{
+	}
+}
+
+take: fun(buffer: Buffer) -> i32 => buffer.id
+
+whole: fun(buffers: ptr[array[Buffer, 2]])
+{
+	for @buffer in *buffers
+		take(own *buffer)
+}
+
+field: fun(pairs: ptr[array[Pair, 2]])
+{
+	for @pair in *pairs
+		take(own pair.left)
+}
+
+broken: fun(buffers: ptr[array[Buffer, 2]])
+{
+	for @buffer in *buffers
+	{
+		val old = own *buffer
+		if old.id == 1
+			break
+
+		*buffer = old
+	}
+}
+
+returned: fun(buffers: ptr[array[Buffer, 2]]) -> i32
+{
+	for @buffer in *buffers
+	{
+		val old = own *buffer
+		if old.id == 1
+			ret 1
+
+		*buffer = old
+	}
+
+	ret 0
+}
+
+guarded: fun(wrappers: ptr[array[Wrapper, 2]])
+{
+	for @wrapper in *wrappers
+	{
+		val left = own wrapper.pair.left
+		wrapper.pair.left = left
+	}
+}
+
+readOnly: fun(buffers: imm[array[Buffer, 2]])
+{
+	for @buffer in *buffers
+		take(own *buffer)
+}
+
+refilled: fun(pairs: ptr[array[Pair, 2]])
+{
+	for @pair in *pairs
+	{
+		val left = own pair.left
+		pair.left = own pair.right
+		pair.right = left
+	}
+}
+
+main: fun -> i32 => 0

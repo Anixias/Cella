@@ -1,0 +1,58 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Buffer: rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Sink: trait
+{
+	put: fun(self, value: Buffer) -> i32
+	put: fun(self, value: imm[Buffer]) -> i32
+}
+
+Logger: rec impl Sink
+{
+	base: i32
+
+	put: fun(self, value: Buffer) -> i32 => self.base + value.id
+	put: fun(self, value: imm[Buffer]) -> i32 => self.base * value.id
+}
+
+describe: fun(value: Buffer) -> i32 => value.id
+describe: fun(value: imm[Buffer]) -> i32 => value.id * 10
+describe: fun(value: ptr[Buffer]) -> i32
+{
+	value.id += 1
+	ret value.id * 100
+}
+
+pair: fun(a: imm[Buffer], b: Buffer) -> i32 => a.id + b.id
+pair: fun(a: imm[Buffer], b: imm[Buffer]) -> i32 => a.id * b.id
+
+feed[S: Sink]: fun(sink: imm[S], value: imm[Buffer]) -> i32 => sink.put(value)
+
+main: fun -> i32
+{
+	var buffer = Buffer(3)
+	printf("%d %d\n", describe(@buffer), describe(@buffer))
+	printf("%d\n", describe(Buffer(5)))
+	val looked: fun[imm[Buffer] -> i32] = describe
+	val changed: fun[ptr[Buffer] -> i32] = describe
+	printf("%d %d\n", looked(@buffer), changed(@buffer))
+	printf("%d %d\n", pair(@buffer, Buffer(2)), pair(@buffer, @buffer))
+	val logger = Logger(10)
+	printf("%d %d\n", logger.put(@buffer), feed(@logger, @buffer))
+	printf("%d\n", describe(buffer))
+	ret 0
+}

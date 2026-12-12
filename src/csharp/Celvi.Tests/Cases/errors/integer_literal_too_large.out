@@ -1,0 +1,6 @@
+Error at integer_literal_too_large.ce:5:10
+4 │ {
+5 │     val x = 1000000000000000000000000000000000000000000
+                ╘═════════════════════════════════════════╛ Integer literal too large to fit any type
+
+[compilation failed]

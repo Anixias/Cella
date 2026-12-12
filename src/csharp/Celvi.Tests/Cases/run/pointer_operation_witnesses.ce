@@ -1,0 +1,50 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Diff: trait
+{
+	-: op(a: Self, b: Self) -> isize
+}
+
+Step: trait
+{
+	+: op(a: Self, n: isize) -> Self
+	+=: op(mut self, n: isize)
+}
+
+Less: trait
+{
+	<: op(a: Self, b: Self) -> bool
+}
+
+ptr[i32]: impl Diff
+
+ptr[i32]: impl Step
+
+ptr[i32]: impl Less
+
+distance[T: Diff]: fun(a: imm[T], b: imm[T]) -> isize => *a - *b
+
+advance[T: Step]: fun(start: imm[T], n: isize) -> T
+{
+	var moved = *start + n
+	moved += n
+	ret moved
+}
+
+before[T: Less]: fun(a: imm[T], b: imm[T]) -> bool => *a < *b
+
+values: var array[i32, 4] = [10, 20, 30, 40]
+
+main: fun -> i32
+{
+	val first: ptr[i32] = @values[0]
+	val last: ptr[i32] = @values[3]
+	val middle = advance(@first, 1)
+	printf("%lld %d %d\n", distance(@last, @first), *middle, i32(before(@first, @last)))
+	ret 0
+}

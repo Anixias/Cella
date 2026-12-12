@@ -1,0 +1,35 @@
+Error at lambda_capture_moves.ce:27:30
+26 │ var total = 0
+27 │ val add = fun(value: i32) { total += value }
+                                 ╘═══╛ Cannot write captured copies of locals used later
+                                     | 'total' is used on line 29
+
+Error at lambda_capture_moves.ce:32:40
+31 │ val grass = Texture(1)
+32 │ val take = fun { val moved: Texture = grass }
+                                           ╘═══╛ Cannot move captured variables
+
+Hint at lambda_capture_moves.ce:37:7
+36 │ {
+37 │     val next = fun { count += value }
+             ╘══╛ 'next' is never used
+
+Error at lambda_capture_moves.ce:37:20
+36 │ {
+37 │     val next = fun { count += value }
+                          ╘═══╛ Cannot write captured copies of locals used later
+                              | 'count' is used again by the next call
+
+Error at lambda_capture_moves.ce:43:19
+42 │ {
+43 │     val hit = fun { hits += 1 }
+                         ╘══╛ Cannot write captured copies of locals used later
+                            | 'hits' is used on line 43 in a later iteration
+
+Error at lambda_capture_moves.ce:50:6
+49 │ val second = first
+50 │ ret first(1)
+         ╘═══╛ Cannot use moved values
+             | Moved on line 49
+
+[compilation failed]

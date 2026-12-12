@@ -1,0 +1,51 @@
+Error at generic_overload_conflicts.ce:8:1
+7 │ 
+8 │ same[T]: fun(x: imm[T]) {}
+    ╘══╛ 'same' is declared more than once with the same signature
+
+Error at generic_overload_conflicts.ce:9:1
+8 │ same[T]: fun(x: imm[T]) {}
+9 │ same[U]: fun(x: imm[U]) {}
+    ╘══╛ 'same' is declared more than once with the same signature
+
+Error at generic_overload_conflicts.ce:11:1
+10 │ 
+11 │ defaults[T]: fun(x: imm[T], y: i32 = 0) {}
+     ╘══════╛ 'defaults' overloads cannot accept the same arguments
+
+Error at generic_overload_conflicts.ce:12:1
+11 │ defaults[T]: fun(x: imm[T], y: i32 = 0) {}
+12 │ defaults[T]: fun(x: imm[T]) {}
+     ╘══════╛ 'defaults' overloads cannot accept the same arguments
+
+Error at generic_overload_conflicts.ce:14:1
+13 │ 
+14 │ results[T]: fun(x: imm[T]) -> i32 => 1
+     ╘═════╛ 'results' overloads cannot differ only in return type
+
+Error at generic_overload_conflicts.ce:15:1
+14 │ results[T]: fun(x: imm[T]) -> i32 => 1
+15 │ results[T]: fun(x: imm[T]) -> i64 => 2
+     ╘═════╛ 'results' overloads cannot differ only in return type
+
+Error at generic_overload_conflicts.ce:17:1
+16 │ 
+17 │ bounded[T: Show]: fun(x: imm[T]) {}
+     ╘═════╛ 'bounded' is declared more than once with the same signature
+
+Error at generic_overload_conflicts.ce:18:1
+17 │ bounded[T: Show]: fun(x: imm[T]) {}
+18 │ bounded[U: Show]: fun(x: imm[U]) {}
+     ╘═════╛ 'bounded' is declared more than once with the same signature
+
+Error at generic_overload_conflicts.ce:24:2
+23 │ 
+24 │ put[T]: fun(self, v: imm[T]) {}
+     ╘═╛ 'Box.put' is declared more than once with the same signature
+
+Error at generic_overload_conflicts.ce:25:2
+24 │ put[T]: fun(self, v: imm[T]) {}
+25 │ put[U]: fun(self, v: imm[U]) {}
+     ╘═╛ 'Box.put' is declared more than once with the same signature
+
+[compilation failed]

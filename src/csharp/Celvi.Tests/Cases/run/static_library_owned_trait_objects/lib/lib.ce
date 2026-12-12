@@ -1,0 +1,47 @@
+mod lib
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+}
+
+Boxed[K: trait]: pub own rec
+{
+	object: ptr[dyn[K]]
+
+	of[T: K]: fun(value: T) -> Boxed[K]
+	{
+		val memory = ptr[T](malloc(sizeOf(T)))
+		own *memory = value
+		ret Boxed[K](memory)
+	}
+
+	*: op(self) -> imm[dyn[K]] => @*self.object
+
+	drop: op
+	{
+		printf("free %zu\n", sizeOf(*self.object))
+		drop *self.object
+		free(self.object)
+	}
+}
+
+Shape: pub trait
+{
+	area: fun(self) -> f64
+}
+
+Circle: pub own rec impl Shape
+{
+	radius: f64
+
+	area: fun(self) -> f64 => self.radius * 2.0
+	drop: op
+	{
+		printf("circle gone\n")
+	}
+}
+
+circle: pub fun(radius: f64) -> Boxed[Shape] => Boxed[Shape].of(Circle(radius))

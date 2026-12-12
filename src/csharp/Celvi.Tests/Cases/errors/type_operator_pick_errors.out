@@ -1,0 +1,31 @@
+Error at type_operator_pick_errors.ce:7:10
+6 │ var w: i64 = 1
+7 │ val a = char.+('a', 'b')
+            ╘════╛ No overload of 'char.+' accepts these arguments
+
+Error at type_operator_pick_errors.ce:8:10
+7 │ val a = char.+('a', 'b')
+8 │ val b = i32.+('a', 1)
+            ╘═══╛ No overload of 'i32.+' accepts these arguments
+
+Error at type_operator_pick_errors.ce:9:2
+8 │ val b = i32.+('a', 1)
+9 │ char.+=(@m, 'b')
+    ╘═════╛ 'char.+=' doesn't accept these arguments
+
+Error at type_operator_pick_errors.ce:10:9
+ 9 │ char.+=(@m, 'b')
+10 │ i32.+=(@w, 1)
+            ╘╛ Cannot convert type 'ptr[i64]' to 'ptr[i32]'
+
+Error at type_operator_pick_errors.ce:12:15
+11 │ val c = i32.+(1)
+12 │ val d = bool.+(true, false)
+                  ^ Type 'bool' has no member '+'
+
+Error at type_operator_pick_errors.ce:13:10
+12 │ val d = bool.+(true, false)
+13 │ val e = i32.+(1, 2, 3)
+             ╘═══╛ No overload of 'i32.+' accepts these arguments
+
+[compilation failed]

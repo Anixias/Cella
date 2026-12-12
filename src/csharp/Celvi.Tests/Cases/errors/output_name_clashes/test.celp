@@ -1,0 +1,11 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+
+[[ProjectReferences]]
+Path = 'a/x.celp'
+
+[[ProjectReferences]]
+Path = 'b/x.celp'
+
+[[ProjectReferences]]
+Path = 'c/c.celp'

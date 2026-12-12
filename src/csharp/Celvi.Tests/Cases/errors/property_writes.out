@@ -1,0 +1,36 @@
+Hint at property_writes.ce:24:1
+23 │ 
+24 │ writes: fun(unit: Unit)
+     ╘════╛ 'writes' is never used
+
+Error at property_writes.ce:30:2
+29 │ val view: imm[Unit] = @other
+30 │ view.health = 2
+     ╘══╛ Cannot write through read-only pointers
+
+Error at property_writes.ce:31:2
+30 │ view.health = 2
+31 │ make().health = 3
+     ╘════╛ Cannot modify unstored values
+
+Error at property_writes.ce:32:18
+31 │ make().health = 3
+32 │ val moved = own unit.health
+                     ╘═════════╛ Cannot move properties
+
+Error at property_writes.ce:33:2
+32 │ val moved = own unit.health
+33 │ unit.health
+     ╘═════════╛ Cannot use values as statements
+
+Error at property_writes.ce:38:10
+37 │ {
+38 │     addOne(@unit.health)
+                 ╘═════════╛ Cannot take the address of properties
+
+Error at property_writes.ce:39:17
+38 │ addOne(@unit.health)
+39 │ val pointer = @unit.health
+                    ╘═════════╛ Cannot take the address of properties
+
+[compilation failed]

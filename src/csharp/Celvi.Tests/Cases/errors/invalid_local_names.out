@@ -1,0 +1,6 @@
+Error at invalid_local_names.ce:5:6
+4 │ {
+5 │     val $a = 5
+            ^ Unexpected character '$'
+
+[compilation failed]

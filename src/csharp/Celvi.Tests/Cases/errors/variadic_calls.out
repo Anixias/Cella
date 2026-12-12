@@ -1,0 +1,41 @@
+Error at variadic_calls.ce:27:9
+26 │ val v = View[i32](null, 0)
+27 │ all(1, ...v)
+            ╘══╛ Cannot combine spread arguments with other variadic arguments
+
+Error at variadic_calls.ce:28:6
+27 │ all(1, ...v)
+28 │ all(...v, 1)
+         ╘══╛ Cannot combine spread arguments with other variadic arguments
+
+Error at variadic_calls.ce:29:6
+28 │ all(...v, 1)
+29 │ all(...v, ...v)
+         ╘══╛ Cannot combine spread arguments with other variadic arguments
+
+Error at variadic_calls.ce:30:2
+29 │ all(...v, ...v)
+30 │ fixed(...v)
+     ╘═══╛ 'fixed' doesn't accept these arguments
+
+Error at variadic_calls.ce:31:9
+30 │ fixed(...v)
+31 │ strlen(...v)
+            ╘══╛ Cannot spread arguments into calls without variadic parameters
+
+Error at variadic_calls.ce:32:20
+31 │ strlen(...v)
+32 │ val w = View[i32](...v)
+                       ╘══╛ Cannot spread arguments into calls without variadic parameters
+
+Error at variadic_calls.ce:33:6
+32 │ val w = View[i32](...v)
+33 │ all(v)
+         ^ Cannot convert type 'View[i32]' to 'i32'
+
+Error at variadic_calls.ce:34:11
+33 │ all(v)
+34 │ bytes(1, 300)
+              ╘═╛ '300' doesn't fit in 'u8'
+
+[compilation failed]

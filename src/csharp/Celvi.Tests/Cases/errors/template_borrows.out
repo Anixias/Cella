@@ -1,0 +1,6 @@
+Error at template_borrows.ce:28:9
+27 │ var later: Buffer
+28 │ show("{later}")
+            ╘═══╛ Cannot use uninitialized values
+
+[compilation failed]

@@ -1,0 +1,321 @@
+﻿mod std.fmt
+
+powersOfTen: pvt val array[u64, 72] = [
+	0xA76C582338ED2621, 0xAF2AF2B80AF6F24E, 0x657C8F4D43323A36,
+	0x873E4F75E2224E68, 0x5A7744A6E804A291, 0xCC35EDDFCF0996D7,
+	0xDA7F5BF590966848, 0xAF39A475506A899E, 0xA30294CC2934E662,
+	0xB080392CC4349DEC, 0xBD8D794D96AACFB3, 0xFE13A5C86AF64418,
+	0x8E938662882AF53E, 0x547EB47B7282EE9C, 0x41B0230E1421487D,
+	0xE65829B3046B0AFA, 0x0CB4A5A3112A5112, 0xA3B561B1CB208396,
+	0xBA121A4650E4DDEB, 0x92F34D62616CE413, 0x21A0183E10583CD3,
+	0x964E858C91BA2655, 0x3A6A07F8D510F86F, 0xE9082F25E9C5E9EC,
+	0xF2D56790AB41C2A2, 0xFAE27299423FB9C3, 0x3695DAD7E8858901,
+	0xC428D05AA4751E4C, 0xAA97E14C3C26B886, 0x96842DC95323F5A8,
+	0x9E74D1B791E07E48, 0x775EA264CF55347D, 0xCA49F1C05120C9C7,
+	0x8000000000000000, 0x0000000000000000, 0x0000000000000000,
+	0xCECB8F27F4200F3A, 0x0000000000000000, 0x0000000000000000,
+	0xA70C3C40A64E6C51, 0x999090B65F67D924, 0x0000000000000000,
+	0x86F0AC99B4E8DAFD, 0x69A028BB3DED71A3, 0xDF9F915627C04E28,
+	0xDA01EE641A708DE9, 0xE80E6F4820CC9495, 0xD74BAAD03BC1D8D3,
+	0xB01AE745B101E9E4, 0x5EC05DCFF72E7F8F, 0xC04C79FFE324301F,
+	0x8E41ADE9FBEBC27D, 0x14588F13BE847307, 0x23BD6A2059C002F5,
+	0xE5D3EF282A242E81, 0x8F1668C8A86DA5FA, 0xF0B5CCF5176ECC7C,
+	0xB9A74A0637CE2EE1, 0x6D953E2BD7173692, 0x88EFB0037AC08BDE,
+	0x95F83D0A1FB69CD9, 0x4ABDAF101564F98E, 0x0D5A4AF7B3A98E47,
+	0xF24A01A73CF2DCCF, 0xBC633B39673C8CEC, 0x3D9C44CD2F36917C,
+	0xC3B8358109E84F07, 0x0A862F80EC4700C8, 0x02606EA01029DC37,
+	0x9E19DB92B4E31BA9, 0x6C07A2C26A8346D1, 0x4944D9F52CD0DEC2
+]
+
+powersOfFive: pvt val array[u64, 27] = [
+	0x8000000000000000, 0xA000000000000000, 0xC800000000000000,
+	0xFA00000000000000, 0x9C40000000000000, 0xC350000000000000,
+	0xF424000000000000, 0x9896800000000000, 0xBEBC200000000000,
+	0xEE6B280000000000, 0x9502F90000000000, 0xBA43B74000000000,
+	0xE8D4A51000000000, 0x9184E72A00000000, 0xB5E620F480000000,
+	0xE35FA931A0000000, 0x8E1BC9BF04000000, 0xB1A2BC2EC5000000,
+	0xDE0B6B3A76400000, 0x8AC7230489E80000, 0xAD78EBC5AC620000,
+	0xD8D726B7177A8000, 0x878678326EAC9000, 0xA968163F0A57B400,
+	0xD3C21BCECCEDA100, 0x84595161401484A0, 0xA56FA5B99019A5C8
+]
+
+FloatParts: rec
+{
+	significand: u64
+	exponent: i32
+	isNegative: bool
+	isInfinite: bool
+	isNan: bool
+	isCloserBelow: bool
+	
+	new: op(bits: u64, fractionBits: u64, exponentBits: u64)
+	{
+		val fraction = bits & ((1u64 << fractionBits) - 1)
+		val highestExponent = (1u64 << exponentBits) - 1
+		val exponent = bits >> fractionBits & highestExponent
+		val bias = i32(highestExponent / 2 + fractionBits)
+		
+		self.isNegative = bits >> (fractionBits + exponentBits) != 0
+		self.isInfinite = exponent == highestExponent && fraction == 0
+		self.isNan = exponent == highestExponent && fraction != 0
+		self.isCloserBelow = exponent > 1 && fraction == 0
+		
+		if exponent == 0
+		{
+			self.significand = fraction
+			self.exponent = 1 - bias
+		}
+		else
+		{
+			self.significand = fraction | 1u64 << fractionBits
+			self.exponent = i32(exponent) - bias
+		}
+	}
+}
+
+Decimal: rec
+{
+	log10Of2: pvt const i32 = 1262611
+	log10Of4Thirds: pvt const i32 = 524031
+	log10Shift: pvt const i32 = 22
+	log2Of10: pvt const i32 = 1741647
+	log2Shift: pvt const i32 = 19
+	
+	digits: pvt array[u8, 800]
+	count: pvt set usize
+	point: pvt set isize
+	
+	exponent: get(self) -> isize => match self.count { 0 => 0, else => self.point - 1 }
+	
+	new: op(value: u128, exponent: i32)
+	{
+		var reversed: array[u8, 128]
+		val length = splitDigits(value, 10, @reversed)
+		for i in 0..length
+			self.add(reversed[length - 1 - i])
+		
+		self.point = match self.count { 0 => 0, else => isize(self.count) + isize(exponent) }
+		self.trim()
+	}
+	
+	shortest: fun(value: FloatParts) -> Decimal
+	{
+		if value.significand == 0
+			ret Decimal(0, 0)
+		
+		val openness = value.significand & 1
+		val closeness = match value.isCloserBelow { true => 1u64, else => 0u64 }
+		val scale = value.exponent * log10Of2 - i32(closeness) * log10Of4Thirds >> log10Shift
+		val power = PowerOfTen(-scale)
+		val shift = u64(value.exponent + (-scale * log2Of10 >> log2Shift) + 1)
+		val middle = 4 * value.significand
+		val lower = power.multiply(middle - 2 + closeness << shift) + openness
+		val target = power.multiply(middle << shift)
+		val upper = power.multiply(middle + 2 << shift) - openness
+		val tens = target / 40
+		val isTensInside = lower <= 40 * tens
+		val isNextTensInside = 40 * tens + 40 <= upper
+		if target >= 40 && isTensInside != isNextTensInside
+			ret Decimal(u128(match isTensInside { true => tens, else => tens + 1 }), scale + 1)
+		
+		val units = target / 4
+		val isUnitsInside = lower <= 4 * units
+		val isNextUnitsInside = 4 * units + 4 <= upper
+		val isNearerNext = target > 4 * units + 2 || target == 4 * units + 2 && units & 1 == 1
+		val takesNext = match isUnitsInside == isNextUnitsInside { true => isNearerNext, else => isNextUnitsInside }
+		ret Decimal(u128(match takesNext { true => units + 1, else => units }), scale)
+	}
+	
+	exact: fun(value: FloatParts) -> Decimal
+	{
+		var decimal = Decimal(0, 0)
+		if value.exponent >= 0
+			decimal.addInteger(value.significand, usize(value.exponent))
+		else
+		{
+			val fractionBits = usize(-value.exponent)
+			if fractionBits < 64
+				decimal.addInteger(value.significand >> u64(fractionBits), 0)
+			
+			decimal.addFraction(value.significand, fractionBits)
+		}
+		
+		decimal.trim()
+		ret decimal
+	}
+	
+	fractionLength: fun(self, hasExponent: bool) -> usize
+	{
+		val length = isize(self.count) - match hasExponent { true => 1, else => self.point }
+		ret match length > 0 { true => usize(length), else => 0 }
+	}
+	
+	digitAt: fun(self, position: usize) -> u8 => match position < self.count
+	{
+		true => '0'u8 + self.digits[position]
+		else => '0'u8
+	}
+	
+	round: fun(mut self, kept: isize)
+	{
+		if kept >= isize(self.count)
+			ret
+		
+		if kept < 0
+		{
+			self.count = 0
+			self.point = 0
+			ret
+		}
+		
+		val end = usize(kept)
+		val isOdd = end > 0 && self.digits[end - 1] % 2 == 1
+		val roundsUp = self.digits[end] > 5 || self.digits[end] == 5 && (isOdd || self.count > end + 1)
+		self.count = end
+		if roundsUp
+		{
+			while self.count > 0 && self.digits[self.count - 1] == 9
+				self.count -= 1
+			
+			if self.count == 0
+			{
+				self.digits[0] = 1
+				self.count = 1
+				self.point += 1
+			}
+			else
+				self.digits[self.count - 1] += 1
+		}
+		
+		self.trim()
+	}
+	
+	add: pvt fun(mut self, digit: u8)
+	{
+		if digit == 0 && self.count == 0
+		{
+			self.point -= 1
+			ret
+		}
+		
+		self.digits[self.count] = digit
+		self.count += 1
+	}
+	
+	addInteger: pvt fun(mut self, value: u64, shift: usize)
+	{
+		var limbs: array[u32, 34]
+		val start = shift / 32
+		val shifted = u128(value) << u128(shift % 32)
+		for i in 0usize..3
+			limbs[start + i] = u32(shifted >> u128(32 * i) & 0xFFFFFFFF)
+		
+		var length = start + 3
+		var groups: array[u32, 35]
+		var groupCount = 0usize
+		loop
+		{
+			while length > 0 && limbs[length - 1] == 0
+				length -= 1
+			
+			if length == 0
+				break
+			
+			var remainder = 0u64
+			for i in 0..length
+			{
+				val position = length - 1 - i
+				val current = remainder << 32 | u64(limbs[position])
+				limbs[position] = u32(current / 1_000_000_000)
+				remainder = current % 1_000_000_000
+			}
+			
+			groups[groupCount] = u32(remainder)
+			groupCount += 1
+		}
+		
+		for i in 0..groupCount
+			self.addGroup(groups[groupCount - 1 - i])
+		
+		self.point = isize(self.count)
+	}
+	
+	addFraction: pvt fun(mut self, value: u64, bits: usize)
+	{
+		val fraction = match bits < 64 { true => value & ((1u64 << u64(bits)) - 1), else => value }
+		var limbs: array[u32, 34]
+		var length = (bits + 31) / 32
+		val shifted = u128(fraction) << u128(length * 32 - bits)
+		for i in 0usize..3
+			if i < length
+				limbs[length - 1 - i] = u32(shifted >> u128(32 * i) & 0xFFFFFFFF)
+		
+		while length > 0
+		{
+			var carry = 0u64
+			for i in 0..length
+			{
+				val position = length - 1 - i
+				val current = u64(limbs[position]) * 1_000_000_000 + carry
+				limbs[position] = u32(current & 0xFFFFFFFF)
+				carry = current >> 32
+			}
+			
+			self.addGroup(u32(carry))
+			while length > 0 && limbs[length - 1] == 0
+				length -= 1
+		}
+	}
+	
+	addGroup: pvt fun(mut self, group: u32)
+	{
+		var unit = 100_000_000u
+		while unit > 0
+		{
+			self.add(u8(group / unit % 10))
+			unit /= 10
+		}
+	}
+	
+	trim: pvt fun(mut self)
+	{
+		while self.count > 0 && self.digits[self.count - 1] == 0
+			self.count -= 1
+		
+		if self.count == 0
+			self.point = 0
+	}
+}
+
+PowerOfTen: pvt rec
+{
+	lowest: pvt const i32 = -297
+	step: pvt const usize = 27
+	
+	high: u64
+	low: u64
+	
+	new: op(exponent: i32)
+	{
+		val offset = usize(exponent - lowest)
+		val start = offset / step * 3
+		val factor = u128(powersOfFive[offset % step])
+		val low = u128(powersOfTen[start + 2]) * factor
+		val middle = u128(powersOfTen[start + 1]) * factor + (low >> 64)
+		var high = u128(powersOfTen[start]) * factor + (middle >> 64)
+		if high >> 127 == 0
+			high = high << 1 | middle >> 63 & 1
+		
+		high += 1
+		self.high = u64(high >> 64)
+		self.low = u64(high & 0xFFFFFFFFFFFFFFFF)
+	}
+	
+	multiply: fun(self, value: u64) -> u64
+	{
+		val low = u128(self.low) * u128(value)
+		val product = u128(self.high) * u128(value) + (low >> 64)
+		val stickyBit = match product & 0xFFFFFFFFFFFFFFFF > 1 { true => 1u64, else => 0u64 }
+		ret u64(product >> 64) | stickyBit
+	}
+}

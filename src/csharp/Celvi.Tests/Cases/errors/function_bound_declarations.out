@@ -1,0 +1,26 @@
+Error at function_bound_declarations.ce:3:9
+2 │ 
+3 │ both[F: fun[i32] + fun[bool]]: fun(f: F) => f(1)
+            ╘══════╛ Cannot require more than one function type
+
+Error at function_bound_declarations.ce:3:20
+2 │ 
+3 │ both[F: fun[i32] + fun[bool]]: fun(f: F) => f(1)
+                       ╘═══════╛ Cannot require more than one function type
+
+Error at function_bound_declarations.ce:5:13
+4 │ 
+5 │ external[F: ext fun[i32]]: fun(f: F) => f(1)
+                ╘══════════╛ 'ext fun[i32]' is not a trait
+
+Error at function_bound_declarations.ce:7:14
+6 │ 
+7 │ call: fun(f: dyn[fun[-> i32]]) -> i32 => f()
+                 ╘══════════════╛ Cannot use 'dyn[fun[-> i32]]' by value
+
+Error at function_bound_declarations.ce:11:14
+10 │ {
+11 │     object: ptr[dyn[ext fun[]]]
+                     ╘════════════╛ Cannot use 'dyn' with 'ext fun[]'
+
+[compilation failed]

@@ -1,0 +1,15 @@
+mod test
+
+Box[T]: rec
+{
+	value: T
+}
+
+Holder: rec
+{
+	p: ptr[Box]
+}
+
+take: fun(p: ptr[Box]) -> i32 => 0
+
+main: fun -> i32 => 0

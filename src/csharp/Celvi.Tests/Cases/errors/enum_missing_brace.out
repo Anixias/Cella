@@ -1,0 +1,6 @@
+Error at enum_missing_brace.ce:3:4
+2 │ 
+3 │ E: enum
+       ╘══╛ Expected '{'
+
+[compilation failed]

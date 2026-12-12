@@ -1,0 +1,11 @@
+Hint at value_parameter_element_moves.ce:18:12
+17 │ 
+18 │ swap[const N: usize]: fun(items: ptr[array[Item, N]], item: Item) -> i32
+                ^ 'N' doesn't match {camelCase}
+
+drop 1
+1
+3 2
+drop 2
+drop 3
+[exit code 0]

@@ -1,0 +1,36 @@
+Hint at borrowed_moves.ce:27:1
+26 │ 
+27 │ parameters: fun(buffer: imm[Buffer], holder: imm[Holder], n: i32) -> i32
+     ╘════════╛ 'parameters' is never used
+
+Error at borrowed_moves.ce:29:11
+28 │ {
+29 │     ret take(*buffer) + take(holder.buffer) + takeNumber(n)
+                  ╘═════╛ Cannot move 'Buffer' values implicitly
+
+Error at borrowed_moves.ce:29:27
+28 │ {
+29 │     ret take(*buffer) + take(holder.buffer) + takeNumber(n)
+                                  ╘═══════════╛ Cannot move 'Buffer' values implicitly
+
+Hint at borrowed_moves.ce:32:1
+31 │ 
+32 │ returned: fun(buffer: imm[Buffer]) -> Buffer
+     ╘══════╛ 'returned' is never used
+
+Error at borrowed_moves.ce:34:6
+33 │ {
+34 │     ret *buffer
+             ╘═════╛ Cannot move 'Buffer' values implicitly
+
+Error at borrowed_moves.ce:41:12
+40 │ {
+41 │     hold(val buffer) => ret take(buffer)
+                  ╘════╛ Cannot copy 'Buffer'
+
+Error at borrowed_moves.ce:51:12
+50 │ {
+51 │     hold(val buffer) => ret take(buffer)
+                  ╘════╛ Cannot copy 'Buffer'
+
+[compilation failed]

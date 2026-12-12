@@ -1,0 +1,44 @@
+Hint at loop_variable_moves.ce:41:1
+40 │ 
+41 │ walk: fun(countdown: imm[Countdown]) -> i32
+     ╘══╛ 'walk' is never used
+
+Error at loop_variable_moves.ce:44:11
+43 │ var total = 0
+44 │ for x in countdown
+              ╘═══════╛ Cannot write through read-only pointers
+
+Error at loop_variable_moves.ce:54:8
+53 │ for @name in names
+54 │     take(*name)
+              ╘═══╛ Cannot move 'Name' values implicitly
+
+Error at loop_variable_moves.ce:63:25
+62 │ {
+63 │     val copy: Name = own *name
+                               ╘══╛ Cannot leave values behind loop variables moved
+
+Error at loop_variable_moves.ce:68:11
+67 │ for @name in group
+68 │     takeAll(group)
+                 ╘═══╛ Cannot use moved values
+                     | Moved here in an earlier iteration
+
+Hint at loop_variable_moves.ce:70:6
+69 │ 
+70 │ var c = Countdown(3)
+         ^ 'c' is never changed
+
+Error at loop_variable_moves.ce:75:9
+74 │ 
+75 │ finish(c)
+            ^ Cannot use moved values
+            | Moved on line 71
+
+Error at loop_variable_moves.ce:78:10
+77 │ for x in @d
+78 │     finish(d)
+                ^ Cannot use moved values
+                | Moved here in an earlier iteration
+
+[compilation failed]

@@ -1,0 +1,15 @@
+mod test
+
+Box[T]: rec
+{
+	value: T
+}
+
+main: fun -> i32
+{
+	var x = 1
+	var p: ptr[Box]
+	val q = ptr[Box](@x)
+	val r: Box[ptr[Box]] = undef
+	ret 0
+}

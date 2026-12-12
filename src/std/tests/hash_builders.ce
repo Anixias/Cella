@@ -1,0 +1,30 @@
+﻿mod test
+
+use std.[Fnv1a, HashBuilder, Rapidhash, View]
+use std.io.printLine
+
+hashOf[H: HashBuilder]: fun(builder: H, text: str) -> u64
+{
+	var hasher = builder
+	hasher.writeBytes(...text)
+	ret hasher.getHash()
+}
+
+main: fun
+{
+	val texts = ["", "a", "abc", "message digest", "abcdefghijklmnopqrstuvwxyz",
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+		"12345678901234567890123456789012345678901234567890123456789012345678901234567890"]
+	for text, i in texts
+		printLine("rapidhash {i}: {hashOf(Rapidhash(u64(i)), text)}")
+
+	val long = texts[6]
+	var pieces = Rapidhash(6)
+	pieces.writeBytes(...View[u8](long.data, 5))
+	pieces.writeBytes(...View[u8](long.data + 5, 50))
+	pieces.writeBytes(...View[u8](long.data + 55, 25))
+	printLine("pieces match {pieces.getHash() == hashOf(Rapidhash(6), long)}")
+	printLine("default seed {hashOf(Rapidhash(), "abc") == hashOf(Rapidhash(0), "abc")}")
+
+	printLine("fnv1a: {hashOf(Fnv1a(), "")} {hashOf(Fnv1a(), "a")} {hashOf(Fnv1a(), "abc")}")
+}

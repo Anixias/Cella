@@ -1,0 +1,16 @@
+Error at mixed_pointer_operations.ce:15:10
+14 │ val raw = ptr(p)
+15 │ val a = q - p
+             ╘═══╛ No operation defined for '-' between 'ptr[i64]' and 'ptr[i32]'
+
+Error at mixed_pointer_operations.ce:16:10
+15 │ val a = q - p
+16 │ val b = q == p
+             ╘════╛ No operation defined for '==' between 'ptr[i64]' and 'ptr[i32]'
+
+Error at mixed_pointer_operations.ce:17:10
+16 │ val b = q == p
+17 │ val c = q < p
+             ╘═══╛ No operation defined for '<' between 'ptr[i64]' and 'ptr[i32]'
+
+[compilation failed]

@@ -1,0 +1,69 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+Ord: trait req Eq
+{
+	<: op(a: Self, b: Self) -> bool
+}
+
+i32: impl Ord
+f64: impl Eq
+
+Describe: trait
+{
+	name: fun(self) -> cstr
+}
+
+[T]: impl Describe
+{
+	name: fun(self) -> cstr => "anything"
+}
+
+[T: Eq]: impl Describe
+{
+	name: fun(self) -> cstr => "comparable"
+}
+
+[T: Ord]: impl Describe
+{
+	name: fun(self) -> cstr => "ordered"
+}
+
+Plain: rec
+{
+	value: i32
+}
+
+Named: rec impl Describe
+{
+	value: i32
+
+	name: fun(self) -> cstr => "named"
+}
+
+describe[T]: fun(value: imm[T]) -> cstr => value.name()
+describeEq[T: Eq]: fun(value: imm[T]) -> cstr => value.name()
+describeDyn: fun(value: imm[dyn[Describe]]) -> cstr => value.name()
+
+main: fun -> i32
+{
+	val number: i32 = 1
+	val real: f64 = 2.5
+	val plain = Plain(3)
+	val named = Named(4)
+	printf("%s %s %s %s\n", number.name(), real.name(), plain.name(), named.name())
+	printf("%s %s %s %s\n", describe(@number), describe(@real), describe(@plain), describe(@named))
+	printf("%s %s\n", describeEq(@number), describeEq(@real))
+	printf("%s %s %s %s\n", describeDyn(@number), describeDyn(@real), describeDyn(@plain),
+		describeDyn(@named))
+	ret 0
+}

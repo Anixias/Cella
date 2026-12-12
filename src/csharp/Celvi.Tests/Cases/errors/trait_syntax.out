@@ -1,0 +1,21 @@
+Error at trait_syntax.ce:13:8
+12 │ 
+13 │ Point: pub impl Hash
+            ╘═╛ Cannot use 'pub' on trait impls
+
+Error at trait_syntax.ce:17:13
+16 │ 
+17 │ test.Point: rec
+                 ╘═╛ Expected 'impl'
+
+Error at trait_syntax.ce:20:1
+19 │ Other: rec impl
+20 │ {
+     ^ Expected a trait
+
+Hint at trait_syntax.ce:25:1
+24 │ 
+25 │ takesOther: fun(value: Other) -> i32 => 0
+     ╘════════╛ 'takesOther' is never used
+
+[compilation failed]

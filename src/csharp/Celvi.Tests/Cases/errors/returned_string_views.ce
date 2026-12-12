@@ -1,0 +1,44 @@
+mod test
+
+Buffer: rec
+{
+	data: array[u8, 4]
+
+	as: op(self) -> str => str(@self.data[0], 4)
+}
+
+Text: rec
+{
+	data: imm[u8]
+	size: usize
+
+	as: op(self) -> str => str(self.data, self.size)
+}
+
+local: fun -> str
+{
+	var bytes: array[u8, 4]
+	bytes[0] = 65
+	ret str(@bytes[0], 1)
+}
+
+converted: fun -> str
+{
+	val buffer = Buffer([65, 66, 67, 68])
+	ret buffer
+}
+
+part: fun(text: str) -> str => str(text.data, 1)
+reached: fun(buffer: imm[Buffer]) -> str => *buffer
+held: fun(text: Text) -> str => text
+
+main: fun -> i32
+{
+	val buffer = Buffer([65, 66, 67, 68])
+	local()
+	converted()
+	part("ab")
+	reached(@buffer)
+	held(Text("a".data, 1))
+	ret 0
+}

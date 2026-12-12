@@ -1,0 +1,6 @@
+Error at align_of_syntax.ce:5:14
+4 │ {
+5 │     ret alignOf i32
+                    ╘═╛ Expected '('
+
+[compilation failed]

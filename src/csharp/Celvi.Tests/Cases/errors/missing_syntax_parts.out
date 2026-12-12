@@ -1,0 +1,27 @@
+Error at missing_syntax_parts.ce:3:12
+2 │ 
+3 │ limit: val = 5
+               ^ Expected a type
+
+Error at missing_syntax_parts.ce:7:13
+6 │ {
+7 │     val a = (1 +
+                   ^ Expected an expression
+
+Error at missing_syntax_parts.ce:12:9
+11 │ {
+12 │     var x: = 1
+                ^ Expected a type
+
+Error at missing_syntax_parts.ce:18:20
+17 │ {
+18 │     var x: array[i32, 4
+                           ^ Expected ']'
+                           | To match the '[' on line 18
+
+Error at missing_syntax_parts.ce:24:15
+23 │ {
+24 │     var x: test. = 1
+                      ^ Expected a name
+
+[compilation failed]

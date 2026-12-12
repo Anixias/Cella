@@ -1,0 +1,74 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Sink[T]: trait
+{
+	take: fun(self, value: T) -> i32
+}
+
+Store[T: copy]: trait
+{
+	put: fun(self, value: T) -> i32
+}
+
+Caller: rec impl Sink[fun[-> i32]] + Store[fun[-> i32]]
+{
+	base: i32
+
+	take: fun(self, value: fun[-> i32]) -> i32 => value() + self.base
+	put: fun(self, value: fun[-> i32]) -> i32 => value() * self.base
+}
+
+Holder: rec
+{
+	value: i32
+
+	new: op(f: fun[-> i32])
+	{
+		self.value = f()
+	}
+}
+
+fill[T: copy]: fun(items: ptr[array[T, 3]], value: T)
+{
+	(*items)[0] = value
+	(*items)[1] = value
+	(*items)[2] = value
+}
+
+look[T: copy]: fun(value: T) -> i32 => 7
+
+build[T: new(fun[-> i32])]: fun -> T => T(answer)
+
+feed[T, S: Sink[T]]: fun(sink: imm[S], value: T) -> i32 => sink.take(value)
+
+viaDyn: fun(sink: imm[dyn[Sink[fun[-> i32]]]]) -> i32 => sink.take(seven)
+
+run: fun(callback: fun[-> i32]) -> i32 => callback() + 1
+
+answer: fun -> i32 => 42
+
+seven: fun -> i32 => 7
+
+main: fun -> i32
+{
+	val caller = Caller(2)
+	printf("%d %d %d %d\n", caller.take(answer), caller.take(fun => 3), caller.put(seven), viaDyn(@caller))
+
+	var handlers: array[fun[-> i32], 3] = [answer, answer, answer]
+	fill(@handlers, seven)
+	val keep: fun[ptr[array[fun[-> i32], 3]], fun[-> i32]] = fill[fun[-> i32]]
+	keep(@handlers, answer)
+	val f: fun[fun[-> i32] -> i32] = look[fun[-> i32]]
+	val other: fun[-> i32] = seven
+	printf("%d %d %d\n", handlers[0](), feed(@caller, other), f(answer))
+
+	val borrowing: fun[fun[-> i32] -> i32] = run
+	val owning = borrowing
+	printf("%d %d\n", owning(seven), build[Holder]().value)
+	ret 0
+}

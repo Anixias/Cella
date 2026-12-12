@@ -1,0 +1,26 @@
+Error at dyn_pointer_arithmetic.ce:17:10
+16 │ var q: ptr[dyn[Other]] = null
+17 │ val a = p < null
+             ╘══════╛ No operation defined for '<' between 'ptr[dyn[Shape]]' and 'null'
+
+Error at dyn_pointer_arithmetic.ce:18:10
+17 │ val a = p < null
+18 │ val b = p + 1
+             ╘═══╛ No operation defined for '+' between 'ptr[dyn[Shape]]' and 'integer literal'
+
+Error at dyn_pointer_arithmetic.ce:19:10
+18 │ val b = p + 1
+19 │ val c = p == 5
+             ╘════╛ No operation defined for '==' between 'ptr[dyn[Shape]]' and 'integer literal'
+
+Error at dyn_pointer_arithmetic.ce:21:26
+20 │ val d = p == q
+21 │ val rows = [[u8(1), 2], ["a", 4]]
+                             ╘══════╛ The elements of this array have incompatible types: 'str', 'i32'
+
+Error at dyn_pointer_arithmetic.ce:22:15
+21 │ val rows = [[u8(1), 2], ["a", 4]]
+22 │ val uneven = [[u8(1), 2], [3]]
+                  ╘═══════════════╛ The elements of this array have incompatible types: 'array[u8, 2]', 'array[i32, 1]'
+
+[compilation failed]

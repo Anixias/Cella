@@ -1,0 +1,17 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Slots[const N: usize]: rec
+{
+	per: const usize = 10 / N
+}
+
+main: fun -> i32
+{
+	printf("%zu\n", Slots[0].per)
+	ret 0
+}

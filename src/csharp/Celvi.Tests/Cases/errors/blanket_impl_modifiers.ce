@@ -1,0 +1,13 @@
+mod test
+
+Size: trait
+{
+	size: fun(self) -> usize
+}
+
+[T]: pub impl Size
+{
+	size: fun(self) -> usize => sizeOf(T)
+}
+
+main: fun -> i32 => 0

@@ -1,0 +1,72 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+apply[F: fun[i32 -> i32]]: fun(f: imm[F], value: i32) -> i32 => (*f)(value)
+
+twice[F: fun[i32 -> i32]]: fun(f: imm[F], value: i32) -> i32 => apply(f, apply(f, value))
+
+Holder[T]: rec
+{
+	value: T
+}
+
+mapped[T]: fun(holder: imm[Holder[T]], extra: i32) -> i32
+{
+	val first = fun(x: i32) -> i32 => x + extra
+	val second = fun(x: i32) -> i32 => x * extra + i32(sizeOf(T))
+	ret twice(@first, 1) + twice(@second, 1)
+}
+
+negate: fun(x: i32) -> i32 => -x
+
+same[T]: fun(x: T) -> T => x
+
+shifted: pub fun(x: i32) -> i32 => x + 100
+
+Slot[T]: rec
+{
+	value: T
+}
+
+keep[T]: fun(value: T) -> Slot[T] => Slot(value)
+
+Caller[F: fun[i32 -> i32]]: rec
+{
+	call: F
+}
+
+main: fun -> i32
+{
+	val base = 10
+	val add = fun(x: i32) -> i32 => x + base
+	val double = fun(x: i32) -> i32 => x * 2
+	printf("%d %d %d\n", apply(@add, 1), twice(@add, 1), twice(@double, 3))
+
+	var chosen = fun(x: i32) -> i32 => x + 10
+	chosen = fun(x: i32) -> i32 => x - 10
+	printf("%d\n", apply(@chosen, 1))
+	{
+		val temporary1 = Holder(1i8)
+		val temporary2 = Holder(1i64)
+		printf("%d %d\n", mapped(@temporary1, 3), mapped(@temporary2, 3))
+	}
+
+	val typed: Slot[fun[i32 -> i32]] = keep(fun(x: i32) -> i32 => x + 10)
+	var slot = keep(fun(x: i32) -> i32 => x + 10)
+	slot = keep(fun(x: i32) -> i32 => x - 10)
+	val caller = Caller(fun(x: i32) -> i32 => x * base)
+	val direct = Caller(fun(x: i32) -> i32 => x + 1)
+	printf("%d %d %d %d\n", typed.value(1), slot.value(1), caller.call(2), direct.call(2))
+	{
+		val temporary3 = negate
+		val temporary4 = negate
+		val temporary5 = same[i32]
+		val temporary6 = shifted
+		printf("%d %d %d %d\n", apply(@temporary3, 4), twice(@temporary4, 4), apply(@temporary5, 5), twice(@temporary6, 1))
+	}
+	ret 0
+}

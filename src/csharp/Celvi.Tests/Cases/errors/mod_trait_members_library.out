@@ -1,0 +1,6 @@
+Error at main.ce:8:45
+7 │ 
+8 │ go[T: lib.Hash]: fun(v: imm[T]) -> u64 => v.helper()
+                                                ╘════╛ 'helper' is private to its module
+
+[compilation failed]

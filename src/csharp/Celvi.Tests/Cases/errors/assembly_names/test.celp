@@ -1,0 +1,8 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+
+[[ProjectReferences]]
+Path = 'empty/empty.celp'
+
+[[ProjectReferences]]
+Path = 'escaped/escaped.celp'

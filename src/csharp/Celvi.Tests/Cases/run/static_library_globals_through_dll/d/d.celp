@@ -1,0 +1,6 @@
+OutputType = "SharedLibrary"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+
+[[ProjectReferences]]
+Path = '../s1/s1.celp'

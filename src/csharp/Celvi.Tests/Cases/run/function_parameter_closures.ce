@@ -1,0 +1,121 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+}
+
+Button: rec
+{
+	onClick: fun[]
+
+	new: op(onClick: fun[])
+	{
+		self.onClick = onClick
+	}
+}
+
+Panel: rec
+{
+	handler: fun[i32 -> i32]
+
+	action: prop fun[i32 -> i32]
+	{
+		get(self) => self.handler
+		set(mut self, value) { self.handler = value }
+	}
+}
+
+Filter[F: fun[i32 -> bool]]: rec
+{
+	keep: F
+}
+
+beep: fun
+{
+	printf("beep\n")
+}
+
+double: fun(x: i32) -> i32 => x * 2
+
+each[F: fun[i32]]: fun(values: array[i32, 3], visit: F)
+{
+	for value in values
+		visit(value)
+}
+
+scaled[F: copy + fun[i32]]: fun(values: array[i32, 3], factor: i32, visit: F)
+{
+	each(values, visit)
+	each(values, fun(value) { visit(value * factor) })
+}
+
+pick: fun(first: bool, a: imm[dyn[fun[-> i32]]], b: imm[dyn[fun[-> i32]]]) -> imm[dyn[fun[-> i32]]]
+{
+	if first
+		ret a
+
+	ret b
+}
+
+filter[F: fun[i32 -> bool]]: fun(keep: F) -> Filter[F] => Filter(keep)
+
+transform[T, U, F: fun[T -> U]]: fun(value: T, f: F) -> U => f(value)
+
+twice[G: fun[i32], F: copy + fun[imm[G], i32]]: fun(f: F, visit: G)
+{
+	f(@visit, 1)
+	f(@visit, 2)
+}
+
+maybe: fun(callback: Option[imm[dyn[fun[i32]]]], value: i32)
+{
+	if callback is some(val f)
+		(*f)(value)
+}
+
+attach: fun(button: ptr[Button], onClick: fun[])
+{
+	button.onClick = onClick
+}
+
+main: fun -> i32
+{
+	var total = 0
+	val sum = @total
+	each([1, 2, 3], fun(value) { *sum += value })
+	scaled([1, 2, 3], 10, fun(value) { *sum += value })
+	printf("%d\n", total)
+
+	each([4, 5, 6], fun(value) { *sum += value })
+	val add = fun(value: i32) { *sum += value }
+	twice(fun(visit, value) => (*visit)(value * 100), add)
+	maybe(some(@add), 1000)
+	maybe(none, 5)
+	printf("%d\n", total)
+
+	val base = 7
+	val lower = fun -> i32 => base
+	val upper = fun -> i32 => base + 1
+	val chosen = pick(false, @lower, @upper)
+	val big = filter(fun(x) => x > base)
+	printf("%d %d %d %d %d\n", (*chosen)(), i32(big.keep(9)), i32(big.keep(3)), transform(3, fun(x) => x + base),
+		transform(4, double))
+
+	var button = Button(beep)
+	button.onClick()
+	attach(@button, fun { printf("click\n") })
+	button.onClick()
+
+	var panel = Panel(double)
+	panel.action = fun(x) => x + 1
+	val action = panel.action
+	printf("%d\n", action(5))
+	ret 0
+}

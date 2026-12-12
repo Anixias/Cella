@@ -1,0 +1,24 @@
+mod test
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Other: trait
+{
+	size: fun(self) -> i32
+}
+
+main: fun -> i32
+{
+	var p: ptr[dyn[Shape]] = null
+	var q: ptr[dyn[Other]] = null
+	val a = p < null
+	val b = p + 1
+	val c = p == 5
+	val d = p == q
+	val rows = [[u8(1), 2], ["a", 4]]
+	val uneven = [[u8(1), 2], [3]]
+	ret 0
+}

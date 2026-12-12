@@ -1,0 +1,6 @@
+Error at pointer_impl_arguments.ce:8:1
+7 │ 
+8 │ ptr[A, B]: impl Hash
+    ╘═╛ 'ptr' takes one generic argument
+
+[compilation failed]

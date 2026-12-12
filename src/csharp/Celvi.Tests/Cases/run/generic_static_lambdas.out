@@ -1,0 +1,9 @@
+Hint at generic_static_lambdas.ce:32:12
+31 │ 
+32 │ Ring[const N: usize]: rec
+                ^ 'N' doesn't match {camelCase}
+
+4 8 8 1
+2 1 2
+4 4 9
+[exit code 0]

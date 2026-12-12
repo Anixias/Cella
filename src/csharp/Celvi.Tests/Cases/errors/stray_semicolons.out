@@ -1,0 +1,31 @@
+Hint at globals.ce:3:1
+2 │ 
+3 │ value: val i32 = 1;
+    ╘═══╛ 'value' is never used
+
+Error at globals.ce:3:19
+2 │ 
+3 │ value: val i32 = 1;
+                      ^ Unexpected character ';'
+
+Error at members.ce:5:8
+4 │ {
+5 │     x: i32;
+              ^ Unexpected character ';'
+
+Error at members.ce:11:28
+10 │ {
+11 │     area: fun(own self) -> i32;
+                                   ^ Unexpected character ';'
+
+Error at members.ce:16:42
+15 │ {
+16 │     sum: fun(self) -> i32 => self.x + self.y;
+                                                 ^ Unexpected character ';'
+
+Error at statements.ce:5:11
+4 │ {
+5 │     val x = 1;
+                 ^ Unexpected character ';'
+
+[compilation failed]

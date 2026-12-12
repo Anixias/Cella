@@ -1,0 +1,78 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Ordering: pub enum
+{
+	less = -1
+	equal = 0
+	greater = 1
+}
+
+Ord: pub trait
+{
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
+	{
+		if *left < *right
+			ret Ordering.less
+		if *right < *left
+			ret Ordering.greater
+		ret Ordering.equal
+	}
+
+	<: op(left: Self, right: Self) -> bool => Self.compare(@left, @right) == Ordering.less
+	>: op(left: Self, right: Self) -> bool => Self.compare(@left, @right) == Ordering.greater
+}
+
+i32: impl Ord
+{
+}
+
+u8: impl Ord
+{
+}
+
+Version: rec impl Ord
+{
+	major: i32
+
+	compare: fun(left: imm[Version], right: imm[Version]) -> Ordering => i32.compare(@left.major, @right.major)
+}
+
+Score: rec impl Ord
+{
+	points: i32
+
+	<: op(left: Score, right: Score) -> bool => left.points < right.points
+}
+
+smaller[T: Ord]: fun(a: T, b: T) -> T
+{
+	if b < a
+		ret b
+	ret a
+}
+
+main: fun -> i32
+{
+	{
+		val temporary1 = 2
+		val temporary2 = 5
+		printf("i32 %d %d %d\n", i32(i32.compare(@temporary1, @temporary2)), smaller(7, 3), i32(9 > 4))
+	}
+	{
+		val temporary3 = 200u8
+		val temporary4 = 100u8
+		printf("u8 %d\n", i32(u8.compare(@temporary3, @temporary4)))
+	}
+	printf("version %d %d\n", i32(Version(1) < Version(2)), smaller(Version(4), Version(3)).major)
+	{
+		val temporary5 = Score(5)
+		val temporary6 = Score(5)
+		printf("score %d %d\n", i32(Score.compare(@temporary5, @temporary6)), i32(Score(8) > Score(2)))
+	}
+	ret 0
+}

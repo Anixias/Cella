@@ -1,0 +1,41 @@
+Hint at parameter_writes.ce:24:1
+23 │ 
+24 │ readOnly: fun(p: Point, n: i32, values: array[i32, 2])
+     ╘══════╛ 'readOnly' is never used
+
+Hint at parameter_writes.ce:34:1
+33 │ 
+34 │ owned: fun(p: Point, n: i32)
+     ╘═══╛ 'owned' is never used
+
+Error at parameter_writes.ce:43:9
+42 │ {
+43 │     damage(@5, 3)
+                ╘╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at parameter_writes.ce:44:9
+43 │ damage(@5, 3)
+44 │ damage(@make(), 3)
+            ╘═════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at parameter_writes.ce:46:9
+45 │ val fixed = 10
+46 │ damage(@fixed, 3)
+            ╘════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at parameter_writes.ce:48:9
+47 │ damage(@counter, 1)
+48 │ damage(@limit, 1)
+            ╘════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at parameter_writes.ce:51:10
+50 │ if effect is hit(val n)
+51 │     damage(@n, 1)
+                ╘╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at parameter_writes.ce:54:9
+53 │ var hp = 1
+54 │ damage(@(hp + 1), 1)
+            ╘═══════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+[compilation failed]

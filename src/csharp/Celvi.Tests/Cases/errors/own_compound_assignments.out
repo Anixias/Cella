@@ -1,0 +1,16 @@
+Error at own_compound_assignments.ce:25:2
+24 │ var a = N(1)
+25 │ own a += 5
+     ╘═╛ Cannot use 'own' on compound assignments
+
+Error at own_compound_assignments.ce:27:2
+26 │ val p = @a
+27 │ own *p += 5
+     ╘═╛ Cannot use 'own' on compound assignments
+
+Error at own_compound_assignments.ce:30:2
+29 │ val q = @i
+30 │ own *q += 1
+     ╘═╛ Cannot use 'own' on compound assignments
+
+[compilation failed]

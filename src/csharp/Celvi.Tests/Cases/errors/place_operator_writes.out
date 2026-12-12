@@ -1,0 +1,46 @@
+Hint at game.ce:15:2
+14 │ 
+15 │ bump: fun(mut self)
+     ╘══╛ 'bump' is never used
+
+Hint at game.ce:29:2
+28 │ 
+29 │ clear: fun(mut self)
+     ╘═══╛ 'clear' is never used
+
+Hint at game.ce:53:1
+52 │ 
+53 │ touch: fun(board: ptr[Board])
+     ╘═══╛ 'touch' is never used
+
+Error at main.ce:12:2
+11 │ {
+12 │     handle.value = 1
+         ╘════╛ '*' is read-only outside its type
+
+Error at main.ce:13:2
+12 │ handle.value = 1
+13 │ *handle = Target(2)
+     ╘═════╛ '*' is read-only outside its type
+
+Error at main.ce:18:2
+17 │ {
+18 │     grid[0, 1] = 1
+         ╘════════╛ '[]' is read-only outside its type
+
+Error at main.ce:19:2
+18 │ grid[0, 1] = 1
+19 │ grid[1, 0] += 1
+     ╘════════╛ '[]' is read-only outside its type
+
+Error at main.ce:20:9
+19 │ grid[1, 0] += 1
+20 │ addOne(@grid[1, 1])
+            ╘═════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at main.ce:25:2
+24 │ {
+25 │     board[1] = 2
+         ╘══════╛ '[]' is read-only outside its module
+
+[compilation failed]

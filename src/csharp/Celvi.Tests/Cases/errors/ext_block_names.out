@@ -1,0 +1,6 @@
+Error at ext_block_names.ce:5:13
+4 │ {
+5 │     value: ext var i32
+                   ╘═╛ Expected '('
+
+[compilation failed]

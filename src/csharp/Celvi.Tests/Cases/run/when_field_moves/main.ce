@@ -1,0 +1,115 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Holder: own rec
+{
+	text: Text
+	isOn: bool
+
+	drop: op
+	{
+		printf("holder\n")
+	}
+}
+
+Node: own rec
+{
+	text: Text
+	isOn: bool
+
+	pass: fun(mut self, next: Text)
+	{
+		trace(self.isOn && consume(own self.text))
+		self.text = next
+		printf("- passed\n")
+	}
+
+	give: fun(own self)
+	{
+		trace(self.isOn && consume(self.text))
+		printf("- gave\n")
+	}
+}
+
+consume: fun(text: Text) -> bool => text.id > 0
+hold: fun(holder: Holder) -> bool => holder.isOn
+
+trace: fun(value: bool) when tracing
+{
+	printf("trace\n")
+}
+
+reads: fun
+{
+	val holder = Holder(Text(3), true)
+	val b = Text(4)
+	trace(holder.isOn && consume(b) && hold(holder))
+	printf("- reads\n")
+}
+
+leaves: fun(n: i32) -> i32
+{
+	val a = Text(5)
+	for i in 0..n
+	{
+		trace(match i
+		{
+			0 => true
+			1 => ret 7
+			else => consume(Text(6))
+		})
+	}
+
+	printf("- leaves\n")
+	ret 0
+}
+
+loops: fun(n: i32)
+{
+	for i in 0..n
+	{
+		val a = Text(10 + i)
+		trace(i > 0 && consume(a))
+		printf("- loops\n")
+	}
+}
+
+grid: fun
+{
+	val rows = [[Text(30), Text(31)], [Text(32), Text(33)]]
+	for i in 0..2
+	{
+		for j in 0..2
+		{
+			trace(i != j && consume(rows[i][j]))
+			printf("- grid\n")
+		}
+	}
+}
+
+main: fun -> i32
+{
+	var node = Node(Text(20), true)
+	node.pass(Text(21))
+	node.pass(Text(22))
+	node.give()
+	reads()
+	leaves(1)
+	loops(2)
+	grid()
+	ret 0
+}

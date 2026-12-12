@@ -1,0 +1,6 @@
+Error at argument_arithmetic.ce:8:17
+7 │ const big: i32 = 2000000000
+8 │ val sum = show(big + big)
+                   ╘═══════╛ Addition overflows 'i32'
+
+[compilation failed]

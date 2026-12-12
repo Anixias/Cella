@@ -1,0 +1,78 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("  drop %d\n", self.id)
+	}
+}
+
+Rect: rec
+{
+	x: i32
+	y: i32
+}
+
+show: fun(text: imm[Text]) => printf("  show %d\n", text.id)
+same: fun(text: imm[Text]) -> imm[Text] => text
+trace: fun(text: imm[Text]) when debug => printf("  trace %d\n", text.id)
+silent: fun(text: imm[Text]) when release => printf("  trace %d\n", text.id)
+offset: fun(x: i32, rect: imm[Rect]) -> i32 => x + rect.x
+
+chain: fun(n: i32)
+{
+	if same(@Text(n)).id == 1
+		printf("  one\n")
+	else if same(@Text(n + 10)).id == 12
+		printf("  two\n")
+	else
+		printf("  other\n")
+
+	printf("  chained\n")
+}
+
+arms: fun(n: i32)
+{
+	match n
+	{
+		1 => show(@Text(60))
+		2 if same(@Text(61)).id == 61 => show(@Text(62))
+		else => show(@Text(63))
+	}
+	printf("  armed\n")
+}
+
+nested: fun
+{
+	for i in 0..2
+		if i == 1
+			show(@Text(70 + i))
+		else
+			for j in 0..2
+				show(@Text(80 + j))
+}
+
+main: fun -> i32
+{
+	trace(@Text(1))
+	silent(@Text(1))
+	printf("  %d\n", offset(1, @Rect(3, 4)))
+	chain(1)
+	chain(2)
+	chain(3)
+	arms(1)
+	arms(2)
+	arms(3)
+	nested()
+	val rects = @[Rect(1, 2), Rect(3, 4)]
+	printf("  %d\n", (*rects)[1].y)
+	ret 0
+}

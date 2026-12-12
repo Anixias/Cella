@@ -1,0 +1,21 @@
+Error at never_returns.ce:12:3
+11 │ {
+12 │     ret
+         ╘═╛ Cannot return from 'returns'
+
+Error at never_returns.ce:20:2
+19 │ {
+20 │     ret 5
+         ╘═══╛ Cannot return from 'returnsValue'
+
+Error at never_returns.ce:23:28
+22 │ 
+23 │ valueBody: fun -> never => 5
+                                ^ Cannot return from 'valueBody'
+
+Error at never_returns.ce:27:9
+26 │ {
+27 │     val x: never = abort()
+                ╘═══╛ 'never' can only be a return type
+
+[compilation failed]

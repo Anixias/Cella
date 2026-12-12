@@ -1,0 +1,17 @@
+Error at lambda_syntax.ce:6:1
+5 │     val a = fun(x: i32)
+6 │ }
+    ^ Expected '=>' or '{'
+
+Error at lambda_syntax.ce:10:21
+ 9 │ {
+10 │     val b = fun(x: i32 = x
+                            ^ Expected ',' or ')'
+                            | To match the '(' on line 10
+
+Error at lambda_syntax.ce:15:14
+14 │ {
+15 │     val c = fun(own) => 1
+                     ╘═╛ 'own' is a keyword
+
+[compilation failed]

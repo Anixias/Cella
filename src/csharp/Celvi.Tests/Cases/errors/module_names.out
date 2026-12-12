@@ -1,0 +1,33 @@
+Error: The program has no 'main' function
+
+Error at bare.ce:1:1
+1 │ mod
+    ╘═╛ Expected a module name
+
+Error at keyword.ce:1:5
+1 │ mod fun
+        ╘═╛ Expected a module name
+
+Error at number.ce:1:5
+1 │ mod 5
+        ^ Expected a module name
+
+Error at trailing.ce:1:1
+1 │ mod
+    ╘═╛ Expected a module name
+
+Error at twice.ce:1:5
+1 │ mod test.twice
+        ╘════════╛ Cannot declare more than one module name
+
+Error at twice.ce:2:5
+1 │ mod test.twice
+2 │ mod other
+        ╘═══╛ Cannot declare more than one module name
+
+Hint at twice.ce:4:1
+3 │ 
+4 │ third: val i32 = 3
+    ╘═══╛ 'third' is never used
+
+[compilation failed]

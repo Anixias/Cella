@@ -1,0 +1,51 @@
+Error at repeated_constraints.ce:3:6
+2 │ 
+3 │ a[T: copy + copy]: fun -> i32 => 0
+         ╘══╛ 'copy' is required more than once
+
+Error at repeated_constraints.ce:3:13
+2 │ 
+3 │ a[T: copy + copy]: fun -> i32 => 0
+                ╘══╛ 'copy' is required more than once
+
+Error at repeated_constraints.ce:4:6
+3 │ a[T: copy + copy]: fun -> i32 => 0
+4 │ c[T: drop + drop]: fun -> i32 => 0
+         ╘══╛ 'drop' is required more than once
+
+Error at repeated_constraints.ce:4:13
+3 │ a[T: copy + copy]: fun -> i32 => 0
+4 │ c[T: drop + drop]: fun -> i32 => 0
+                ╘══╛ 'drop' is required more than once
+
+Error at repeated_constraints.ce:5:6
+4 │ c[T: drop + drop]: fun -> i32 => 0
+5 │ d[T: null + null]: fun -> i32 => 0
+         ╘══╛ 'null' is required more than once
+
+Error at repeated_constraints.ce:5:13
+4 │ c[T: drop + drop]: fun -> i32 => 0
+5 │ d[T: null + null]: fun -> i32 => 0
+                ╘══╛ 'null' is required more than once
+
+Error at repeated_constraints.ce:6:6
+5 │ d[T: null + null]: fun -> i32 => 0
+6 │ e[T: atomic + atomic]: fun -> i32 => 0
+         ╘════╛ 'atomic' is required more than once
+
+Error at repeated_constraints.ce:6:15
+5 │ d[T: null + null]: fun -> i32 => 0
+6 │ e[T: atomic + atomic]: fun -> i32 => 0
+                  ╘════╛ 'atomic' is required more than once
+
+Error at repeated_constraints.ce:7:6
+6 │ e[T: atomic + atomic]: fun -> i32 => 0
+7 │ f[T: drop + null]: fun -> i32 => 0
+         ╘══╛ Cannot combine 'null' and 'drop'
+
+Error at repeated_constraints.ce:7:13
+6 │ e[T: atomic + atomic]: fun -> i32 => 0
+7 │ f[T: drop + null]: fun -> i32 => 0
+                ╘══╛ Cannot combine 'null' and 'drop'
+
+[compilation failed]

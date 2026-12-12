@@ -1,0 +1,67 @@
+﻿mod std
+
+Result[T, E]: pub enum
+{
+	ok(value: T)
+	err(error: E)
+	
+	isOk: get(self) -> bool => self is ok(_)
+	isErr: get(self) -> bool => self is err(_)
+	
+	unwrap: fun(own self) -> T => match self
+	{
+		ok(val value) => value
+		err(_) => panic "called '{nameOf(unwrap)}' on '{nameOf(err)}'"
+	}
+	
+	expect: fun(own self, message: str) -> T => match self
+	{
+		ok(val value) => value
+		err(_) => panic message
+	}
+	
+	valueOr: fun(own self, fallback: T) -> T => match self
+	{
+		ok(val value) => value
+		err(_) => fallback
+	}
+	
+	map[U, F: fun[T -> U]]: fun(own self, selector: F) -> Result[U, E] => match self
+	{
+		ok(val value) => ok(selector(value))
+		err(val error) => err(error)
+	}
+	
+	?: op(own self) -> T => match self
+	{
+		ok(val value) => value
+		err(val error) => ret err(error)
+	}
+}
+
+Result[E]: pub enum
+{
+	ok
+	err(error: E)
+	
+	isOk: get(self) -> bool => self is ok
+	isErr: get(self) -> bool => self is err(_)
+	
+	unwrap: fun(own self)
+	{
+		if self is err(_)
+			panic "called '{nameOf(unwrap)}' on '{nameOf(err)}'"
+	}
+	
+	expect: fun(own self, message: str)
+	{
+		if self is err(_)
+			panic message
+	}
+	
+	?: op(own self)
+	{
+		if self is err(val error)
+			ret err(error)
+	}
+}

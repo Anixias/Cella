@@ -1,0 +1,7 @@
+mod pairs
+
+Pair[T]: rec
+{
+	a: T
+	b: T
+}

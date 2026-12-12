@@ -1,0 +1,17 @@
+mod shapes
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+
+	made: var i32 = 0
+
+	wrap: fun(value: T) -> Option[T]
+	{
+		made += 1
+		ret Option.some(value)
+	}
+}
+
+read: fun(o: Option[i32]) -> i32 => match o { some(val v) => v, none => -1 }

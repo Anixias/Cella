@@ -1,0 +1,48 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Window[T]: rec
+{
+	data: imm[T]
+	length: usize
+
+	as[const count: usize]: op(values: imm[array[T, count]]) -> Window[T] => Window[T](imm[T](values), count)
+}
+
+Access: enum
+{
+	reading(value: imm[i32])
+	writing(value: ptr[i32])
+
+	as: op(value: imm[i32]) -> Access => reading(value)
+	as: op(value: ptr[i32]) -> Access => writing(value)
+}
+
+last: fun(values: Window[i32]) -> i32 => values.data[values.length - 1]
+
+first[T: copy]: fun(values: Window[T]) -> T => values.data[0]
+
+describe: fun(access: Access) -> i32 => match access
+{
+	reading(val value) => *value
+	writing(val value) => *value + 100
+}
+
+main: fun -> i32
+{
+	var items = [1, 2, 3]
+	val fixed = [4, 5]
+	val made = Window[i32](@items)
+	val shown: Window[i32] = @items
+	printf("%d %d %d %d\n", last(made), last(shown), last(@items), last(@fixed))
+	printf("%d %d\n", first(@items), first(@fixed))
+
+	var counter = 7
+	val limit = 8
+	printf("%d %d %d\n", describe(@counter), describe(@limit), describe(Access(@counter)))
+	ret 0
+}

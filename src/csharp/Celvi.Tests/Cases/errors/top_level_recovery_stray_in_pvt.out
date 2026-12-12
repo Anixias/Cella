@@ -1,0 +1,16 @@
+Hint at top_level_recovery_stray_in_pvt.ce:5:2
+4 │ {
+5 │     a: fun -> i32 => 1
+        ^ 'a' is never used
+
+Error at top_level_recovery_stray_in_pvt.ce:6:2
+5 │ a: fun -> i32 => 1
+6 │ +
+    ^ Unexpected token
+
+Error at top_level_recovery_stray_in_pvt.ce:7:19
+6 │ +
+7 │ b: fun -> i32 => (
+                     ^ Expected an expression
+
+[compilation failed]

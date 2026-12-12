@@ -1,0 +1,6 @@
+Error at deferred_val_compound.ce:6:2
+5 │ val later: i32
+6 │ later += 1
+    ╘═══╛ Cannot use uninitialized values
+
+[compilation failed]

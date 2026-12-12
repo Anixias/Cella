@@ -1,0 +1,6 @@
+OutputType = "StaticLibrary"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+
+[[ProjectReferences]]
+Path = '../core/core.celp'

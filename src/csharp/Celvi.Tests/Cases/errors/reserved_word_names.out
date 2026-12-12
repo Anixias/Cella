@@ -1,0 +1,31 @@
+Error at reserved_word_names.ce:5:2
+4 │ {
+5 │     match: fun(x: i32) -> i32
+        ╘═══╛ 'match' is a keyword
+
+Error at reserved_word_names.ce:8:1
+7 │ 
+8 │ if: fun -> i32 => 1
+    ╘╛ 'if' is a keyword
+
+Error at reserved_word_names.ce:10:8
+ 9 │ 
+10 │ f: fun(in: i32) -> i32 => 0
+            ╘╛ 'in' is a keyword
+
+Error at reserved_word_names.ce:12:4
+11 │ 
+12 │ id[if]: fun(x: i32) -> i32 => x
+        ╘╛ 'if' is a keyword
+
+Error at reserved_word_names.ce:16:6
+15 │ {
+16 │     val in = 1
+             ╘╛ 'in' is a keyword
+
+Error at reserved_word_names.ce:22:14
+21 │ {
+22 │     val g = fun(match: i32) => 1
+                     ╘═══╛ 'match' is a keyword
+
+[compilation failed]

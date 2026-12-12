@@ -1,0 +1,87 @@
+Error at new_constraint_declarations.ce:13:19
+12 │ 
+13 │ Box[T: new(i32)]: impl
+                       ╘══╛ Cannot declare 'impl' blocks that add no bounds
+
+Error at new_constraint_declarations.ce:18:10
+17 │ 
+18 │ first[T: new(i32) + new(i32)]: fun -> i32 => 0
+              ╘══════╛ 'new(i32)' is required more than once
+
+Error at new_constraint_declarations.ce:18:21
+17 │ 
+18 │ first[T: new(i32) + new(i32)]: fun -> i32 => 0
+                         ╘══════╛ 'new(i32)' is required more than once
+
+Error at new_constraint_declarations.ce:20:11
+19 │ 
+20 │ second[T: new(i32) + new(i32)]: fun -> i32 => 0
+               ╘══════╛ 'new(i32)' is required more than once
+
+Error at new_constraint_declarations.ce:20:22
+19 │ 
+20 │ second[T: new(i32) + new(i32)]: fun -> i32 => 0
+                          ╘══════╛ 'new(i32)' is required more than once
+
+Error at new_constraint_declarations.ce:22:10
+21 │ 
+22 │ third[T: new + new]: fun -> i32 => 0
+              ╘═╛ 'new' is required more than once
+
+Error at new_constraint_declarations.ce:22:16
+21 │ 
+22 │ third[T: new + new]: fun -> i32 => 0
+                    ╘═╛ 'new' is required more than once
+
+Error at new_constraint_declarations.ce:24:11
+23 │ 
+24 │ fourth[T: new(U) + new(U), U]: fun -> i32 => 0
+               ╘════╛ 'new(U)' is required more than once
+
+Error at new_constraint_declarations.ce:24:20
+23 │ 
+24 │ fourth[T: new(U) + new(U), U]: fun -> i32 => 0
+                        ╘════╛ 'new(U)' is required more than once
+
+Hint at new_constraint_declarations.ce:26:1
+25 │ 
+26 │ fifth[T: new(U) + new(V), U, V]: fun -> i32 => 0
+     ╘═══╛ 'fifth' is never used
+
+Error at new_constraint_declarations.ce:28:14
+27 │ 
+28 │ sixth[T: new(Missing) + new(Other)]: fun -> i32 => 0
+                  ╘═════╛ Type 'Missing' not found in this scope
+
+Error at new_constraint_declarations.ce:28:29
+27 │ 
+28 │ sixth[T: new(Missing) + new(Other)]: fun -> i32 => 0
+                                 ╘═══╛ Type 'Other' not found in this scope
+
+Error at new_constraint_declarations.ce:30:12
+29 │ 
+30 │ seventh[K: trait + new(i32)]: fun -> i32 => 0
+                ╘═══╛ Cannot combine 'trait' with other constraints
+
+Error at new_constraint_declarations.ce:30:20
+29 │ 
+30 │ seventh[K: trait + new(i32)]: fun -> i32 => 0
+                        ╘══════╛ Cannot combine 'trait' with other constraints
+
+Error at new_constraint_declarations.ce:32:14
+31 │ 
+32 │ tenth[T: new(dyn[Shape])]: fun -> i32 => 0
+                  ╘════════╛ Cannot use 'dyn[Shape]' by value
+
+Error at new_constraint_declarations.ce:34:17
+33 │ 
+34 │ eleventh[T: new(dyn[Shape])]: fun -> i32 => 0
+                     ╘════════╛ Cannot use 'dyn[Shape]' by value
+
+Error at new_constraint_declarations.ce:36:17
+35 │ 
+36 │ wrap[T: new(Box[T])]: fun -> i32 => 0
+                     ^ 'Box' requires 'T: new(i32)'
+                     | 'T' has no constructor taking 'i32'
+
+[compilation failed]

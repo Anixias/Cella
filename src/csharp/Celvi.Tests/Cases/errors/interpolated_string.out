@@ -1,0 +1,56 @@
+Error at interpolated_string.ce:15:15
+14 │ var name = "world"
+15 │ puts("count {1}")
+                  ^ 'integer literal' is not a string
+
+Error at interpolated_string.ce:17:15
+16 │ puts("literal \{ brace")
+17 │ puts("hello {name}")
+                  ╘══╛ 'name' isn't a constant
+
+Error at interpolated_string.ce:18:9
+17 │ puts("hello {name}")
+18 │ puts("{count} {'c'} {missing} {nameOf(missing)}")
+            ╘═══╛ 'i32' is not a string
+
+Error at interpolated_string.ce:18:17
+17 │ puts("hello {name}")
+18 │ puts("{count} {'c'} {missing} {nameOf(missing)}")
+                    ╘═╛ 'char' is not a string
+
+Error at interpolated_string.ce:18:23
+17 │ puts("hello {name}")
+18 │ puts("{count} {'c'} {missing} {nameOf(missing)}")
+                          ╘═════╛ Symbol 'missing' not found in this scope
+
+Error at interpolated_string.ce:18:40
+17 │ puts("hello {name}")
+18 │ puts("{count} {'c'} {missing} {nameOf(missing)}")
+                                           ╘═════╛ Symbol 'missing' not found in this scope
+
+Error at interpolated_string.ce:19:23
+18 │ puts("{count} {'c'} {missing} {nameOf(missing)}")
+19 │ val joined = title + name
+                          ╘══╛ 'name' isn't a constant
+
+Error at interpolated_string.ce:20:14
+19 │ val joined = title + name
+20 │ val mixed = title + label
+                 ╘═══════════╛ No operation defined for '+' between 'str' and 'cstr'
+
+Error at interpolated_string.ce:21:15
+20 │ val mixed = title + label
+21 │ val number = "a" + 5
+                  ╘═════╛ No operation defined for '+' between 'string literal' and 'integer literal'
+
+Error at interpolated_string.ce:22:2
+21 │ val number = "a" + 5
+22 │ name += "x"
+     ╘═════════╛ No operation defined for '+=' between 'str' and 'string literal'
+
+Error at interpolated_string.ce:23:20
+22 │ name += "x"
+23 │ puts("spec {title:x}")
+                       ^ Cannot use format specs in constant strings
+
+[compilation failed]

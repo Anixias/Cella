@@ -1,0 +1,43 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+greet: fun
+{
+	printf("hi\n")
+}
+
+early: fun => ret 5
+
+finish: fun
+{
+	ret greet()
+}
+
+stop: fun
+{
+	ret 5
+}
+
+nested: fun
+{
+	ret missing
+}
+
+Buffer: own rec
+{
+	size: usize
+
+	drop: op
+	{
+		ret 5
+	}
+}
+
+main: fun -> i32
+{
+	ret 0
+}

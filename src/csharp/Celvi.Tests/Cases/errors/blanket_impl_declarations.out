@@ -1,0 +1,41 @@
+Error at blanket_impl_declarations.ce:23:11
+22 │ 
+23 │ [T]: impl Size
+               ╘══╛ 'T' needs 'Size.size'
+
+Hint at blanket_impl_declarations.ce:27:2
+26 │ {
+27 │     extra: fun(self) -> i32 => 0
+         ╘═══╛ 'extra' is never used
+
+Error at blanket_impl_declarations.ce:30:5
+29 │ 
+30 │ [T, U]: impl Describe
+         ^ Blanket impls take one type parameter
+
+Error at blanket_impl_declarations.ce:35:2
+34 │ 
+35 │ [i32]: impl Describe
+      ╘═╛ Expected a type parameter
+
+Hint at blanket_impl_declarations.ce:40:8
+39 │ 
+40 │ [const N: usize]: impl Describe
+            ^ 'N' doesn't match {camelCase}
+
+Error at blanket_impl_declarations.ce:40:8
+39 │ 
+40 │ [const N: usize]: impl Describe
+            ^ Expected a type parameter
+
+Error at blanket_impl_declarations.ce:50:47
+49 │ 
+50 │ plainName: fun(plain: Plain) -> cstr => plain.name()
+                                                   ╘══╛ Type 'Plain' has no member 'name'
+
+Error at blanket_impl_declarations.ce:51:49
+50 │ plainName: fun(plain: Plain) -> cstr => plain.name()
+51 │ anyName[T]: fun(value: imm[T]) -> cstr => value.name()
+                                                     ╘══╛ Type 'T' has no member 'name'
+
+[compilation failed]

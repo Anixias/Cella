@@ -1,0 +1,19 @@
+mod test
+
+Holder: rec
+{
+	data: ptr[i32]
+
+	[]: op(self, i: usize) -> ptr[i32] => @self.data[i]
+	*: op(self) -> ptr[i32] => @*self.data
+}
+
+Reader: rec
+{
+	data: ptr[i32]
+
+	[]: op(mut self, i: usize) -> imm[i32] => @self.data[i]
+	*: op(mut self) -> imm[i32] => @*self.data
+}
+
+main: fun -> i32 => 0

@@ -1,0 +1,6 @@
+Error at underscore_case_names.ce:3:11
+2 │ 
+3 │ E: enum { _  b }
+              ^ Expected a case name
+
+[compilation failed]

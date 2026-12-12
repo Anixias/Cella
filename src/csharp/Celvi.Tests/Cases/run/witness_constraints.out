@@ -1,0 +1,12 @@
+Hint at witness_constraints.ce:18:12
+17 │ loose[U]: fun(self, value: U) -> i32
+18 │ cap[const N: usize]: fun(self) -> usize
+               ^ 'N' doesn't match {camelCase}
+
+Hint at witness_constraints.ce:28:12
+27 │ loose[V]: fun(self, value: V) -> i32 => 2
+28 │ cap[const M: usize]: fun(self) -> usize => M
+               ^ 'M' doesn't match {camelCase}
+
+10
+[exit code 0]

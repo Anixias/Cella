@@ -1,0 +1,21 @@
+Error at float_literal_dots.ce:10:10
+ 9 │ {
+10 │     val a = 1.
+                 ╘╛ Expected a digit after '.'
+
+Error at float_literal_dots.ce:16:10
+15 │ {
+16 │     val b = .5
+                 ╘╛ Expected a digit before '.'
+
+Error at float_literal_dots.ce:22:10
+21 │ {
+22 │     val c = 1.e5
+                 ╘══╛ Expected a digit after '.'
+
+Error at float_literal_dots.ce:28:10
+27 │ {
+28 │     val d = 2.E-3
+                 ╘═══╛ Expected a digit after '.'
+
+[compilation failed]

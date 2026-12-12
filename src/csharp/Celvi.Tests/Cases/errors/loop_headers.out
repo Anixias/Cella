@@ -1,0 +1,46 @@
+Error at loop_headers.ce:5:9
+4 │ {
+5 │     outer: {
+               ^ Expected a loop
+
+Error at loop_headers.ce:13:9
+12 │ {
+13 │     outer: if true
+                ╘╛ Expected a loop
+
+Error at loop_headers.ce:22:2
+21 │ {
+22 │     while
+         ╘═══╛ Expected a condition
+
+Error at loop_headers.ce:31:5
+30 │ {
+31 │     if {
+            ^ Expected a condition
+
+Error at loop_headers.ce:39:8
+38 │ {
+39 │     for x in
+               ╘╛ Expected an expression
+
+Error at loop_headers.ce:48:12
+47 │ {
+48 │     for x in 0..
+                   ╘╛ Expected an expression
+
+Error at loop_headers.ce:57:15
+56 │ {
+57 │     for x in 0..3..5
+                      ╘╛ Cannot chain ranges
+
+Error at loop_headers.ce:67:1
+66 │     loop
+67 │ }
+     ^ Expected a statement
+
+Error at loop_headers.ce:73:4
+72 │ {
+73 │ } while
+       ╘═══╛ Expected a condition
+
+[compilation failed]

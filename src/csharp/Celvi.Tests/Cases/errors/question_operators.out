@@ -1,0 +1,35 @@
+Error at question_operators.ce:21:22
+20 │ {
+21 │     held(val value) => valu
+                            ╘══╛ Symbol 'valu' not found in this scope
+                               | Did you mean 'value'?
+
+Error at question_operators.ce:27:30
+26 │ 
+27 │ plain: fun -> i32 => parse(1)?
+                                  ^ Cannot use '?' on 'Result[i32, i32]' in 'plain'
+                                  | 'plain' returns 'i32'
+
+Error at question_operators.ce:31:18
+30 │ {
+31 │     val x = parse(1)?
+                         ^ Cannot use '?' on 'Result[i32, i32]' in 'nothing'
+                         | 'nothing' doesn't return a value
+
+Error at question_operators.ce:36:18
+35 │ {
+36 │     val x = parse(1)?
+                         ^ Cannot use '?' on 'Result[i32, i32]' in 'stop'
+                         | 'stop' never returns
+
+Error at question_operators.ce:45:6
+44 │ val x = 5
+45 │ ret x?
+         ╘╛ Cannot use '?' on 'i32'
+
+Hint at question_operators.ce:48:1
+47 │ 
+48 │ unused: fun -> Result[i32, i32] => Result.ok(Broken.held(1)?)
+     ╘════╛ 'unused' is never used
+
+[compilation failed]

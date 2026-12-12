@@ -1,0 +1,16 @@
+mod lib
+
+Stack[T]: pub rec
+{
+	top: T
+
+	created: var i32 = 0
+
+	new: op(top: T)
+	{
+		self.top = top
+		Stack[T].created += 1
+	}
+
+	peek: get(self) -> imm[T] => @self.top
+}

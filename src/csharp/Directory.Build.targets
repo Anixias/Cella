@@ -1,0 +1,105 @@
+﻿<Project>
+
+  <PropertyGroup>
+    <CelviHome>$(CELVI_HOME)</CelviHome>
+    <CelviHome Condition="'$(CelviHome)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">C:\celvi</CelviHome>
+    <CelviHome Condition="'$(CelviHome)' == ''">$(HOME)/.celvi</CelviHome>
+    <UsesCelviComponents Condition="'$(CelviComponentLayout)' != 'true' and Exists('$(CelviHome)')">true</UsesCelviComponents>
+  </PropertyGroup>
+
+  <UsingTask TaskName="ResolveCelviComponents" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Home ParameterType="System.String" Required="true"/>
+      <VersionsFile ParameterType="System.String" Required="true"/>
+      <Host ParameterType="System.String" Required="true"/>
+      <BuildHost ParameterType="System.String" Required="true"/>
+      <LlvmDirectory ParameterType="System.String" Output="true"/>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true"/>
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Text.RegularExpressions"/>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+var versions = File.ReadAllText(VersionsFile);
+var files = new List<ITaskItem>();
+if (!string.IsNullOrEmpty(LlvmDirectory))
+{
+	AddComponent(LlvmDirectory, "");
+}
+else if (Host != BuildHost)
+{
+	Log.LogError($"'{Home}' holds LLVM for '{BuildHost}' only; set CelviLlvmDirectory to an LLVM for '{Host}'");
+}
+else if (FindVersions("llvm").TryGetValue(Host, out var llvm))
+{
+	LlvmDirectory = Path.Combine(Home, "llvm", llvm);
+	AddComponent(LlvmDirectory, "");
+}
+else
+{
+	Log.LogError($"'{VersionsFile}' lists no LLVM for '{Host}'");
+}
+
+foreach (var toolchain in FindVersions("toolchains"))
+	AddComponent(Path.Combine(Home, "toolchains", toolchain.Key, toolchain.Value),
+		Path.Combine("toolchains", toolchain.Key));
+
+Files = files.ToArray();
+
+Dictionary<string, string> FindVersions(string kind)
+{
+	var section = Regex.Match(versions, "\"" + kind + "\"\\s*:\\s*\\{(?<body>[^}]*)\\}").Groups["body"].Value;
+	return Regex.Matches(section, "\"(?<name>[^\"]+)\"\\s*:\\s*\"(?<version>[^\"]+)\"")
+		.Cast<Match>()
+		.ToDictionary(match => match.Groups["name"].Value, match => match.Groups["version"].Value);
+}
+
+void AddComponent(string directory, string link)
+{
+	if (!Directory.Exists(directory))
+	{
+		Log.LogWarning($"'{directory}' doesn't exist");
+		return;
+	}
+
+	foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+	{
+		var item = new TaskItem(file);
+		item.SetMetadata("Link", Path.Combine(link, file.Substring(directory.Length).TrimStart('\\', '/')));
+		files.Add(item);
+	}
+}
+]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ResolveCelviComponents" Condition="'$(UsesCelviComponents)' == 'true'">
+    <ResolveCelviComponents Home="$(CelviHome)"
+                            VersionsFile="$(MSBuildThisFileDirectory)..\..\components.json"
+                            Host="$([MSBuild]::ValueOrDefault('$(RuntimeIdentifier)', '$(NETCoreSdkRuntimeIdentifier)'))"
+                            BuildHost="$(NETCoreSdkRuntimeIdentifier)"
+                            LlvmDirectory="$(CelviLlvmDirectory)">
+      <Output TaskParameter="LlvmDirectory" PropertyName="CelviLlvmDirectory"/>
+      <Output TaskParameter="Files" ItemName="CelviComponentFile"/>
+    </ResolveCelviComponents>
+  </Target>
+
+  <Target Name="UseHostLibLLVM" AfterTargets="ResolvePackageAssets" DependsOnTargets="ResolveCelviComponents"
+          Condition="'$(UsesCelviComponents)' == 'true'">
+    <ItemGroup Condition="Exists('$(CelviLlvmDirectory)/libLLVM.so')">
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libLLVM.so'"/>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+                                    Condition="'%(Filename)%(Extension)' == 'libLLVM.so'"/>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="UseComponentLibLLVM" AfterTargets="ResolvePackageAssets" Condition="'$(CelviComponentLayout)' == 'true'">
+    <ItemGroup>
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"
+                            Condition="'%(Filename)%(Extension)' == 'libLLVM.so' or '%(Filename)%(Extension)' == 'LLVM-C.dll'"/>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+                                    Condition="'%(Filename)%(Extension)' == 'libLLVM.so' or '%(Filename)%(Extension)' == 'LLVM-C.dll'"/>
+    </ItemGroup>
+  </Target>
+
+</Project>

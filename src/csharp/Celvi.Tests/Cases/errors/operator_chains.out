@@ -1,0 +1,6 @@
+Error at operator_chains.ce:36:13
+35 │ val shared = Text(1) < Text(2) < Text(3)
+36 │ val mask = Vec(1) < Vec(2) < Vec(3)
+                ╘═════════════╛ Cannot chain '<' results of type 'Mask'
+
+[compilation failed]

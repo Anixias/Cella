@@ -1,0 +1,17 @@
+mod test
+
+use shapes.Option
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+main: fun -> i32
+{
+	val a = shapes.Option.some(4)
+	val b: Option[i32] = Option.none
+	val c = Option[i8].wrap(2)
+	printf("%d %d %d %d\n", shapes.read(a), shapes.read(b), shapes.Option[i8].made, Option[i32].made)
+	ret 0
+}

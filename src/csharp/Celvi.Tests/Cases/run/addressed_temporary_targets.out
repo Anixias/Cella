@@ -1,0 +1,31 @@
+Hint at addressed_temporary_targets.ce:61:8
+60 │ val text = Text(5)
+61 │ show(@own text)
+           ╘═╛ Redundant 'own'
+
+  area 9
+  3
+  1.500000
+  call 14
+  next 1
+  next 2
+  pair 1 2
+  show 5
+  moved
+  11
+  show 7
+  drop 7
+  after match
+  drop 20
+  show 21
+  drop 21
+  show 11
+end
+  drop 11
+  drop 9
+  show 6
+  drop 6
+  drop 5
+  drop 2
+  drop 1
+[exit code 0]

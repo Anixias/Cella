@@ -1,0 +1,130 @@
+mod test
+
+Match: trait
+{
+	matches: fun(self, other: imm[Self]) -> bool
+}
+
+i32: impl Match
+{
+	matches: fun(self, other: imm[i32]) -> bool => self == *other
+}
+
+Shows[Q]: trait
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
+}
+
+Counts[Q]: trait
+{
+	tally: fun(self) -> i32
+}
+
+Named: trait
+{
+	name: fun(self) -> i32
+}
+
+Describe: trait
+{
+	describe: fun(self) -> i32
+}
+
+i32: impl Shows[i32]
+{
+	show[F: fun[imm[i32] -> bool]]: fun(self, check: F) -> bool => check(@self)
+}
+
+Pair[T]: rec
+{
+	first: T
+	second: T
+}
+
+Pair[T: Shows[Q: Match]]: impl
+{
+	contains: fun(self, value: imm[Q]) -> bool => self.first.show(fun(item: imm[Q]) -> bool => item.matches(value))
+	size: fun(self) -> i32 => 2
+	label: get(self) -> i32 => 0
+
+	new: op(first: T)
+	{
+		self.first = first
+		self.second = first
+	}
+}
+
+Pair[T: Shows[R: Match]]: impl Describe
+{
+	describe: fun(self) -> i32 => 0
+}
+
+pick[T: Shows[S: Match]]: fun(value: imm[T]) -> i32 => 0
+
+Wrapper[T: Shows[U: Match]]: rec
+{
+	value: T
+}
+
+Pair[T: Shows[V: Match]]: impl
+{
+	find[W: Shows[X: Match]]: fun(self, value: imm[V], other: imm[W]) -> bool => false
+}
+
+Pair[T: Shows[Y: Missing]]: impl
+{
+	other: fun(self, value: imm[Y]) -> bool => false
+}
+
+Pair[T: Shows[A: Match] + Counts[A: Match]]: impl
+{
+	one: fun(self, value: imm[A]) -> bool => false
+}
+
+Pair[T: Shows[T: Match]]: impl
+{
+	two: fun(self, value: imm[T]) -> bool => false
+}
+
+Pair[T: Shows[item]]: impl
+{
+	three: fun(self, value: imm[item]) -> bool => false
+}
+
+Pair[T: Shows[Z]]: impl Named
+{
+	name: fun(self) -> i32 => 0
+}
+
+Cover[T]: rec
+{
+	value: T
+}
+
+Cover[T: Shows[C]]: impl Shows[C]
+{
+	show[F: fun[imm[C] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
+}
+
+Cover[T]: impl Shows[T]
+{
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
+}
+
+choose[T: Shows[B]]: fun(value: imm[T]) -> i32 => 0
+
+Plain: rec
+{
+	value: i32
+}
+
+main: fun -> i32
+{
+	val plain = Pair(Plain(1), Plain(2))
+	val numbers = Pair(1, 2)
+	val one = 1
+	val half = 1.5
+	val a = plain.contains(@one)
+	val b = numbers.contains(@half)
+	ret 0
+}

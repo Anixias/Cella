@@ -1,0 +1,168 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Match: trait
+{
+	matches: fun(self, other: imm[Self]) -> bool
+}
+
+i64: impl Match
+{
+	matches: fun(self, other: imm[i64]) -> bool => self == *other
+}
+
+i32: impl Match
+{
+	matches: fun(self, other: imm[i32]) -> bool => self == *other
+}
+
+Shows[Q]: trait
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
+}
+
+[T]: impl Shows[T]
+{
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
+}
+
+Code: rec
+{
+	value: i32
+}
+
+Code: impl Shows[i32]
+{
+	show[F: fun[imm[i32] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
+}
+
+Holder[T]: rec
+{
+	value: T
+}
+
+Holder[T: Shows[Q]]: impl Shows[Q]
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
+}
+
+Pair[T]: rec
+{
+	first: T
+	second: T
+}
+
+Pair[T: Shows[Q: Match]]: impl
+{
+	contains: fun(self, value: imm[Q]) -> bool
+	{
+		val test = fun(item: imm[Q]) -> bool => item.matches(value)
+		ret self.first.show(test) || self.second.show(test)
+	}
+}
+
+Tag: rec
+{
+	value: i32
+}
+
+Tag: impl Shows[Holder[Tag]]
+{
+	show[F: fun[imm[Holder[Tag]] -> bool]]: fun(self, check: F) -> bool
+	{
+		val holder = Holder(Tag(self.value + 100))
+		ret check(@holder)
+	}
+}
+
+Finds[Q]: trait
+{
+	finds: fun(self, value: imm[Q]) -> bool
+}
+
+[T: Shows[Q: Match]]: impl Finds[Q]
+{
+	finds: fun(self, value: imm[Q]) -> bool => self.show(fun(item: imm[Q]) -> bool => item.matches(value))
+}
+
+Echo[T]: rec
+{
+	value: T
+}
+
+Echo[T: Finds[Q]]: impl Shows[Q]
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => false
+}
+
+Left[Q]: trait
+{
+	left: fun(self, value: imm[Q]) -> i32
+}
+
+Right[Q]: trait
+{
+	right: fun(self, value: imm[Q]) -> i32
+}
+
+[T: Right[Q]]: impl Left[Q]
+{
+	left: fun(self, value: imm[Q]) -> i32 => 1
+}
+
+[T: Left[Q]]: impl Right[Q]
+{
+	right: fun(self, value: imm[Q]) -> i32 => 2
+}
+
+i32: impl Left[bool]
+{
+	left: fun(self, value: imm[bool]) -> i32 => 3
+}
+
+main: fun -> i32
+{
+	val held = Pair(Holder(Code(1)), Holder(Code(2)))
+	{
+		val temporary1 = 2
+		val temporary2 = 3
+		printf("%d %d\n", held.contains(@temporary1), held.contains(@temporary2))
+	}
+
+	val deep = Pair(Holder(Holder(Code(5))), Holder(Holder(Code(6))))
+	{
+		val temporary3 = 6
+		val temporary4 = 7
+		printf("%d %d\n", deep.contains(@temporary3), deep.contains(@temporary4))
+	}
+
+	val wide = Pair(Holder(Holder(9i64)), Holder(Holder(8i64)))
+	{
+		val temporary5: i64 = 5
+		val temporary6: i64 = 8
+		printf("%d %d\n", wide.contains(@temporary5), wide.contains(@temporary6))
+	}
+
+	val single = Holder(Code(3))
+	printf("%d\n", single.show(fun(value: imm[i32]) -> bool => *value == 3))
+
+	val wrapped = Holder(Tag(1))
+	printf("%d\n", wrapped.show(fun(inner: imm[Holder[Tag]]) -> bool => inner.value.value == 101))
+	{
+		val temporary7 = 4
+		val temporary8 = 5
+		printf("%d %d\n", Code(4).finds(@temporary7), Holder(Code(4)).finds(@temporary8))
+	}
+	printf("%d\n", Echo(Code(1)).show(fun(value: imm[i32]) -> bool => true))
+
+	val number = 5
+	{
+		val temporary9 = true
+		printf("%d %d\n", number.left(@temporary9), number.right(@temporary9))
+	}
+	ret 0
+}

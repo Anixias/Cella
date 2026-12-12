@@ -1,0 +1,69 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+View[T]: rec
+{
+	data: pvt imm[T]
+	length: pvt set usize
+
+	new: op(data: imm[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+
+	[]: op(self, i: usize) -> imm[T] => @self.data[i]
+}
+
+Span[T]: rec
+{
+	data: pvt ptr[T]
+	length: pvt set usize
+
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+
+	as: op(self) -> View[T] => View[T](self.data, self.length)
+}
+
+array[T, const N: usize]: impl
+{
+	as: op(self) -> View[T] => View[T](@self, N)
+	as: op(mut self) -> Span[T] => Span[T](@self, N)
+}
+
+Text: rec
+{
+	size: i32
+
+	as: op(value: i32) -> Text => Text(value)
+}
+
+Grid: rec
+{
+	cells: array[i32, 4]
+}
+
+first: fun(values: View[i32]) -> i32 => values[0]
+
+second: fun(values: View[u16]) -> u16 => values[1]
+
+main: fun -> i32
+{
+	var four = [1, 2, 3, 4]
+	val a: View[i32] = four
+	val grid = Grid([5, 6, 7, 8])
+	val b: View[i32] = grid.cells
+	val c: View[i32] = Span[i32](four)
+	val d: Span[i32] = four
+	val t: Text = 9
+	printf("%d %d %d %d %d %d\n", a[1], b[2], c[3], first([4, 5]), second(View[u16]([1, 400])), t.size)
+	ret 0
+}

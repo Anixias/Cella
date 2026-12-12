@@ -1,0 +1,15 @@
+mod test
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+
+	empty: fun -> Option[T] => Option[T].none
+}
+
+main: fun -> i32
+{
+	val o = Option.empty()
+	ret 0
+}

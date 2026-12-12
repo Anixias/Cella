@@ -1,0 +1,21 @@
+Error at trait_list_syntax.ce:6:1
+5 │ 
+6 │ fun[i32 -> i32]: impl Hash
+    ╘═════════════╛ Cannot implement traits for 'fun[i32 -> i32]'
+
+Error at trait_list_syntax.ce:8:17
+7 │ 
+8 │ P: rec impl Hash, Eq
+                    ^ Expected '+'
+
+Error at trait_list_syntax.ce:13:18
+12 │ 
+13 │ Q: rec impl Hash Eq
+                      ╘╛ Expected '+'
+
+Error at trait_list_syntax.ce:18:12
+17 │ 
+18 │ Ord: trait impl Eq
+                ╘══╛ Expected 'req' or '{'
+
+[compilation failed]

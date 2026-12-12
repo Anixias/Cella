@@ -1,0 +1,121 @@
+Hint at container_moves.ce:59:1
+58 │ 
+59 │ move: fun(texts: ptr[List[Text]], players: ptr[List[Player]], box: ptr[Box[Text]], grid: ptr[Grid])
+     ╘══╛ 'move' is never used
+
+Error at container_moves.ce:61:14
+60 │ {
+61 │     consume(own (*texts)[0])
+                     ╘═════════╛ Cannot move values out of 'List[Text]'
+
+Error at container_moves.ce:62:10
+61 │ consume(own (*texts)[0])
+62 │ consume((*texts)[0])
+             ╘═════════╛ Cannot move values out of 'List[Text]'
+
+Error at container_moves.ce:63:14
+62 │ consume((*texts)[0])
+63 │ consume(own (*players)[0].name)
+                 ╘════════════════╛ Cannot move values out of 'List[Player]'
+
+Error at container_moves.ce:64:14
+63 │ consume(own (*players)[0].name)
+64 │ consume(own **box)
+                 ╘═══╛ Cannot move values out of 'Box[Text]'
+
+Error at container_moves.ce:65:10
+64 │ consume(own **box)
+65 │ consume(**box)
+             ╘═══╛ Cannot move values out of 'Box[Text]'
+
+Error at container_moves.ce:66:14
+65 │ consume(**box)
+66 │ consume(own grid.rows[0][1])
+                 ╘═════════════╛ Cannot move values out of 'List[Text]'
+
+Error at container_moves.ce:67:18
+66 │ consume(own grid.rows[0][1])
+67 │ val taken = own (*texts)[1]
+                     ╘═════════╛ Cannot move values out of 'List[Text]'
+
+Hint at container_moves.ce:70:1
+69 │ 
+70 │ view: fun(texts: imm[List[Text]])
+     ╘══╛ 'view' is never used
+
+Error at container_moves.ce:72:14
+71 │ {
+72 │     consume(own (*texts)[0])
+                     ╘═════════╛ Cannot move values out of 'List[Text]'
+
+Error at container_moves.ce:73:10
+72 │ consume(own (*texts)[0])
+73 │ consume((*texts)[0])
+             ╘═════════╛ Cannot move values out of 'List[Text]'
+
+Hint at container_moves.ce:76:1
+75 │ 
+76 │ write: fun(texts: ptr[List[Text]], players: ptr[List[Player]], box: ptr[Box[Text]], counts: ptr[List[i32]])
+     ╘═══╛ 'write' is never used
+
+Error at container_moves.ce:78:2
+77 │ {
+78 │     own (*texts)[0] = Text(1)
+         ╘═════════════╛ Cannot assign with 'own' except through pointers
+
+Error at container_moves.ce:79:2
+78 │ own (*texts)[0] = Text(1)
+79 │ own (*players)[0].name = Text(2)
+     ╘════════════════════╛ Cannot assign with 'own' except through pointers
+
+Error at container_moves.ce:80:2
+79 │ own (*players)[0].name = Text(2)
+80 │ own **box = Text(3)
+     ╘═══════╛ Cannot assign with 'own' except through pointers
+
+Error at container_moves.ce:81:2
+80 │ own **box = Text(3)
+81 │ own (*counts)[0] = 4
+     ╘══════════════╛ Cannot assign with 'own' except through pointers
+
+Hint at container_moves.ce:84:1
+83 │ 
+84 │ clear: fun(texts: ptr[List[Text]], box: ptr[Box[Text]])
+     ╘═══╛ 'clear' is never used
+
+Error at container_moves.ce:86:7
+85 │ {
+86 │     drop (*texts)[0]
+              ╘═════════╛ Cannot use 'drop' except through pointers
+
+Error at container_moves.ce:87:7
+86 │ drop (*texts)[0]
+87 │ drop **box
+          ╘═══╛ Cannot use 'drop' except through pointers
+
+Hint at container_moves.ce:90:1
+89 │ 
+90 │ test: fun(options: ptr[List[Option[Text]]]) -> i32
+     ╘══╛ 'test' is never used
+
+Error at container_moves.ce:92:9
+91 │ {
+92 │     if own (*options)[0] is some(val text)
+                ╘═══════════╛ Cannot move values out of 'List[Option[Text]]'
+
+Hint at container_moves.ce:98:1
+97 │ 
+98 │ pick: fun(options: ptr[List[Option[Text]]]) -> i32
+     ╘══╛ 'pick' is never used
+
+Error at container_moves.ce:100:16
+ 99 │ {
+100 │     ret match own (*options)[1]
+                        ╘═══════════╛ Cannot move values out of 'List[Option[Text]]'
+
+Hint at container_moves.ce:107:1
+106 │ 
+107 │ allowed: fun(texts: ptr[List[Text]], slots: ptr[Text], pointers: ptr[List[ptr[Text]]], counts: ptr[List[i32]]) -> i32
+      ╘═════╛ 'allowed' is never used
+
+[compilation failed]

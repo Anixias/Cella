@@ -1,0 +1,56 @@
+Error at member_separators.ce:3:21
+2 │ 
+3 │ Point: rec { x: i32 y: i32 }
+                        ^ Expected ',' or a new line before the next member
+
+Error at member_separators.ce:5:19
+4 │ 
+5 │ Color: enum { red green }
+                      ╘═══╛ Expected ',' or a new line before the next member
+
+Error at member_separators.ce:7:28
+6 │ 
+7 │ Trailing: enum { red, green, }
+                               ^ Cannot end lists with ','
+
+Error at member_separators.ce:11:8
+10 │ {
+11 │     x: i32,
+               ^ Cannot separate members on separate lines with ','
+
+Error at member_separators.ce:15:22
+14 │ 
+15 │ Plain: enum { a = 0, 1 }
+                          ^ Cannot list several values outside 'enum match'
+
+Error at member_separators.ce:17:36
+16 │ 
+17 │ ext { puts: fun(text: cstr) -> i32 abs: fun(v: i32) -> i32 }
+                                        ╘═╛ Expected ',' or a new line before the next declaration
+
+Error at member_separators.ce:19:28
+18 │ 
+19 │ pub { one: fun -> i32 => 1 two: fun -> i32 => 2 }
+                                ╘═╛ Expected ',' or a new line before the next declaration
+
+Error at member_separators.ce:25:50
+24 │ 
+25 │ doubled: prop i32 { get(self) => self.value * 2 set(mut self, next) { self.value = next / 2 } }
+                                                     ╘═╛ Expected ',' or a new line before the next accessor
+
+Hint at member_separators.ce:28:1
+27 │ 
+28 │ three: fun -> i32 => 3 four: fun -> i32 => 4
+     ╘═══╛ 'three' is never used
+
+Error at member_separators.ce:28:24
+27 │ 
+28 │ three: fun -> i32 => 3 four: fun -> i32 => 4
+                            ╘══╛ Expected a new line before the next declaration
+
+Hint at member_separators.ce:28:24
+27 │ 
+28 │ three: fun -> i32 => 3 four: fun -> i32 => 4
+                            ╘══╛ 'four' is never used
+
+[compilation failed]

@@ -1,0 +1,18 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+BoundChecks = false
+Optimize = true
+
+[Mystery]
+Value = 1
+
+[[ProjectReferences]]
+Pth = 'lib/lib.celp'
+
+[When.debug]
+OverflowCheck = true
+
+[[When.macos.ProjectReferences]]
+Path = 'missing/missing.celp'
+Optional = true

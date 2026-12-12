@@ -1,0 +1,39 @@
+Hint at redundant_markers.ce:18:25
+17 │ 
+18 │ Sorted: trait req Ord + Eq
+                             ╘╛ Redundant 'Eq'
+                              | Required by 'Ord'
+
+Hint at redundant_markers.ce:41:12
+40 │ {
+41 │     callback: req fun[]
+                   ╘═╛ Redundant 'req'
+
+Hint at redundant_markers.ce:42:11
+41 │ callback: req fun[]
+42 │ texture: req Texture
+              ╘═╛ Redundant 'req'
+
+Hint at redundant_markers.ce:53:1
+52 │ 
+53 │ within[T: Eq + Ord]: fun(value: imm[T], low: imm[T]) -> bool => *low < *value || *value == *low
+     ╘════╛ 'within' is never used
+
+Hint at redundant_markers.ce:53:11
+52 │ 
+53 │ within[T: Eq + Ord]: fun(value: imm[T], low: imm[T]) -> bool => *low < *value || *value == *low
+               ╘╛ Redundant 'Eq'
+                | Required by 'Ord'
+
+Hint at redundant_markers.ce:55:1
+54 │ 
+55 │ look: fun(texture: imm[Texture]) -> i32
+     ╘══╛ 'look' is never used
+
+Hint at redundant_markers.ce:61:1
+60 │ 
+61 │ give: fun(texture: Texture) -> Texture
+     ╘══╛ 'give' is never used
+
+8
+[exit code 0]

@@ -1,0 +1,31 @@
+Error at prefix_operator_line_end.ce:8:15
+7 │ val a = 5
+8 │ val b: i32 = -
+                 ^ Expected an expression
+
+Error at prefix_operator_line_end.ce:15:11
+14 │ {
+15 │     val ok = !
+                  ^ Expected an expression
+
+Error at prefix_operator_line_end.ce:23:10
+22 │ var a = 1
+23 │ val b = @
+             ^ Expected an expression
+
+Error at prefix_operator_line_end.ce:30:12
+29 │ {
+30 │     val a = 1 ~
+                   ^ Expected an expression
+
+Error at prefix_operator_line_end.ce:37:2
+36 │ val x = 1
+37 │ drop
+     ╘══╛ Expected an expression
+
+Error at prefix_operator_line_end.ce:50:12
+49 │ var box = Box(1)
+50 │ box.limit++
+               ^ Expected an expression
+
+[compilation failed]

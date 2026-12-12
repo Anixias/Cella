@@ -1,0 +1,42 @@
+Error at enum_syntax.ce:5:5
+4 │ {
+5 │     red,
+           ^ Cannot separate members on separate lines with ','
+
+Error at enum_syntax.ce:11:9
+10 │ {
+11 │     hit(i32)
+                ^ Expected ':' and a type
+
+Error at enum_syntax.ce:16:15
+15 │ {
+16 │     mend(amount: i32
+                      ╘═╛ Expected ',' or ')'
+                        | To match the '(' on line 16
+
+Error at enum_syntax.ce:26:2
+25 │ {
+26 │     null
+         ╘══╛ Expected a case name
+
+Error at enum_syntax.ce:33:11
+32 │ {
+33 │     fighter ret 1
+                 ╘═╛ Expected '=>'
+
+Error at enum_syntax.ce:41:13
+40 │ {
+41 │     match Role.fighter
+                    ╘═════╛ Expected '{'
+
+Error at enum_syntax.ce:42:11
+41 │ match Role.fighter
+42 │     fighter => ret 1
+                 ╘╛ Expected an expression
+
+Error at enum_syntax.ce:49:21
+48 │ {
+49 │     if Role.fighter is fighter(1)
+                            ╘════════╛ 'Role.fighter' holds no values
+
+[compilation failed]

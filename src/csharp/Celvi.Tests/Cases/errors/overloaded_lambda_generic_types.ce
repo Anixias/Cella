@@ -1,0 +1,15 @@
+mod test
+
+Point: rec
+{
+	x: i32
+}
+
+pick[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(1)
+pick[F: fun[i32 -> i64]]: fun(f: F) -> i32 => 2
+
+main: fun -> i32
+{
+	val r: i32 = pick(fun(y) => Point[u8](y).x)
+	ret r
+}

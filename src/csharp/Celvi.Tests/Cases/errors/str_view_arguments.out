@@ -1,0 +1,31 @@
+Error at str_view_arguments.ce:6:10
+5 │ val text: str = "abc"
+6 │ val a = str(1, 2)
+            ╘═══════╛ No constructor for 'str' accepts these arguments
+
+Error at str_view_arguments.ce:7:10
+6 │ val a = str(1, 2)
+7 │ val b = str(text.data, -1)
+            ╘════════════════╛ No constructor for 'str' accepts these arguments
+
+Error at str_view_arguments.ce:8:10
+7 │ val b = str(text.data, -1)
+8 │ val c = str(text.data)
+            ╘════════════╛ No constructor for 'str' accepts argument of type 'imm[u8]'
+
+Error at str_view_arguments.ce:9:10
+8 │ val c = str(text.data)
+9 │ val d = str(text.data, 1, 2)
+            ╘══════════════════╛ No constructor for 'str' accepts these arguments
+
+Error at str_view_arguments.ce:10:10
+ 9 │ val d = str(text.data, 1, 2)
+10 │ val e = str(text, 2)
+             ╘══════════╛ No constructor for 'str' accepts these arguments
+
+Error at str_view_arguments.ce:12:10
+11 │ val n: i32 = 2
+12 │ val f = str(text.data, n)
+             ╘═══════════════╛ No constructor for 'str' accepts these arguments
+
+[compilation failed]

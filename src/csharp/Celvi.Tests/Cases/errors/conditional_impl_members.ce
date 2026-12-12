@@ -1,0 +1,33 @@
+mod test
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+Box[T: Hash]: impl
+{
+	digest: fun(self) -> u64 => self.value.hash()
+}
+
+Box[T: Hash]: impl Hash
+{
+	hash: fun(self) -> u64 => self.value.hash()
+}
+
+Plain: rec
+{
+	x: i32
+}
+
+main: fun -> i32
+{
+	val a = Box(Plain(1)).digest()
+	val b = Box(Plain(1)).hash()
+	ret 0
+}

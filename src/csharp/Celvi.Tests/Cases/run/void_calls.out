@@ -1,0 +1,17 @@
+Hint at void_calls.ce:49:6
+48 │ greet()
+49 │ var f = greet
+         ^ 'f' is never changed
+
+hi
+hi
+hi
+hi
+5
+hi
+hi
+9
+42
+i64
+void
+[exit code 7]

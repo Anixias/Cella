@@ -1,0 +1,91 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Pair: own rec
+{
+	left: Buffer
+	right: Buffer
+}
+
+Wrapper: own rec
+{
+	pair: Pair
+
+	drop: op
+	{
+		take(self.pair.left)
+	}
+}
+
+make: fun(id: i32) -> Buffer => Buffer(id)
+take: fun(buffer: Buffer) -> i32 => buffer.id
+
+whole: fun(buffer: ptr[Buffer])
+{
+	take(*buffer)
+}
+
+Slot: own rec
+{
+	pair: Pair
+
+	lose: fun(mut self) -> i32
+	{
+		val old = own self.pair
+		ret old.left.id
+	}
+
+	lend: fun(mut self) -> i32 => take(own self.pair.left)
+
+	early: fun(mut self, flag: bool) -> i32
+	{
+		val old = own self.pair.left
+		if flag
+			ret 1
+
+		self.pair.left = make(old.id + 1)
+		ret 0
+	}
+
+	trade: fun(mut self)
+	{
+		val old = own self.pair.left
+		self.pair.left = own self.pair.right
+		self.pair.right = old
+	}
+}
+
+swap: fun(pair: ptr[Pair])
+{
+	val left = own pair.left
+	pair.left = own pair.right
+	pair.right = left
+}
+
+keep: fun(built: Built) -> i32 => built.buffer.id
+
+Built: own rec
+{
+	buffer: Buffer
+
+	new: op(id: i32)
+	{
+		self.buffer = make(id)
+		keep(self)
+	}
+}
+
+implicit: fun(buffer: ptr[Buffer])
+{
+	val copy: Buffer = *buffer
+}
+
+main: fun -> i32 => 0

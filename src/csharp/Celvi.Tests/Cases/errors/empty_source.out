@@ -1,0 +1,5 @@
+Error at empty.ce:1:1
+1 │ 
+    ^ All files must begin with a module name
+
+[compilation failed]

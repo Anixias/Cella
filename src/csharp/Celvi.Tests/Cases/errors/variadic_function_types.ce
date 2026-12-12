@@ -1,0 +1,20 @@
+mod test
+
+View[T]: rec
+{
+	data: pvt ptr[T]
+	length: pvt set usize
+
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+}
+
+typed: fun(callback: ext fun[cstr, ...View[i32]]) {}
+alone: fun(callback: ext fun[...View[i32]]) {}
+after[F: fun[...View[i32], i32]]: fun(callback: F) {}
+plain[F: fun[...i32]]: fun(callback: F) {}
+
+main: fun -> i32 => 0

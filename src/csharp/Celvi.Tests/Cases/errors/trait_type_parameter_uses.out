@@ -1,0 +1,42 @@
+Error at trait_type_parameter_uses.ce:51:7
+50 │ {
+51 │     item.copy()
+              ╘══╛ Cannot call 'copy' through 'dyn[Cloner[i32]]'
+
+Error at trait_type_parameter_uses.ce:63:2
+62 │ var console = Console(0)
+63 │ flush(@console)
+     ╘═══╛ Cannot infer 'E' for 'flush'
+
+Error at trait_type_parameter_uses.ce:65:2
+64 │ var words = Words(0)
+65 │ sum(@words)
+     ╘═╛ 'sum' requires 'T: Num'
+       | 'str' doesn't implement 'Num'
+
+Error at trait_type_parameter_uses.ce:66:2
+65 │ sum(@words)
+66 │ Iterator(words).next()
+     ╘══════╛ 'Iterator' takes one generic argument
+
+Error at trait_type_parameter_uses.ce:67:16
+66 │ Iterator(words).next()
+67 │ Iterator[i32](words).next()
+                   ╘═══╛ 'Words' doesn't implement 'Iterator[i32]'
+
+Error at trait_type_parameter_uses.ce:68:13
+67 │ Iterator[i32](words).next()
+68 │ Write[i64](console).write(1)
+                ╘═════╛ 'Console' doesn't implement 'Write[i64]'
+
+Error at trait_type_parameter_uses.ce:69:9
+68 │ Write[i64](console).write(1)
+69 │ val x: Iterator[i32] = undef
+            ╘══════╛ 'Iterator' is not a type
+
+Error at trait_type_parameter_uses.ce:70:15
+69 │ val x: Iterator[i32] = undef
+70 │ val c = Cell[Iterator](1)
+                  ╘══════╛ 'Iterator' takes one generic argument
+
+[compilation failed]

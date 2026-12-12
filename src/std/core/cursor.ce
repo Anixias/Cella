@@ -1,0 +1,7 @@
+﻿mod std
+
+Cursor[T]: pub trait
+{
+	for: op(mut self) -> bool
+	*: op(self) -> T
+}

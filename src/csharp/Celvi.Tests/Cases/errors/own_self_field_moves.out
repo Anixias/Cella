@@ -1,0 +1,31 @@
+Hint at own_self_field_moves.ce:26:2
+25 │ 
+26 │ split: fun(p: Pair) -> Token => p.first
+     ╘═══╛ 'split' is never used
+
+Error at own_self_field_moves.ce:26:34
+25 │ 
+26 │ split: fun(p: Pair) -> Token => p.first
+                                     ╘═════╛ Cannot move fields out of values with destructors
+
+Hint at own_self_field_moves.ce:28:2
+27 │ 
+28 │ deep: fun(own self) -> Token => self.inner.token
+     ╘══╛ 'deep' is never used
+
+Error at own_self_field_moves.ce:28:34
+27 │ 
+28 │ deep: fun(own self) -> Token => self.inner.token
+                                     ╘══════════════╛ Cannot move fields out of values with destructors
+
+Hint at own_self_field_moves.ce:35:1
+34 │ 
+35 │ take: fun(p: Pair) -> Token => p.first
+     ╘══╛ 'take' is never used
+
+Error at own_self_field_moves.ce:35:32
+34 │ 
+35 │ take: fun(p: Pair) -> Token => p.first
+                                    ╘═════╛ Cannot move fields out of values with destructors
+
+[compilation failed]

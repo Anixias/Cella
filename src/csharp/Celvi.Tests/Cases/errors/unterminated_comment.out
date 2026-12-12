@@ -1,0 +1,6 @@
+Error at unterminated_comment.ce:8:1
+7 │ 
+8 │ /* outer comment /* nested comment */
+    ╘╛ Unterminated block comment
+
+[compilation failed]

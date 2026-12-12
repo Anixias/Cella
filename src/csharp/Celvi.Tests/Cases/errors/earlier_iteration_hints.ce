@@ -1,0 +1,49 @@
+mod test
+
+N: own rec
+{
+	id: i32
+
+	drop: op { }
+}
+
+take: fun(n: N) -> i32 => 1
+
+show: fun(n: imm[N]) { }
+
+both: fun(a: i32, b: i32) -> i32 => a + b
+
+oneLine: fun
+{
+	val a = N(1)
+	for i in 0..3 { show(@a)  val t = take(a) }
+}
+
+multiLine: fun
+{
+	var a = N(1)
+	for i in 0..3
+	{
+		val r = both(take(a),
+			a.id)
+		a = N(2)
+	}
+}
+
+nested: fun
+{
+	var a = N(1)
+	for i in 0..3
+	{
+		for j in 0..2
+		{
+			val t = take(a)
+			a = N(2)
+		}
+
+		show(@a)
+		val u = take(a)
+	}
+}
+
+main: fun -> i32 => 0

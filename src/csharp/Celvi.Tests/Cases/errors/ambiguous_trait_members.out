@@ -1,0 +1,26 @@
+Error at ambiguous_trait_members.ce:61:49
+60 │ 
+61 │ g[T: A + B]: fun(value: imm[T]) -> i32 => value.size
+                                                     ╘══╛ Reference to 'size' is ambiguous
+
+Error at ambiguous_trait_members.ce:66:25
+65 │ var p = P(0)
+66 │ printf("%d %d %d\n", p.size, p.count, P.total)
+                            ╘══╛ Reference to 'size' is ambiguous
+
+Error at ambiguous_trait_members.ce:66:33
+65 │ var p = P(0)
+66 │ printf("%d %d %d\n", p.size, p.count, P.total)
+                                    ╘═══╛ Reference to 'count' is ambiguous
+
+Error at ambiguous_trait_members.ce:66:42
+65 │ var p = P(0)
+66 │ printf("%d %d %d\n", p.size, p.count, P.total)
+                                             ╘═══╛ Reference to 'total' is ambiguous
+
+Error at ambiguous_trait_members.ce:67:4
+66 │ printf("%d %d %d\n", p.size, p.count, P.total)
+67 │ p.count = 5
+       ╘═══╛ Reference to 'count' is ambiguous
+
+[compilation failed]

@@ -1,0 +1,101 @@
+Hint at game.ce:12:2
+11 │ 
+12 │ reset: fun(mut self)
+     ╘═══╛ 'reset' is never used
+
+Hint at game.ce:57:1
+56 │ 
+57 │ touch: fun
+     ╘═══╛ 'touch' is never used
+
+Hint at main.ce:10:1
+ 9 │ 
+10 │ writes: fun
+     ╘════╛ 'writes' is never used
+
+Error at main.ce:13:6
+12 │ var box = Box.make()
+13 │ box.limit = 1
+         ╘═══╛ 'limit' is read-only outside its type
+
+Error at main.ce:14:6
+13 │ box.limit = 1
+14 │ box.limit += 1
+         ╘═══╛ 'limit' is read-only outside its type
+
+Error at main.ce:15:6
+14 │ box.limit += 1
+15 │ box.items[0] = 1
+         ╘═══╛ 'items' is read-only outside its type
+
+Error at main.ce:16:6
+15 │ box.items[0] = 1
+16 │ box.inner.amount = 1
+         ╘═══╛ 'inner' is read-only outside its type
+
+Error at main.ce:17:6
+16 │ box.inner.amount = 1
+17 │ box.inner.grow()
+         ╘═══╛ 'inner' is read-only outside its type
+
+Hint at main.ce:20:1
+19 │ 
+20 │ matches: fun
+     ╘═════╛ 'matches' is never used
+
+Error at main.ce:25:17
+24 │ {
+25 │     dot(@size) => *size += 1
+                       ╘═══╛ Cannot write through read-only pointers
+
+Error at main.ce:32:9
+31 │ var box = Box.make()
+32 │ addOne(@box.limit)
+            ╘════════╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Hint at main.ce:35:1
+34 │ 
+35 │ moves: fun
+     ╘═══╛ 'moves' is never used
+
+Error at main.ce:38:18
+37 │ var box = Box.make()
+38 │ val taken = box.inner
+                     ╘═══╛ 'inner' is read-only outside its type
+
+Error at main.ce:39:26
+38 │ val taken = box.inner
+39 │ val copied: Inner = box.inner
+                             ╘═══╛ 'inner' is read-only outside its type
+
+Hint at main.ce:42:1
+41 │ 
+42 │ modules: fun
+     ╘═════╛ 'modules' is never used
+
+Error at main.ce:45:10
+44 │ var counter = Counter()
+45 │ counter.total = 1
+             ╘═══╛ 'total' is read-only outside its module
+
+Hint at main.ce:48:1
+47 │ 
+48 │ builds: fun -> Plain => Plain(1, 2, 3)
+     ╘════╛ 'builds' is never used
+
+Error at main.ce:48:34
+47 │ 
+48 │ builds: fun -> Plain => Plain(1, 2, 3)
+                                      ^ 'hidden' is private to its type
+
+Error at main.ce:48:37
+47 │ 
+48 │ builds: fun -> Plain => Plain(1, 2, 3)
+                                         ^ 'fixed' is read-only outside its type
+
+Hint at main.ce:50:1
+49 │ 
+50 │ defaults: fun -> Plain => Plain()
+     ╘══════╛ 'defaults' is never used
+
+[compilation failed]

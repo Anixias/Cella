@@ -1,0 +1,102 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Enemy: own rec
+{
+	name: Buffer
+	hp: i32
+}
+
+Label: rec
+{
+	buffer: imm[Buffer]
+}
+
+Party: own rec
+{
+	members: array[Enemy, 2]
+	leaderIndex: usize
+
+	leader: fun(self) -> imm[Enemy] => @self.members[self.leaderIndex]
+
+	leaderMut: fun(mut self) -> ptr[Enemy] => @self.members[self.leaderIndex]
+
+	strongest: fun(self) -> imm[Enemy]
+	{
+		if self.members[0].hp >= self.members[1].hp
+			ret @self.members[0]
+		ret @self.members[1]
+	}
+
+	find: fun(self, key: imm[Buffer]) -> imm[Enemy] => @self.members[usize(key.id)]
+
+	findMut: fun(mut self, key: ptr[Buffer]) -> ptr[Enemy]
+	{
+		key.id += 1
+		ret @self.members[usize(key.id)]
+	}
+
+	bufferOf: fun(self, label: Label) -> imm[Buffer] => label.buffer
+
+	stronger: fun(a: imm[Enemy], b: imm[Enemy]) -> imm[Enemy]
+	{
+		if a.hp >= b.hp
+			ret a
+		ret b
+	}
+
+	best: fun(self) -> imm[Enemy] => stronger(@self.members[0], @self.members[1])
+
+	bestLeader: fun(self) -> imm[Enemy] => self.leader()
+}
+
+Slot: own enum
+{
+	small(buffer: Buffer)
+	large(buffer: Buffer, extra: i32)
+
+	buffer: fun(self) -> imm[Buffer] => match self
+	{
+		small(@buffer) => buffer
+		large(@buffer, val extra) => buffer
+	}
+}
+
+main: fun -> i32
+{
+	var party = Party([Enemy(Buffer(1), 5), Enemy(Buffer(2), 8)], 0)
+	val leader = party.leader()
+	printf("%d ", leader.name.id)
+
+	party.leaderMut().hp += 10
+	printf("%d %d ", party.strongest().name.id, party.members[0].hp)
+
+	val temporary1 = Buffer(1)
+	val found = party.find(@temporary1)
+	var key = Buffer(0)
+	val again = party.findMut(@key)
+	key = Buffer(5)
+	again.hp += 1
+	printf("%d %d %d ", found.name.id, again.name.id, party.members[1].hp)
+
+	var buffer = Buffer(9)
+	val got = party.bufferOf(Label(@buffer))
+	printf("%d %d %d ", got.id, party.best().name.id, party.bestLeader().name.id)
+
+	val slot = Slot.large(Buffer(7), 3)
+	printf("%d\n", slot.buffer().id)
+	ret 0
+}

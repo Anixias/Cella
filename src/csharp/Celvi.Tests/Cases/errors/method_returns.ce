@@ -1,0 +1,42 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Enemy: own rec
+{
+	name: Buffer
+	hp: i32
+}
+
+Referee: own rec
+{
+	rounds: i32
+	best: Enemy
+
+	keep: fun(self, enemy: Enemy) -> imm[Enemy] => @enemy
+
+	leader: fun(self) -> imm[Enemy] => @self.best
+}
+
+Point: rec
+{
+	x: i32
+
+	get: fun(self) -> imm[i32] => @self.x
+
+	take: fun(own self) -> imm[i32] => @self.x
+}
+
+main: fun -> i32
+{
+	val referee = Referee(0, Enemy(Buffer(1), 5))
+	val leader = referee.leader()
+	ret leader.hp
+}

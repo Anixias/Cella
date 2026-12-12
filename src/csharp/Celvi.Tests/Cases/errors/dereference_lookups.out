@@ -1,0 +1,16 @@
+Hint at dereference_lookups.ce:7:2
+6 │ 
+7 │ bump: fun(mut self)
+    ╘══╛ 'bump' is never used
+
+Error at dereference_lookups.ce:39:46
+38 │ 
+39 │ deep: fun(outer: imm[Outer]) -> i32 => outer.id
+                                                  ╘╛ Type 'BufferBox' has no member 'id'
+
+Error at dereference_lookups.ce:41:48
+40 │ 
+41 │ notPointer: fun(value: imm[Buffer]) -> i32 => (**value).id
+                                                    ╘═════╛ Cannot dereference type 'Buffer'
+
+[compilation failed]

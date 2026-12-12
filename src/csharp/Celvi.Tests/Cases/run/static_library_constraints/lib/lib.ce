@@ -1,0 +1,55 @@
+mod lib
+
+Eq: pub trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+i32: impl Eq
+
+Box[T]: pub rec
+{
+	value: T
+}
+
+Box[T: Eq]: impl
+{
+	same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
+}
+
+Cell[K: trait]: pub rec
+{
+	object: ptr[dyn[K]]
+
+	of[T: K]: fun(value: ptr[T]) -> Cell[K] => Cell[K](value)
+
+	*: op(self) -> imm[dyn[K]] => @*self.object
+}
+
+Holder[T]: pub rec
+{
+	count: i32
+
+	new: op
+	{
+		self.count = 5
+	}
+}
+
+make[T: new]: pub fun -> T => T()
+
+Meters: pub rec
+{
+	value: i32
+
+	new: op(value: i32)
+	{
+		self.value = value * 100
+	}
+}
+
+build[T: new(i32)]: pub fun(value: i32) -> T => T(value)
+
+twin[T: copy]: pub fun(value: T) -> Box[T] => Box(value)
+
+measure[K: trait, T: K]: pub fun(value: ptr[T], action: fun[imm[dyn[K]] -> f64]) -> f64 => action(@*Cell[K].of(value))

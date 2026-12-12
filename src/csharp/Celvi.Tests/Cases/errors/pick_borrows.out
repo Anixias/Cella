@@ -1,0 +1,6 @@
+Error at pick_borrows.ce:21:10
+20 │ var c = C(0)
+21 │ Counter(@c).bump()
+             ╘╛ 'ptr[C]' doesn't implement 'Counter'
+
+[compilation failed]

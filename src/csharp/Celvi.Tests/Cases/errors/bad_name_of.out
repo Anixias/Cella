@@ -1,0 +1,42 @@
+Error at bad_name_of.ce:16:17
+15 │ val point = Point(1)
+16 │ val a = nameOf(missing)
+                    ╘═════╛ Symbol 'missing' not found in this scope
+
+Error at bad_name_of.ce:17:23
+16 │ val a = nameOf(missing)
+17 │ val b = nameOf(point.z)
+                          ^ Type 'Point' has no member 'z'
+
+Error at bad_name_of.ce:18:23
+17 │ val b = nameOf(point.z)
+18 │ val c = nameOf(Point.z)
+                          ^ Type 'Point' has no member 'z'
+
+Error at bad_name_of.ce:19:22
+18 │ val c = nameOf(Point.z)
+19 │ val d = nameOf(Team.green)
+                         ╘═══╛ 'Team' has no case 'green'
+
+Error at bad_name_of.ce:20:22
+19 │ val d = nameOf(Team.green)
+20 │ val e = nameOf(test.nothing)
+                         ╘═════╛ Module 'test' has no member 'nothing'
+
+Error at bad_name_of.ce:21:17
+20 │ val e = nameOf(test.nothing)
+21 │ val f = nameOf(Pointt.x)
+                    ╘════╛ Symbol 'Pointt' not found in this scope
+                         | Did you mean 'Point'?
+
+Error at bad_name_of.ce:22:15
+21 │ val f = nameOf(Pointt.x)
+22 │ val g: i32 = nameOf(point)
+                  ╘═══════════╛ Cannot convert type 'string literal' to 'i32'
+
+Error at bad_name_of.ce:23:17
+22 │ val g: i32 = nameOf(point)
+23 │ val h = nameOf(red)
+                    ╘═╛ Symbol 'red' not found in this scope
+
+[compilation failed]

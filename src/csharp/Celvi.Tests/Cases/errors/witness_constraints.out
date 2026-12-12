@@ -1,0 +1,36 @@
+Hint at witness_constraints.ce:12:12
+11 │ tagged[U]: fun(self, value: imm[U]) -> i32
+12 │ cap[const N: usize]: fun(self) -> usize
+               ^ 'N' doesn't match {camelCase}
+
+Hint at witness_constraints.ce:13:14
+12 │ cap[const N: usize]: fun(self) -> usize
+13 │ other[const N: usize]: fun(self) -> usize
+                 ^ 'N' doesn't match {camelCase}
+
+Error at witness_constraints.ce:20:2
+19 │ 
+20 │ keep[V: copy]: fun(self, value: V) -> V => value
+     ╘══╛ 'keep' doesn't match 'Apply.keep'
+
+Error at witness_constraints.ce:21:2
+20 │ keep[V: copy]: fun(self, value: V) -> V => value
+21 │ tagged[V: Hash]: fun(self, value: imm[V]) -> i32 => 1
+     ╘════╛ 'tagged' doesn't match 'Apply.tagged'
+
+Error at witness_constraints.ce:22:2
+21 │ tagged[V: Hash]: fun(self, value: imm[V]) -> i32 => 1
+22 │ cap[const M: u8]: fun(self) -> usize => 3
+     ╘═╛ 'cap' doesn't match 'Apply.cap'
+
+Hint at witness_constraints.ce:22:12
+21 │ tagged[V: Hash]: fun(self, value: imm[V]) -> i32 => 1
+22 │ cap[const M: u8]: fun(self) -> usize => 3
+               ^ 'M' doesn't match {camelCase}
+
+Error at witness_constraints.ce:23:2
+22 │ cap[const M: u8]: fun(self) -> usize => 3
+23 │ other[M]: fun(self) -> usize => 4
+     ╘═══╛ 'other' doesn't match 'Apply.other'
+
+[compilation failed]

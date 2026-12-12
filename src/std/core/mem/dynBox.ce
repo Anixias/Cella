@@ -1,0 +1,35 @@
+﻿mod std.mem
+
+DynBox[K: trait]: pub own rec
+{
+	object: pvt req ptr[dyn[K]]
+	alloc: pvt set Alloc
+	
+	of[T: K]: fun(value: T) -> DynBox[K] => DynBox[K].of(value, Alloc())
+	
+	of[T: K]: fun(value: T, alloc: Alloc) -> DynBox[K]
+	{
+		val layout = Layout.of[T]()
+		var memory = ptr[T](layout.alignment)
+		if layout.size > 0
+		{
+			memory = ptr[T](alloc.allocate(layout))
+			if memory == null
+				panic "out of memory"
+		}
+		
+		own *memory = value
+		ret DynBox[K](memory, alloc)
+	}
+	
+	*: op(self) -> imm[dyn[K]] => self.object
+	*: op(mut self) -> ptr[dyn[K]] => self.object
+	
+	drop: op
+	{
+		val layout = Layout(sizeOf(*self.object), alignOf(*self.object))
+		drop *self.object
+		if layout.size > 0
+			self.alloc.release(self.object, layout)
+	}
+}

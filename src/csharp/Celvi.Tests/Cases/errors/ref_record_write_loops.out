@@ -1,0 +1,6 @@
+Error at ref_record_write_loops.ce:38:3
+37 │ for @x in v
+38 │     *x = 0
+         ╘╛ Cannot write through read-only pointers
+
+[compilation failed]

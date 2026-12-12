@@ -1,0 +1,38 @@
+mod test
+
+Holder: rec
+{
+	value: i32
+
+	new: op(f: fun[-> i32])
+	{
+		self.value = f()
+	}
+}
+
+fill[T: copy]: fun(items: ptr[array[T, 3]], value: T)
+{
+	(*items)[0] = value
+}
+
+build[T: new(fun[-> i32])]: fun -> i32 => 0
+
+pick[T: copy]: fun(a: T, b: T) -> T => b
+
+forward[F: fun[-> i32]]: fun(handlers: ptr[array[fun[-> i32], 3]], visit: F)
+{
+	fill[fun[-> i32]](handlers, visit)
+}
+
+answer: fun -> i32 => 42
+
+saved: var fun[-> i32] = answer
+
+main: fun -> i32
+{
+	var handlers: array[fun[-> i32], 3] = [answer, answer, answer]
+	val base = 3
+	fill[fun[-> i32]](@handlers, fun => base)
+	saved = pick[fun[-> i32]](answer, fun => base)
+	ret build[Holder]()
+}

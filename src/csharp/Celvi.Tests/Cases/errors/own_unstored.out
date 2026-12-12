@@ -1,0 +1,16 @@
+Error at own_unstored.ce:14:14
+13 │ {
+14 │     val a = own make()
+                     ╘════╛ Cannot move unstored values
+
+Error at own_unstored.ce:15:14
+14 │ val a = own make()
+15 │ val b = own 7
+                 ^ Cannot move unstored values
+
+Error at own_unstored.ce:19:15
+18 │ val e: ptr = null
+19 │ val f = own (3 + 4)
+                  ╘═══╛ Cannot move unstored values
+
+[compilation failed]

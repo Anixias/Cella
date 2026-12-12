@@ -1,0 +1,61 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+File: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("close %d\n", self.id)
+	}
+}
+
+Name: own rec
+{
+	file: File
+
+	as: op(self) -> imm[File] => @self.file
+	new: op(self) -> i32 => self.file.id
+}
+
+Taken: own rec
+{
+	id: i32
+
+	as: op(own self) -> File => File(self.id)
+
+	drop: op
+	{
+		printf("drop taken %d\n", self.id)
+	}
+}
+
+show: fun(file: imm[File])
+{
+	printf("show %d\n", file.id)
+}
+
+send: fun(file: File)
+{
+	printf("send %d\n", file.id)
+}
+
+main: fun -> i32
+{
+	{
+		val kept: imm[File] = Name(File(1))
+		printf("kept %d\n", kept.id)
+		show(Name(File(2)))
+		printf("id %d\n", i32(Name(File(3))))
+		send(Taken(4))
+		printf("end of block\n")
+	}
+
+	printf("done\n")
+	ret 0
+}

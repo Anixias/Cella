@@ -1,0 +1,20 @@
+mod test
+
+B: own rec
+{
+	id: i32
+	drop: op {}
+}
+
+take: fun(b: B) {}
+
+f: fun(c: bool) -> i32
+{
+	val b = B(1)
+	take(b)
+	take(b)
+	if c
+		ret 1
+}
+
+main: fun -> i32 => 0

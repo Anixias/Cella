@@ -1,0 +1,17 @@
+Error at constraint_syntax.ce:3:10
+2 │ 
+3 │ first[T: 3]: fun -> i32 = 0
+             ^ Expected a constraint
+
+Error at constraint_syntax.ce:5:18
+4 │ 
+5 │ second[T: Shape[]: fun -> i32 = 0
+                     ^ Expected ',' or ']'
+                     | To match the '[' on line 5
+
+Error at constraint_syntax.ce:12:14
+11 │ 
+12 │ Box[T]: impl ,
+                  ^ Expected a trait or '{'
+
+[compilation failed]

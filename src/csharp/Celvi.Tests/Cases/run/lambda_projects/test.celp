@@ -1,0 +1,9 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+
+[Flags]
+profiling = false
+
+[[ProjectReferences]]
+Path = 'lib/lib.celp'

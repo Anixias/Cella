@@ -1,0 +1,6 @@
+Error at stray_brace.ce:8:1
+7 │ 
+8 │ }
+    ^ Unexpected token
+
+[compilation failed]

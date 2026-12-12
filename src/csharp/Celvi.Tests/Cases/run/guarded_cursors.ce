@@ -1,0 +1,69 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Name: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Bag: own rec
+{
+	items: array[Name, 3]
+	loops: i32
+
+	in: op(mut self) -> BagCursor
+	{
+		self.loops += 1
+		ret BagCursor(@self.loops, @self.items, 0, 0)
+	}
+}
+
+BagCursor: own rec
+{
+	loops: ptr[i32]
+	items: imm[array[Name, 3]]
+	current: usize
+	next: usize
+
+	for: op(mut self) -> bool
+	{
+		self.current = self.next
+		self.next += 1
+		ret self.current < 3
+	}
+
+	*: op(self) -> imm[Name] => @(*self.items)[self.current]
+
+	drop: op
+	{
+		*self.loops -= 1
+	}
+}
+
+largest: fun(bag: ptr[Bag]) -> i32
+{
+	var best: imm[Name] = @bag.items[0]
+	for @name in *bag
+	{
+		if name.id > best.id
+			best = name
+	}
+
+	printf("open loops %d\n", bag.loops)
+	ret best.id
+}
+
+main: fun -> i32
+{
+	var bag = Bag([Name(4), Name(9), Name(2)], 0)
+	printf("%d\n", largest(@bag))
+	ret 0
+}

@@ -1,0 +1,38 @@
+mod test
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Blob: own rec impl Shape
+{
+	id: i32
+
+	area: fun(self) -> i32 => self.id
+
+	give: fun(self) -> Blob => self
+	pass: fun(self) -> i32 => take(self)
+
+	+: op(left: Blob, right: Blob) -> Blob => left
+
+	drop: op
+	{
+	}
+}
+
+take: fun(blob: Blob) -> i32 => blob.id
+
+tested: fun(shape: ptr[dyn[Shape]]) -> i32
+{
+	if *shape is Blob blob
+		ret take(blob)
+
+	match *shape
+	{
+		Blob other => ret take(other)
+		else => ret 0
+	}
+}
+
+main: fun -> i32 => 0

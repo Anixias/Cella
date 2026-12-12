@@ -1,0 +1,32 @@
+Error at syntax_messages.ce:5:13
+4 │ {
+5 │     var text = "never closed
+                   ╘═══════════╛ Unterminated string literal
+
+Error at syntax_messages.ce:10:13
+ 9 │ {
+10 │     var text = "a\qb"
+                    ╘════╛ Invalid escape sequence in string literal
+
+Error at syntax_messages.ce:15:8
+14 │ {
+15 │     ret 5 $ 3
+               ^ Unexpected character '$'
+
+Error at syntax_messages.ce:20:12
+19 │ {
+20 │     var big = 1e
+                   ╘╛ Expected exponent digits
+
+Error at syntax_messages.ce:26:1
+25 │     var values = [1, 2
+26 │ }
+     ^ Expected ',' or ']'
+     | To match the '[' on line 25
+
+Error at syntax_messages.ce:30:13
+29 │ {
+30 │     ret sizeOf i32
+                    ╘═╛ Expected '('
+
+[compilation failed]

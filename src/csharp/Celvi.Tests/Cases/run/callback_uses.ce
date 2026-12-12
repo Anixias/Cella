@@ -1,0 +1,136 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+compose[A, B, C, F: copy + fun[A -> B], G: copy + fun[B -> C]]: fun(f: F, g: G, value: A) -> C
+{
+	val both = fun(x: A) -> C => g(f(x))
+	ret both(value)
+}
+
+Table[T: copy]: rec
+{
+	items: array[T, 3]
+
+	each[F: fun[T]]: fun(self, visit: F)
+	{
+		for item in self.items
+			visit(item)
+	}
+
+	sumWith[F: fun[T -> i32]]: fun(self, weigh: F) -> i32
+	{
+		var total = 0
+		val sum = @total
+		self.each(fun(item) { *sum += weigh(item) })
+		ret total
+	}
+
+	first: fun(self) -> T => pickFirst(fun => self.items[0])
+}
+
+pickFirst[T, F: fun[-> T]]: fun(f: F) -> T => f()
+
+deferred: fun(flag: bool) -> i32
+{
+	val x: i32
+	if flag
+		x = 4
+	else
+		x = 5
+
+	defer call(fun
+	{
+		printf("deferred %d\n", x)
+		ret 0
+	})
+
+	ret call(fun => x * 2)
+}
+
+big: fun -> i32
+{
+	var values: array[i32, 200]
+	values[7] = 7
+	val read = fun -> i32 => values[7]
+	values[7] = 9
+	ret call(read) * 10 + read() + values[7] * 1000
+}
+
+reassigned: fun -> i32
+{
+	var total = 3
+	val add = fun(x: i32) -> i32
+	{
+		total += x
+		ret total
+	}
+
+	val result = add(1)
+	total = 10
+	ret result + total + add(1)
+}
+
+branches: fun(flag: bool) -> i32
+{
+	val token = Token(5)
+	if flag
+		ret call(fun => token.id)
+
+	ret 0
+}
+
+nested: fun -> i32
+{
+	val token = Token(8)
+	ret call(fun => call(fun => 1) + token.id)
+}
+
+holds: fun
+{
+	var handlers: array[ptr[dyn[fun[i32 -> i32]]], 2]
+	var scale = 3
+	var triple = fun(x: i32) -> i32 => x * 3
+	var count = fun(x: i32) -> i32
+	{
+		scale += x
+		ret scale
+	}
+	handlers = [@triple, @count]
+	for h in handlers
+		printf("%d ", (*h)(2))
+
+	printf("%d\n", (*handlers[1])(2))
+}
+
+main: fun -> i32
+{
+	val step = 2
+	printf("%lld\n", compose(fun(x: i32) -> i32 => x + step, fun(y: i32) -> i64 => i64(y) * step, 3))
+	val table = Table([1, 2, 3])
+	printf("%d %d\n", table.sumWith(fun(x) => x * step), table.first())
+	printf("%d\n", deferred(true))
+	printf("%d\n", big())
+	printf("%d\n", reassigned())
+	printf("%d %d\n", branches(true), branches(false))
+	printf("%d\n", nested())
+	holds()
+	val squares = array[i32, 4](fun(i) => i32(i) * step)
+	printf("%d %d\n", squares[1], squares[3])
+	ret 0
+}

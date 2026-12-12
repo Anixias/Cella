@@ -1,0 +1,6 @@
+Error at trait_bodiless_destructors.ce:5:2
+4 │ {
+5 │     drop: op
+        ╘══╛ Cannot declare destructors in traits
+
+[compilation failed]

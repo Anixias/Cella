@@ -1,0 +1,21 @@
+Error at statement_body_recovery.ce:10:10
+ 9 │ {
+10 │     val a = )
+                 ^ Expected an expression
+
+Error at statement_body_recovery.ce:11:16
+10 │ val a = )
+11 │ val b: bool = 5
+                   ^ Cannot convert type 'integer literal' to 'bool'
+
+Error at statement_body_recovery.ce:14:4
+13 │ var d = Point(1)
+14 │ d.y = 2
+       ^ Type 'Point' has no member 'y'
+
+Error at statement_body_recovery.ce:21:3
+20 │ val r = 1
+21 │     is 3
+         ╘╛ Cannot start a line with 'is'
+
+[compilation failed]

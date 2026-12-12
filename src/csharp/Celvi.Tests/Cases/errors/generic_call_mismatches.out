@@ -1,0 +1,26 @@
+Hint at generic_call_mismatches.ce:5:11
+4 │ pick[T]: fun(a: T, b: T) -> T => a
+5 │ sum[const N: usize]: fun(values: array[i32, N]) -> i32 => 0
+              ^ 'N' doesn't match {camelCase}
+
+Error at generic_call_mismatches.ce:10:17
+ 9 │ val small: u8 = 1
+10 │ val a = sum[4]([1, 2, 3])
+                    ╘═══════╛ Cannot convert type 'array[i32, 3]' to 'array[i32, 4]'
+
+Error at generic_call_mismatches.ce:11:22
+10 │ val a = sum[4]([1, 2, 3])
+11 │ val b = pick(small, 300)
+                         ╘═╛ '300' doesn't fit in 'u8'
+
+Error at generic_call_mismatches.ce:12:21
+11 │ val b = pick(small, 300)
+12 │ val c = pick(true, 1)
+                        ^ Cannot convert type 'integer literal' to 'bool'
+
+Error at generic_call_mismatches.ce:13:10
+12 │ val c = pick(true, 1)
+13 │ val x = 300
+             ╘═╛ '300' doesn't fit in 'u8'
+
+[compilation failed]

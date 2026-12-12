@@ -1,0 +1,16 @@
+Error at discard_names.ce:3:1
+2 │ 
+3 │ _: rec { x: i32 }
+    ^ Cannot use '_' as a name
+
+Error at discard_names.ce:7:2
+6 │ {
+7 │     _: i32
+        ^ Cannot use '_' as a name
+
+Error at discard_names.ce:10:6
+ 9 │ 
+10 │ pick[_]: fun -> i32 => 0
+          ^ Cannot use '_' as a name
+
+[compilation failed]

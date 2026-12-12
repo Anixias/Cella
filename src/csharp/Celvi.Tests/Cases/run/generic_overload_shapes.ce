@@ -1,0 +1,37 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+pick[T]: fun(x: imm[T], y: imm[T]) -> i32 => 2
+pick[T]: fun(x: imm[T]) -> i32 => 1
+
+pair[T, U]: fun(x: imm[T], y: imm[U]) -> i32 => 3
+pair[T]: fun(x: imm[T], y: imm[T], z: imm[T]) -> i32 => 4
+
+shown[T: Show]: fun(x: imm[T]) -> i32 => 5
+shown[T]: fun(x: imm[T], y: i32) -> i32 => 6
+
+main: fun -> i32
+{
+	{
+		val temporary1 = 1
+		val temporary2 = 1
+		val temporary3 = 2
+		val temporary4 = 1
+		val temporary5 = 2.0
+		val temporary6 = 1
+		val temporary7 = 2
+		val temporary8 = 3
+		val temporary9 = 1
+		printf("%d %d %d %d %d\n", pick(@temporary1), pick(@temporary2, @temporary3), pair(@temporary4, @temporary5), pair(@temporary6, @temporary7, @temporary8), shown(@temporary9, 2))
+	}
+	ret 0
+}

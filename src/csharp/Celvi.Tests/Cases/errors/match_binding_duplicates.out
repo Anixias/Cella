@@ -1,0 +1,37 @@
+Hint at match_binding_duplicates.ce:34:1
+33 │ 
+34 │ uninitialized: fun -> i32
+     ╘═══════════╛ 'uninitialized' is never used
+
+Error at match_binding_duplicates.ce:37:12
+36 │ var r: Result[i32, i32]
+37 │ ret match r { ok(val v) => v, err(val e) => e }
+               ^ Cannot use uninitialized values
+
+Hint at match_binding_duplicates.ce:40:1
+39 │ 
+40 │ moved: fun
+     ╘═══╛ 'moved' is never used
+
+Hint at match_binding_duplicates.ce:42:6
+41 │ {
+42 │     var e = Holder.hold(Buffer(1))
+             ^ 'e' is never changed
+
+Error at match_binding_duplicates.ce:44:8
+43 │ val taken = e
+44 │ match e
+           ^ Cannot use moved values
+           | Moved on line 43
+
+Hint at match_binding_duplicates.ce:51:1
+50 │ 
+51 │ destructorField: fun
+     ╘═════════════╛ 'destructorField' is never used
+
+Error at match_binding_duplicates.ce:53:8
+52 │ {
+53 │     match make().e
+               ╘══════╛ Cannot move fields out of values with destructors
+
+[compilation failed]

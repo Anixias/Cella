@@ -1,0 +1,6 @@
+Error at unary_ambiguous_conversions.ce:14:10
+13 │ val w = W(1)
+14 │ val x = -w
+             ╘╛ Operation '-' on 'W' is ambiguous
+
+[compilation failed]

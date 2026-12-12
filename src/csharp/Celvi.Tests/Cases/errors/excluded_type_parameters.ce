@@ -1,0 +1,7 @@
+mod test
+
+Sized[const N: i32]: enum { zero, big = N }
+
+Measured[T]: enum { zero, big = i32(sizeOf(T)) }
+
+main: fun -> i32 => 0

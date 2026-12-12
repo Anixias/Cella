@@ -1,0 +1,12 @@
+Hint at required_traits.ce:64:11
+63 │ 
+64 │ either[T: Eq + Ord]: fun(a: imm[T], b: imm[T]) -> bool => *a == *b || *a < *b
+               ╘╛ Redundant 'Eq'
+                | Required by 'Ord'
+
+1 0 1
+1 1 0 1
+1 0 1
+2 1 1
+0 1
+[exit code 0]

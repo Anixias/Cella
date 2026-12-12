@@ -1,0 +1,66 @@
+Error at constraint_uses.ce:49:42
+48 │ 
+49 │ forward[T]: fun(value: imm[T]) -> i32 => twin(*value)
+                                              ╘══╛ 'twin' requires 'T: copy'
+                                                 | 'T' can't be copied
+
+Error at constraint_uses.ce:51:35
+50 │ 
+51 │ relay[T]: fun(value: T) -> i32 => hold(value)
+                                       ╘══╛ 'hold' requires 'T: drop'
+                                          | 'T' has no destructor
+
+Error at constraint_uses.ce:53:28
+52 │ 
+53 │ build[T]: fun -> T => make[T]()
+                                ^ 'make' requires 'T: new'
+                                | 'T' has no constructor without parameters
+
+Error at constraint_uses.ce:55:23
+54 │ 
+55 │ blank[T]: fun -> T => T()
+                           ╘═╛ No constructor for 'T' accepts these arguments
+
+Error at constraint_uses.ce:59:2
+58 │ {
+59 │     twin(Text(1))
+         ╘══╛ 'twin' requires 'T: copy'
+            | 'Text' can't be copied
+
+Error at constraint_uses.ce:60:2
+59 │ twin(Text(1))
+60 │ twin(Pair(Text(1), 2))
+     ╘══╛ 'twin' requires 'T: copy'
+        | 'Pair[Text, i32]' can't be copied
+
+Error at constraint_uses.ce:61:2
+60 │ twin(Pair(Text(1), 2))
+61 │ hold(5)
+     ╘══╛ 'hold' requires 'T: drop'
+        | 'i32' has no destructor
+
+Error at constraint_uses.ce:62:2
+61 │ hold(5)
+62 │ hold(Pair(1, 2))
+     ╘══╛ 'hold' requires 'T: drop'
+        | 'Pair[i32, i32]' has no destructor
+
+Error at constraint_uses.ce:63:7
+62 │ hold(Pair(1, 2))
+63 │ make[Holder]()
+          ╘════╛ 'make' requires 'T: new'
+               | 'Holder' has no constructor without parameters
+
+Error at constraint_uses.ce:64:7
+63 │ make[Holder]()
+64 │ make[Sized]()
+          ╘═══╛ 'make' requires 'T: new'
+              | 'Sized' has no constructor without parameters
+
+Error at constraint_uses.ce:65:7
+64 │ make[Sized]()
+65 │ make[Secret]()
+          ╘════╛ 'make' requires 'T: new'
+               | 'Secret' has no constructor without parameters
+
+[compilation failed]

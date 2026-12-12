@@ -1,0 +1,13 @@
+Hint at nested_parameter_length_drops.ce:22:13
+21 │ 
+22 │ maybe[const N: usize]: fun(values: array[array[Token, 3], N], deep: bool)
+                 ^ 'N' doesn't match {camelCase}
+
+kept
+drop 6
+drop 5
+drop 4
+drop 3
+drop 2
+drop 1
+[exit code 0]

@@ -1,0 +1,21 @@
+Error at when_function_values.ce:15:10
+14 │ {
+15 │     val f = trace
+                 ╘═══╛ Cannot use 'when' functions as values
+
+Error at when_function_values.ce:16:8
+15 │ val f = trace
+16 │ apply(trace)
+           ╘═══╛ Cannot use 'when' functions as values
+
+Error at when_function_values.ce:17:8
+16 │ apply(trace)
+17 │ apply(hidden)
+           ╘════╛ Cannot use 'when' functions as values
+
+Error at when_function_values.ce:18:9
+17 │ apply(hidden)
+18 │ hidden(missing)
+            ╘═════╛ Symbol 'missing' not found in this scope
+
+[compilation failed]

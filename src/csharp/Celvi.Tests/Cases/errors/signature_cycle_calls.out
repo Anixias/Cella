@@ -1,0 +1,11 @@
+Error at signature_cycle_calls.ce:3:1
+2 │ 
+3 │ f: fun(x: array[i32, n]) -> i32 => 1
+    ^ 'f' depends on its own signature
+
+Error at signature_cycle_calls.ce:5:1
+4 │ 
+5 │ n: const usize = usize(f([1]))
+    ^ 'n' depends on its own value
+
+[compilation failed]

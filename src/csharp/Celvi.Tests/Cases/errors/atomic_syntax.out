@@ -1,0 +1,16 @@
+Error at atomic_syntax.ce:6:17
+5 │ var x = 1
+6 │ val a = atomic x
+                   ^ Expected '*'
+
+Error at atomic_syntax.ce:11:25
+10 │ {
+11 │     val a = atomic release acquire *p
+                                ╘═════╛ Expected '*'
+
+Error at atomic_syntax.ce:16:6
+15 │ {
+16 │     val atomic = 5
+             ╘════╛ 'atomic' is a keyword
+
+[compilation failed]

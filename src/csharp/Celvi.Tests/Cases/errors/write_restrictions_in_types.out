@@ -1,0 +1,11 @@
+Error at write_restrictions_in_types.ce:5:5
+4 │ {
+5 │     x: mod set i32
+           ╘═╛ Cannot use 'mod set' in 'mod' types
+
+Error at write_restrictions_in_types.ce:11:5
+10 │ {
+11 │     z: pvt set i32
+            ╘═╛ Cannot use 'pvt set' in 'pvt' types
+
+[compilation failed]

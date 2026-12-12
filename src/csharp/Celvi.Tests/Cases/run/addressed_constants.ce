@@ -1,0 +1,101 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Rect: rec
+{
+	x: i32
+	y: i32
+}
+
+Token: own rec
+{
+	id: i32
+}
+
+Grid[T: copy]: rec
+{
+	value: T
+
+	unit: const i32 = 12
+}
+
+Sized: trait
+{
+	bits: const u32
+}
+
+u8: impl Sized
+{
+	bits: const u32 = 8
+}
+
+origin: const Rect = Rect(7, 9)
+numbers: const array[i32, 4] = [1, 2, 3, 4]
+token: const Token = Token(3)
+limit: const i32 = 5
+edge: const array[i32, 64] = undefined()
+big: const array[i32, 65] = filled()
+
+undefined: const fun -> array[i32, 64]
+{
+	var all: array[i32, 64]
+	ret all
+}
+
+filled: const fun -> array[i32, 65]
+{
+	var all: array[i32, 65]
+	all[64] = 77
+	ret all
+}
+
+draw: fun(rect: imm[Rect]) => printf("  %d %d\n", rect.x, rect.y)
+read: fun(value: imm[i32]) => printf("  %d\n", *value)
+tiny: fun(value: imm[u8]) => printf("  tiny %d\n", *value)
+unsigned: fun(value: imm[u32]) => printf("  u32 %u\n", *value)
+show: fun(value: imm[Token]) => printf("  token %d\n", value.id)
+last: fun(value: imm[array[i32, 65]]) => printf("  last %d\n", (*value)[64])
+fine: fun(value: imm[array[i32, 64]]) => printf("  fine %d\n", (*value)[63])
+parameter[const n: i32]: fun => read(@n)
+trait[T: Sized]: fun => unsigned(@T.bits)
+
+folded: const fun -> i32
+{
+	val p = @origin
+	ret p.x + *@limit
+}
+
+total: const i32 = folded()
+
+main: fun -> i32
+{
+	draw(@origin)
+	read(@origin.y)
+	read(@numbers[2])
+	read(@limit)
+	read(@Grid[i32].unit)
+	show(@token)
+	show(@token)
+	parameter[6]()
+	trait[u8]()
+	const small = 3
+	tiny(@small)
+	const inner = Token(4)
+	show(@inner)
+	show(@inner)
+	const list = [5, 6]
+	read(@list[1])
+	val kept = @origin
+	draw(kept)
+	fine(@edge)
+	last(@big)
+	read(@big[64])
+	printf("  %d\n", total)
+	for i in 0..2
+		read(@limit)
+	ret 0
+}

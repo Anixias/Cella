@@ -1,0 +1,36 @@
+mod test
+
+unterminatedString: fun
+{
+	var text = "never closed
+}
+
+badEscape: fun
+{
+	var text = "a\qb"
+}
+
+strayCharacter: fun -> i32
+{
+	ret 5 $ 3
+}
+
+exponent: fun
+{
+	var big = 1e
+}
+
+values: fun
+{
+	var values = [1, 2
+}
+
+size: fun -> usize
+{
+	ret sizeOf i32
+}
+
+main: fun -> i32
+{
+	ret 0
+}

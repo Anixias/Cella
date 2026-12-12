@@ -1,0 +1,46 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Sprite: rec
+{
+	hp: i32
+}
+
+Slot: own rec
+{
+	value: Sprite
+
+	as: op(self) -> imm[Sprite] => @self.value
+	as: op(mut self) -> ptr[Sprite] => @self.value
+
+	drop: op
+	{
+	}
+}
+
+Holder: rec
+{
+	slot: ptr[Slot]
+}
+
+heal: fun(s: ptr[Sprite])
+{
+	s.hp += 10
+}
+
+look: fun(s: imm[Sprite]) -> i32 => s.hp
+
+main: fun -> i32
+{
+	var slot = Slot(Sprite(1))
+	val m = @slot
+	heal(*m)
+	val r = Holder(@slot)
+	heal(*r.slot)
+	printf("%d %d\n", slot.value.hp, look(*m))
+	ret 0
+}

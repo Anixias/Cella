@@ -1,0 +1,62 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Box[T]: rec
+{
+	v: T
+}
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+}
+
+sum[const N: usize]: fun(values: array[u8, N]) -> i32
+{
+	var t = 0
+	for v in values
+		t += i32(v)
+	ret t
+}
+
+total[const N: usize]: fun(values: array[f32, N]) -> f32
+{
+	var t: f32 = 0
+	for v in values
+		t += v
+	ret t
+}
+
+boxes[const N: usize]: fun(values: array[Box[i64], N]) -> i64
+{
+	var t: i64 = 0
+	for v in values
+		t += v.v
+	ret t
+}
+
+count[T]: fun(o: Option[T]) -> i32 => match o
+{
+	some(val v) => 1
+	none => 0
+}
+
+both[T]: fun(a: Option[T], b: Option[T]) -> i32 => count(a) + count(b)
+
+pick[T: copy]: fun(o: Option[T], fallback: T) -> T => match o
+{
+	some(val v) => v
+	none => fallback
+}
+
+main: fun -> i32
+{
+	printf("%d %f %lld\n", sum([100, 200, 250]), f64(total([1.5, 2.5])), boxes([Box(1), Box(2)]))
+	printf("%d %d %d %f\n", count(some(5)), both(some(1), none), both(none, some(2.5)), pick(some(2.5), 1.0))
+	ret 0
+}

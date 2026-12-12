@@ -1,0 +1,31 @@
+mod test
+
+make[T, F: fun[-> T]]: fun(f: F, n: i32) -> T
+{
+	if n > 0
+		make(fun => 5, n - 1)
+
+	ret f()
+}
+
+visit[F: fun[i32]]: fun(n: i32, action: F)
+{
+	action(n)
+	if n > 0
+		visit(n - 1, fun(x: i32) => action(x + 1))
+}
+
+again[F: fun[i32]]: fun(n: i32, action: F)
+{
+	action(n)
+	if n > 0
+		again(n - 1, action)
+}
+
+main: fun -> i32
+{
+	make(fun => 7, 2)
+	visit(2, fun(x) { })
+	again(2, fun(x) { })
+	ret 0
+}

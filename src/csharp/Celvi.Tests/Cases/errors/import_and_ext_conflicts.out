@@ -1,0 +1,16 @@
+Error at main.ce:2:15
+1 │ mod test
+2 │ use geometry.[area, area]
+                  ╘══╛ 'area' is imported more than once
+
+Error at main.ce:2:21
+1 │ mod test
+2 │ use geometry.[area, area]
+                        ╘══╛ 'area' is imported more than once
+
+Error at main.ce:3:14
+2 │ use geometry.[area, area]
+3 │ use geometry.area
+                 ╘══╛ 'area' is imported more than once
+
+[compilation failed]

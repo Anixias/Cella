@@ -1,0 +1,113 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Found: rec
+{
+	circles: i32
+	sum: f32
+}
+
+onLog: ext fun(data: ptr, count: i32, values: ptr)
+{
+	*ptr[i64](data) = shapes.sumList(count, values)
+}
+
+countCircles: ext fun(data: ptr, shape: imm[shapes.Shape]) -> bool
+{
+	if shape.kind is circle
+	{
+		val found = ptr[Found](data)
+		found.circles += 1
+		found.sum += shape.data.radius
+	}
+
+	ret shape.inValue
+}
+
+main: fun
+{
+	val canvas = shapes.createCanvas("drawing", 4)
+	printf("%s %d\n", shapes.getTitle(canvas), i32(shapes.createCanvas("large", 5) == null))
+
+	var circle: shapes.Shape
+	circle.kind = shapes.ShapeKind.circle
+	circle.data.radius = 2.5
+	circle.inValue = true
+	shapes.addShape(canvas, @circle)
+
+	var box: shapes.Shape
+	box.kind = shapes.ShapeKind.shape2DBox
+	box.data.box = shapes.ShapeDataBox(shapes.Point(0.0, 2.0), shapes.Point(10.0, 4.0))
+	box.next = @circle
+	shapes.addShape(canvas, @box)
+
+	var found: Found
+	printf("%d of %d\n", shapes.visit(canvas, shapes.Listener(some(countCircles), @found)),
+		shapes.visitWith(canvas, none, null))
+	printf("circles %d, sum %.1f\n", found.circles, f64(found.sum))
+
+	val center = shapes.getCenter(box)
+	printf("center %.1f %.1f\n", f64(center.x), f64(center.y))
+	val points = [shapes.Point(1.0, 2.0), shapes.Point(3.0, 4.5)]
+	printf("points %.1f\n", f64(shapes.sumPoints(@points[0], 2)))
+	printf("order %d, letter %d\n", i32(shapes.nextOrder(40, 2)), i32(shapes.nextLetter(65)))
+	printf("variadic %d, renamed %d\n", i32(shapes.sum(3, 4, 5, 6)), shapes.combine(1, 2, 3))
+
+	var mixed: shapes.Mixed
+	mixed.before = 3
+	shapes.setFlags(@mixed.flags, 21)
+	printf("flags %d, mixed %d\n", shapes.getFlags(@mixed.flags), shapes.readMixed(@mixed))
+
+	var flags: shapes.Flags
+	shapes.setFlags(@flags, 9)
+	printf("from C %d %d %d %d %llx %d\n", flags.second, flags.level, i32(flags.kind), i32(flags.visible), flags.wide,
+		flags.storage)
+	flags.first = 6
+	flags.second = 21
+	flags.level = 77
+	flags.kind = shapes.ShapeKind.shape2DBox
+	flags.visible = false
+	flags.wide = 0x1234567890
+	flags.storage = 3
+	printf("to C %d\n", shapes.readFlags(flags))
+
+	var packed: shapes.Packed
+	packed.tag = 1
+	packed.value = 0xDEADBEEF
+	packed.ratio = 1.5
+	packed.corner = shapes.Point(7.0, 8.0)
+	packed.low = 33
+	packed.high = 2500
+	printf("packed %d, %u %.1f %.1f %d %d\n", shapes.readPacked(@packed), packed.value, f64(packed.ratio),
+		f64(packed.corner.x), packed.low, packed.high)
+
+	shapes.counter += 1
+	printf("globals %d, %.2f, %d\n", shapes.counter, shapes.ratios[1], shapes.steps)
+	var sum: i64 = 0
+	shapes.log(some(onLog), @sum, 3, 10, 20, 30)
+	printf("va_list %d\n", i32(sum))
+
+	val min = shapes.Point(0.0, 0.0)
+	val max = shapes.Point(2.0, 2.0)
+	printf("wrappers %d %d %d %x\n", shapes.twice(21), i32(shapes.contains(@min, @max, shapes.Point(1.0, 1.0))),
+		i32(shapes.contains(@min, @max, shapes.Point(3.0, 1.0))), shapes.pack(1, 2, 3))
+	shapes.reset()
+	when windows
+	{
+		printf("reset %d, platform %d\n", shapes.counter, shapes.platformWindows())
+	}
+	else
+	{
+		printf("reset %d, platform %d\n", shapes.counter, shapes.platformUnix())
+	}
+
+	printf("%s\n", shapes.versionName)
+	printf("%d %d %d %u\n", shapes.corners, shapes.below, shapes.lowest, shapes.limit)
+	printf("%d %.1f %g %.1f %d\n", i32(shapes.flagFilled >> 63), f64(shapes.scale), shapes.tiny, shapes.whole,
+		i32(shapes.enabled))
+	shapes.destroyCanvas(canvas)
+}

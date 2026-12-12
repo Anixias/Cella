@@ -1,0 +1,6 @@
+Error at huge_module_variables.ce:13:1
+12 │ 
+13 │ pool: var Pool = Pool()
+     ╘══╛ Module variable 'pool' is too large
+
+[compilation failed]

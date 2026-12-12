@@ -1,0 +1,16 @@
+Error at unstored_mut_arguments.ce:14:30
+13 │ 
+14 │ unstored: fun -> i32 => bump(@Counter(4))
+                                  ╘═════════╛ Cannot convert type 'imm[Counter]' to 'ptr[Counter]'
+
+Error at unstored_mut_arguments.ce:19:15
+18 │ var c = Counter(1)
+19 │ val a = bump(Counter(4))
+                  ╘════════╛ Cannot convert type 'Counter' to 'ptr[Counter]'
+
+Error at unstored_mut_arguments.ce:20:15
+19 │ val a = bump(Counter(4))
+20 │ val d = bump(c)
+                  ^ Cannot convert type 'Counter' to 'ptr[Counter]'
+
+[compilation failed]

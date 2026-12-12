@@ -1,0 +1,96 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Alloc: trait
+{
+	tag: fun(self) -> i32
+}
+
+Heap: rec impl Alloc
+{
+	tag: fun(self) -> i32 => 1
+}
+
+Arena: rec impl Alloc
+{
+	tag: fun(self) -> i32 => 2
+}
+
+Text[A: Alloc = Heap]: rec
+{
+	length: i32
+	alloc: A
+}
+
+Pair[L, R]: rec
+{
+	left: L
+	right: R
+}
+
+Map[K, V]: rec
+{
+	key: K
+	value: V
+
+	new: op(key: K, value: V)
+	{
+		self.key = key
+		self.value = value
+	}
+}
+
+Map[Text[S: Alloc], V]: impl
+{
+	keyLength: fun(self) -> i32 => self.key.length
+	keyTag: fun(self) -> i32 => self.key.alloc.tag()
+	allocSize: fun(self) -> usize => sizeOf(S)
+}
+
+Map[Pair[i32, R], V]: impl
+{
+	leftKey: fun(self) -> i32 => self.key.left
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+Map[Text[S: Alloc], V]: impl Show
+{
+	show: fun(self) -> i32 => self.key.length * 100 + self.key.alloc.tag()
+}
+
+Map[Text[S: Alloc + default], V: default]: impl
+{
+	new: op(length: i32)
+	{
+		var alloc: S
+		var value: V
+		self.key = Text[S](length, alloc)
+		self.value = value
+	}
+}
+
+lengthOf[X: Alloc]: fun(map: imm[Map[Text[X], i32]]) -> i32 => map.keyLength() + map.keyTag() * 10
+
+display[T: Show]: fun(value: imm[T]) -> i32 => value.show()
+
+main: fun -> i32
+{
+	val heapKey = Map(Text(3, Heap()), 7)
+	val arenaKey = Map(Text(5, Arena()), true)
+	val paired = Map(Pair(9, 1.5), 0)
+	printf("%d %d %zu | %d %d | %d\n", heapKey.keyLength(), heapKey.keyTag(), heapKey.allocSize(),
+		arenaKey.keyLength(), arenaKey.keyTag(), paired.leftKey())
+
+	printf("%d %d\n", display(@heapKey), display(@arenaKey))
+	val made = Map[Text[Arena], i32](4)
+	printf("%d %d %d\n", lengthOf(@heapKey), lengthOf(@made), made.value)
+	ret 0
+}

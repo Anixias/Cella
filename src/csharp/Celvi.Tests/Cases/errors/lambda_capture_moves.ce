@@ -1,0 +1,51 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("free texture %d\n", self.id)
+	}
+}
+
+each[F: fun[i32]]: fun(values: array[i32, 3], visit: F)
+{
+	for value in values
+		visit(value)
+}
+
+main: fun -> i32
+{
+	var total = 0
+	val add = fun(value: i32) { total += value }
+	add(5)
+	printf("%d\n", total)
+
+	val grass = Texture(1)
+	val take = fun { val moved: Texture = grass }
+
+	var count = 0
+	each([1, 2, 3], fun(value)
+	{
+		val next = fun { count += value }
+	})
+
+	var hits = 0
+	for i in 0..3
+	{
+		val hit = fun { hits += 1 }
+		hit()
+	}
+
+	val held = Texture(2)
+	val first = fun(x: i32) -> i32 => x + held.id
+	val second = first
+	ret first(1)
+}

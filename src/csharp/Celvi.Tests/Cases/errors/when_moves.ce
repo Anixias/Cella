@@ -1,0 +1,100 @@
+mod test
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Shelf: own rec
+{
+	text: Text
+
+	give: fun(mut self)
+	{
+		record(own self.text)
+	}
+
+	finish: fun(own self) when release
+	{
+	}
+}
+
+consume: fun(text: Text) -> i32 => text.id
+
+record: fun(text: Text) when release
+{
+}
+
+trace: fun(id: i32) when release
+{
+}
+
+log: fun(text: Text) when debug
+{
+}
+
+call[F: fun[-> i32]]: fun(f: F) when release
+{
+	f()
+}
+
+used: fun(text: Text) -> i32
+{
+	record(text)
+	ret text.id
+}
+
+raw: fun(data: ptr[Text], shelf: ptr[Shelf])
+{
+	record(own data[0])
+	log(own data[1])
+	trace(consume(own *data))
+	record(own shelf.text)
+	(own *shelf).finish()
+	consume(own data[2])
+}
+
+copied: fun(data: ptr[i32])
+{
+	trace(own data[0])
+}
+
+lambda: fun(data: ptr[Text])
+{
+	call(fun => consume(own data[0]))
+}
+
+viewed: fun(text: imm[Text])
+{
+	record(*text)
+	record(own *text)
+}
+
+repeated: fun(text: Text)
+{
+	for i in 0..2
+		record(text)
+}
+
+kept: fun(text: Text) -> i32
+{
+	val id = text.id
+	if id > 2
+		record(text)
+	else
+		ret text.id
+
+	ret id
+}
+
+captured: fun(text: Text) -> i32
+{
+	call(fun => text.id)
+	ret text.id
+}
+
+main: fun -> i32 => 0

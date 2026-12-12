@@ -1,0 +1,48 @@
+Error at uninitialized_fields.ce:20:2
+19 │ 
+20 │ new: op(count: i32)
+     ╘═╛ Cannot leave fields uninitialized
+       | 'effect' is uninitialized
+
+Error at uninitialized_fields.ce:30:2
+29 │ 
+30 │ new: op(flag: bool)
+     ╘═╛ Cannot leave fields uninitialized
+       | 'effect' is uninitialized
+
+Error at uninitialized_fields.ce:41:2
+40 │ 
+41 │ new: op(flag: bool)
+     ╘═╛ Cannot leave fields uninitialized
+       | 'effect' is uninitialized
+
+Error at uninitialized_fields.ce:54:2
+53 │ 
+54 │ new: op(count: i32)
+     ╘═╛ Cannot leave fields uninitialized
+       | 'effect' is uninitialized
+
+Error at uninitialized_fields.ce:69:2
+68 │ 
+69 │ new: op(scale: i32)
+     ╘═╛ Cannot leave fields uninitialized
+       | 'handler' is partly initialized
+
+Error at uninitialized_fields.ce:81:2
+80 │ 
+81 │ new: op
+     ╘═╛ Cannot leave fields uninitialized
+       | 'first' is uninitialized
+       | 'second' is uninitialized
+
+Error at uninitialized_fields.ce:95:14
+94 │ {
+95 │     val copy = self.effect
+                    ╘═════════╛ Cannot use uninitialized values
+
+Error at uninitialized_fields.ce:96:25
+95 │ val copy = self.effect
+96 │ self.count = describe(self)
+                           ╘══╛ Cannot use partly initialized values
+
+[compilation failed]

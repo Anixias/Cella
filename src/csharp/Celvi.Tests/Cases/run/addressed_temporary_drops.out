@@ -1,0 +1,25 @@
+value
+  take 1
+address
+  take 2
+  2
+  drop 3
+after
+  5
+  take 30
+  drop 30
+  take 31
+  drop 31
+  drop 32
+  take 8
+  drop 8
+  take 12
+  drop 12
+end
+  drop 7
+  drop 6
+  drop 5
+  drop 4
+  drop 2
+  drop 1
+[exit code 0]

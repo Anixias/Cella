@@ -1,0 +1,104 @@
+Hint at when_moves.ce:16:2
+15 │ 
+16 │ give: fun(mut self)
+     ╘══╛ 'give' is never used
+
+Error at when_moves.ce:18:14
+17 │ {
+18 │     record(own self.text)
+                    ╘═══════╛ Cannot leave 'self' partly moved
+
+Hint at when_moves.ce:45:1
+44 │ 
+45 │ used: fun(text: Text) -> i32
+     ╘══╛ 'used' is never used
+
+Error at when_moves.ce:48:6
+47 │ record(text)
+48 │ ret text.id
+         ╘═════╛ Cannot use moved values
+               | Moved on line 47
+
+Hint at when_moves.ce:51:1
+50 │ 
+51 │ raw: fun(data: ptr[Text], shelf: ptr[Shelf])
+     ╘═╛ 'raw' is never used
+
+Error at when_moves.ce:53:13
+52 │ {
+53 │     record(own data[0])
+                    ╘═════╛ Cannot move through pointers in calls to 'when' functions
+
+Error at when_moves.ce:54:10
+53 │ record(own data[0])
+54 │ log(own data[1])
+             ╘═════╛ Cannot move through pointers in calls to 'when' functions
+
+Error at when_moves.ce:55:20
+54 │ log(own data[1])
+55 │ trace(consume(own *data))
+                       ╘═══╛ Cannot move through pointers in calls to 'when' functions
+
+Error at when_moves.ce:56:13
+55 │ trace(consume(own *data))
+56 │ record(own shelf.text)
+                ╘════════╛ Cannot move through pointers in calls to 'when' functions
+
+Error at when_moves.ce:57:7
+56 │ record(own shelf.text)
+57 │ (own *shelf).finish()
+          ╘════╛ Cannot move through pointers in calls to 'when' functions
+
+Hint at when_moves.ce:61:1
+60 │ 
+61 │ copied: fun(data: ptr[i32])
+     ╘════╛ 'copied' is never used
+
+Hint at when_moves.ce:66:1
+65 │ 
+66 │ lambda: fun(data: ptr[Text])
+     ╘════╛ 'lambda' is never used
+
+Hint at when_moves.ce:71:1
+70 │ 
+71 │ viewed: fun(text: imm[Text])
+     ╘════╛ 'viewed' is never used
+
+Error at when_moves.ce:73:9
+72 │ {
+73 │     record(*text)
+                ╘═══╛ Cannot move 'Text' values implicitly
+
+Error at when_moves.ce:74:13
+73 │ record(*text)
+74 │ record(own *text)
+                ╘═══╛ Cannot move through read-only pointers
+
+Hint at when_moves.ce:77:1
+76 │ 
+77 │ repeated: fun(text: Text)
+     ╘══════╛ 'repeated' is never used
+
+Error at when_moves.ce:80:10
+79 │ for i in 0..2
+80 │     record(text)
+                ╘══╛ Cannot use moved values
+                   | Moved here in an earlier iteration
+
+Hint at when_moves.ce:83:1
+82 │ 
+83 │ kept: fun(text: Text) -> i32
+     ╘══╛ 'kept' is never used
+
+Hint at when_moves.ce:94:1
+93 │ 
+94 │ captured: fun(text: Text) -> i32
+     ╘══════╛ 'captured' is never used
+
+Error at when_moves.ce:97:6
+96 │ call(fun => text.id)
+97 │ ret text.id
+         ╘═════╛ Cannot use moved values
+               | Moved on line 96
+
+[compilation failed]

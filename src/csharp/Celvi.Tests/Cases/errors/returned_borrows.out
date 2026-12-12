@@ -1,0 +1,86 @@
+Hint at returned_borrows.ce:31:1
+30 │ 
+31 │ returnBorrow: fun -> imm[i32]
+     ╘══════════╛ 'returnBorrow' is never used
+
+Error at returned_borrows.ce:34:6
+33 │ val x = 5
+34 │ ret @x
+         ╘╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:37:1
+36 │ 
+37 │ returnBinding: fun(fallback: ptr[Buffer]) -> imm[Buffer]
+     ╘═══════════╛ 'returnBinding' is never used
+
+Error at returned_borrows.ce:42:27
+41 │ {
+42 │     hold(val buffer) => ret @buffer
+                                 ╘═════╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:47:1
+46 │ 
+47 │ returnTemporary: fun -> Holder => Holder(@make(3))
+     ╘═════════════╛ 'returnTemporary' is never used
+
+Error at returned_borrows.ce:47:42
+46 │ 
+47 │ returnTemporary: fun -> Holder => Holder(@make(3))
+                                              ╘══════╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:49:1
+48 │ 
+49 │ returnOwned: fun(buffer: Buffer) -> imm[Buffer] => @buffer
+     ╘═════════╛ 'returnOwned' is never used
+
+Error at returned_borrows.ce:49:52
+48 │ 
+49 │ returnOwned: fun(buffer: Buffer) -> imm[Buffer] => @buffer
+                                                        ╘═════╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:51:1
+50 │ 
+51 │ returnOwnedCopy: fun(value: i32) -> imm[i32] => @value
+     ╘═════════════╛ 'returnOwnedCopy' is never used
+
+Error at returned_borrows.ce:51:49
+50 │ 
+51 │ returnOwnedCopy: fun(value: i32) -> imm[i32] => @value
+                                                     ╘════╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:53:1
+52 │ 
+53 │ returnCopied: fun(a: i32, b: i32) -> imm[i32]
+     ╘══════════╛ 'returnCopied' is never used
+
+Error at returned_borrows.ce:56:7
+55 │ if a > b
+56 │     ret @a
+             ╘╛ Cannot return addresses of locals
+
+Error at returned_borrows.ce:57:6
+56 │     ret @a
+57 │ ret @b
+         ╘╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:60:1
+59 │ 
+60 │ returnCopiedField: fun(tally: Tally) -> imm[i32] => @tally.step
+     ╘═══════════════╛ 'returnCopiedField' is never used
+
+Error at returned_borrows.ce:60:53
+59 │ 
+60 │ returnCopiedField: fun(tally: Tally) -> imm[i32] => @tally.step
+                                                         ╘═════════╛ Cannot return addresses of locals
+
+Hint at returned_borrows.ce:62:1
+61 │ 
+62 │ returnCopiedText: fun(text: str) -> imm[str] => @text
+     ╘══════════════╛ 'returnCopiedText' is never used
+
+Error at returned_borrows.ce:62:49
+61 │ 
+62 │ returnCopiedText: fun(text: str) -> imm[str] => @text
+                                                     ╘═══╛ Cannot return addresses of locals
+
+[compilation failed]

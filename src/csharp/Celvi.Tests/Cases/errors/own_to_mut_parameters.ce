@@ -1,0 +1,23 @@
+mod test
+
+B: own rec
+{
+	n: i32
+	drop: op {}
+}
+
+damage: fun(hp: ptr[i32], amount: i32)
+{
+	*hp -= amount
+}
+
+poke: fun(b: ptr[B]) {}
+
+main: fun -> i32
+{
+	var hp = 10
+	damage(hp, 3)
+	var b = B(3)
+	poke(b)
+	ret 0
+}

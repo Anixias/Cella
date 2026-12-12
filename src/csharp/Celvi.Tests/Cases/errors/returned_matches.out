@@ -1,0 +1,61 @@
+Hint at returned_matches.ce:21:1
+20 │ 
+21 │ pick: fun(effect: imm[Effect], fallback: Buffer) -> imm[Buffer] => match *effect
+     ╘══╛ 'pick' is never used
+
+Error at returned_matches.ce:24:10
+23 │ hold(@buffer) => buffer
+24 │ else => @fallback
+             ╘═══════╛ Cannot return addresses of locals
+
+Hint at returned_matches.ce:27:1
+26 │ 
+27 │ every: fun(effect: imm[Effect], a: Buffer, b: Buffer) -> imm[Buffer] => match *effect
+     ╘═══╛ 'every' is never used
+
+Error at returned_matches.ce:29:19
+28 │ {
+29 │     hold(@buffer) => @a
+                          ╘╛ Cannot return addresses of locals
+
+Error at returned_matches.ce:30:10
+29 │ hold(@buffer) => @a
+30 │ else => @b
+             ╘╛ Cannot return addresses of locals
+
+Hint at returned_matches.ce:33:1
+32 │ 
+33 │ nested: fun(outer: imm[Effect], inner: imm[Effect], fallback: Buffer) -> imm[Buffer] => match *outer
+     ╘════╛ 'nested' is never used
+
+Error at returned_matches.ce:39:11
+38 │ hold(@buffer) => buffer
+39 │ else => @fallback
+             ╘═══════╛ Cannot return addresses of locals
+
+Hint at returned_matches.ce:43:1
+42 │ 
+43 │ copied: fun(effect: imm[Effect], x: i32) -> imm[i32] => match *effect
+     ╘════╛ 'copied' is never used
+
+Error at returned_matches.ce:45:22
+44 │ {
+45 │     count(val value) => @value
+                             ╘════╛ Cannot return addresses of locals
+
+Error at returned_matches.ce:46:10
+45 │ count(val value) => @value
+46 │ else => @x
+             ╘╛ Cannot return addresses of locals
+
+Hint at returned_matches.ce:49:1
+48 │ 
+49 │ owned: fun(fallback: imm[Buffer]) -> imm[Buffer] => match make()
+     ╘═══╛ 'owned' is never used
+
+Error at returned_matches.ce:51:19
+50 │ {
+51 │     hold(@buffer) => buffer
+                          ╘════╛ Cannot return addresses of locals
+
+[compilation failed]

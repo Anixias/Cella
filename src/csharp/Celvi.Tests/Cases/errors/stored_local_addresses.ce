@@ -1,0 +1,146 @@
+mod test
+
+Window: rec
+{
+	data: imm[i32]
+	length: usize
+}
+
+Direct: rec
+{
+	data: imm[i32]
+
+	new: op(value: i32)
+	{
+		self.data = @value
+	}
+}
+
+Local: rec
+{
+	data: ptr[i32]
+
+	new: op
+	{
+		var count = 3
+		self.data = @count
+	}
+}
+
+Nested: rec
+{
+	window: Window
+
+	new: op(values: array[i32, 4])
+	{
+		self.window = Window(@values[0], 4)
+	}
+}
+
+Sometimes: rec
+{
+	data: imm[i32]
+
+	new: op(value: i32, keeps: bool)
+	{
+		if keeps
+			self.data = @value
+	}
+}
+
+Replaced: rec
+{
+	data: imm[i32]
+
+	new: op(value: i32)
+	{
+		self.data = @value
+		self.data = null
+	}
+}
+
+Cleared: rec
+{
+	data: imm[i32]
+
+	new: op(value: i32)
+	{
+		self.data = @value
+		self.clear()
+	}
+
+	clear: fun(mut self)
+	{
+		self.data = null
+	}
+}
+
+Passed: rec
+{
+	data: imm[i32]
+
+	new: op(value: imm[i32])
+	{
+		self.data = value
+	}
+}
+
+Reached: rec
+{
+	data: imm[i32]
+
+	new: op(window: ptr[Window])
+	{
+		self.data = @window.data[0]
+	}
+}
+
+Own: rec
+{
+	value: i32
+	data: imm[i32]
+
+	new: op(value: i32)
+	{
+		self.value = value
+		self.data = @self.value
+	}
+}
+
+Tracker: own rec
+{
+	data: imm[i32]
+	count: usize
+
+	track: fun(mut self, value: i32)
+	{
+		self.count += 1
+		self.data = @value
+	}
+
+	watch: fun(mut self, value: imm[i32])
+	{
+		self.data = value
+	}
+
+	borrow: fun(mut self, value: i32) -> i32
+	{
+		self.data = @value
+		val seen = *self.data
+		self.data = null
+		ret seen
+	}
+
+	+=: op(mut self, value: i32)
+	{
+		self.data = @value
+	}
+
+	drop: op
+	{
+		var last = 0
+		self.data = @last
+	}
+}
+
+main: fun -> i32 => 0

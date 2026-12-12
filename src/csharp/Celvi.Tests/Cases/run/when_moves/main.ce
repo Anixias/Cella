@@ -1,0 +1,234 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+
+	close: fun(own self) when tracing
+	{
+		printf("close %d\n", self.id)
+	}
+}
+
+Option[T]: enum
+{
+	some(value: T)
+	none
+}
+
+Pair: own rec
+{
+	left: Text
+	right: Text
+}
+
+Slot: own rec
+{
+	text: Option[Text]
+
+	flush: fun(mut self)
+	{
+		show(own self.text)
+		self.text = none
+	}
+}
+
+make: fun(id: i32) -> Text
+{
+	printf("make %d\n", id)
+	ret Text(id)
+}
+
+consume: fun(text: Text) -> i32 => text.id
+
+record: fun(text: Text) when tracing
+{
+	printf("record %d\n", text.id)
+}
+
+both: fun(first: Text, second: Text) when tracing
+{
+	printf("both %d %d\n", first.id, second.id)
+}
+
+show: fun(text: Option[Text]) when tracing
+{
+	printf("show\n")
+}
+
+keep[T]: fun(value: T) when tracing
+{
+	printf("keep\n")
+}
+
+trace: fun(id: i32) when tracing
+{
+	printf("trace %d\n", id)
+}
+
+call[F: fun[-> i32]]: fun(f: F) when tracing
+{
+	printf("call %d\n", f())
+}
+
+forward[T]: fun(value: T)
+{
+	keep(value)
+	printf("forwarded\n")
+}
+
+choose: fun(first: bool)
+{
+	val a = Text(50)
+	val b = Text(51)
+	trace(match first
+	{
+		true => consume(a)
+		else => consume(b)
+	})
+
+	printf("chose\n")
+}
+
+early: fun(stop: bool)
+{
+	val a = Text(60)
+	if stop
+	{
+		record(a)
+		printf("stopped\n")
+		ret
+	}
+
+	printf("running\n")
+}
+
+leave: fun(stop: bool) -> i32
+{
+	val text = Text(1)
+	trace(match stop
+	{
+		true => ret 5
+		else => consume(text)
+	})
+
+	printf("stayed\n")
+	ret 6
+}
+
+reassign: fun
+{
+	var text = Text(2)
+	trace(consume(text) + (text = Text(3)).id)
+	printf("kept %d\n", text.id)
+}
+
+parts: fun
+{
+	val texts = [Text(20), Text(21)]
+	record(texts[1])
+	printf("one left\n")
+}
+
+many: fun
+{
+	val texts = [Text(30), Text(31), Text(32)]
+	for text in texts
+	{
+		record(text)
+		printf("- each\n")
+	}
+}
+
+note: fun(text: Text) when logging
+{
+	printf("note %d\n", text.id)
+}
+
+main: fun -> i32
+{
+	val direct = Text(1)
+	record(direct)
+	printf("- direct\n")
+
+	record(make(2))
+	printf("- temporary\n")
+
+	val nested = Text(3)
+	trace(consume(nested))
+	printf("- nested\n")
+
+	both(Text(4), Text(5))
+	val first = Text(6)
+	val second = Text(7)
+	both(first, second)
+	printf("- both\n")
+
+	val pair = Pair(Text(8), Text(9))
+	record(pair.left)
+	printf("- part\n")
+	record(pair.right)
+	printf("- rest\n")
+
+	val receiver = Text(10)
+	receiver.close()
+	printf("- receiver\n")
+
+	forward(Text(11))
+	forward(12)
+	printf("- generic\n")
+
+	val captured = Text(13)
+	call(fun => captured.id)
+	printf("- captured\n")
+
+	val option: Option[Text] = some(Text(14))
+	trace(match option
+	{
+		some(val text) => consume(text)
+		none => 0
+	})
+
+	printf("- matched\n")
+
+	var slot = Slot(some(Text(15)))
+	slot.flush()
+	printf("- flushed\n")
+
+	choose(true)
+	choose(false)
+	early(true)
+	early(false)
+
+	for i in 0..2
+	{
+		val each = Text(70 + i)
+		record(each)
+		printf("- loop\n")
+	}
+
+	var refilled = Text(80)
+	record(refilled)
+	refilled = Text(81)
+	printf("- refilled %d\n", refilled.id)
+
+	printf("%d\n", leave(false))
+	reassign()
+	parts()
+	many()
+
+	val noted = Text(90)
+	note(noted)
+	printf("- noted\n")
+	ret 0
+}

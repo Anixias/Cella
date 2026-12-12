@@ -1,0 +1,121 @@
+Hint at value_parameter_uses.ce:3:15
+2 │ 
+3 │ Ring[T, const N: usize]: rec
+                  ^ 'N' doesn't match {camelCase}
+
+Hint at value_parameter_uses.ce:8:15
+7 │ 
+8 │ Ring[T, const N: u8]: impl
+                  ^ 'N' doesn't match {camelCase}
+
+Hint at value_parameter_uses.ce:18:16
+17 │ 
+18 │ array[T, const N: u8]: impl Short
+                    ^ 'N' doesn't match {camelCase}
+
+Hint at value_parameter_uses.ce:23:13
+22 │ 
+23 │ Small[const N: u8]: rec
+                 ^ 'N' doesn't match {camelCase}
+
+Hint at value_parameter_uses.ce:28:14
+27 │ 
+28 │ misuse[const N: usize]: fun -> usize
+                  ^ 'N' doesn't match {camelCase}
+
+Error at value_parameter_uses.ce:30:9
+29 │ {
+30 │     val x: N = 1
+                ^ 'N' is not a type
+
+Error at value_parameter_uses.ce:31:10
+30 │ val x: N = 1
+31 │ val y = N()
+             ^ Cannot call a value of type 'usize'
+
+Error at value_parameter_uses.ce:32:12
+31 │ val y = N()
+32 │ val z = N.length
+               ╘════╛ Type 'usize' has no member 'length'
+
+Hint at value_parameter_uses.ce:38:12
+37 │ 
+38 │ tiny[const N: u8]: fun(values: array[i32, N]) -> i32 => 0
+                ^ 'N' doesn't match {camelCase}
+
+Error at value_parameter_uses.ce:44:27
+43 │ {
+44 │     var negative: array[i32, -1] = undef
+                                  ╘╛ '-1' doesn't fit in 'usize'
+
+Error at value_parameter_uses.ce:45:24
+44 │ var negative: array[i32, -1] = undef
+45 │ var typed: array[i32, count] = undef
+                           ╘═══╛ Cannot convert type 'i32' to 'usize'
+
+Error at value_parameter_uses.ce:46:12
+45 │ var typed: array[i32, count] = undef
+46 │ var bare: array[i32] = [1, 2]
+               ╘════════╛ 'array' takes 2 generic arguments
+
+Error at value_parameter_uses.ce:47:20
+46 │ var bare: array[i32] = [1, 2]
+47 │ val r = Ring[i32, -1]()
+                       ╘╛ '-1' doesn't fit in 'usize'
+
+Error at value_parameter_uses.ce:48:20
+47 │ val r = Ring[i32, -1]()
+48 │ val s = Ring[i32, count]()
+                       ╘═══╛ Cannot convert type 'i32' to 'usize'
+
+Error at value_parameter_uses.ce:49:28
+48 │ val s = Ring[i32, count]()
+49 │ val t = sizeOf(array[i32, -2])
+                               ╘╛ '-2' doesn't fit in 'usize'
+
+Error at value_parameter_uses.ce:50:27
+49 │ val t = sizeOf(array[i32, -2])
+50 │ val u = Ring[i32, 300]().slots()
+                              ╘═══╛ '300' doesn't fit in 'u8'
+
+Error at value_parameter_uses.ce:52:15
+51 │ var huge: array[i32, 300] = undef
+52 │ val v = huge.doubled()
+                  ╘═════╛ '300' doesn't fit in 'u8'
+
+Error at value_parameter_uses.ce:57:15
+56 │ {
+57 │     val a = Ring[16, i32]()
+                      ╘╛ '16' is not a type
+
+Error at value_parameter_uses.ce:57:19
+56 │ {
+57 │     val a = Ring[16, i32]()
+                          ╘═╛ 'i32' is not a constant
+
+Error at value_parameter_uses.ce:58:16
+57 │ val a = Ring[16, i32]()
+58 │ val b = Small[300]()
+                   ╘═╛ '300' doesn't fit in 'u8'
+
+Error at value_parameter_uses.ce:59:10
+58 │ val b = Small[300]()
+59 │ val c = Ring[i32]()
+             ╘═══════╛ 'Ring' takes 2 generic arguments
+
+Error at value_parameter_uses.ce:60:16
+59 │ val c = Ring[i32]()
+60 │ val d = Small[1.5]()
+                   ╘═╛ Cannot convert type 'float literal' to 'u8'
+
+Error at value_parameter_uses.ce:61:8
+60 │ val d = Small[1.5]()
+61 │ typed[4](1)
+           ^ '4' is not a type
+
+Error at value_parameter_uses.ce:63:6
+62 │ var big: array[i32, 300] = undef
+63 │ ret tiny(big)
+         ╘══╛ '300' doesn't fit in 'u8'
+
+[compilation failed]

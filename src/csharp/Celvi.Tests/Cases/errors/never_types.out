@@ -1,0 +1,26 @@
+Error at never_types.ce:5:9
+4 │ {
+5 │     value: never
+               ╘═══╛ 'never' can only be a return type
+
+Error at never_types.ce:8:19
+7 │ 
+8 │ takes: fun(value: never)
+                      ╘═══╛ 'never' can only be a return type
+
+Error at never_types.ce:12:25
+11 │ 
+12 │ pointer: fun(value: ptr[never])
+                             ╘═══╛ 'never' can only be a return type
+
+Error at never_types.ce:16:29
+15 │ 
+16 │ elements: fun(values: array[never, 2])
+                                 ╘═══╛ 'never' can only be a return type
+
+Error at never_types.ce:20:17
+19 │ 
+20 │ callback[F: fun[never]]: fun(handler: F)
+                     ╘═══╛ 'never' can only be a return type
+
+[compilation failed]

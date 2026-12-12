@@ -1,0 +1,13 @@
+mod util
+
+Cell[T]: rec
+{
+	value: T
+	hits: i32
+
+	new: op(value: T)
+	{
+		self.value = value
+		self.hits = 1
+	}
+}

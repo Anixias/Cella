@@ -1,0 +1,65 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+TextureBox: own rec
+{
+	pointer: pvt ptr[Texture]
+
+	new: op(texture: Texture)
+	{
+		self.pointer = ptr[Texture](malloc(sizeOf(Texture)))
+		own *self.pointer = texture
+	}
+
+	*: op(self) -> imm[Texture] => @*self.pointer
+
+	drop: op
+	{
+		drop *self.pointer
+		free(self.pointer)
+	}
+}
+
+keep: fun(box: TextureBox)
+{
+}
+
+typed: fun(texture: imm[Texture])
+{
+	val same: Texture = *texture
+}
+
+taken: fun(texture: imm[Texture])
+{
+	val moved = own *texture
+}
+
+reassigned: fun -> i32
+{
+	var texture = Texture(3)
+	val viewed = (texture = Texture(4))
+	texture = Texture(5)
+	ret viewed.id
+}
+
+main: fun -> i32
+{
+	val held = TextureBox(Texture(2))
+	keep(held)
+	ret 0
+}

@@ -1,0 +1,31 @@
+Error at array_sizes.ce:5:9
+4 │ {
+5 │     items: array[u64, 2305843009213693952]
+               ╘═════════════════════════════╛ 'array[u64, 2305843009213693952]' is too large
+
+Hint at array_sizes.ce:8:15
+7 │ 
+8 │ Ring[T, const N: usize]: rec
+                  ^ 'N' doesn't match {camelCase}
+
+Error at array_sizes.ce:13:18
+12 │ 
+13 │ take: fun(items: array[u8, 9223372036854775808]) {}
+                      ╘════════════════════════════╛ 'array[u8, 9223372036854775808]' is too large
+
+Error at array_sizes.ce:17:9
+16 │ {
+17 │     var a: array[u16, 4611686018427387904] = undef
+                ╘═════════════════════════════╛ 'array[u16, 4611686018427387904]' is too large
+
+Error at array_sizes.ce:18:17
+17 │ var a: array[u16, 4611686018427387904] = undef
+18 │ val n = sizeOf(array[array[u8, 4294967296], 4294967296])
+                    ╘══════════════════════════════════════╛ 'array[array[u8, 4294967296], 4294967296]' is too large
+
+Error at array_sizes.ce:19:10
+18 │ val n = sizeOf(array[array[u8, 4294967296], 4294967296])
+19 │ val r = Ring[u64, 2305843009213693952]()
+             ╘════════════════════════════╛ 'Ring[u64, 2305843009213693952]' is too large
+
+[compilation failed]

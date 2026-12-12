@@ -1,0 +1,42 @@
+Error at trait_type_parameter_declarations.ce:9:10
+8 │ 
+9 │ Iterator[T]: trait
+             ^ Type parameter 'T' is declared more than once
+
+Error at trait_type_parameter_declarations.ce:12:6
+11 │ next: fun(mut self) -> Option[T]
+12 │ map[T]: fun(self) -> T
+         ^ Type parameter 'T' is declared more than once
+
+Error at trait_type_parameter_declarations.ce:15:6
+14 │ 
+15 │ Pair[A, A]: trait
+          ^ Type parameter 'A' is declared more than once
+
+Error at trait_type_parameter_declarations.ce:15:9
+14 │ 
+15 │ Pair[A, A]: trait
+             ^ Type parameter 'A' is declared more than once
+
+Error at trait_type_parameter_declarations.ce:39:24
+38 │ 
+39 │ Names: rec impl Sorted[Plain]
+                            ╘═══╛ 'Sorted' requires 'T: Ord'
+                                | 'Plain' doesn't implement 'Ord'
+
+Error at trait_type_parameter_declarations.ce:44:16
+43 │ 
+44 │ Bare: rec impl Iterator
+                    ╘══════╛ 'Iterator' takes one generic argument
+
+Error at trait_type_parameter_declarations.ce:48:17
+47 │ 
+48 │ Extra: rec impl Hash[i32]
+                     ╘═══════╛ 'Hash' takes no generic arguments
+
+Error at trait_type_parameter_declarations.ce:52:28
+51 │ 
+52 │ Unknown: rec impl Iterator[Missing]
+                                ╘═════╛ Type 'Missing' not found in this scope
+
+[compilation failed]

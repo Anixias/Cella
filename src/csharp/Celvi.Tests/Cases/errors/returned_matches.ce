@@ -1,0 +1,55 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Effect: own enum
+{
+	none
+	hold(buffer: Buffer)
+	count(value: i32)
+}
+
+make: fun -> Effect => Effect.hold(Buffer(1))
+
+pick: fun(effect: imm[Effect], fallback: Buffer) -> imm[Buffer] => match *effect
+{
+	hold(@buffer) => buffer
+	else => @fallback
+}
+
+every: fun(effect: imm[Effect], a: Buffer, b: Buffer) -> imm[Buffer] => match *effect
+{
+	hold(@buffer) => @a
+	else => @b
+}
+
+nested: fun(outer: imm[Effect], inner: imm[Effect], fallback: Buffer) -> imm[Buffer] => match *outer
+{
+	hold(@buffer) => buffer
+	else => match *inner
+	{
+		hold(@buffer) => buffer
+		else => @fallback
+	}
+}
+
+copied: fun(effect: imm[Effect], x: i32) -> imm[i32] => match *effect
+{
+	count(val value) => @value
+	else => @x
+}
+
+owned: fun(fallback: imm[Buffer]) -> imm[Buffer] => match make()
+{
+	hold(@buffer) => buffer
+	else => fallback
+}
+
+main: fun -> i32 => 0

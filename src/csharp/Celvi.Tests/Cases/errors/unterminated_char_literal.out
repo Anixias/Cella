@@ -1,0 +1,6 @@
+Error at unterminated_char_literal.ce:5:20
+4 │ 
+5 │ letter: val char = 'ab
+                       ╘═╛ Invalid character literal
+
+[compilation failed]

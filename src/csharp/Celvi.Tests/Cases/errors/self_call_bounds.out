@@ -1,0 +1,19 @@
+Error at self_call_bounds.ce:20:40
+19 │ {
+20 │     first: fun(self, value: Q) -> bool => self.first(@value)
+                                               ╘════════╛ 'first' requires 'T: Eq[ptr[Q]]'
+                                                        | 'T' doesn't implement 'Eq[ptr[Q]]'
+
+Error at self_call_bounds.ce:25:41
+24 │ {
+25 │     second: fun(self, value: Q) -> bool => self.second(@value)
+                                                ╘═════════╛ 'Set' requires 'Q: Show'
+                                                          | 'ptr[Q]' doesn't implement 'Show'
+
+Error at self_call_bounds.ce:28:54
+27 │ 
+28 │ free[T: Eq[Q], Q]: fun(item: T, value: Q) -> bool => free(item, @value)
+                                                          ╘══╛ 'free' requires 'T: Eq[ptr[Q]]'
+                                                             | 'T' doesn't implement 'Eq[ptr[Q]]'
+
+[compilation failed]

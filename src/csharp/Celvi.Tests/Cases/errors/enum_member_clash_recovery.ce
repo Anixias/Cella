@@ -1,0 +1,18 @@
+mod test
+
+Effect: enum
+{
+	count: i32
+	hit(n: i32)
+	miss
+
+	hit: fun(self) => ret
+
+	miss: prop i32
+	{
+		get(self) => 1
+		set(mut self, value) => ret
+	}
+}
+
+main: fun -> i32 => 0

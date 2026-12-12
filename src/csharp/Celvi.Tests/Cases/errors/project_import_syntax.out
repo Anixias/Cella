@@ -1,0 +1,21 @@
+Error at test.celp:4:16
+3 │ SystemLinkPreference = "Dynamic"
+4 │ Imports = ["lib..x", "a b", "", "x.[y, z]"]
+                   ╘╛ Expected the end of the line
+
+Error at test.celp:4:25
+3 │ SystemLinkPreference = "Dynamic"
+4 │ Imports = ["lib..x", "a b", "", "x.[y, z]"]
+                            ^ Expected the end of the line
+
+Error at test.celp:4:30
+3 │ SystemLinkPreference = "Dynamic"
+4 │ Imports = ["lib..x", "a b", "", "x.[y, z]"]
+                                 ^ Expected a module name
+
+Error at test.celp:4:34
+3 │ SystemLinkPreference = "Dynamic"
+4 │ Imports = ["lib..x", "a b", "", "x.[y, z]"]
+                                     ^ Module 'x' not found
+
+[compilation failed]

@@ -1,0 +1,117 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+File: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("close %d\n", self.id)
+	}
+}
+
+Display: trait
+{
+	print: fun(self)
+}
+
+File: impl Display
+{
+	print: fun(self) => printf("<file %d>", self.id)
+}
+
+i32: impl Display
+{
+	print: fun(self) => printf("%d", self)
+}
+
+str: impl Display
+{
+	print: fun(self) => printf("%.*s", i32(self.byteLength), self.data)
+}
+
+say: fun(text: fstr[Display])
+{
+	for i in 0..text.holes
+	{
+		text.piece(i).print()
+		text.value(i).print()
+	}
+
+	text.piece(text.holes).print()
+	printf("\n")
+}
+
+open: fun(n: i32) -> File => File(n)
+Message: rec
+{
+	text: fstr[Display]
+}
+
+check: fun(text: fstr[Display]) -> bool
+{
+	say(text)
+	ret text.holes == 1
+}
+
+trace: fun(text: fstr[Display]) when debug => say(text)
+silent: fun(text: fstr[Display]) when release => say(text)
+pass: fun(text: fstr[Display]) -> fstr[Display] => text
+name: fun -> str => "made"
+
+kept: fun
+{
+	val files: fstr[Display] = "{open(1)} {open(2)}"
+	val message = Message("{open(3)}")
+	val text: fstr[Display] = name()
+	say(files)
+	say(message.text)
+	say(text)
+	say(pass("{open(4)}"))
+	printf("kept\n")
+}
+
+loops: fun
+{
+	for i in 0..2
+		say("{open(10 + i)}")
+
+	var n = 0
+	while check("{open(20 + n)}") && n < 1
+		n += 1
+
+	printf("looped\n")
+}
+
+branches: fun(n: i32)
+{
+	if n == 5 && check("{open(30)}")
+		printf("unreached\n")
+
+	if n == 1 && check("{open(31)}")
+		printf("reached\n")
+
+	val chosen: fstr[Display] = match n { 1 => "{open(32)} {n + 5}", else => "other" }
+	printf("chosen\n")
+	say(chosen)
+}
+
+main: fun -> i32
+{
+	kept()
+	loops()
+	branches(1)
+	branches(2)
+	trace("{open(40)}")
+	silent("{open(40)}")
+	val file = open(50)
+	say("{file}")
+	printf("%d\n", file.id)
+	defer say("deferred {open(60)}")
+	ret 0
+}

@@ -1,0 +1,19 @@
+mod test
+
+inc: fun(counter: ptr[i32])
+{
+	*counter += 1
+}
+
+main: fun -> i32
+{
+	var x = 1
+	var big: i64 = 2
+	val r: imm[i32] = @x
+	inc(x)
+	inc(r)
+	inc(@big)
+	val w: ptr[i32] = r
+	val z: i32 = @x
+	ret 0
+}

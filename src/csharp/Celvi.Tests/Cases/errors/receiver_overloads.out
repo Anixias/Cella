@@ -1,0 +1,51 @@
+Error at receiver_overloads.ce:7:2
+6 │ 
+7 │ one: fun(self) -> i32 => 1
+    ╘═╛ 'Pair.one' overloads cannot differ only in receivers
+
+Error at receiver_overloads.ce:8:2
+7 │ one: fun(self) -> i32 => 1
+8 │ one: fun(own self) -> i32 => 2
+    ╘═╛ 'Pair.one' overloads cannot differ only in receivers
+
+Error at receiver_overloads.ce:10:2
+ 9 │ 
+10 │ two: fun(mut self) -> i32 => 1
+     ╘═╛ 'Pair.two' overloads cannot differ only in receivers
+
+Error at receiver_overloads.ce:11:2
+10 │ two: fun(mut self) -> i32 => 1
+11 │ two: fun(own self) -> i64 => 2
+     ╘═╛ 'Pair.two' overloads cannot differ only in receivers
+
+Hint at receiver_overloads.ce:13:2
+12 │ 
+13 │ three: fun(self) -> i32 => 1
+     ╘═══╛ 'three' is never used
+
+Hint at receiver_overloads.ce:14:2
+13 │ three: fun(self) -> i32 => 1
+14 │ three: fun(mut self) -> i64 => 2
+     ╘═══╛ 'three' is never used
+
+Error at receiver_overloads.ce:16:2
+15 │ 
+16 │ four: fun(mut self) -> i32 => 1
+     ╘══╛ 'Pair.four' overloads cannot differ only in return type
+
+Error at receiver_overloads.ce:17:2
+16 │ four: fun(mut self) -> i32 => 1
+17 │ four: fun(mut self) -> i64 => 2
+     ╘══╛ 'Pair.four' overloads cannot differ only in return type
+
+Error at receiver_overloads.ce:19:2
+18 │ 
+19 │ five: fun(self, n: i32) -> i32 => n
+     ╘══╛ 'Pair.five' overloads cannot accept the same arguments
+
+Error at receiver_overloads.ce:20:2
+19 │ five: fun(self, n: i32) -> i32 => n
+20 │ five: fun(mut self, n: i32, m: i32 = 1) -> i32 => n + m
+     ╘══╛ 'Pair.five' overloads cannot accept the same arguments
+
+[compilation failed]

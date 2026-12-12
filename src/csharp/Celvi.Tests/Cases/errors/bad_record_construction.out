@@ -1,0 +1,68 @@
+Error at bad_record_construction.ce:42:10
+41 │ {
+42 │     var a = Point(1)
+                 ╘══════╛ No constructor for 'Point' accepts these arguments
+                        | 'Point' takes no arguments, or one for each field: x, y
+
+Error at bad_record_construction.ce:43:19
+42 │ var a = Point(1)
+43 │ var b = Point(1, true)
+                      ╘══╛ Cannot convert type 'bool' to 'i32'
+
+Error at bad_record_construction.ce:44:10
+43 │ var b = Point(1, true)
+44 │ var c = Point(1, 2, 3)
+             ╘════════════╛ No constructor for 'Point' accepts these arguments
+                          | 'Point' takes no arguments, or one for each field: x, y
+
+Error at bad_record_construction.ce:45:10
+44 │ var c = Point(1, 2, 3)
+45 │ var d = Counter()
+             ╘═══════╛ No constructor for 'Counter' accepts these arguments
+
+Error at bad_record_construction.ce:46:10
+45 │ var d = Counter()
+46 │ var e = Empty(1)
+             ╘══════╛ No constructor for 'Empty' accepts these arguments
+                    | 'Empty' has no fields
+
+Error at bad_record_construction.ce:47:16
+46 │ var e = Empty(1)
+47 │ var f = Point(missing, 2)
+                   ╘═════╛ Symbol 'missing' not found in this scope
+
+Error at bad_record_construction.ce:48:10
+47 │ var f = Point(missing, 2)
+48 │ var g = Counter("abc")
+             ╘════════════╛ No constructor for 'Counter' accepts argument of type 'string literal'
+
+Error at bad_record_construction.ce:49:10
+48 │ var g = Counter("abc")
+49 │ var h = Counter(Counter(1))
+             ╘═════════════════╛ No constructor for 'Counter' accepts argument of type 'Counter'
+
+Error at bad_record_construction.ce:50:10
+49 │ var h = Counter(Counter(1))
+50 │ var i = Holder()
+             ╘══════╛ No constructor for 'Holder' accepts these arguments
+                    | 'Holder' takes one argument for each field: effect, count
+
+Error at bad_record_construction.ce:51:10
+50 │ var i = Holder()
+51 │ var j = Holder(Effect.none)
+             ╘═════════════════╛ No constructor for 'Holder' accepts these arguments
+                               | 'Holder' takes one argument for each field: effect, count
+
+Error at bad_record_construction.ce:52:10
+51 │ var j = Holder(Effect.none)
+52 │ var k = Handler()
+             ╘═══════╛ No constructor for 'Handler' accepts these arguments
+                     | 'Handler' takes one argument for each field: callback, scale
+
+Error at bad_record_construction.ce:53:10
+52 │ var k = Handler()
+53 │ var l = File()
+             ╘════╛ No constructor for 'File' accepts these arguments
+                  | 'File' takes one argument for each field: handle, flags
+
+[compilation failed]

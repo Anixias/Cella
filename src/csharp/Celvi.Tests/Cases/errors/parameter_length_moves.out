@@ -1,0 +1,69 @@
+Hint at parameter_length_moves.ce:16:15
+15 │ 
+16 │ takeAll[const N: usize]: fun(values: array[Token, N])
+                   ^ 'N' doesn't match {camelCase}
+
+Hint at parameter_length_moves.ce:20:1
+19 │ 
+20 │ twice[const N: usize]: fun(values: array[Token, N])
+     ╘═══╛ 'twice' is never used
+
+Hint at parameter_length_moves.ce:20:13
+19 │ 
+20 │ twice[const N: usize]: fun(values: array[Token, N])
+                 ^ 'N' doesn't match {camelCase}
+
+Error at parameter_length_moves.ce:23:7
+22 │ take(values[0])
+23 │ take(values[0])
+          ╘═══════╛ Cannot use moved values
+                  | Moved on line 22
+
+Hint at parameter_length_moves.ce:26:1
+25 │ 
+26 │ peek[const N: usize]: fun(values: array[Token, N]) -> i32
+     ╘══╛ 'peek' is never used
+
+Hint at parameter_length_moves.ce:26:12
+25 │ 
+26 │ peek[const N: usize]: fun(values: array[Token, N]) -> i32
+                ^ 'N' doesn't match {camelCase}
+
+Error at parameter_length_moves.ce:29:6
+28 │ take(values[0])
+29 │ ret values[0].id
+         ╘══════════╛ Cannot use moved values
+                    | Moved on line 28
+
+Hint at parameter_length_moves.ce:32:1
+31 │ 
+32 │ both[const N: usize]: fun(values: array[Token, N])
+     ╘══╛ 'both' is never used
+
+Hint at parameter_length_moves.ce:32:12
+31 │ 
+32 │ both[const N: usize]: fun(values: array[Token, N])
+                ^ 'N' doesn't match {camelCase}
+
+Error at parameter_length_moves.ce:35:10
+34 │ take(values[0])
+35 │ takeAll(values)
+             ╘════╛ Cannot use partly moved values
+                  | Moved on line 34
+
+Hint at parameter_length_moves.ce:38:1
+37 │ 
+38 │ steal[const N: usize]: fun(values: ptr[array[Token, N]])
+     ╘═══╛ 'steal' is never used
+
+Hint at parameter_length_moves.ce:38:13
+37 │ 
+38 │ steal[const N: usize]: fun(values: ptr[array[Token, N]])
+                 ^ 'N' doesn't match {camelCase}
+
+Error at parameter_length_moves.ce:40:7
+39 │ {
+40 │     take((*values)[0])
+              ╘══════════╛ Cannot move 'Token' values implicitly
+
+[compilation failed]

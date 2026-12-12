@@ -1,0 +1,11 @@
+Error at empty_array_uses.ce:12:10
+11 │ {
+12 │     val x = []
+                 ╘╛ Cannot infer the type of '[]'
+
+Error at empty_array_uses.ce:15:8
+14 │ val y = x[0]
+15 │ ret f([])
+           ╘╛ Cannot infer the type of '[]'
+
+[compilation failed]

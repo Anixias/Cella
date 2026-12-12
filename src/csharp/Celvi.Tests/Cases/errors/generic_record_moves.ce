@@ -1,0 +1,15 @@
+mod test
+
+Box[T]: rec
+{
+	value: T
+
+	copy: fun(own self) -> T
+	{
+		val first = self.value
+		val second = first
+		ret first
+	}
+}
+
+main: fun -> i32 => 0

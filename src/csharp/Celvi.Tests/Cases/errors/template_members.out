@@ -1,0 +1,26 @@
+Error at template_members.ce:11:21
+10 │ val i: i32 = 0
+11 │ val a = text.piece(i)
+                        ^ Cannot convert type 'i32' to 'usize'
+
+Error at template_members.ce:12:15
+11 │ val a = text.piece(i)
+12 │ val b = text.piece
+                  ╘═══╛ Cannot use methods as values
+
+Error at template_members.ce:13:10
+12 │ val b = text.piece
+13 │ val c = text.value(0, 1)
+             ╘════════╛ 'value' takes one argument
+
+Error at template_members.ce:14:10
+13 │ val c = text.value(0, 1)
+14 │ val d = text.spec()
+             ╘═══════╛ 'spec' takes one argument
+
+Error at template_members.ce:15:15
+14 │ val d = text.spec()
+15 │ val f = text.missing(0)
+                  ╘═════╛ Type 'fstr[Display]' has no member 'missing'
+
+[compilation failed]

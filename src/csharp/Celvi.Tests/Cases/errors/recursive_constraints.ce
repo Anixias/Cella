@@ -1,0 +1,34 @@
+mod test
+
+Cell[T: copy]: rec
+{
+	value: ptr[T]
+}
+
+Holder[T: new]: rec
+{
+	value: ptr[T]
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Bad: own rec
+{
+	next: Cell[Bad]
+	text: Text
+}
+
+Needy: rec
+{
+	up: Holder[Needy]
+	count: req i32
+}
+
+main: fun -> i32 => 0

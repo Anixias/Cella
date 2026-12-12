@@ -1,0 +1,7 @@
+OutputType = "SharedLibrary"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+
+[Flags]
+verbose = false
+chatty = true

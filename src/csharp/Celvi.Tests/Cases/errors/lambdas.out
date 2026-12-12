@@ -1,0 +1,74 @@
+Error at lambdas.ce:7:69
+6 │ choose[F: fun[i64 -> i64]]: fun(f: F) -> i32 => 2
+7 │ transform[T, U, F: fun[imm[T] -> U]]: fun(value: T, f: F) -> U => f(value)
+                                                                        ╘═══╛ Cannot convert type 'T' to 'imm[T]'
+
+Hint at lambdas.ce:14:2
+13 │ 
+14 │ add: fun(self, x: i32) -> i32 => apply(fun(y) => y + self.count, x)
+     ╘═╛ 'add' is never used
+
+Error at lambdas.ce:35:18
+34 │ 
+35 │ val loose = fun(x) => x
+                     ^ Cannot infer the type of 'x'
+
+Error at lambdas.ce:36:8
+35 │ val loose = fun(x) => x
+36 │ apply(fun(a, b) => a, 1)
+           ╘════════════╛ 'fun[i32 -> i32]' takes one parameter
+
+Error at lambdas.ce:37:8
+36 │ apply(fun(a, b) => a, 1)
+37 │ apply(fun => 1, 1)
+           ╘══════╛ 'fun[i32 -> i32]' takes one parameter
+
+Error at lambdas.ce:38:11
+37 │ apply(fun => 1, 1)
+38 │ pair(fun(x, x) => x)
+              ^ Parameter 'x' is declared more than once
+
+Error at lambdas.ce:38:14
+37 │ apply(fun => 1, 1)
+38 │ pair(fun(x, x) => x)
+                 ^ Parameter 'x' is declared more than once
+
+Error at lambdas.ce:39:2
+38 │ pair(fun(x, x) => x)
+39 │ choose(fun(x) => x)
+     ╘════╛ Call to 'choose' is ambiguous
+          | Candidate on line 5
+          | Candidate on line 6
+
+Error at lambdas.ce:41:16
+40 │ choose(fun(x: i64) -> i64 => x)
+41 │ val counter = Counter(fun(x) => x)
+                   ╘══════════════════╛ Conversion to 'Counter' is ambiguous
+
+Error at lambdas.ce:42:15
+41 │ val counter = Counter(fun(x) => x)
+42 │ transform(1, fun(x) { ret x })
+                  ╘══════════════╛ Cannot infer the return type
+
+Error at lambdas.ce:43:2
+42 │ transform(1, fun(x) { ret x })
+43 │ apply(fun(x: i64) => x, 1)
+     ╘═══╛ 'apply' requires 'F: fun[i32 -> i32]'
+         | 'fun[i64]' doesn't implement 'fun[i32 -> i32]'
+
+Error at lambdas.ce:44:23
+43 │ apply(fun(x: i64) => x, 1)
+44 │ val unknown = fun(x: Missing) => x
+                          ╘═════╛ Type 'Missing' not found in this scope
+
+Error at lambdas.ce:45:18
+44 │ val unknown = fun(x: Missing) => x
+45 │ apply(fun(x) => x > 0, 1)
+                     ╘═══╛ Cannot convert type 'bool' to 'i32'
+
+Error at lambdas.ce:46:2
+45 │ apply(fun(x) => x > 0, 1)
+46 │ missing(fun(x) => x)
+     ╘══════════════════╛ Symbol 'missing' not found in this scope
+
+[compilation failed]

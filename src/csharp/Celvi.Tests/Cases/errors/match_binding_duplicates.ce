@@ -1,0 +1,60 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Result[T, E]: enum { ok(value: T), err(error: E) }
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Holder: own enum { none, hold(b: Buffer) }
+
+Effect: own enum { none, d(b: Buffer) }
+
+R: own rec
+{
+	e: Effect
+
+	drop: op
+	{
+	}
+}
+
+make: fun -> R => R(Effect.d(Buffer(1)))
+
+uninitialized: fun -> i32
+{
+	var r: Result[i32, i32]
+	ret match r { ok(val v) => v, err(val e) => e }
+}
+
+moved: fun
+{
+	var e = Holder.hold(Buffer(1))
+	val taken = e
+	match e
+	{
+		hold(val b) => printf("%d\n", b.id)
+		none => {}
+	}
+}
+
+destructorField: fun
+{
+	match make().e
+	{
+		d(val b) => printf("%d\n", b.id)
+		none => {}
+	}
+}
+
+main: fun -> i32 => 0

@@ -1,0 +1,19 @@
+mod lib
+
+Counted[T]: pub rec
+{
+	value: T
+	made: var i32 = 0
+
+	new: op(value: T)
+	{
+		self.value = value
+		made += 1
+	}
+}
+
+makeOne: pub fun -> i32
+{
+	val item = Counted[i32](1)
+	ret Counted[i32].made
+}

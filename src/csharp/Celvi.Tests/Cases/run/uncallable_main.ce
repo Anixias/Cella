@@ -1,0 +1,14 @@
+mod test
+
+Runner: rec
+{
+	id: i32
+
+	main: fun(self) => ret
+}
+
+main: fun(count: i32, extra: i32) -> i32 => count
+
+main: fun(name: str, count: i32, extra: i32) -> i32 => count
+
+main: fun -> i32 => main("a", 1, 2)

@@ -1,0 +1,25 @@
+mod test
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+
+	?: op(own self) -> T => match self
+	{
+		some(val value) => value
+		none => break
+	}
+}
+
+loops: fun -> Option[i32]
+{
+	while true
+	{
+		val x = Option.some(1)?
+	}
+
+	ret Option.none
+}
+
+main: fun -> i32 => 0

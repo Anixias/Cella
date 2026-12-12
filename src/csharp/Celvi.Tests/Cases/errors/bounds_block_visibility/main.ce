@@ -1,0 +1,25 @@
+mod test
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+i32: impl Eq
+
+Box[T]: rec
+{
+	value: T
+}
+
+Box[T: Eq]: pub impl
+{
+	same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
+}
+
+Box[T: Eq]: mod impl
+{
+	equalTo: fun(self, value: imm[T]) -> bool => self.value == *value
+}
+
+main: fun -> i32 => 0

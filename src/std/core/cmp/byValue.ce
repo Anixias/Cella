@@ -1,0 +1,26 @@
+﻿mod std.cmp
+
+use std.[Hash, HashBuilder]
+
+ByValue[T]: pub rec
+{
+	target: pvt imm[T]
+	
+	as: op(target: imm[T]) -> ByValue[T] => ByValue[T](target)
+	
+	*: op(self) -> imm[T] => self.target
+}
+
+ByValue[T: Eq]: impl Eq + Eq[T]
+{
+	==: op(left: ByValue[T], right: ByValue[T]) -> bool => *left.target == *right.target
+	!=: op(left: ByValue[T], right: ByValue[T]) -> bool => *left.target != *right.target
+	
+	==: op(left: ByValue[T], right: T) -> bool => *left.target == right
+	!=: op(left: ByValue[T], right: T) -> bool => *left.target != right
+}
+
+ByValue[T: Hash]: impl Hash
+{
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => (*self.target).hash(hashBuilder)
+}

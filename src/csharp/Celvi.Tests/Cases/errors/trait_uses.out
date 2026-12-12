@@ -1,0 +1,121 @@
+Error at trait_uses.ce:22:22
+21 │ 
+22 │ peek: fun -> i32 => helper()
+                         ╘══════╛ 'helper' is private to its impl block
+
+Error at trait_uses.ce:23:28
+22 │ peek: fun -> i32 => helper()
+23 │ poke: fun -> i32 => Point.helper()
+                               ╘════╛ 'helper' is private to its impl block
+
+Error at trait_uses.ce:37:32
+36 │ {
+37 │     hash: fun(self) -> u64 => u64(helper())
+                                       ╘══════╛ 'helper' is private to its impl block
+
+Error at trait_uses.ce:47:50
+46 │ 
+47 │ run[T: Hash]: fun(value: imm[T]) -> u64 => value.scale()
+                                                      ╘═══╛ 'scale' is private to its trait
+
+Error at trait_uses.ce:58:2
+57 │ val q = Plain(1)
+58 │ p.hash()
+     ╘════╛ Call to 'hash' is ambiguous
+          | Candidate on line 28
+          | Candidate on line 37
+
+Error at trait_uses.ce:59:7
+58 │ p.hash()
+59 │ Hash(q).hash()
+          ^ 'Plain' doesn't implement 'Hash'
+
+Error at trait_uses.ce:60:10
+59 │ Hash(q).hash()
+60 │ Hash(p).missing()
+             ╘═════╛ Trait 'Hash' has no member 'missing'
+
+Error at trait_uses.ce:61:10
+60 │ Hash(p).missing()
+61 │ Hash(p).seed()
+             ╘══╛ Cannot use static functions through values
+
+Error at trait_uses.ce:62:14
+61 │ Hash(p).seed()
+62 │ Hash(Point).hash()
+                 ╘══╛ Cannot use methods through types
+
+Error at trait_uses.ce:63:10
+62 │ Hash(Point).hash()
+63 │ Hash(p).mix(2)
+             ╘═╛ Cannot use static functions through values
+
+Error at trait_uses.ce:64:8
+63 │ Hash(p).mix(2)
+64 │ Point.helper()
+           ╘════╛ 'helper' is private to its impl block
+
+Error at trait_uses.ce:65:4
+64 │ Point.helper()
+65 │ p.mix(2)
+       ╘═╛ Cannot use static functions through values
+
+Error at trait_uses.ce:66:4
+65 │ p.mix(2)
+66 │ p.probe()
+       ╘═══╛ 'probe' is private to its impl block
+
+Error at trait_uses.ce:67:4
+66 │ p.probe()
+67 │ p.depth
+       ╘═══╛ 'depth' is private to its impl block
+
+Error at trait_uses.ce:68:4
+67 │ p.depth
+68 │ p.scale()
+       ╘═══╛ 'scale' is private to its trait
+
+Error at trait_uses.ce:69:4
+68 │ p.scale()
+69 │ p.level
+       ╘═══╛ 'level' is private to its trait
+
+Error at trait_uses.ce:70:14
+69 │ p.level
+70 │ Hash(Point).mix(2)
+                 ╘═╛ 'mix' is private to its trait
+
+Error at trait_uses.ce:71:10
+70 │ Hash(Point).mix(2)
+71 │ Hash(p).scale()
+             ╘═══╛ 'scale' is private to its trait
+
+Error at trait_uses.ce:72:2
+71 │ Hash(p).scale()
+72 │ check(q)
+     ╘═══╛ 'check' requires 'T: Hash'
+         | 'Plain' doesn't implement 'Hash'
+
+Error at trait_uses.ce:73:2
+72 │ check(q)
+73 │ check(3)
+     ╘═══╛ 'check' requires 'T: Hash'
+         | 'i32' doesn't implement 'Hash'
+
+Error at trait_uses.ce:74:12
+73 │ check(3)
+74 │ val bad = Holder(q)
+               ╘════╛ 'Holder' requires 'T: Hash'
+                    | 'Plain' doesn't implement 'Hash'
+
+Error at trait_uses.ce:75:10
+74 │ val bad = Holder(q)
+75 │ val h = Hash(p)
+             ╘══╛ Cannot use traits as values
+
+Error at trait_uses.ce:76:10
+75 │ val h = Hash(p)
+76 │ val g = Hash
+             ╘══╛ Cannot use traits as values
+
+[compilation failed]

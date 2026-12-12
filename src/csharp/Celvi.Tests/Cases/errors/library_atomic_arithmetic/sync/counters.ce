@@ -1,0 +1,14 @@
+mod sync
+
+Counter[T: atomic]: pub rec
+{
+	value: T
+
+	add: fun(self, amount: T) -> T => atomic *@self.value += amount
+}
+
+twice[T: atomic]: pub fun(counter: Counter[T], amount: T) -> T
+{
+	counter.add(amount)
+	ret counter.add(amount)
+}

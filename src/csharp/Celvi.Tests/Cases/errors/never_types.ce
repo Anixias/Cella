@@ -1,0 +1,24 @@
+mod test
+
+Holder: rec
+{
+	value: never
+}
+
+takes: fun(value: never)
+{
+}
+
+pointer: fun(value: ptr[never])
+{
+}
+
+elements: fun(values: array[never, 2])
+{
+}
+
+callback[F: fun[never]]: fun(handler: F)
+{
+}
+
+main: fun -> i32 => 0

@@ -1,0 +1,12 @@
+Error at ext_signature_destructor_locals.ce:19:24
+18 │ {
+19 │     var callback: ext fun[Buffer -> i32]
+                               ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructor_locals.ce:21:28
+20 │ var fine: ext fun[ptr[Buffer] -> i32]
+21 │ ret i32(sizeOf(ext fun[-> Holder]))
+                               ╘════╛ Cannot use types with destructors in 'ext' signatures
+                                    | 'Holder' contains 'Buffer'
+
+[compilation failed]

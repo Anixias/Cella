@@ -1,0 +1,91 @@
+Error at addressed_temporaries.ce:15:15
+14 │ {
+15 │     self.rect = @Rect(1, 2)
+                     ╘═════════╛ Cannot keep addresses of locals
+
+Hint at addressed_temporaries.ce:49:1
+48 │ 
+49 │ shared: val imm[Rect] = @Rect(1, 2)
+     ╘════╛ 'shared' is never used
+
+Error at addressed_temporaries.ce:49:25
+48 │ 
+49 │ shared: val imm[Rect] = @Rect(1, 2)
+                             ╘═════════╛ The initial value of 'shared' must be a constant
+
+Hint at addressed_temporaries.ce:62:1
+61 │ limit: const i32 = 5
+62 │ direct: fun -> imm[Rect] => @Rect(1, 2)
+     ╘════╛ 'direct' is never used
+
+Error at addressed_temporaries.ce:62:29
+61 │ limit: const i32 = 5
+62 │ direct: fun -> imm[Rect] => @Rect(1, 2)
+                                 ╘═════════╛ Cannot return addresses of locals
+
+Hint at addressed_temporaries.ce:64:1
+63 │ 
+64 │ through: fun -> imm[Rect]
+     ╘═════╛ 'through' is never used
+
+Error at addressed_temporaries.ce:68:8
+67 │ {
+68 │     5 => @Rect(1, 2)
+              ╘═════════╛ Cannot return addresses of locals
+
+Error at addressed_temporaries.ce:69:11
+68 │ 5 => @Rect(1, 2)
+69 │ else => @Rect(3, 4)
+             ╘═════════╛ Cannot return addresses of locals
+
+Error at addressed_temporaries.ce:75:8
+74 │ {
+75 │     write(@Rect(1, 2))
+               ╘═════════╛ Cannot convert type 'imm[Rect]' to 'ptr[Rect]'
+
+Error at addressed_temporaries.ce:76:11
+75 │ write(@Rect(1, 2))
+76 │ val d = @nothing()
+              ╘═══════╛ 'nothing' doesn't return a value
+
+Error at addressed_temporaries.ce:77:11
+76 │ val d = @nothing()
+77 │ val f = @undef
+              ╘═══╛ Cannot use 'undef' outside variable initializers
+
+Error at addressed_temporaries.ce:78:11
+77 │ val f = @undef
+78 │ val i = @3
+              ^ Cannot infer the type of '3' from 'u8' and 'u32'
+
+Error at addressed_temporaries.ce:81:8
+80 │ wide(i)
+81 │ tiny(@300)
+           ╘═╛ '300' doesn't fit in 'u8'
+
+Error at addressed_temporaries.ce:82:11
+81 │ tiny(@300)
+82 │ val j = @Missing(1)
+              ╘════════╛ Symbol 'Missing' not found in this scope
+
+Error at addressed_temporaries.ce:84:11
+83 │ val box = Box(1)
+84 │ val a = @box.size
+              ╘══════╛ Cannot take the address of properties
+
+Error at addressed_temporaries.ce:85:11
+84 │ val a = @box.size
+85 │ val b = @box[0]
+              ╘════╛ Cannot take the address of unstored values
+
+Error at addressed_temporaries.ce:88:7
+87 │ val h = @makePair().number
+88 │ take(Box(3))
+          ╘════╛ Cannot convert type 'Box' to 'imm[Box]'
+
+Error at addressed_temporaries.ce:90:25
+89 │ take(@Box(3))
+90 │ val arrow: imm[Rect] = Rect(1, 2)
+                            ╘════════╛ Cannot convert type 'Rect' to 'imm[Rect]'
+
+[compilation failed]

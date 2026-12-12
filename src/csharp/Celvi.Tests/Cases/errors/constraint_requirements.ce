@@ -1,0 +1,57 @@
+mod test
+
+Ord: trait
+{
+	<: op(a: Self, b: Self) -> bool
+}
+
+Copier[Element: copy]: rec
+{
+	value: Element
+}
+
+Dropper[Element: drop]: own rec
+{
+	value: Element
+}
+
+Nullable[Element: null]: rec
+{
+	value: Element
+}
+
+Guard: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Point: rec
+{
+	x: i32
+
+	new: op(x: i32)
+	{
+		self.x = x
+	}
+}
+
+make[T: new]: fun -> T => T()
+
+build[T: new(i32)]: fun -> T => T(1)
+
+smallest[T: Ord + copy]: fun(a: T, b: T) -> T => a
+
+main: fun -> i32
+{
+	val c: Copier[Guard] = undef
+	val d: Dropper[i32] = undef
+	val n: Nullable[i32] = undef
+	val m = make[Point]()
+	val b = build[bool]()
+	val s = smallest(Point(1), Point(2))
+	ret 0
+}

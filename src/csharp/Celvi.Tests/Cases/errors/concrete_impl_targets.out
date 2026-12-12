@@ -1,0 +1,11 @@
+Error at concrete_impl_targets.ce:13:14
+12 │ 
+13 │ Box[T]: impl Tag
+                  ╘═╛ 'Box[i32]' implements 'Tag' more than once
+
+Error at concrete_impl_targets.ce:18:16
+17 │ 
+18 │ Box[i32]: impl Tag
+                    ╘═╛ 'Box[i32]' implements 'Tag' more than once
+
+[compilation failed]

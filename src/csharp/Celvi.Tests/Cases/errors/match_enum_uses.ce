@@ -1,0 +1,43 @@
+mod test
+
+Nullable[T: null]: enum match T
+{
+	none = null
+	some(value) = else
+}
+
+Socket: enum match i32
+{
+	invalid = -1
+	valid(handle) = else
+}
+
+Point: rec
+{
+	x: i32
+}
+
+wrap[T: null]: fun(value: T) -> Nullable[T] => some(value)
+
+unwrap[T: null]: fun(n: imm[Nullable[T]]) -> T => T(*n)
+
+describe: fun(s: Socket) -> i32 => match s { valid(val h) => h }
+
+main: fun -> i32
+{
+	val a = wrap(5)
+	val b = wrap[Point](Point(1))
+	var s = Socket(3)
+	val raw = f32(s)
+	ret 0
+}
+
+writes: fun
+{
+	var s = Socket(3)
+	match s
+	{
+		valid(@h) => *h = 4
+		invalid => s = invalid
+	}
+}

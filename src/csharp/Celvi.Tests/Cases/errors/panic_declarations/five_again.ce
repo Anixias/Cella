@@ -1,0 +1,8 @@
+mod five
+
+panic: op(text: str, at: str) -> never
+{
+	while true
+	{
+	}
+}

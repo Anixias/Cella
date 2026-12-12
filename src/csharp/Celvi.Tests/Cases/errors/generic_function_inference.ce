@@ -1,0 +1,26 @@
+mod test
+
+make[T]: fun -> i32 => 0
+
+same[T]: fun(a: T, b: T) -> i32 => 0
+
+identity[T]: fun(value: T) -> T => value
+
+plain: fun(value: i32) -> i32 => value
+
+Box[T]: rec
+{
+	value: T
+}
+
+main: fun -> i32
+{
+	val count: i32 = 1
+	val a = make()
+	val b = same(count, true)
+	val c = identity[i32, i64](1)
+	val d = plain[i32](1)
+	val f = identity
+	val g = Box()
+	ret 0
+}

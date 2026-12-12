@@ -1,0 +1,283 @@
+﻿mod std.containers
+
+use std.[Cursor, Option, Span, View]
+use std.cmp.Eq
+use std.mem.[Alloc, Layout, swap]
+
+List[T]: pub own rec
+{
+	data: mod req ptr[T]
+	count: mod set usize
+	capacity: pvt set usize
+	alloc: pvt set Alloc
+	
+	isEmpty: get(self) -> bool => self.count == 0
+	
+	new: op
+	{
+		val layout = Layout.arrayOf[T](0)
+		self.data = ptr[T](self.alloc.allocate(layout))
+	}
+	
+	new: op(alloc: Alloc)
+	{
+		self.alloc = alloc
+		
+		val layout = Layout.arrayOf[T](0)
+		self.data = ptr[T](self.alloc.allocate(layout))
+	}
+	
+	drop: op
+	{
+		for i in 0..self.count
+			drop self.data[i]
+		
+		val layout = Layout.arrayOf[T](self.capacity)
+		self.alloc.release(self.data, layout)
+	}
+	
+	grow: pvt fun(mut self)
+	{
+		val newCapacity = match self.capacity
+		{
+			< 4 => 4
+			else => self.capacity * 2
+		}
+		
+		val oldLayout = Layout.arrayOf[T](self.capacity)
+		val newLayout = Layout.arrayOf[T](newCapacity)
+		self.data = ptr[T](self.alloc.resize(self.data, oldLayout, newLayout.size))
+		self.capacity = newCapacity
+	}
+	
+	growIfNeeded: pvt fun(mut self)
+	{
+		if self.count == self.capacity
+			self.grow()
+	}
+	
+	reserve: fun(mut self, additional: usize)
+	{
+		val needed = self.count + additional
+		if needed <= self.capacity
+			ret
+		
+		var newCapacity = self.capacity * 2
+		if newCapacity < needed
+			newCapacity = needed
+		
+		val oldLayout = Layout.arrayOf[T](self.capacity)
+		val newLayout = Layout.arrayOf[T](newCapacity)
+		self.data = ptr[T](self.alloc.resize(self.data, oldLayout, newLayout.size))
+		self.capacity = newCapacity
+	}
+	
+	add: fun(mut self, value: T)
+	{
+		self.growIfNeeded()
+		own self.data[self.count] = value
+		self.count += 1
+	}
+	
+	insert: fun(mut self, value: T, index: usize)
+	{
+		if index > self.count
+			panic "index out of bounds"
+		
+		if index == self.count
+		{
+			self.add(value)
+			ret
+		}
+		
+		self.growIfNeeded()
+		
+		// Shift all succeeding elements up by 1
+		for i in 1..=(self.count - index)
+			own self.data[self.count - i + 1] = own self.data[self.count - i]
+		
+		// Write new element
+		own self.data[index] = value
+		
+		self.count += 1
+	}
+	
+	removeAt: fun(mut self, index: usize) -> T
+	{
+		if index >= self.count
+			panic "index out of bounds"
+		
+		val value = own self.data[index]
+		for i in index..(self.count - 1)
+			own self.data[i] = own self.data[i + 1]
+		
+		self.count -= 1
+		ret value
+	}
+	
+	replaceAt: fun(mut self, value: T, index: usize) -> T
+	{
+		if index >= self.count
+			panic "index out of bounds"
+		
+		val oldValue = own self.data[index]
+		own self.data[index] = value
+		ret oldValue
+	}
+	
+	truncate: fun(mut self, count: usize)
+	{
+		while self.count > count
+		{
+			self.count -= 1
+			drop self.data[self.count]
+		}
+	}
+	
+	reverse: fun(mut self)
+	{
+		val count = self.count
+		for i in 0..count / 2
+			swap(@self[i], @self[count - 1 - i])
+	}
+	
+	in: op(self) -> ListCursor[T] => ListCursor[T](self.data, self.count)
+	in: op(mut self) -> ListEditor[T] => ListEditor[T](self.data, self.count)
+	in: op(own self) -> ListTaker[T] => ListTaker[T](self)
+	
+	as: op(self) -> View[T] => View[T](self.data, self.count)
+	as: op(mut self) -> Span[T] => Span[T](self.data, self.count)
+	
+	[]: op(self, index: usize) -> imm[T]
+	{
+		if index >= self.count
+			panic "index out of bounds"
+		
+		ret @self.data[index]
+	}
+	
+	[]: op(mut self, index: usize) -> ptr[T]
+	{
+		if (index >= self.count)
+			panic "index out of bounds"
+		
+		ret @self.data[index]
+	}
+}
+
+List[T: copy]: impl
+{
+	addAll: fun(mut self, values: View[T])
+	{
+		self.reserve(values.length)
+		for value in values
+		{
+			self.data[self.count] = value
+			self.count += 1
+		}
+	}
+}
+
+List[T: Eq[Q]]: impl
+{
+	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value) < self.count
+	
+	remove: fun(mut self, value: imm[Q]) -> Option[T]
+	{
+		val index = self.findMatch(value)
+		if index == self.count
+			ret none
+		
+		ret self.removeAt(index)
+	}
+	
+	findMatch: pvt fun(self, value: imm[Q]) -> usize
+	{
+		for @item, i in self
+			if *item == *value
+				ret i
+		
+		ret self.count
+	}
+}
+
+List[T: Eq[Q: copy]]: impl
+{
+	contains: fun(self, value: Q) -> bool => self.contains(@value)
+	remove: fun(mut self, value: Q) -> Option[T] => self.remove(@value)
+}
+
+ListCursor[T]: pub rec impl Cursor[imm[T]]
+{
+	data: pvt ptr[T]
+	length: pvt usize
+	position: pvt usize
+	
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+		self.position = 0
+	}
+	
+	for: op(mut self) -> bool
+	{
+		self.position += 1
+		ret self.position <= self.length
+	}
+	
+	*: op(self) -> imm[T] => @self.data[self.position - 1]
+}
+
+ListEditor[T]: pub rec impl Cursor[ptr[T]]
+{
+	data: pvt ptr[T]
+	length: pvt usize
+	position: pvt usize
+	
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+		self.position = 0
+	}
+	
+	for: op(mut self) -> bool
+	{
+		self.position += 1
+		ret self.position <= self.length
+	}
+	
+	*: op(self) -> ptr[T] => @self.data[self.position - 1]
+}
+
+ListTaker[T]: pub own rec impl Cursor[T]
+{
+	list: pvt List[T]
+	position: pvt usize
+	
+	new: mod op(list: List[T])
+	{
+		self.list = list
+		self.position = 0
+	}
+	
+	drop: op
+	{
+		for i in self.position..self.list.count
+			drop self.list.data[i]
+		
+		self.list.count = 0
+	}
+	
+	for: op(mut self) -> bool
+	{
+		if self.position == self.list.count
+			ret false
+		
+		self.position += 1
+		ret true
+	}
+	
+	*: op(self) -> T => own self.list.data[self.position - 1]
+}

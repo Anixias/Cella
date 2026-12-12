@@ -1,0 +1,46 @@
+Error at generic_enum_uses.ce:13:12
+12 │ {
+13 │     val bare: Option = Option[i32].none
+                   ╘════╛ 'Option' takes one generic argument
+
+Error at generic_enum_uses.ce:14:16
+13 │ val bare: Option = Option[i32].none
+14 │ val unknown = Option.none
+                   ╘════╛ Cannot infer 'T' for 'Option'
+
+Error at generic_enum_uses.ce:15:16
+14 │ val unknown = Option.none
+15 │ val tooMany = Option.some(1, 2)
+                   ╘═══════════════╛ 'Option.some' holds 1 value: value
+
+Error at generic_enum_uses.ce:16:23
+15 │ val tooMany = Option.some(1, 2)
+16 │ val missing = Option.nothing
+                          ╘═════╛ 'Option' has no case 'nothing'
+
+Error at generic_enum_uses.ce:17:16
+16 │ val missing = Option.nothing
+17 │ val statics = Option.empty()
+                   ╘════╛ Cannot infer 'T' for 'Option'
+
+Error at generic_enum_uses.ce:18:18
+17 │ val statics = Option.empty()
+18 │ val arguments = Option[i32, i64].none
+                     ╘══════════════╛ 'Option' takes one generic argument
+
+Error at generic_enum_uses.ce:19:31
+18 │ val arguments = Option[i32, i64].none
+19 │ val converted: Option[i32] = Option.some(true)
+                                  ╘═══════════════╛ Cannot convert type 'Option[bool]' to 'Option[i32]'
+
+Error at generic_enum_uses.ce:20:33
+19 │ val converted: Option[i32] = Option.some(true)
+20 │ val payload = Option[i32].some(true)
+                                    ╘══╛ Cannot convert type 'bool' to 'i32'
+
+Error at generic_enum_uses.ce:21:13
+20 │ val payload = Option[i32].some(true)
+21 │ val cast = Option(1)
+                ╘════╛ 'Option' takes one generic argument
+
+[compilation failed]

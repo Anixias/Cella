@@ -1,0 +1,7 @@
+﻿mod std.cmp
+
+Eq[Rhs = Self]: pub trait
+{
+	==: op(left: Self, right: Rhs) -> bool
+	!=: op(left: Self, right: Rhs) -> bool
+}

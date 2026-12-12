@@ -1,0 +1,7 @@
+Error at noref_arguments.ce:10:16
+ 9 │ {
+10 │     other: Copier[T]
+                       ^ 'Copier' requires 'Element: copy'
+                       | 'T' can't be copied
+
+[compilation failed]

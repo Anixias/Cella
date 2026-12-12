@@ -1,0 +1,66 @@
+mod test
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+consume: fun(text: Text) -> i32 => text.id
+
+binding: fun -> i32
+{
+	val n = 1 / 0
+	val half =
+	val text = Text(1)
+	consume(text)
+	ret text.id
+}
+
+member: fun(text: Text) -> i32
+{
+	text.
+	val n = 1 / 0
+	val other = Text(2)
+	consume(other)
+	ret other.id
+}
+
+call: fun
+{
+	val n = 1 / 0
+	consume(
+	val text = Text(1)
+	consume(text)
+	consume(text)
+}
+
+condition: fun
+{
+	if
+	{
+		val n = 1 / 0
+	}
+
+	val m = 2 / 0
+}
+
+operand: fun -> i32
+{
+	val n = 1 / 0
+	val sum = -
+	ret n
+}
+
+last: fun -> i32
+{
+	val text = Text(1)
+	consume(text)
+	consume(text)
+	ret
+}
+
+main: fun -> i32 => 0

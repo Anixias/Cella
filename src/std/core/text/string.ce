@@ -1,0 +1,110 @@
+﻿mod std.text
+
+use std.[Hash, HashBuilder, Span, View]
+use std.cmp.Eq
+use std.mem.[Alloc, Layout]
+
+String[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
+{
+	data: pvt ptr[T]
+	length: pvt set usize
+	alloc: pvt set Alloc
+	
+	isEmpty: get(self) -> bool => self.length == 0
+	
+	new: op(text: str)
+	{
+		self = String[E](text, Alloc())
+	}
+	
+	new: op(text: str, allocator: Alloc)
+	{
+		self.alloc = allocator
+		self.length = measure[Utf8, E](text)
+		self.data = allocateUnits(self.alloc, self.length)
+		transcode[Utf8, E](text, Span[T](self.data, self.length))
+	}
+	
+	new: mod op(data: ptr[T], length: usize, allocator: Alloc)
+	{
+		self.data = data
+		self.length = length
+		self.alloc = allocator
+	}
+	
+	from[F: Encoding[U]]: fun(source: Text[F]) -> String[E] => String[E].from(source, Alloc())
+	
+	from[F: Encoding[U]]: fun(source: Text[F], alloc: Alloc) -> String[E]
+	{
+		val length = measure[F, E](source)
+		val data = allocateUnits(alloc, length)
+		transcode[F, E](source, Span[T](data, length))
+		ret String[E](data, length, alloc)
+	}
+	
+	drop: op
+	{
+		if self.data == null
+			ret
+		
+		self.alloc.release(self.data, Layout.arrayOf[T](self.length))
+	}
+	
+	as: op(self) -> Text[E] => Text[E](View[T](self.data, self.length))
+	as: op(self) -> View[T] => View[T](self.data, self.length)
+	
+	chars: fun(self) -> CharCursor[E] => CharCursor[E](View[T](self.data, self.length))
+	
+	allocateUnits: pvt fun(alloc: Alloc, length: usize) -> ptr[T]
+	{
+		if length == 0
+			ret null
+		
+		val memory = alloc.allocate(Layout.arrayOf[T](length))
+		if memory == null
+			panic "out of memory"
+		
+		ret ptr[T](memory)
+	}
+}
+
+String[E: Encoding[T: copy + Eq + default]]: impl Eq
+{
+	==: op(left: String[E], right: String[E]) -> bool
+	{
+		if left.length != right.length
+			ret false
+		
+		for i in 0..left.length
+		{
+			if left.data[i] != right.data[i]
+				ret false
+		}
+		
+		ret true
+	}
+	
+	!=: op(left: String[E], right: String[E]) -> bool => !(left == right)
+}
+
+String[E: Encoding[T: copy + Eq + default]]: impl Hash
+{
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) =>
+		hashBuilder.writeBytes(...View[u8](ptr[u8](self.data), self.length * sizeOf(T)))
+}
+
+String[Utf8]: impl
+{
+	as: op(self) -> str => str(self.data, self.length)
+}
+
+String[Utf8]: impl Eq[str]
+{
+	==: op(left: String[Utf8], right: str) -> bool
+	{
+		val text: str = left
+		ret text == right
+	}
+	
+	!=: op(left: String[Utf8], right: str) -> bool => !(left == right)
+}

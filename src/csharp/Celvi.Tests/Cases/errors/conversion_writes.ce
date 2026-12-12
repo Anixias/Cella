@@ -1,0 +1,28 @@
+mod test
+
+Sprite: rec
+{
+	hp: i32
+}
+
+Handle: rec
+{
+	sprite: Sprite
+
+	as: op(self) -> imm[Sprite] => @self.sprite
+	as: op(mut self) -> ptr[Sprite] => @self.sprite
+}
+
+heal: fun(sprite: ptr[Sprite]) {}
+
+read: fun(handle: Handle)
+{
+	heal(handle)
+}
+
+main: fun -> i32
+{
+	val handle = Handle(Sprite(1))
+	heal(handle)
+	ret 0
+}

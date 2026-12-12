@@ -1,0 +1,7 @@
+Error at missing_paren.ce:6:2
+5 │ var x = (1 + 2
+6 │ ret x
+    ╘═╛ Expected ')'
+      | To match the '(' on line 5
+
+[compilation failed]

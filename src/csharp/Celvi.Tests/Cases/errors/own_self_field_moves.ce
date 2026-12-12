@@ -1,0 +1,37 @@
+mod test
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Inner: own rec
+{
+	token: Token
+
+	drop: op
+	{
+	}
+}
+
+Pair: own rec
+{
+	first: Token
+	inner: Inner
+
+	split: fun(p: Pair) -> Token => p.first
+
+	deep: fun(own self) -> Token => self.inner.token
+
+	drop: op
+	{
+	}
+}
+
+take: fun(p: Pair) -> Token => p.first
+
+main: fun -> i32 => 0

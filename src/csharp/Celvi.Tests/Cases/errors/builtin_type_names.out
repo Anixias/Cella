@@ -1,0 +1,66 @@
+Error at builtin_type_names.ce:3:1
+2 │ 
+3 │ i32: rec { value: u8 }
+    ╘═╛ Cannot use 'i32' as a name
+
+Hint at builtin_type_names.ce:3:1
+2 │ 
+3 │ i32: rec { value: u8 }
+    ╘═╛ 'i32' doesn't match {PascalCase}
+
+Error at builtin_type_names.ce:5:5
+4 │ 
+5 │ Box[i32]: rec { value: i32 }
+        ╘═╛ Cannot use 'i32' as a name
+
+Hint at builtin_type_names.ce:5:5
+4 │ 
+5 │ Box[i32]: rec { value: i32 }
+        ╘═╛ 'i32' doesn't match {PascalCase}
+
+Error at builtin_type_names.ce:7:1
+6 │ 
+7 │ Self: trait { }
+    ╘══╛ Cannot use 'Self' as a name
+
+Error at builtin_type_names.ce:9:1
+8 │ 
+9 │ str: fun => 0
+    ╘═╛ Cannot use 'str' as a name
+
+Error at builtin_type_names.ce:11:1
+10 │ 
+11 │ ptr[T]: rec { value: T }
+     ╘═╛ Cannot use 'ptr' as a name
+
+Hint at builtin_type_names.ce:11:1
+10 │ 
+11 │ ptr[T]: rec { value: T }
+     ╘═╛ 'ptr' doesn't match {PascalCase}
+
+Error at builtin_type_names.ce:13:1
+12 │ 
+13 │ array: val i32 = 1
+     ╘═══╛ Cannot use 'array' as a name
+
+Error at builtin_type_names.ce:17:7
+16 │ {
+17 │     pick[bool]: fun(value: bool) -> i32 => 0
+              ╘══╛ Cannot use 'bool' as a name
+
+Hint at builtin_type_names.ce:17:7
+16 │ {
+17 │     pick[bool]: fun(value: bool) -> i32 => 0
+              ╘══╛ 'bool' doesn't match {PascalCase}
+
+Error at builtin_type_names.ce:18:2
+17 │ pick[bool]: fun(value: bool) -> i32 => 0
+18 │ i32: fun -> u8 => 1
+     ╘═╛ Cannot use 'i32' as a name
+
+Error at builtin_type_names.ce:24:2
+23 │ {
+24 │     cstr: fun -> i32
+         ╘══╛ Cannot use 'cstr' as a name
+
+[compilation failed]

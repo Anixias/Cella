@@ -1,0 +1,39 @@
+mod test
+
+use lib
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Cell: rec
+{
+	value: i32
+}
+
+Cell: impl lib.Shows[i32]
+{
+	show[F: fun[imm[i32] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
+}
+
+main: fun -> i32
+{
+	val cells = lib.Pair(Cell(2), Cell(3))
+	val numbers = lib.Pair(4, 5)
+	{
+		val temporary1 = 3
+		val temporary2 = 4
+		val temporary3 = 5
+		val temporary4 = 6
+		printf("%d %d %d %d %d\n", cells.contains(@temporary1), cells.contains(@temporary2), numbers.contains(@temporary3),
+			numbers.contains(@temporary4), lib.hasSeven())
+	}
+	val held = lib.Pair(lib.Holder(lib.Holder(Cell(6))), lib.Holder(lib.Holder(Cell(7))))
+	{
+		val temporary5 = 7
+		val temporary6 = 8
+		printf("%d %d\n", held.contains(@temporary5), held.contains(@temporary6))
+	}
+	ret 0
+}

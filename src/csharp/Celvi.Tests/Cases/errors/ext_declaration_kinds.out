@@ -1,0 +1,6 @@
+Error at ext_declaration_kinds.ce:3:12
+2 │ 
+3 │ Point: ext rec
+               ╘═╛ Cannot declare 'ext' records
+
+[compilation failed]

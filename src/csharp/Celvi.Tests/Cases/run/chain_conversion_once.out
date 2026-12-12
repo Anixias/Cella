@@ -1,0 +1,5 @@
+v | 1
+w | 1
+drop 3 drop 2 drop 1 o | 1
+drop 3 drop 2 drop 1 
+[exit code 0]

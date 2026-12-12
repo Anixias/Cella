@@ -1,0 +1,11 @@
+Warning at never_operands.ce:38:2
+37 │ 
+38 │ ret 0
+     ^ Unreachable code
+
+first
+second
+third
+fourth
+Panic: deep in operands
+[exit code 3]

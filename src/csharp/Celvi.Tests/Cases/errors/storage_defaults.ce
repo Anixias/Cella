@@ -1,0 +1,21 @@
+mod test
+
+Closer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+shared: val Closer = Closer(5)
+
+take: fun(c: Closer = shared) -> i32 => c.id
+
+peek: fun(c: imm[Closer] = @shared) -> i32 => c.id
+
+main: fun -> i32
+{
+	ret take() + peek()
+}

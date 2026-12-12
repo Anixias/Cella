@@ -1,0 +1,16 @@
+Error at member_access_names.ce:7:11
+6 │ {
+7 │     val a = p.
+                 ^ Expected a name after '.'
+
+Error at member_access_names.ce:13:12
+12 │ {
+13 │     val a = p.5
+                   ^ Expected a name after '.'
+
+Error at member_access_names.ce:19:12
+18 │ {
+19 │     val a = p.match
+                   ╘═══╛ 'match' is a keyword
+
+[compilation failed]

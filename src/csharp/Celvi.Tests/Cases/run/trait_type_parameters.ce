@@ -1,0 +1,210 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+}
+
+Iterator[T]: trait
+{
+	next: fun(mut self) -> Option[T]
+	skip: fun(mut self, count: i32)
+	{
+		var i = 0
+		while i < count
+		{
+			self.next()
+			i += 1
+		}
+	}
+}
+
+Num: trait
+{
+	zero: fun -> Self
+	+: op(a: Self, b: Self) -> Self
+}
+
+i32: impl Num
+{
+	zero: fun -> i32 => 0
+}
+
+Countdown: rec impl Iterator[i32]
+{
+	left: i32
+
+	next: fun(mut self) -> Option[i32]
+	{
+		if self.left == 0
+			ret none
+
+		self.left -= 1
+		ret some(self.left + 1)
+	}
+}
+
+Cursor[T: copy]: rec
+{
+	items: ptr[T]
+	length: usize
+	index: usize
+}
+
+Cursor[T: copy]: impl Iterator[T]
+{
+	next: fun(mut self) -> Option[T]
+	{
+		if self.index == self.length
+			ret none
+
+		self.index += 1
+		ret some(self.items[self.index - 1])
+	}
+}
+
+Span[T: copy]: rec impl Iterator[T]
+{
+	first: T
+	count: i32
+
+	next: fun(mut self) -> Option[T]
+	{
+		if self.count == 0
+			ret none
+
+		self.count -= 1
+		ret some(self.first)
+	}
+}
+
+sum[T: Num, I: Iterator[T]]: fun(items: ptr[I]) -> T
+{
+	var total = T.zero()
+	loop
+	{
+		match items.next()
+		{
+			some(val value) => total = total + value
+			none => ret total
+		}
+	}
+}
+
+countAll[T, I: Iterator[T]]: fun(items: ptr[I]) -> i32
+{
+	var count = 0
+	while items.next() is some(_)
+		count += 1
+
+	ret count
+}
+
+first[T, I: Iterator[T]]: fun(items: ptr[I]) -> Option[T] => items.next()
+
+second[I: Iterator[i32]]: fun(items: ptr[I]) -> i32
+{
+	first(items)
+	ret match first(items)
+	{
+		some(val value) => value
+		none => -1
+	}
+}
+
+Write[T]: trait
+{
+	write: fun(mut self, value: T)
+}
+
+Console: rec impl Write[str] + Write[i32]
+{
+	written: i32
+
+	write: fun(mut self, value: str)
+	{
+		printf("%.*s", i32(value.byteLength), value.data)
+		self.written += 1
+	}
+
+	write: fun(mut self, value: i32)
+	{
+		printf("%d", value)
+		self.written += 1
+	}
+}
+
+report[W: Write[str] + Write[i32]]: fun(out: ptr[W], score: i32)
+{
+	out.write("score: ")
+	out.write(score)
+}
+
+send[E, W: Write[E]]: fun(out: ptr[W], value: E) => out.write(value)
+
+From[T]: trait
+{
+	new: op(value: T)
+}
+
+Celsius: rec impl From[f32] + From[i32]
+{
+	degrees: f32
+
+	new: op(value: f32)
+	{
+		self.degrees = value
+	}
+
+	new: op(value: i32)
+	{
+		self.degrees = f32(value) * 10.0
+	}
+}
+
+convert[T, U: From[T]]: fun(value: T) -> U => U(value)
+
+Point: rec
+{
+	x: i32
+}
+
+Make: trait
+{
+	make: fun -> Point
+}
+
+Origin: rec impl Make
+{
+	x: i32
+
+	make: fun -> Point => Point(0)
+}
+
+main: fun -> i32
+{
+	var steps = Countdown(3)
+	var values = [10, 20, 30, 40]
+	var c = Cursor[i32](@values[0], 4, 0)
+	c.skip(1)
+	var s = Span(2.5, 3)
+	var more = Countdown(5)
+	printf("%d %d %d %d %d\n", sum(@steps), second(@c), countAll(@c), countAll(@s), second(@more))
+
+	var console = Console(0)
+	report(@console, 42)
+	send(@console, " sent ")
+	send(@console, 7)
+	Write[str](console).write(" picked\n")
+
+	val a = convert[f32, Celsius](1.5)
+	val b: Celsius = convert(4)
+	printf("%d %.1f %.1f %d\n", console.written, f64(a.degrees), f64(b.degrees), Origin.make().x)
+	ret 0
+}

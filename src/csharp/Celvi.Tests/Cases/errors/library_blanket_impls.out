@@ -1,0 +1,6 @@
+Error at main.ce:33:11
+32 │ 
+33 │ [T]: impl lib.Hash
+               ╘══════╛ 'Hash' is declared in another project
+
+[compilation failed]

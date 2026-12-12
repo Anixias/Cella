@@ -1,0 +1,27 @@
+mod test
+
+Pair: own rec
+{
+	id: i32
+
+	one: fun(self) -> i32 => 1
+	one: fun(own self) -> i32 => 2
+
+	two: fun(mut self) -> i32 => 1
+	two: fun(own self) -> i64 => 2
+
+	three: fun(self) -> i32 => 1
+	three: fun(mut self) -> i64 => 2
+
+	four: fun(mut self) -> i32 => 1
+	four: fun(mut self) -> i64 => 2
+
+	five: fun(self, n: i32) -> i32 => n
+	five: fun(mut self, n: i32, m: i32 = 1) -> i32 => n + m
+
+	drop: op
+	{
+	}
+}
+
+main: fun -> i32 => 0

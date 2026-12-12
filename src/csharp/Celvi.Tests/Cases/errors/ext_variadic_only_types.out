@@ -1,0 +1,6 @@
+Error at ext_variadic_only_types.ce:5:17
+4 │ {
+5 │     var g: ext fun[...]
+                       ╘═╛ Expected a parameter before '...'
+
+[compilation failed]

@@ -1,0 +1,13 @@
+Module = "shapes"
+Library = "shapes"
+Wrappers = "shapes-wrappers"
+Headers = ["shapes.h"]
+Prefixes = ["SHP_"]
+Skip = ["SHP_INLINE"]
+
+[Rename]
+SHP_Wide = "WideSet"
+SHP_Match = "combine"
+
+[Macros]
+SHP_PACK = "uint32_t (int r, int g, int b)"

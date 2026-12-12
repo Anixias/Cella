@@ -1,0 +1,6 @@
+mod test
+
+apply[F: fun[i32 -> i32]]: fun(f: F) -> i32 => 1
+apply[F: fun[i64 -> i64]]: fun(f: F) -> i32 => 2
+
+main: fun -> i32 => apply(fun(x) => x)

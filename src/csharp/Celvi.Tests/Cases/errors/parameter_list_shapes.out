@@ -1,0 +1,27 @@
+Error at parameter_list_shapes.ce:3:15
+2 │ 
+3 │ untyped: fun(x) -> i32 => 0
+                  ^ Expected ':' and a type
+
+Error at parameter_list_shapes.ce:5:21
+4 │ 
+5 │ trailing: fun(x: i32,) -> i32 => x
+                        ^ Cannot end lists with ','
+
+Error at parameter_list_shapes.ce:7:19
+6 │ 
+7 │ comma: fun(a: i32 b: i32) -> i32 => a
+                      ^ Expected ',' or ')'
+                      | To match the '(' on line 7
+
+Error at parameter_list_shapes.ce:9:31
+8 │ 
+9 │ variadic: ext fun(f: cstr, ...) -> i32 = 5
+                                  ^ Expected a parameter name
+
+Error at parameter_list_shapes.ce:14:15
+13 │ n: i32
+14 │ get: fun(self: P) -> i32 => 1
+                  ^ Cannot declare a type for 'self'
+
+[compilation failed]

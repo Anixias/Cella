@@ -1,0 +1,68 @@
+Error at consuming_loops.ce:31:14
+30 │ 
+31 │ for: op(own self) -> bool => false
+                 ╘══╛ Cannot take 'own self' in 'for' operators
+
+Error at consuming_loops.ce:33:12
+32 │ 
+33 │ *: op(own self) -> Token => own self.data[0]
+               ╘══╛ Cannot copy 'Spent'
+
+Error at consuming_loops.ce:38:2
+37 │ {
+38 │     in: op(own self) -> Spent => Spent(null)
+         ╘╛ 'in' with 'own self' is declared more than once in 'Twice'
+
+Error at consuming_loops.ce:40:2
+39 │ 
+40 │ in: op(own self) -> Spent => Spent(null)
+     ╘╛ 'in' with 'own self' is declared more than once in 'Twice'
+
+Hint at consuming_loops.ce:43:1
+42 │ 
+43 │ used: fun(bag: Bag) -> usize
+     ╘══╛ 'used' is never used
+
+Error at consuming_loops.ce:48:6
+47 │ 
+48 │ ret bag.count
+         ╘═══════╛ Cannot use moved values
+                 | Moved on line 45
+
+Hint at consuming_loops.ce:51:1
+50 │ 
+51 │ repeated: fun(bag: Bag)
+     ╘══════╛ 'repeated' is never used
+
+Error at consuming_loops.ce:55:16
+54 │ {
+55 │     for token in bag
+                      ╘═╛ Cannot use moved values
+                        | Moved here in an earlier iteration
+
+Hint at consuming_loops.ce:60:1
+59 │ 
+60 │ pointed: fun(bag: ptr[Bag])
+     ╘═════╛ 'pointed' is never used
+
+Error at consuming_loops.ce:62:15
+61 │ {
+62 │     for token in *bag
+                      ╘══╛ Cannot move 'Bag' values implicitly
+
+Error at consuming_loops.ce:68:16
+67 │ {
+68 │     for @token in bag
+                       ╘═╛ Cannot iterate over 'Bag'
+
+Error at consuming_loops.ce:102:6
+101 │ {
+102 │     for token in *reading
+              ╘═══╛ Cannot copy 'Token'
+
+Error at consuming_loops.ce:111:6
+110 │ 
+111 │ for token in room.reading
+          ╘═══╛ Cannot copy 'Token'
+
+[compilation failed]

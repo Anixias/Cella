@@ -1,0 +1,13 @@
+Hint at owned_matches.ce:67:6
+66 │ {
+67 │     var effect = Effect.count(5)
+             ╘════╛ 'effect' is never changed
+
+drop 1
+drop 2
+drop 3
+drop 14
+drop 6
+drop 7
+1 2 14 5 6 7
+[exit code 0]

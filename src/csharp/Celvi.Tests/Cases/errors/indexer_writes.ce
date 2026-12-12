@@ -1,0 +1,88 @@
+mod test
+
+ext
+{
+	malloc: fun(size: usize) -> ptr
+}
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Readings: own rec
+{
+	values: array[i32, 2]
+
+	[]: op(self, i: usize) -> imm[i32] => @self.values[i]
+
+	drop: op
+	{
+	}
+}
+
+Slots: rec
+{
+	values: array[i32, 2]
+
+	[]: op(mut self, i: usize) -> ptr[i32] => @self.values[i]
+}
+
+Boxes: own rec
+{
+	values: array[Buffer, 2]
+
+	[]: op(self, i: usize) -> imm[Buffer] => @self.values[i]
+
+	drop: op
+	{
+	}
+}
+
+addTen: fun(value: ptr[i32])
+{
+	*value += 10
+}
+
+bump: fun(value: ptr[u8])
+{
+	*value += 1
+}
+
+addReading: fun
+{
+	var readings = Readings([1, 2])
+	addTen(@readings[1])
+}
+
+bumpText: fun
+{
+	var text = "abc"
+	bump(@text[1])
+}
+
+main: fun -> i32
+{
+	var readings = Readings([1, 2])
+	readings[0] = 5
+	val slots = Slots([1, 2])
+	val first = slots[0]
+	val boxes = Boxes([Buffer(1), Buffer(2)])
+	val moved = own boxes[0]
+	val copied: Buffer = boxes[1]
+	var text = "abc"
+	text[0] = 65
+	text[1] += 1
+	const c: cstr = "xyz"
+	c[0] = 66
+	val past = "abc"[3]
+	val end = c[3]
+	val beyond = c[4]
+	val buffers = ptr[Buffer](malloc(sizeOf(array[Buffer, 2])))
+	val taken: Buffer = buffers[0]
+	ret 0
+}

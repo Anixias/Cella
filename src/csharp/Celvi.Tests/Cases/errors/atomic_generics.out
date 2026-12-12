@@ -1,0 +1,29 @@
+Hint at atomic_generics.ce:12:2
+11 │ 
+12 │ bump: fun(mut self, amount: T) -> T => atomic *@self.value += amount
+     ╘══╛ 'bump' is never used
+
+Error at atomic_generics.ce:19:33
+18 │ 
+19 │ load: fun(self) -> T => atomic *@self.value
+                                    ╘══════════╛ Cannot access 'T' values atomically
+
+Error at atomic_generics.ce:24:15
+23 │ {
+24 │     val a = Cell[Point](Point(1))
+                      ╘═══╛ 'Cell' requires 'T: atomic'
+                          | 'Point' can't be accessed atomically
+
+Error at atomic_generics.ce:25:15
+24 │ val a = Cell[Point](Point(1))
+25 │ val b = Cell[str]("x")
+                  ╘═╛ 'Cell' requires 'T: atomic'
+                    | 'str' can't be accessed atomically
+
+Error at atomic_generics.ce:26:15
+25 │ val b = Cell[str]("x")
+26 │ val c = Cell[i128](1)
+                  ╘══╛ 'Cell' requires 'T: atomic'
+                     | 'i128' can't be accessed atomically
+
+[compilation failed]

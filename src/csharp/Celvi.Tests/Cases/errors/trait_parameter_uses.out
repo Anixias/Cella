@@ -1,0 +1,42 @@
+Error at trait_parameter_uses.ce:20:57
+19 │ 
+20 │ call[K: trait]: fun(shape: imm[dyn[K]]) -> f64 => shape.area()
+                                                             ╘══╛ Type 'dyn[K]' has no member 'area'
+
+Error at trait_parameter_uses.ce:22:62
+21 │ 
+22 │ test[K: trait]: fun(shape: imm[dyn[K]]) -> bool => *shape is Circle
+                                                                  ╘════╛ 'Circle' doesn't implement 'K'
+
+Error at trait_parameter_uses.ce:24:57
+23 │ 
+24 │ erase[K: trait]: fun(circle: Circle) -> i32 => count[K](@circle)
+                                                             ╘═════╛ Cannot convert type 'ptr[Circle]' to 'imm[dyn[K]]'
+
+Error at trait_parameter_uses.ce:28:40
+27 │ 
+28 │ size[K: trait]: fun -> usize => sizeOf(K)
+                                            ^ Cannot use traits as values
+
+Error at trait_parameter_uses.ce:32:2
+31 │ {
+32 │     K()
+         ^ Cannot use traits as values
+
+Error at trait_parameter_uses.ce:40:15
+39 │ {
+40 │     apply[Shape, Text](Text(1))
+                      ╘══╛ 'apply' requires 'T: Shape'
+                         | 'Text' doesn't implement 'Shape'
+
+Error at trait_parameter_uses.ce:41:8
+40 │ apply[Shape, Text](Text(1))
+41 │ count[i32](Text(1))
+           ╘═╛ 'i32' is not a trait
+
+Error at trait_parameter_uses.ce:42:2
+41 │ count[i32](Text(1))
+42 │ count(Text(1))
+     ╘═══╛ Cannot infer 'K' for 'count'
+
+[compilation failed]

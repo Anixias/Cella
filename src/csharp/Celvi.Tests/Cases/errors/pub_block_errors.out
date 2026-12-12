@@ -1,0 +1,21 @@
+Error at pub_block_errors.ce:5:9
+4 │ {
+5 │     Point: pub rec { x: i32 }
+               ╘═╛ Cannot use 'pub' in 'pub' blocks
+
+Error at pub_block_errors.ce:11:2
+10 │ {
+11 │     pub
+         ╘═╛ Cannot use 'pub' in 'pvt' blocks
+
+Hint at pub_block_errors.ce:13:3
+12 │ {
+13 │     other: fun -> i32 => 2
+         ╘═══╛ 'other' is never used
+
+Error at pub_block_errors.ce:19:2
+18 │ {
+19 │     pub
+         ╘═╛ Cannot declare 'pub' members
+
+[compilation failed]

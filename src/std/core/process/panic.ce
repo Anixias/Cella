@@ -1,0 +1,15 @@
+﻿mod std.process
+
+pvt ext
+{
+	panicHook: ext("celviStdPanic") fun(locData: imm[u8], locLength: usize) -> never
+	panicMessageHook: ext("celviStdPanicMsg") fun(msgData: imm[u8], msgLength: usize, locData: imm[u8],
+		locLength: usize) -> never
+}
+
+panic: pub op(location: str) -> never =>
+	panicHook(location.data, location.byteLength)
+
+// TODO allow fstr for messages
+panic: pub op(message: str, location: str) -> never =>
+	panicMessageHook(message.data, message.byteLength, location.data, location.byteLength)

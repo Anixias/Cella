@@ -1,0 +1,51 @@
+﻿mod test
+
+use std.containers.[HashMap, List]
+use std.io.printLine
+use std.mem.[Alloc, Allocator, Layout]
+use std.text.String
+
+Counting: rec impl Allocator
+{
+	allocations: i32
+	releases: i32
+
+	allocate: fun(mut self, layout: Layout) -> ptr
+	{
+		self.allocations += 1
+		ret Alloc().allocate(layout)
+	}
+
+	release: fun(mut self, memory: ptr, layout: Layout)
+	{
+		self.releases += 1
+		Alloc().release(memory, layout)
+	}
+}
+
+greet: fun(name: imm[String]) => printLine("hello {*name}")
+
+main: fun
+{
+	var counting = Counting()
+	{
+		val heap = String("Ada")
+		val counted = String("Ada", @counting)
+		greet(@heap)
+		greet(@counted)
+		printLine("equal {heap == counted}")
+
+		var names = HashMap[String, i32]()
+		names.add(String("Bob", @counting), 1)
+		printLine("found {names.contains("Bob")}")
+
+		var numbers = List[i32](@counting)
+		for i in 0..10
+			numbers.add(i)
+
+		val other: Alloc = @counting
+		printLine("same {numbers.alloc == other} {heap.alloc == other} {heap.alloc == Alloc()}")
+	}
+
+	printLine("allocations {counting.allocations} releases {counting.releases}")
+}

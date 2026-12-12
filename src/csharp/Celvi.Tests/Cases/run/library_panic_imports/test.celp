@@ -1,0 +1,7 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+Imports = ["lib.panic"]
+
+[[ProjectReferences]]
+Path = 'lib/lib.celp'

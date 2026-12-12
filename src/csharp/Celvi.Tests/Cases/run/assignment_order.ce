@@ -1,0 +1,243 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Effect: enum
+{
+	none
+	hit(amount: i32)
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop%d ", self.id)
+	}
+
+	+=: op(mut self, k: i32)
+	{
+		printf("+= ")
+		self.id += k
+	}
+}
+
+Bag: own rec
+{
+	tokens: array[Token, 2]
+
+	[]: op(mut self, i: usize) -> ptr[Token]
+	{
+		printf("bag[] ")
+		ret @self.tokens[i]
+	}
+}
+
+Row: rec
+{
+	values: array[i32, 3]
+
+	[]: op(mut self, i: usize) -> ptr[i32]
+	{
+		printf("row[] ")
+		ret @self.values[i]
+	}
+}
+
+Grid: rec
+{
+	rows: array[Row, 2]
+
+	[]: op(mut self, i: usize) -> ptr[Row]
+	{
+		printf("grid[] ")
+		ret @self.rows[i]
+	}
+}
+
+Holder: rec
+{
+	data: ptr[i32]
+
+	*: op(mut self) -> ptr[i32]
+	{
+		printf("holder* ")
+		ret @*self.data
+	}
+}
+
+Gauge: rec
+{
+	level: i32
+
+	reading: prop i32
+	{
+		get(self)
+		{
+			printf("get ")
+			ret self.level
+		}
+
+		set(mut self, value)
+		{
+			printf("set ")
+			self.level = value
+		}
+	}
+}
+
+Gauges: rec
+{
+	items: array[Gauge, 2]
+
+	[]: op(mut self, i: usize) -> ptr[Gauge]
+	{
+		printf("gauges[] ")
+		ret @self.items[i]
+	}
+}
+
+counter: var i32 = 0
+target: var i32 = 0
+
+pick: fun -> usize
+{
+	printf("pick ")
+	ret 1
+}
+
+second: fun -> usize
+{
+	printf("second ")
+	ret 2
+}
+
+compute: fun -> i32
+{
+	printf("compute ")
+	ret 5
+}
+
+make: fun(id: i32) -> Token
+{
+	printf("make ")
+	ret Token(id)
+}
+
+effect: fun -> Effect
+{
+	printf("effect ")
+	ret Effect.hit(1)
+}
+
+bump: fun(n: i32) -> i32
+{
+	counter = 100
+	ret n
+}
+
+where: fun -> ptr[i32]
+{
+	printf("where ")
+	ret @target
+}
+
+reset: fun(grid: ptr[Grid]) -> i32
+{
+	printf("reset ")
+	*grid = Grid([Row([7, 7, 7]), Row([7, 7, 7])])
+	ret 9
+}
+
+main: fun -> i32
+{
+	var numbers = [10, 20, 30]
+	numbers[pick()] = compute()
+	printf("| index\n")
+	numbers[pick()] = match effect() { hit(val n) => compute(), none => 0 }
+	printf("| index from match\n")
+	numbers[pick()] += compute()
+	printf("= %d | index +=\n", numbers[1])
+	*where() = compute()
+	printf("= %d | pointer from call\n", target)
+	counter = 1
+	counter += bump(5)
+	printf("= %d | += after the right side\n", counter)
+
+	var grid = Grid([Row([1, 2, 3]), Row([4, 5, 6])])
+	grid[pick()][second()] = compute()
+	printf("| nested []\n")
+	grid[pick()][second()] += compute()
+	printf("= %d | nested [] +=\n", grid.rows[1].values[2])
+	grid[pick()][match effect() { hit(val n) => usize(n), none => 0 }] = compute()
+	printf("| nested [] with a branching index\n")
+	printf("%d | as a value\n", grid[pick()][second()] = compute())
+	grid[0][0] = reset(@grid)
+	printf("= %d %d | right side replaces the container\n", grid.rows[0].values[0], grid.rows[0].values[1])
+	grid[0][1] += reset(@grid)
+	printf("= %d %d | += with the right side replacing the container\n", grid.rows[0].values[0],
+		grid.rows[0].values[1])
+
+	var number = 4
+	var holder = Holder(@number)
+	*holder = compute()
+	printf("| user *\n")
+	*holder += compute()
+	printf("= %d | user * +=\n", number)
+
+	var gauges = Gauges([Gauge(1), Gauge(2)])
+	gauges[pick()].reading = compute()
+	printf("| property\n")
+	gauges[pick()].reading += compute()
+	printf("= %d | property +=\n", gauges.items[1].level)
+
+	var bag = Bag([Token(1), Token(2)])
+	bag[pick()] += compute()
+	printf("= %d | user +=\n", bag.tokens[1].id)
+	bag[pick()] = make(9)
+	printf("| destructor\n")
+
+	var none: array[i32, 2]
+	none[pick() + 4] = compute()
+	ret 0
+}
+
+ext
+{
+	fflush: fun(stream: ptr) -> i32
+	exit: fun(code: i32) -> never
+}
+
+when windows
+{
+	ext
+	{
+		write: ext("_write") fun(fd: i32, data: imm, count: u32) -> i32
+	}
+}
+else
+{
+	ext
+	{
+		write: fun(fd: i32, data: imm, count: u32) -> i32
+	}
+}
+
+panic: op(message: str, location: str) -> never
+{
+	val prefix = "Panic at "
+	val separator = ": "
+	val newline = "\n"
+	fflush(null)
+	write(2, prefix.data, u32(prefix.byteLength))
+	write(2, location.data, u32(location.byteLength))
+	write(2, separator.data, u32(separator.byteLength))
+	write(2, message.data, u32(message.byteLength))
+	write(2, newline.data, u32(newline.byteLength))
+	exit(101)
+}

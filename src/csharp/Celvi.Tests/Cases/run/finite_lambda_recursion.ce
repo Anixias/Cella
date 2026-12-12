@@ -1,0 +1,26 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+count[T]: fun(value: imm[T], n: i32) -> i32
+{
+	if n == 0
+		ret 0
+
+	ret call(fun -> i32 => count(value, n - 1) + 1)
+}
+
+main: fun -> i32
+{
+	{
+		val temporary1 = 1
+		val temporary2 = 2.5
+		printf("%d %d\n", count(@temporary1, 3), count(@temporary2, 5))
+	}
+	ret 0
+}

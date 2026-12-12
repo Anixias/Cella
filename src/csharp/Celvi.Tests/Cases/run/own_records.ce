@@ -1,0 +1,48 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Countdown: own rec
+{
+	left: i32
+
+	for: op(mut self) -> bool
+	{
+		self.left -= 1
+		ret self.left >= 0
+	}
+
+	*: op(self) -> imm[i32] => @self.left
+}
+
+Ticket: own enum
+{
+	open(id: i32)
+	closed
+}
+
+finish: fun(c: Countdown) -> i32 => c.left
+peek: fun(c: imm[Countdown]) -> i32 => c.left
+
+main: fun -> i32
+{
+	var c = Countdown(4)
+	for x in @c
+	{
+		if x == 2
+			break
+	}
+
+	printf("%d %d\n", peek(@c), c.left)
+	val d = c
+	for x in d
+		printf("%d ", x)
+
+	val t = Ticket.open(3)
+	val u = t
+	printf("| %d\n", finish(Countdown(9)))
+	ret 0
+}

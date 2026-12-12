@@ -1,0 +1,6 @@
+Error at enum_method_syntax.ce:6:2
+5 │ none
+6 │ count: i32
+    ╘═══╛ Cannot declare fields in enums
+
+[compilation failed]

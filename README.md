@@ -1,41 +1,199 @@
-# <img src="cella.png" alt="Cella icon" width="64px" style="vertical-align: bottom"/> Cella
+# <img src="celvi.png" alt="Celvi icon" width="64px" style="vertical-align: bottom"/> Celvi
 
-[Cella](https://anixias.github.io/Cella-Site/index.html) is a minimalistic, systems programming language inspired by C# and Rust, focusing on value semantics, effect systems, immutability by default, and purity by default. It aims to provide a clean, consistent syntax with a strong emphasis on quality of life and developer productivity.
+[Celvi](https://celvi-lang.org) is a systems programming language. It works at the level of C: raw pointers, no garbage collector, no runtime. On top of that it adds ownership and destructors, read-only pointers, enums with payloads, generics, traits and modules. The compiler is written in C# and generates code with LLVM.
 
-## Examples
+The compiler builds executables and shared or static libraries for 64-bit Windows and Linux, from either system. The standard library has only just started, so programs call C functions through `ext` declarations. The language is still changing and hasn't had a release yet.
 
-### Hello World:
+## Example
 
-```cella
-mod helloWorld
+```celvi
+mod shapes
 
-use std.io.Console
-
-main: entry(args: String[]): !io Int32
+ext
 {
-	Console.println("Hello, World!")
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr[f64]
+	free: fun(memory: ptr[f64])
+}
+
+Shape: enum
+{
+	circle(radius: f64)
+	rect(width: f64, height: f64)
+}
+
+area: fun(shape: Shape) -> f64 => match shape
+{
+	circle(val r) => 3.14159 * r * r
+	rect(val w, val h) => w * h
+}
+
+Areas: own rec
+{
+	data: ptr[f64]
+	count: usize
+
+	new: op(count: usize)
+	{
+		self.data = malloc(count * sizeOf(f64))
+		self.count = count
+	}
+
+	drop: op
+	{
+		printf("freeing %zu areas\n", self.count)
+		free(self.data)
+	}
+}
+
+fill: fun(areas: ptr[Areas], shapes: array[Shape, 3])
+{
+	for i in 0..areas.count
+	{
+		areas.data[i] = area(shapes[i])
+	}
+}
+
+total: fun(areas: imm[Areas]) -> f64
+{
+	var sum = 0.0
+	for i in 0..areas.count
+	{
+		sum += areas.data[i]
+	}
+
+	ret sum
+}
+
+main: fun -> i32
+{
+	val shapes = [Shape.circle(1.0), Shape.rect(2.0, 3.0), Shape.rect(0.5, 4.0)]
+	var areas = Areas(3)
+	fill(@areas, shapes)
+	printf("total %.2f\n", total(@areas))
 	ret 0
 }
 ```
 
-## Key Features
+```
+total 11.14
+freeing 3 areas
+```
 
-- **Value Semantics**: Embraces value semantics, ensuring that data is stored and copied in a predictable and efficient manner.
-- **Semantic Effects**: Ensures purity by default and provides compile-time safety over side effects.
-- **Immutability by Default**: Reduces the risk of unintended mutations by offering default immutability.
-- **Minimal Runtime Overhead**: Employs static memory analysis and a combination of compile-time and runtime garbage collection to minimize runtime overhead.
-- **LLVM Backend**: Targets the LLVM compiler infrastructure, enabling efficient code generation and cross-platform support.
-- **Quality of Life**: Features numerous syntax sugar constructs and quality-of-life improvements to enhance developer productivity.
-- **Simple Build System**: Provides a simple and streamlined build system, making it easy to build and manage projects.
+## Memory and checks
 
-## Getting Started
+Every value has one owner. A type that owns something, such as one with a `drop` operator, is declared `own rec` or `own enum`, and its `drop` runs when its owner's scope ends. Parameters take values: what can be copied is copied, and the rest moves in. To let a function use a value without taking it, pass its address with `@`, as in `fill(@areas, shapes)` above. `ptr[T]` can be written through and `imm[T]` is read-only. Methods don't need the `@`: `self` is read-only, `mut self` can be changed, and `own self` takes the value.
 
-The Cella compiler is currently under active development, and a working implementation is not yet available. Stay tuned for updates as the project progresses.
+The compiler reports these as errors:
 
-## Contributing
+- using a value after it was moved ("Cannot use moved values")
+- writing through a read-only pointer ("Cannot write through read-only pointers")
+- returning the address of a local variable, directly or inside another value ("Cannot return addresses of locals")
 
-Contributions to Cella are welcome! If you're interested in getting involved, please check out the [Contributing Guidelines](CONTRIBUTING.md) (coming soon) for more information.
+Beyond that, pointers work as in C: the compiler doesn't check whether a pointer outlives what it points to, whether two pointers reach the same value, or data races. A variable declared without a value starts zeroed. Generated code never allocates; heap memory comes from whatever the program calls, like `malloc` above.
+
+Array indexing is bounds checked in every build, and integer overflow is checked in debug builds. Both can be changed per project. A failed check calls the `panic` operator the file can see, or traps if there isn't one. The standard library's `panic` is visible everywhere: it prints the message and location and ends the program at once, as a crash, without running destructors.
+
+The language also has methods, operators and properties on records, generic constraints, traits with `impl` and `dyn[Trait]` values, lambdas (`fun(x) => x * base`), and `when` for conditional compilation.
+
+## Installing
+
+Celvi installs a small launcher named `celvi`, which manages compiler versions and runs the right one for each project. On Windows, run this in PowerShell:
+
+```
+irm https://get.celvi-lang.org/install.ps1 | iex
+```
+
+On Linux:
+
+```
+curl -fsSL https://get.celvi-lang.org/install.sh | sh
+```
+
+The installer puts everything in `C:\celvi` or `~/.celvi`, or in `CELVI_HOME` if it's set. It adds the folder to your PATH on Windows and links `~/.local/bin/celvi` on Linux, then installs the latest version.
+
+Windows programs link with Visual Studio's C++ build tools and the Windows SDK when they're installed, and with MinGW-w64 otherwise. On Linux, the compiler needs ICU (`libicu`) and the libstdc++ from GCC 12 or later. Linux programs it builds need glibc 2.34 or later.
+
+## Usage
+
+```
+celvi new [name] [--lib] [--gitignore]
+celvi build [project file or folder] [--release] [--target windows-x64|windows-x64-gnu|linux-x64]
+celvi run [project file or folder] [--release] [-- program arguments]
+```
+
+`celvi new game` creates a `game` folder with `game.celp` and a `main.ce` that prints "Hello, World!". Without a name it sets up the current folder. `--lib` makes a static library instead, and `--gitignore` adds a `.gitignore` for `bin/` and `obj/`.
+
+`celvi run` builds the program and runs it in the current folder, passing everything after `--` to it, and exits with the program's exit code.
+
+The target defaults to the system you're on. Other options: `--verbose`, `--hints`, `--flag <name>[=true|false]`, `--entry <module.function>`, `--emit-ir`, `--emit-asm`.
+
+`celvi bind` generates bindings from a C library's headers. It needs LLVM installed, with `clang` and `libclang`:
+
+```
+celvi bind <library.toml> --include <folder>
+```
+
+The [documentation](https://celvi-lang.org/docs/binding-c-libraries.html) covers the settings in `library.toml`.
+
+The launcher's own commands:
+
+```
+celvi install [version]     Install a version, the latest when none is given
+celvi uninstall <version>   Remove a version
+celvi list                  List installed and available versions
+celvi list --installed      List installed versions, newest first
+celvi self update           Update the launcher
+celvi self uninstall        Remove Celvi completely
+```
+
+A project is a `.celp` file in TOML:
+
+```toml
+OutputType = "Executable"
+CelviVersion = "0.1.0"
+
+[[ProjectReferences]]
+Path = 'geometry/geometry.celp'
+
+[When.release]
+BoundsChecks = false
+```
+
+`CelviVersion` pins the version that builds the project. Without a pin, the newest installed version builds it. `celvi +0.1.0 build` uses another installed version for one command.
+
+`OutputType` is `Executable`, `WindowedExecutable`, `SharedLibrary` or `StaticLibrary`. Other settings are `AssemblyName`, `SystemLinkPreference`, `BoundsChecks`, `OverflowChecks`, `DebugInfo`, `Referenceable`, `Flags`, `Lints`, `Naming`, `Imports`, `Prelude` and `StandardLibrary`. Output goes to the project's `bin` folder.
+
+Every project references the standard library. Set `StandardLibrary = "Core"` to use only the part that doesn't need an operating system, or `"None"` to leave it out.
+
+## Editors
+
+Each release includes a VS Code extension and a Rider plugin. They highlight Celvi code and run the language server (`celvi lsp`) for diagnostics, hover, go-to-definition, find usages and completion. Both show Celvi projects in the sidebar with their files and references, create new projects, and edit a project's settings and references in a form that rewrites only the lines it changes.
+
+## Building
+
+You need the .NET 10 SDK, PowerShell 7, and the linker and libraries for each target. The build takes them from the Celvi folder the installer uses: `CELVI_HOME`, or `C:\celvi` or `~/.celvi`. Without an installed Celvi, fetch them into a folder and set `CELVI_HOME` to it:
+
+```
+pwsh tools/fetch-components.ps1 -Output <folder>
+```
+
+The build uses the component versions named in `components.json` and puts the linker next to the compiler, in `src/csharp/Celvi.Compiler/bin/<configuration>/net10.0/<runtime>`, with the `toolchains` folder beside it.
+
+```
+dotnet build src/csharp/Celvi.sln
+```
+
+[docs/maintaining.md](docs/maintaining.md) covers releases, components, and adding targets and hosts.
+
+## Tests
+
+```
+dotnet test --project src/csharp/Celvi.Tests/Celvi.Tests.csproj
+```
+
+The tests are golden files in `src/csharp/Celvi.Tests/Cases`, plus the standard library's cases in `src/std/tests`. Each case is compiled and run for every target it has expected output for. On Windows, Linux programs run through WSL and are skipped without it. Cases that include C files need clang, taken from `CELVI_TEST_CLANG`, `PATH`, or the default LLVM install on Windows, and are skipped without it.
 
 ## License
 
-Cella is licensed under the [MIT License](LICENSE).
+Celvi is licensed under the [MIT License](LICENSE).

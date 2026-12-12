@@ -1,0 +1,9 @@
+<Project>
+
+  <PropertyGroup>
+    <CelviVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\version.txt').Trim())</CelviVersion>
+    <Version>$(CelviVersion)</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+</Project>

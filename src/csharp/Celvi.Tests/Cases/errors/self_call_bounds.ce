@@ -1,0 +1,30 @@
+mod test
+
+Eq[Rhs = Self]: trait
+{
+	==: op(left: Self, right: Rhs) -> bool
+}
+
+Show: trait
+{
+	show: fun(self)
+}
+
+Set[T]: rec
+{
+	item: T
+}
+
+Set[T: Eq[Q]]: impl
+{
+	first: fun(self, value: Q) -> bool => self.first(@value)
+}
+
+Set[T: Eq[Q: Show]]: impl
+{
+	second: fun(self, value: Q) -> bool => self.second(@value)
+}
+
+free[T: Eq[Q], Q]: fun(item: T, value: Q) -> bool => free(item, @value)
+
+main: fun -> i32 => 0

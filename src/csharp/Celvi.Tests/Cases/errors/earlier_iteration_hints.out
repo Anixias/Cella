@@ -1,0 +1,60 @@
+Hint at earlier_iteration_hints.ce:16:1
+15 │ 
+16 │ oneLine: fun
+     ╘═════╛ 'oneLine' is never used
+
+Error at earlier_iteration_hints.ce:19:24
+18 │ val a = N(1)
+19 │ for i in 0..3 { show(@a)  val t = take(a) }
+                           ^ Cannot use moved values
+                           | Moved on line 19 in an earlier iteration
+
+Hint at earlier_iteration_hints.ce:19:32
+18 │ val a = N(1)
+19 │ for i in 0..3 { show(@a)  val t = take(a) }
+                                   ^ 't' is never used
+
+Error at earlier_iteration_hints.ce:19:41
+18 │ val a = N(1)
+19 │ for i in 0..3 { show(@a)  val t = take(a) }
+                                            ^ Cannot use moved values
+                                            | Moved here in an earlier iteration
+
+Hint at earlier_iteration_hints.ce:22:1
+21 │ 
+22 │ multiLine: fun
+     ╘═══════╛ 'multiLine' is never used
+
+Hint at earlier_iteration_hints.ce:27:7
+26 │ {
+27 │     val r = both(take(a),
+             ^ 'r' is never used
+
+Error at earlier_iteration_hints.ce:28:4
+27 │ val r = both(take(a),
+28 │     a.id)
+         ╘══╛ Cannot use moved values
+            | Moved on line 27
+
+Hint at earlier_iteration_hints.ce:33:1
+32 │ 
+33 │ nested: fun
+     ╘════╛ 'nested' is never used
+
+Hint at earlier_iteration_hints.ce:40:8
+39 │ {
+40 │     val t = take(a)
+             ^ 't' is never used
+
+Error at earlier_iteration_hints.ce:40:17
+39 │ {
+40 │     val t = take(a)
+                      ^ Cannot use moved values
+                      | Moved on line 45 in an earlier iteration
+
+Hint at earlier_iteration_hints.ce:45:7
+44 │ show(@a)
+45 │ val u = take(a)
+         ^ 'u' is never used
+
+[compilation failed]

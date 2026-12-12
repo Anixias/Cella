@@ -1,0 +1,26 @@
+mod test
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+Apply: trait
+{
+	keep[U]: fun(self, value: imm[U]) -> U
+	tagged[U]: fun(self, value: imm[U]) -> i32
+	cap[const N: usize]: fun(self) -> usize
+	other[const N: usize]: fun(self) -> usize
+}
+
+Point: rec impl Apply
+{
+	x: i32
+
+	keep[V: copy]: fun(self, value: V) -> V => value
+	tagged[V: Hash]: fun(self, value: imm[V]) -> i32 => 1
+	cap[const M: u8]: fun(self) -> usize => 3
+	other[M]: fun(self) -> usize => 4
+}
+
+main: fun -> i32 => 0

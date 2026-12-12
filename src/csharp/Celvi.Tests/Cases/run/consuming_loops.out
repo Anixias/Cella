@@ -1,0 +1,58 @@
+elements
+see 0
+see 1
+see 2
+use 0
+drop 0
+use 1
+drop 1
+use 2
+drop 2
+break
+use 10
+drop 10
+drop 11
+drop 12
+temporary
+use 20
+drop 20
+use 21
+drop 21
+use 22
+drop 22
+moved elements
+drop 30
+kept 30
+drop 31
+kept 31
+drop 32
+kept 32
+field
+use 40
+drop 40
+use 41
+drop 41
+use 42
+drop 42
+label 7
+return
+drop 50
+drop 51
+drop 52
+found 51
+generic
+drop 60
+drop 61
+drop 62
+seen 3
+copied
+0
+10
+20
+seen 3 of 3
+pointed
+1
+0
+1
+0
+[exit code 0]

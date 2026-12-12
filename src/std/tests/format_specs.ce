@@ -1,0 +1,18 @@
+﻿mod test
+
+use std.fmt.format
+use std.io.printLine
+use std.text.String
+
+main: fun
+{
+	printLine("decimal: {42} {42:d} {42:d5} {-42:d5} {123456:d3} {0:d3} {42:+} {42:+d5}")
+	printLine("hex: {255:x} {255:X} {255:x8} {255:#x} {255:#X4} {-255:#x4} {0:x}")
+	printLine("other: {5:b} {5:b8} {5:#b} {64:o} {64:#o}")
+	printLine("wide: {u128.maxValue} {i128.minValue} {u128.maxValue:x} {1u8:b140}")
+	printLine("fractions: {42:f} {42:f2} {-42:f0} {42:e} {1250:e1} {1350:e1} {1500000:E} {0:e2} {u128.maxValue:e5}")
+	printLine("[{42:>6}] [{42:<6}] [{42:^6}] [{42:^5}] [{42:*>6}] [{-42:>6d3}] [{42:é^6}] [{12345:>3}]")
+	printLine("[{"ab":>5}] [{"ab":<5}] [{"ab":^5}] [{"é":->4}] [{true:>6}] [{'x':^3}] [{String("hi"):.>6}]")
+	printLine("ignored: [{42:8}] [{42:08}] [{42:>}] [{42:.2}] [{42: d}] [{42:q5}] [{42:d5!}] [{"abc":q1}] [{42:>99999999999999999999}]")
+	printLine("format: {format(3.14159, "f2")} {format(255, "#x")} {format(@"text", "_^8")}")
+}

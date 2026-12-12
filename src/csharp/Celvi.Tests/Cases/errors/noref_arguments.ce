@@ -1,0 +1,13 @@
+mod test
+
+Copier[Element: copy]: rec
+{
+	value: Element
+}
+
+Holder[T]: rec
+{
+	other: Copier[T]
+}
+
+main: fun -> i32 => 0

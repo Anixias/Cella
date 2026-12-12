@@ -1,0 +1,56 @@
+argument
+  draw 1 2
+  show 1
+  next statement
+kept
+  2
+  3
+loop
+  show 10
+  drop 10
+  show 11
+  drop 11
+while
+  pass 0
+  drop 40
+  pass 1
+  drop 41
+  drop 42
+do
+  drop 51
+  drop 52
+break
+  show 60
+  drop 60
+  show 61
+  drop 61
+functions
+  show 90
+  drop 90
+  drop 91
+  91
+  yes
+  after
+  drop 7
+  after
+  picked 20
+  drop 20
+  picked 21
+  drop 21
+  drop 30
+  show 31
+  drop 31
+  drop 30
+literals
+  small 3
+  shorts 1 500
+  some 5
+  none
+  small 8
+  9
+  3
+end
+  drop 3
+  drop 2
+  drop 1
+[exit code 0]

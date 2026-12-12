@@ -1,0 +1,7 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+OverflowChecks = true
+
+[[ProjectReferences]]
+Path = 'lib/lib.celp'

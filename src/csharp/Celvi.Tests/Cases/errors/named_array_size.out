@@ -1,0 +1,6 @@
+Error at named_array_size.ce:6:25
+5 │ var count = 3
+6 │ var values: array[i32, count]
+                           ╘═══╛ 'count' is not a constant
+
+[compilation failed]

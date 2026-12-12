@@ -1,0 +1,41 @@
+Hint at parameter_name_clashes.ce:3:9
+2 │ 
+3 │ f[const N: usize]: fun(N: usize) -> usize => N
+            ^ 'N' doesn't match {camelCase}
+
+Error at parameter_name_clashes.ce:3:9
+2 │ 
+3 │ f[const N: usize]: fun(N: usize) -> usize => N
+            ^ 'N' is declared more than once
+
+Hint at parameter_name_clashes.ce:3:24
+2 │ 
+3 │ f[const N: usize]: fun(N: usize) -> usize => N
+                           ^ 'N' doesn't match {camelCase}
+
+Error at parameter_name_clashes.ce:3:24
+2 │ 
+3 │ f[const N: usize]: fun(N: usize) -> usize => N
+                           ^ 'N' is declared more than once
+
+Error at parameter_name_clashes.ce:5:3
+4 │ 
+5 │ g[T]: fun(T: i32) -> i32 => T
+      ^ 'T' is declared more than once
+
+Hint at parameter_name_clashes.ce:5:11
+4 │ 
+5 │ g[T]: fun(T: i32) -> i32 => T
+              ^ 'T' doesn't match {camelCase}
+
+Error at parameter_name_clashes.ce:5:11
+4 │ 
+5 │ g[T]: fun(T: i32) -> i32 => T
+              ^ 'T' is declared more than once
+
+Hint at parameter_name_clashes.ce:7:1
+6 │ 
+7 │ h[T]: fun(value: imm[T], count: i32) -> i32 => count
+    ^ 'h' is never used
+
+[compilation failed]

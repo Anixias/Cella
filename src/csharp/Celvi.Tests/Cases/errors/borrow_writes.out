@@ -1,0 +1,56 @@
+Hint at borrow_writes.ce:26:1
+25 │ 
+26 │ first: fun(point: ptr[Point]) -> imm[i32] => @make()
+     ╘═══╛ 'first' is never used
+
+Error at borrow_writes.ce:26:46
+25 │ 
+26 │ first: fun(point: ptr[Point]) -> imm[i32] => @make()
+                                                  ╘═════╛ Cannot return addresses of locals
+
+Error at borrow_writes.ce:32:20
+31 │ val r = @p
+32 │ val m: ptr[i32] = @r.x
+                       ╘══╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at borrow_writes.ce:35:20
+34 │ val v = 1
+35 │ val n: ptr[i32] = @v
+                       ╘╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Hint at borrow_writes.ce:38:1
+37 │ 
+38 │ moves: fun
+     ╘═══╛ 'moves' is never used
+
+Error at borrow_writes.ce:42:23
+41 │ val viewed = @buffer
+42 │ val copied: Buffer = *viewed
+                          ╘═════╛ Cannot move 'Buffer' values implicitly
+
+Hint at borrow_writes.ce:45:1
+44 │ 
+45 │ fields: fun
+     ╘════╛ 'fields' is never used
+
+Error at borrow_writes.ce:49:18
+48 │ val held = @holder
+49 │ val taken = own held.buffer
+                     ╘═════════╛ Cannot move through read-only pointers
+
+Error at borrow_writes.ce:56:2
+55 │ val r = @p
+56 │ r.x = 5
+     ╘═╛ Cannot write through read-only pointers
+
+Error at borrow_writes.ce:57:2
+56 │ r.x = 5
+57 │ r.x += 1
+     ╘═╛ Cannot write through read-only pointers
+
+Error at borrow_writes.ce:62:2
+61 │ val fixed = @a
+62 │ fixed = @b
+     ╘═══╛ Cannot reassign values
+
+[compilation failed]

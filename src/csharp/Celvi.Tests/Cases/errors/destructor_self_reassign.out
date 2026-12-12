@@ -1,0 +1,6 @@
+Error at destructor_self_reassign.ce:9:3
+8 │ {
+9 │     self = Holder(0)
+        ╘══╛ Cannot reassign 'self' in destructors
+
+[compilation failed]

@@ -1,0 +1,27 @@
+mod test
+
+Holds[T]: trait
+{
+	get: fun(own self) -> T
+}
+
+Counts: trait
+{
+	count: fun(own self) -> i32
+}
+
+Box[H: Holds[T]]: rec
+{
+	inner: H
+}
+
+Pair[A]: rec
+{
+	inner: A
+}
+
+Duo[A: Holds[T], B: Holds[U]]: rec
+{
+	first: A
+	second: B
+}

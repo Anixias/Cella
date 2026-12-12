@@ -1,0 +1,17 @@
+Hint at method_moves.ce:24:2
+23 │ 
+24 │ take: fun(mut self) -> Buffer => self.buffer
+     ╘══╛ 'take' is never used
+
+Error at method_moves.ce:24:35
+23 │ 
+24 │ take: fun(mut self) -> Buffer => self.buffer
+                                      ╘═════════╛ Cannot leave 'self' partly moved
+
+Error at method_moves.ce:31:2
+30 │ unit.release()
+31 │ unit.restore(2)
+     ╘══╛ Cannot use moved values
+        | Moved on line 30
+
+[compilation failed]

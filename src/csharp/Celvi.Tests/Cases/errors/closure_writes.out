@@ -1,0 +1,21 @@
+Hint at closure_writes.ce:10:1
+ 9 │ 
+10 │ watch: fun(limit: i32) -> i32 => call(fun -> i32
+     ╘═══╛ 'watch' is never used
+
+Error at closure_writes.ce:21:8
+20 │ {
+21 │     bump(@base)
+              ╘═══╛ Cannot convert type 'imm[i32]' to 'ptr[i32]'
+
+Error at closure_writes.ce:32:3
+31 │ {
+32 │     base = 5
+         ╘══╛ Cannot reassign values
+
+Error at closure_writes.ce:39:4
+38 │ {
+39 │     i += 1
+         ^ Cannot reassign read-only loop variables
+
+[compilation failed]

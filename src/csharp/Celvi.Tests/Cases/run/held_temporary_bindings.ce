@@ -1,0 +1,96 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+File: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("close %d\n", self.id)
+	}
+}
+
+Slot: own enum
+{
+	none
+	held(file: File)
+	pair(first: File, second: File)
+}
+
+Pair: own rec
+{
+	first: File
+	second: File
+}
+
+make: fun(id: i32) -> Slot
+{
+	printf("make %d\n", id)
+	ret Slot.held(File(id))
+}
+
+files: fun -> array[File, 2] => [File(1), File(2)]
+
+take: fun(file: File)
+{
+	printf("take %d\n", file.id)
+}
+
+temporaries: fun
+{
+	for @file in files()
+		printf("loop %d\n", file.id)
+
+	if make(3) is held(@file)
+		printf("is %d\n", file.id)
+
+	match make(4)
+	{
+		held(@file) => printf("match %d\n", file.id)
+		else => {}
+	}
+
+	val id = match make(5) { held(@file) => file.id, else => 0 }
+	printf("value %d\n", id)
+	for i in 0..2
+	{
+		if make(10 + i) is held(@file)
+			printf("pass %d\n", file.id)
+	}
+
+	printf("end of block\n")
+}
+
+mixed: fun
+{
+	val slot = Slot.pair(File(20), File(21))
+	match slot
+	{
+		pair(@first, val second) =>
+		{
+			take(second)
+			printf("still %d\n", first.id)
+		}
+		else => {}
+	}
+
+	val pair = Pair(File(22), File(23))
+	match pair
+	{
+		Pair(@first, val second) => take(second)
+	}
+
+	printf("end of mixed\n")
+}
+
+main: fun -> i32
+{
+	temporaries()
+	mixed()
+	ret 0
+}

@@ -1,0 +1,26 @@
+Hint at borrowed_declaration_moves.ce:42:1
+41 │ 
+42 │ typed: fun(texture: imm[Texture])
+     ╘═══╛ 'typed' is never used
+
+Error at borrowed_declaration_moves.ce:44:22
+43 │ {
+44 │     val same: Texture = *texture
+                             ╘══════╛ Cannot move 'Texture' values implicitly
+
+Hint at borrowed_declaration_moves.ce:47:1
+46 │ 
+47 │ taken: fun(texture: imm[Texture])
+     ╘═══╛ 'taken' is never used
+
+Error at borrowed_declaration_moves.ce:49:18
+48 │ {
+49 │     val moved = own *texture
+                         ╘══════╛ Cannot move through read-only pointers
+
+Hint at borrowed_declaration_moves.ce:52:1
+51 │ 
+52 │ reassigned: fun -> i32
+     ╘════════╛ 'reassigned' is never used
+
+[compilation failed]

@@ -1,0 +1,59 @@
+Hint at own_expressions.ce:43:6
+42 │ {
+43 │     var count = 6
+             ╘═══╛ 'count' is never changed
+
+Hint at own_expressions.ce:45:6
+44 │ val moved = count
+45 │ var other = 7
+         ╘═══╛ 'other' is never changed
+
+Hint at own_expressions.ce:47:6
+46 │ val wide: i64 = other
+47 │ var third = 8
+         ╘═══╛ 'third' is never changed
+
+Hint at own_expressions.ce:72:6
+71 │ 
+72 │ var next = Effect.owned(Buffer(15))
+         ╘══╛ 'next' is never changed
+
+Hint at own_expressions.ce:79:6
+78 │ 
+79 │ var e = Buffer(16)
+         ^ 'e' is never changed
+
+Hint at own_expressions.ce:81:6
+80 │ val f = e
+81 │ var g = Buffer(17)
+         ^ 'g' is never changed
+
+Hint at own_expressions.ce:83:6
+82 │ val wrapped = Holder(g, 18)
+83 │ var k = Buffer(19)
+         ^ 'k' is never changed
+
+Hint at own_expressions.ce:86:6
+85 │ 
+86 │ var status = 0
+         ╘════╛ 'status' is never changed
+
+6 7 8
+1 0
+drop 9
+10 12
+14
+drop 14
+15
+drop 15
+drop 19
+16 17 19 20
+drop 20
+drop 17
+drop 16
+drop 12
+drop 31
+drop 10
+drop 11
+drop 30
+[exit code 0]

@@ -1,0 +1,16 @@
+Error at lambda_type_messages.ce:21:6
+20 │ var c = Counter(fun -> i32 => a)
+21 │ c = Counter(fun -> i32 => a + 1)
+         ╘══════════════════════════╛ Cannot convert between different lambdas
+
+Error at lambda_type_messages.ce:28:6
+27 │ val a = 1
+28 │ ret first(fun -> i32 => a, fun -> i32 => a)
+         ╘═══╛ Cannot infer 'T' for 'first' from different lambdas
+
+Error at lambda_type_messages.ce:35:10
+34 │ val e = E.a
+35 │ val f = match e { a => fun -> i32 => a, b => fun -> i32 => a + 1 }
+             ╘═══╛ The arms of this match are different lambdas
+
+[compilation failed]

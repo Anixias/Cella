@@ -1,0 +1,115 @@
+mod test
+
+Token: own rec
+{
+	id: i32
+}
+
+Bag: own rec
+{
+	data: ptr[Token]
+	count: usize
+
+	in: op(own self) -> Taker => Taker(self.data, self.count, 0)
+}
+
+Taker: own rec
+{
+	data: ptr[Token]
+	count: usize
+	at: usize
+
+	for: op(mut self) -> bool => false
+
+	*: op(self) -> Token => own self.data[self.at - 1]
+}
+
+Spent: own rec
+{
+	data: ptr[Token]
+
+	for: op(own self) -> bool => false
+
+	*: op(own self) -> Token => own self.data[0]
+}
+
+Twice: own rec
+{
+	in: op(own self) -> Spent => Spent(null)
+
+	in: op(own self) -> Spent => Spent(null)
+}
+
+used: fun(bag: Bag) -> usize
+{
+	for token in bag
+		cont
+
+	ret bag.count
+}
+
+repeated: fun(bag: Bag)
+{
+	for i in 0..2
+	{
+		for token in bag
+			cont
+	}
+}
+
+pointed: fun(bag: ptr[Bag])
+{
+	for token in *bag
+		cont
+}
+
+borrowed: fun(bag: Bag)
+{
+	for @token in bag
+		cont
+}
+
+Reading: own rec
+{
+	data: ptr[Token]
+	count: usize
+
+	in: op(self) -> Reader => Reader(self.data)
+
+	in: op(own self) -> Taker => Taker(self.data, self.count, 0)
+}
+
+Reader: rec
+{
+	data: imm[Token]
+
+	for: op(mut self) -> bool => false
+
+	*: op(self) -> imm[Token] => self.data
+}
+
+Room: own rec
+{
+	reading: Reading
+
+	drop: op
+	{
+	}
+}
+
+lent: fun(reading: ptr[Reading])
+{
+	for token in *reading
+		cont
+}
+
+held: fun(room: Room)
+{
+	for @token in room.reading
+		cont
+
+	for token in room.reading
+		cont
+}
+
+main: fun -> i32 => 0

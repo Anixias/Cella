@@ -1,0 +1,28 @@
+mod test
+
+use game.*
+
+addOne: fun(value: ptr[i32])
+{
+	*value += 1
+}
+
+pointers: fun(handle: Handle)
+{
+	handle.value = 1
+	*handle = Target(2)
+}
+
+grids: fun(grid: Grid)
+{
+	grid[0, 1] = 1
+	grid[1, 0] += 1
+	addOne(@grid[1, 1])
+}
+
+boards: fun(board: Board)
+{
+	board[1] = 2
+}
+
+main: fun -> i32 => 0

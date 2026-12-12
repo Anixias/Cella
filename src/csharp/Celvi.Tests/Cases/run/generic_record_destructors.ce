@@ -1,0 +1,48 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d ", self.id)
+	}
+}
+
+consume: fun(token: Token)
+{
+	printf("consume %d ", token.id)
+}
+
+Guard[T]: own rec
+{
+	value: T
+	label: Token
+
+	drop: op
+	{
+		consume(self.label)
+	}
+}
+
+Inventory: own rec
+{
+	main: Guard[Token]
+	spare: Guard[i32]
+
+	combine: fun(self, other: imm[Guard[Token]]) -> i32 => self.main.value.id + other.value.id
+}
+
+main: fun -> i32
+{
+	val inventory = Inventory(Guard[Token](Token(1), Token(2)), Guard[i32](3, Token(4)))
+	val other = Guard[Token](Token(6), Token(7))
+	printf("%d %zu | ", inventory.combine(@other), sizeOf(Guard[i64]))
+	ret 0
+}

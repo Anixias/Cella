@@ -1,0 +1,25 @@
+mod test
+
+Box[T]: own rec
+{
+	value: T
+
+	drop: op
+	{
+		val next = Box[ptr[T]](null)
+	}
+}
+
+Cell[T]: own rec
+{
+	value: ptr[T]
+
+	drop: op
+	{
+		val next = deeper(@self)
+	}
+}
+
+deeper[T]: fun(c: imm[Cell[T]]) -> Cell[ptr[T]] => Cell[ptr[T]](null)
+
+main: fun -> i32 => 0

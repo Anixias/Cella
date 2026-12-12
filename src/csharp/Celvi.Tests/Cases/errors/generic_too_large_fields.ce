@@ -1,0 +1,22 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Ring[T, const N: usize]: rec
+{
+	items: array[T, N]
+}
+
+Wrap[T]: rec
+{
+	inner: Ring[T, 4611686018427387904]
+}
+
+main: fun -> i32
+{
+	printf("%zu\n", sizeOf(Wrap[u64]))
+	ret 0
+}

@@ -1,0 +1,20 @@
+mod test
+
+takeInt: fun(x: i32) {}
+apply[F: fun[ptr[i32]]]: fun(f: F, x: ptr[i32]) => f(x)
+take: fun(x: i32) {}
+
+ext
+{
+	puts: fun(text: cstr) -> i32
+}
+
+main: fun -> i32
+{
+	var v = 1
+	apply(takeInt, @v)
+	take("hello")
+	val s: str = "hello"
+	puts(s)
+	ret 0
+}

@@ -1,0 +1,31 @@
+﻿mod std.cmp
+
+Ordering: pub enum
+{
+	less = -1
+	equal = 0
+	greater = 1
+}
+
+Ord: pub trait req Eq
+{
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
+	
+	<: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { less => true, else => false }
+	
+	<=: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { greater => false, else => true }
+	
+	>: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { greater => true, else => false }
+	
+	>=: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { less => false, else => true }
+	
+	==: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { equal => true, else => false }
+	
+	!=: op(left: Self, right: Self) -> bool =>
+		match compare(@left, @right) { equal => false, else => true }
+}

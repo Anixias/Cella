@@ -1,0 +1,24 @@
+mod test
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+
+	empty: fun -> Option[T] => Option[T].none
+}
+
+uses: fun
+{
+	val bare: Option = Option[i32].none
+	val unknown = Option.none
+	val tooMany = Option.some(1, 2)
+	val missing = Option.nothing
+	val statics = Option.empty()
+	val arguments = Option[i32, i64].none
+	val converted: Option[i32] = Option.some(true)
+	val payload = Option[i32].some(true)
+	val cast = Option(1)
+}
+
+main: fun -> i32 => 0

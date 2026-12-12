@@ -1,0 +1,77 @@
+Error at variadic_declarations.ce:25:14
+24 │ 
+25 │ +: op(self, ...rest: View[i32]) -> i32 => 0
+                 ╘═╛ Cannot take variadic parameters in operators
+
+Error at variadic_declarations.ce:25:17
+24 │ 
+25 │ +: op(self, ...rest: View[i32]) -> i32 => 0
+                    ╘══╛ Cannot take parameters in '+' operators with 'self'
+
+Error at variadic_declarations.ce:30:26
+29 │ {
+30 │     format: fun(text: cstr, ...values: View[i32]) -> i32
+                                 ╘══════════════════╛ Cannot take typed variadic parameters in 'ext' functions
+                                                    | Did you mean '...'?
+
+Error at variadic_declarations.ce:31:15
+30 │ format: fun(text: cstr, ...values: View[i32]) -> i32
+31 │ counted: fun(...values: View[i32], count: i32)
+                  ╘══════════════════╛ Cannot take typed variadic parameters in 'ext' functions
+
+Error at variadic_declarations.ce:32:13
+31 │ counted: fun(...values: View[i32], count: i32)
+32 │ alone: fun(...values: View[i32])
+                ╘══════════════════╛ Cannot take typed variadic parameters in 'ext' functions
+
+Error at variadic_declarations.ce:44:2
+43 │ 
+44 │ put: fun(self, values: View[i32]) -> usize => values.length
+     ╘═╛ 'put' doesn't match 'Sink.put'
+
+Error at variadic_declarations.ce:47:23
+46 │ 
+47 │ plain: fun(...values: i32) {}
+                           ╘═╛ 'i32' doesn't meet 'new(imm[T], usize)'
+
+Error at variadic_declarations.ce:48:34
+47 │ plain: fun(...values: i32) {}
+48 │ after: fun(...values: View[i32], last: i32) {}
+                                      ╘══╛ Cannot take parameters after variadic parameters
+
+Error at variadic_declarations.ce:49:35
+48 │ after: fun(...values: View[i32], last: i32) {}
+49 │ both: fun(...first: View[i32], ...second: View[i32]) {}
+                                       ╘════╛ Cannot take parameters after variadic parameters
+
+Error at variadic_declarations.ce:50:11
+49 │ both: fun(...first: View[i32], ...second: View[i32]) {}
+50 │ owns: fun(own ...values: View[i32]) {}
+               ╘═╛ 'own' is a keyword
+
+Error at variadic_declarations.ce:51:23
+50 │ owns: fun(own ...values: View[i32]) {}
+51 │ bytes: fun(...values: Bytes) {}
+                           ╘═══╛ 'Bytes' meets 'new(imm[T], usize)' more than once
+
+Error at variadic_declarations.ce:52:18
+51 │ bytes: fun(...values: Bytes) {}
+52 │ compare: ext fun(...values: View[i32]) -> i32 => 0
+                      ╘═╛ Cannot take variadic parameters in 'ext' functions
+
+Hint at variadic_declarations.ce:53:1
+52 │ compare: ext fun(...values: View[i32]) -> i32 => 0
+53 │ same: fun(values: View[i32]) {}
+     ╘══╛ 'same' is never used
+
+Hint at variadic_declarations.ce:54:1
+53 │ same: fun(values: View[i32]) {}
+54 │ same: fun(...values: View[i32]) {}
+     ╘══╛ 'same' is never used
+
+Error at variadic_declarations.ce:56:1
+55 │ 
+56 │ main: fun(...args: View[str]) -> i32 => 0
+     ╘══╛ 'main' must take no parameters, 'ptr[str]' and 'usize', or one parameter that meets 'new(ptr[str], usize)'
+
+[compilation failed]

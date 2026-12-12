@@ -1,0 +1,131 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Token: rec
+{
+	value: imm[i32]
+	index: usize
+}
+
+Lexer: rec
+{
+	items: imm[array[i32, 6]]
+	offset: usize
+
+	next: fun(mut self) -> Token
+	{
+		val token = Token(@(*self.items)[self.offset], self.offset)
+		self.offset += 1
+		ret token
+	}
+}
+
+Parser: rec
+{
+	lexer: Lexer
+	current: Token
+
+	new: op(lexer: Lexer)
+	{
+		self.lexer = lexer
+		self.current = self.lexer.next()
+	}
+
+	advance: fun(mut self) -> Token
+	{
+		val previous = self.current
+		self.current = self.lexer.next()
+		ret previous
+	}
+}
+
+Window: enum
+{
+	whole(items: imm[array[i32, 6]])
+	from(items: imm[array[i32, 6]], start: usize)
+
+	first: fun(mut self) -> imm[i32] => match self
+	{
+		whole(val items) => @(*items)[0]
+		from(val items, val start) => @(*items)[start]
+	}
+
+	step: fun(mut self) -> imm[i32]
+	{
+		match self
+		{
+			from(val items, @start) =>
+			{
+				*start += 1
+				ret @(*items)[*start - 1]
+			}
+			whole(val items) => ret @(*items)[0]
+		}
+	}
+}
+
+Guard: own rec
+{
+	drop: op
+	{
+	}
+}
+
+Counter: own rec
+{
+	items: imm[array[i32, 6]]
+	count: i32
+	guard: Guard
+
+	countRef: fun(mut self) -> ptr[i32] => @self.count
+}
+
+first: fun(lexer: ptr[Lexer]) -> Token => lexer.next()
+
+firstToken: fun(items: ptr[array[i32, 6]]) -> Token
+{
+	var lexer = Lexer(items, 0)
+	ret lexer.next()
+}
+
+viaHelper: fun(items: ptr[array[i32, 6]]) -> Token
+{
+	var lexer = Lexer(items, 1)
+	ret first(@lexer)
+}
+
+main: fun -> i32
+{
+	var items = [10, 20, 30, 40, 50, 60]
+	var lexer = Lexer(@items, 0)
+	val a = lexer.next()
+	val b = lexer.next()
+
+	var kept: Token = a
+	var shown: imm[i32] = a.value
+	var stepped: imm[i32] = a.value
+	{
+		var inner = Lexer(@items, 4)
+		kept = inner.next()
+		var window = Window.from(@items, 5)
+		shown = window.first()
+		var cursor = Window.from(@items, 2)
+		cursor.step()
+		stepped = cursor.step()
+	}
+
+	var parser = Parser(Lexer(@items, 2))
+	val c = parser.advance()
+	val d = parser.advance()
+	printf("%d %d %d %d %d %d %d ", (*a.value), (*b.value), (*kept.value), (*shown), (*stepped), (*c.value), (*d.value))
+
+	var counter = Counter(@items, 7, Guard())
+	val count = counter.countRef()
+	*count += 1
+	printf("%d %d %d\n", (*firstToken(@items).value), (*viaHelper(@items).value), counter.count)
+	ret 0
+}

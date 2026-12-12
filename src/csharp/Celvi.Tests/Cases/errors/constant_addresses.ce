@@ -1,0 +1,24 @@
+mod test
+
+Pair: rec
+{
+	a: i32
+	b: i32
+}
+
+limit: const i32 = 4
+
+main: fun -> i32
+{
+	const local = 3
+	const pair = Pair(1, 2)
+	*@limit = 5
+	*@local = 6
+	*@pair.a = 9
+	atomic *@limit += 1
+	atomic release *@local = 2
+	val swapped = atomic *@limit == 4 = 5
+	val read = *@limit
+	atomic *@5 += 1
+	ret 0
+}

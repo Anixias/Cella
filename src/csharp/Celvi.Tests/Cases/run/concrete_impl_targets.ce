@@ -1,0 +1,82 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+Tag: trait
+{
+	tag: fun(self) -> i32
+}
+
+Point: rec
+{
+	x: i32
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+Pair[A, B]: rec
+{
+	first: A
+	second: B
+}
+
+i32: impl Hash
+{
+	hash: fun(self) -> u64 => u64(self)
+}
+
+Box[i32]: impl Show
+{
+	show: fun(self) -> i32 => i32(sizeOf(i32)) + self.value
+}
+
+Box[f64]: impl Show
+{
+	show: fun(self) -> i32 => 100
+}
+
+Box[K: Hash]: impl Tag
+{
+	tag: fun(self) -> i32 => 7
+}
+
+Pair[T, Point]: impl Show
+{
+	show: fun(self) -> i32 => self.second.x * 10
+}
+
+Pair[i32, i32]: impl
+{
+	sum: fun(self) -> i32 => self.first + self.second
+}
+
+total[T: Show]: fun(value: imm[T]) -> i32 => value.show()
+
+viaDyn: fun(value: imm[dyn[Show]]) -> i32 => value.show()
+
+main: fun -> i32
+{
+	val small = Box(5)
+	val wide = Box(2.5)
+	val p = Pair(1.5, Point(4))
+	val q = Pair(2, 3)
+	printf("%d %d %d %d\n", small.show(), wide.show(), total(@small), viaDyn(@wide))
+	printf("%d %d %d %d %d\n", p.show(), total(@p), viaDyn(@p), q.sum(), Box(3).tag())
+	ret 0
+}

@@ -1,0 +1,175 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Token: rec
+{
+	text: str
+	rest: str
+}
+
+Tally: rec
+{
+	count: ptr[i32]
+	step: i32
+}
+
+Slot: enum
+{
+	empty
+	held(text: str)
+}
+
+Label: rec
+{
+	text: str
+
+	new: op(text: str)
+	{
+		self.text = text
+	}
+}
+
+Scope: own rec
+{
+	depth: ptr[i32]
+
+	new: op(depth: ptr[i32])
+	{
+		*depth += 1
+		self.depth = depth
+	}
+
+	drop: op
+	{
+		*self.depth -= 1
+	}
+}
+
+first: fun(token: Token) -> str => token.text
+
+swap: fun(token: ptr[Token])
+{
+	val text = token.text
+	token.text = token.rest
+	token.rest = text
+}
+
+rebuild: fun(token: ptr[Token])
+{
+	*token = Token(token.rest, token.text)
+}
+
+restore: fun(token: ptr[Token])
+{
+	val saved = token.text
+	*token = Token("x", "y")
+	token.text = saved
+}
+
+refill: fun(token: ptr[Token])
+{
+	token.rest = first((*token))
+}
+
+shift: fun(words: ptr[array[str, 3]])
+{
+	(*words)[0] = (*words)[1]
+	(*words)[1] = "new"
+}
+
+clear: fun(slot: ptr[Slot])
+{
+	match *slot
+	{
+		held(@text) => *text = "cleared"
+		empty => {}
+	}
+}
+
+attach: fun(token: Token, other: str) -> Token
+{
+	token.text = other
+	ret token
+}
+
+bump: fun(tally: Tally)
+{
+	*tally.count += tally.step
+}
+
+measure: fun(other: str) -> i32
+{
+	var token = Token("a", "b")
+	val target = @token
+	target.text = other
+	ret i32(token.text.byteLength)
+}
+
+show: fun(text: str)
+{
+	printf("%.*s ", i32(text.byteLength), text.data)
+}
+
+main: fun -> i32
+{
+	var token = Token("a", "b")
+	swap(@token)
+	show(token.text)
+	rebuild(@token)
+	show(token.text)
+
+	var saved = Token("c", "d")
+	restore(@saved)
+	refill(@saved)
+	show(saved.rest)
+
+	var words: array[str, 3] = ["x", "y", "z"]
+	shift(@words)
+	show(words[0])
+	show(words[1])
+
+	var slot = Slot.held("full")
+	clear(@slot)
+	match slot
+	{
+		held(val text) => show(text)
+		empty => {}
+	}
+
+	show(attach(Token("e", "f"), "other").text)
+	show(Label("label").text)
+
+	var count = 1
+	val tally = Tally(@count, 4)
+	bump(tally)
+
+	var depth = 0
+	{
+		val scope = Scope(@depth)
+		printf("%d ", depth)
+	}
+
+	var buffer = Buffer(7)
+	val view = @buffer
+	var steps = 0
+	var plain = Tally(@steps, 0)
+	plain.step = view.id
+	val moved = buffer
+	*plain.count += plain.step
+
+	printf("%d %d %d %d\n", count, depth, steps, measure("four"))
+	ret 0
+}

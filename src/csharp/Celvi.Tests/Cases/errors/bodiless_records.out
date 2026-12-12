@@ -1,0 +1,6 @@
+Error at bodiless_records.ce:15:22
+14 │ 
+15 │ Bad: rec impl Marker x
+                          ^ Expected '+'
+
+[compilation failed]

@@ -1,0 +1,14 @@
+size 3
+drop 4
+take 4
+read 1 2
+end of block
+drop 3
+drop 2
+drop 1
+pass 10
+drop 10
+pass 11
+drop 11
+total 9
+[exit code 0]

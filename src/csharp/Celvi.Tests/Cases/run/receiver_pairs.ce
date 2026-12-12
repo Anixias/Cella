@@ -1,0 +1,70 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Slots: trait
+{
+	slot: fun(self, i: usize) -> imm[i32]
+	slot: fun(mut self, i: usize) -> ptr[i32]
+}
+
+Grid[T: copy]: rec
+{
+	cells: array[T, 3]
+
+	at: fun(self, i: usize) -> imm[T] => @self.cells[i]
+	at: fun(mut self, i: usize) -> ptr[T] => @self.cells[i]
+
+	name: fun(self) -> i32 => 1
+	name: fun(mut self) -> i32 => 2
+
+	visit[F: fun[T -> i32]]: fun(self, f: F) -> i32 => f(self.cells[0])
+	visit[F: fun[T -> i32]]: fun(mut self, f: F) -> i32 => f(self.cells[0]) + 100
+}
+
+Bag: rec impl Slots
+{
+	items: array[i32, 2]
+
+	slot: fun(self, i: usize) -> imm[i32] => @self.items[i]
+	slot: fun(mut self, i: usize) -> ptr[i32] => @self.items[i]
+}
+
+read[T]: fun(grid: imm[Grid[i32]]) -> i32 => grid.name()
+
+fill[T: Slots]: fun(slots: ptr[T])
+{
+	*slots.slot(0) = 8
+}
+
+peek[T: Slots]: fun(slots: imm[T]) -> i32 => *slots.slot(0)
+
+viaDyn: fun(slots: ptr[dyn[Slots]]) -> i32
+{
+	*slots.slot(1) += 5
+	ret *slots.slot(1)
+}
+
+seenDyn: fun(slots: imm[dyn[Slots]]) -> i32 => *slots.slot(1)
+
+main: fun -> i32
+{
+	var grid = Grid[i32]([1, 2, 3])
+	val fixed = Grid[i32]([4, 5, 6])
+	*grid.at(1) = 20
+	printf("%d %d\n", *grid.at(1), *fixed.at(1))
+	printf("%d %d %d %d\n", grid.name(), fixed.name(), read[i32](@grid), Grid[i32]([0, 0, 0]).name())
+	printf("%d %d\n", grid.visit(fun(x) => x + 1), fixed.visit(fun(x) => x + 1))
+
+	val writer = @grid
+	*writer.at(2) = 30
+	printf("%d %d\n", grid.cells[2], writer.name())
+
+	var bag = Bag([1, 2])
+	fill(@bag)
+	printf("%d %d %d\n", peek(@bag), viaDyn(@bag), seenDyn(@bag))
+	ret 0
+}

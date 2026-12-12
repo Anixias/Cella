@@ -1,0 +1,28 @@
+mod test
+
+ext
+{
+	printf: pvt fun(format: cstr, ...) -> i32
+}
+
+Measure: pvt trait
+{
+	size: fun(self) -> i32
+	double: fun(self) -> i32 => self.size() * 2
+}
+
+Box: pvt rec impl Measure
+{
+	side: i32
+
+	size: fun(self) -> i32 => self.side
+}
+
+total: pvt fun(value: imm[dyn[Measure]]) -> i32 => value.double()
+
+main: fun -> i32
+{
+	val box = Box(4)
+	printf("%d %d\n", total(@box), other())
+	ret 0
+}

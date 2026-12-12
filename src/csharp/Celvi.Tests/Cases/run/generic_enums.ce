@@ -1,0 +1,85 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+}
+
+Result[T, E]: enum(u8)
+{
+	ok(value: T) = 1
+	err(error: E) = 0
+}
+
+Marker[T]: enum
+{
+	first
+	second
+}
+
+seven: const Option[i32] = Option.some(7)
+nothing: const Option[i32] = Option.none
+pairs: const array[Option[i16], 2] = [Option.some(3), Option.none]
+unwrapped: const i32 = match seven { some(val v) => v, none => 0 }
+
+read: fun(o: Option[i32]) -> i32 => match o { some(val v) => v, none => -1 }
+readQualified: fun(o: Option[i32]) -> i32 => match o { Option.some(val v) => v * 10, Option.none => 0 }
+
+half: fun(n: i32) -> Result[i32, cstr]
+{
+	if n % 2 != 0
+		ret Result.err("odd")
+
+	ret Result.ok(n / 2)
+}
+
+describe: fun(r: Result[i32, cstr])
+{
+	match r
+	{
+		ok(val v) => printf("ok(%d) ", v)
+		err(val e) => printf("err(%s) ", e)
+	}
+}
+
+depth: fun(o: Option[Option[i32]]) -> i32
+{
+	match o
+	{
+		some(val inner) => ret match inner { some(val v) => v, none => -2 }
+		none => ret -1
+	}
+}
+
+main: fun -> i32
+{
+	val a = Option[i32].some(5)
+	val b = Option.some(6)
+	val c: Option[i32] = Option.none
+	var zeroed: Option[i32]
+	printf("%d %d %d %d %d %d %d\n", read(a), read(b), read(c), read(zeroed), read(seven), read(nothing),
+		readQualified(b))
+
+	val wide: Option[i64] = Option.some(9)
+	if wide is some(val v) && v > 5
+		printf("wide %lld\n", v)
+
+	describe(half(10))
+	describe(half(3))
+	printf("\n")
+
+	printf("%d %d %d\n", depth(Option.some(Option.some(4))), depth(Option.some(Option[i32].none)),
+		depth(Option[Option[i32]].none))
+	printf("%d %d %d\n", i32(match pairs[0] { some(val v) => v, none => 0 }), i32(pairs[1] is none), unwrapped)
+
+	val m = Marker[u8].second
+	printf("%d %d %d\n", i32(m == Marker[u8].second), i32(m), i32(Marker[u8](0) == Marker[u8].first))
+	printf("%d %d %d\n", i32(sizeOf(Option[i32])), i32(sizeOf(Option[i64])), i32(sizeOf(Result[i8, i64])))
+	ret 0
+}

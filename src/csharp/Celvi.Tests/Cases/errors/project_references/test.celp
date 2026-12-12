@@ -1,0 +1,11 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+
+[[ProjectReferences]]
+Path = 'missing/missing.celp'
+
+[[ProjectReferences]]
+Path = 'lib'
+
+[[ProjectReferences]]
+Path = 'lib/lib.ce'

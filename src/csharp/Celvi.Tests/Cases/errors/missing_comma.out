@@ -1,0 +1,13 @@
+Error at missing_comma.ce:10:12
+ 9 │ {
+10 │     ret add(1 2)
+                   ^ Expected ',' or ')'
+                   | To match the '(' on line 10
+
+Error at missing_comma.ce:16:15
+15 │ var values: array[i32, 2]
+16 │ ret values[0 1]
+                  ^ Expected ',' or ']'
+                  | To match the '[' on line 16
+
+[compilation failed]

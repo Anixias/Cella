@@ -1,0 +1,18 @@
+Error at erased_call_arguments.ce:30:8
+29 │ take(a)
+30 │ show(@a)
+           ^ Cannot use moved values
+           | Moved on line 29
+
+Error at erased_call_arguments.ce:32:8
+31 │ val x: i32
+32 │ trace(x)
+           ^ Cannot use uninitialized values
+
+Error at erased_call_arguments.ce:36:6
+35 │ trace(consume(b))
+36 │ ret b.id
+         ╘══╛ Cannot use moved values
+            | Moved on line 35
+
+[compilation failed]

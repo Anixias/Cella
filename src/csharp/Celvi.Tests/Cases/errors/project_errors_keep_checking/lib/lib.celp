@@ -1,0 +1,3 @@
+OutputType = "StaticLibrary"
+StandardLibrary = "None"
+CelviVersion = "99.0.0"

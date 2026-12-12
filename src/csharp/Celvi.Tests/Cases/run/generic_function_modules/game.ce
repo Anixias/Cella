@@ -1,0 +1,12 @@
+mod game
+
+Counter[T]: rec
+{
+	value: T
+
+	count[U]: fun(extra: U) -> i32 => helper()
+}
+
+helper: mod fun -> i32 => 9
+
+make[T]: fun(value: T) -> Counter[T] => Counter(value)

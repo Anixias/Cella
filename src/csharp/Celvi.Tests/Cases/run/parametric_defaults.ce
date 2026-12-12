@@ -1,0 +1,34 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+base: const usize = 100
+
+measure[T]: fun(x: T, extra: usize = sizeOf(T)) -> usize => extra
+
+offset[T]: fun(x: T, extra: usize = sizeOf(T) + base) -> usize => extra
+
+count[const N: usize]: fun(extra: usize = N) -> usize => extra
+
+layout[T, const N: usize]: fun(x: T, extra: usize = N * sizeOf(T) + alignOf(T)) -> usize => extra
+
+forward[U]: fun(u: U) -> usize => offset(u)
+
+relay[const M: usize]: fun -> usize => count[M]()
+
+Box[T]: rec
+{
+	value: T
+
+	size: fun(self, extra: usize = sizeOf(T)) -> usize => extra
+}
+
+main: fun -> i32
+{
+	printf("%zu %zu %zu %zu\n", measure(1), measure(2.0), count[3](), layout[i16, 4](5))
+	printf("%zu %zu %zu %zu\n", forward(1i64), relay[7](), Box(1i16).size(), offset(1u8, 3))
+	ret 0
+}

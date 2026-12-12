@@ -1,0 +1,158 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Match: trait
+{
+	matches: fun(self, other: imm[Self]) -> bool
+}
+
+i32: impl Match
+{
+	matches: fun(self, other: imm[i32]) -> bool => self == *other
+}
+
+i64: impl Match
+{
+	matches: fun(self, other: imm[i64]) -> bool => self == *other
+}
+
+Shows[Q]: trait
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
+}
+
+[T]: impl Shows[T]
+{
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
+}
+
+Holder[T]: rec
+{
+	value: T
+}
+
+Holder[T]: impl Shows[T]
+{
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self.value)
+}
+
+Code: rec
+{
+	high: i32
+	low: i32
+}
+
+Code: impl Shows[i64]
+{
+	show[F: fun[imm[i64] -> bool]]: fun(self, check: F) -> bool
+	{
+		val combined = i64(self.high) * 100 + i64(self.low)
+		ret check(@combined)
+	}
+}
+
+Pair[T]: rec
+{
+	first: T
+	second: T
+}
+
+Pair[T: Shows[Q: Match]]: impl
+{
+	contains: fun(self, value: imm[Q]) -> bool
+	{
+		val test = fun(item: imm[Q]) -> bool => item.matches(value)
+		ret self.first.show(test) || self.second.show(test)
+	}
+
+	count[F: copy + fun[imm[Q] -> bool]]: fun(self, test: F) -> i32
+	{
+		var found = 0
+		if self.first.show(test)
+			found += 1
+
+		if self.second.show(test)
+			found += 1
+
+		ret found
+	}
+
+	containsBoth: fun(self, a: imm[Q], b: imm[Q]) -> bool => self.contains(a) && self.contains(b)
+}
+
+Map[K, V]: rec
+{
+	key: K
+	value: V
+}
+
+Map[Holder[S: Shows[Q: Match]], V]: impl
+{
+	keyHas: fun(self, value: imm[Q]) -> bool => self.key.value.show(fun(item: imm[Q]) -> bool => item.matches(value))
+}
+
+Pair[T: Shows[Item]]: impl
+{
+	any[F: copy + fun[imm[Item] -> bool]]: fun(self, test: F) -> bool => self.first.show(test) || self.second.show(test)
+}
+
+hasFour[X: Shows[i32]]: fun(pair: imm[Pair[X]]) -> bool
+{
+	val four = 4
+	ret pair.contains(@four)
+}
+
+main: fun -> i32
+{
+	val plain = Pair(3, 4)
+	{
+		val temporary1 = 4
+		val temporary2 = 5
+		printf("%d %d\n", plain.contains(@temporary1), plain.contains(@temporary2))
+	}
+
+	val held = Pair(Holder(7), Holder(8))
+	val eight = 8
+	{
+		val temporary3 = 7
+		val temporary4 = 9
+		printf("%d %d %d\n", held.contains(@temporary3), held.contains(@eight), held.contains(@temporary4))
+	}
+
+	val wide = Pair[i64](5, 9)
+	{
+		val temporary5 = 9i64
+		val temporary6 = 6i64
+		printf("%d %d\n", wide.contains(@temporary5), wide.contains(@temporary6))
+	}
+
+	val codes = Pair(Code(1, 2), Code(3, 4))
+	{
+		val temporary7 = 102i64
+		val temporary8 = 304i64
+		printf("%d %d\n", codes.contains(@temporary7), codes.contains(@temporary8))
+	}
+	printf("%d\n", codes.count(fun(value: imm[i64]) -> bool => *value > 200))
+
+	printf("%d %d\n", hasFour(@plain), hasFour(@held))
+	{
+		val temporary9 = 7
+		val temporary10 = 8
+		val temporary11 = 7
+		val temporary12 = 9
+		printf("%d %d\n", held.containsBoth(@temporary9, @temporary10), held.containsBoth(@temporary11, @temporary12))
+	}
+
+	val map = Map(Holder(Holder(5)), true)
+	{
+		val temporary13 = 5
+		val temporary14 = 6
+		printf("%d %d\n", map.keyHas(@temporary13), map.keyHas(@temporary14))
+	}
+	printf("%d %d\n", plain.any(fun(value: imm[i32]) -> bool => *value > 3), plain.any(fun(value: imm[i32]) -> bool => *value > 9))
+	ret 0
+}

@@ -1,0 +1,58 @@
+Error at ext_signature_destructors.ce:26:20
+25 │ {
+26 │     onBuffer: ext fun[Buffer -> i32]
+                           ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:32:20
+31 │ {
+32 │     show: fun(buffer: Buffer) -> i32
+                           ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:33:20
+32 │ show: fun(buffer: Buffer) -> i32
+33 │ keep: fun(buffer: Buffer)
+                       ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:34:15
+33 │ keep: fun(buffer: Buffer)
+34 │ make: fun -> Buffer
+                  ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:35:20
+34 │ make: fun -> Buffer
+35 │ hold: fun(holder: Holder)
+                       ╘════╛ Cannot use types with destructors in 'ext' signatures
+                            | 'Holder' contains 'Buffer'
+
+Error at ext_signature_destructors.ce:36:20
+35 │ hold: fun(holder: Holder)
+36 │ send: fun(packet: Packet)
+                       ╘════╛ Cannot use types with destructors in 'ext' signatures
+                            | 'Packet' contains 'Buffer'
+
+Error at ext_signature_destructors.ce:37:20
+36 │ send: fun(packet: Packet)
+37 │ all: fun(buffers: array[Buffer, 2])
+                       ╘══════════════╛ Cannot use 'array[Buffer, 2]' in 'ext' signatures
+
+Error at ext_signature_destructors.ce:38:34
+37 │ all: fun(buffers: array[Buffer, 2])
+38 │ register: fun(callback: ext fun[Buffer -> i32])
+                                     ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:42:23
+41 │ 
+42 │ echo: ext fun(buffer: Buffer) -> Buffer => buffer
+                           ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:42:34
+41 │ 
+42 │ echo: ext fun(buffer: Buffer) -> Buffer => buffer
+                                      ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+Error at ext_signature_destructors.ce:43:24
+42 │ echo: ext fun(buffer: Buffer) -> Buffer => buffer
+43 │ forward[F: fun[ext fun[Buffer]]]: fun(callback: F) {}
+                            ╘════╛ Cannot use types with destructors in 'ext' signatures
+
+[compilation failed]

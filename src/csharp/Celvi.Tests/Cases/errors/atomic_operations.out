@@ -1,0 +1,41 @@
+Error at atomic_operations.ce:13:12
+12 │ val p: ptr[i32] = @x
+13 │ atomic *p *= 2
+               ╘╛ Cannot use '*=' atomically
+
+Error at atomic_operations.ce:14:12
+13 │ atomic *p *= 2
+14 │ atomic *p <<= 1
+               ╘═╛ Cannot use '<<=' atomically
+
+Error at atomic_operations.ce:17:13
+16 │ val pf: ptr[bool] = @flag
+17 │ atomic *pf += true
+                ╘╛ Cannot use '+=' atomically on 'bool'
+
+Error at atomic_operations.ce:21:13
+20 │ val pa: ptr[ptr[i32]] = @address
+21 │ atomic *pa += 1
+                ╘╛ Cannot use '+=' atomically on 'ptr[i32]'
+
+Error at atomic_operations.ce:24:13
+23 │ val pc: ptr[Color] = @color
+24 │ atomic *pc |= Color.blue
+                ╘╛ Cannot use '|=' atomically on 'Color'
+
+Error at atomic_operations.ce:27:13
+26 │ val pr: ptr[f64] = @real
+27 │ atomic *pr &= 2.0
+                ╘╛ Cannot use '&=' atomically on 'f64'
+
+Error at atomic_operations.ce:28:14
+27 │ atomic *pr &= 2.0
+28 │ atomic *p = true
+                 ╘══╛ Cannot convert type 'bool' to 'i32'
+
+Error at atomic_operations.ce:29:29
+28 │ atomic *p = true
+29 │ val swapped = atomic *p == true = 2
+                                ╘══╛ Cannot convert type 'bool' to 'i32'
+
+[compilation failed]

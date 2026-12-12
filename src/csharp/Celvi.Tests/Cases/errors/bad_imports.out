@@ -1,0 +1,27 @@
+Error at bad_imports.ce:3:1
+2 │ 
+3 │ use
+    ╘═╛ Expected a module name
+
+Error at bad_imports.ce:4:13
+3 │ use
+4 │ use geometry.
+                ^ Expected a name, '[' or '*' after '.'
+
+Error at bad_imports.ce:6:1
+5 │ use geometry.[area
+6 │ use geometry.[area,]
+    ╘═╛ Expected ',' or ']'
+      | To match the '[' on line 5
+
+Error at bad_imports.ce:6:19
+5 │ use geometry.[area
+6 │ use geometry.[area,]
+                      ^ Cannot end lists with ','
+
+Error at bad_imports.ce:7:14
+6 │ use geometry.[area,]
+7 │ use geometry.4
+                 ^ Expected a name, '[' or '*'
+
+[compilation failed]

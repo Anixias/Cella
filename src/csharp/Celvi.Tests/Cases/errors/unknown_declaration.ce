@@ -1,0 +1,18 @@
+mod test
+
+counter: static i32 = 0
+
+Shape: struct
+{
+	sides: i32
+}
+
+ext
+{
+	puts: fun(text: cstr) -> i32
+}
+
+main: fun -> i32
+{
+	ret puts("hi")
+}

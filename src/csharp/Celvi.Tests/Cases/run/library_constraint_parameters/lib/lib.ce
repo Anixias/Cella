@@ -1,0 +1,52 @@
+mod lib
+
+Match: pub trait
+{
+	matches: fun(self, other: imm[Self]) -> bool
+}
+
+i32: impl Match
+{
+	matches: fun(self, other: imm[i32]) -> bool => self == *other
+}
+
+Shows[Q]: pub trait
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool
+}
+
+[T]: impl Shows[T]
+{
+	show[F: fun[imm[T] -> bool]]: fun(self, check: F) -> bool => check(@self)
+}
+
+Pair[T]: pub rec
+{
+	first: T
+	second: T
+}
+
+Pair[T: Shows[Q: Match]]: impl
+{
+	contains: fun(self, value: imm[Q]) -> bool
+	{
+		val test = fun(item: imm[Q]) -> bool => item.matches(value)
+		ret self.first.show(test) || self.second.show(test)
+	}
+}
+
+Holder[T]: pub rec
+{
+	value: T
+}
+
+Holder[T: Shows[Q]]: impl Shows[Q]
+{
+	show[F: fun[imm[Q] -> bool]]: fun(self, check: F) -> bool => self.value.show(check)
+}
+
+hasSeven: pub fun -> bool
+{
+	val seven = 7
+	ret Pair(7, 8).contains(@seven)
+}

@@ -1,0 +1,22 @@
+mod test
+
+Measure: pvt trait
+{
+	size: fun(self) -> i32
+	triple: fun(self) -> i32 => self.size() * 3
+}
+
+Line: pvt rec impl Measure
+{
+	length: i32
+
+	size: fun(self) -> i32 => self.length + 1
+}
+
+total: pvt fun(value: imm[dyn[Measure]]) -> i32 => value.triple()
+
+other: fun -> i32
+{
+	val line = Line(9)
+	ret total(@line)
+}

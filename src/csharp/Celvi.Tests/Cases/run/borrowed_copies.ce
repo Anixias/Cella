@@ -1,0 +1,96 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Line: rec
+{
+	text: str
+}
+
+Ref: rec
+{
+	line: imm[Line]
+}
+
+Holder[T]: rec
+{
+	value: T
+
+	*: op(self) -> imm[T] => @self.value
+}
+
+Slot[T]: rec
+{
+	value: T
+
+	as: op(self) -> imm[T] => @self.value
+}
+
+dereferenced[T: copy]: fun(holder: Holder[T]) -> T
+{
+	val value: T = *holder
+	ret value
+}
+
+direct[T: copy]: fun(holder: Holder[T]) -> T => *holder
+
+converted[T: copy]: fun(slot: Slot[T]) -> T
+{
+	val view: imm[T] = slot
+	val value: T = *view
+	ret value
+}
+
+throughView[T: copy]: fun(holder: Holder[T]) -> T
+{
+	val view = @holder
+	val inner: T = **view
+	ret inner
+}
+
+throughField: fun -> str
+{
+	val line = Line("field")
+	val view: imm[Line] = @line
+	val text: str = view.text
+	ret text
+}
+
+throughPointer: fun -> Line
+{
+	var line = Line("pointer")
+	val pointer = @line
+	val copy: Line = *pointer
+	ret copy
+}
+
+throughParameter: fun(source: Ref) -> Line
+{
+	val copy: Line = *source.line
+	ret copy
+}
+
+show: fun(text: str)
+{
+	printf("%.*s\n", i32(text.byteLength), text.data)
+}
+
+main: fun -> i32
+{
+	printf("%d %d %d %d\n", dereferenced(Holder(1)), direct(Holder(2)), converted(Slot(3)), throughView(Holder(4)))
+	show(dereferenced(Holder(Line("generic"))).text)
+	show(throughField())
+	show(throughPointer().text)
+	val line = Line("parameter")
+	show(throughParameter(Ref(@line)).text)
+	var original = Line("before")
+	val pointer = @original
+	val copy: Line = *pointer
+	original = Line("after")
+	show(copy.text)
+	show(original.text)
+	ret 0
+}

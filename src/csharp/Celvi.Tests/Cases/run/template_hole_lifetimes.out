@@ -1,0 +1,34 @@
+<file 1> <file 2>
+<file 3>
+made
+<file 4>
+kept
+close 4
+close 3
+close 2
+close 1
+<file 10>
+close 10
+<file 11>
+close 11
+<file 20>
+close 20
+<file 21>
+close 21
+looped
+<file 31>
+reached
+chosen
+<file 32> 6
+close 32
+close 31
+chosen
+other
+<file 40>
+<file 50>
+50
+deferred <file 60>
+close 60
+close 50
+close 40
+[exit code 0]

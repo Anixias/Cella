@@ -1,0 +1,66 @@
+Error at record_member_syntax.ce:6:9
+5 │ x: i32
+6 │ Inner: rec
+           ╘═╛ Cannot nest 'rec' declarations
+
+Error at record_member_syntax.ce:15:8
+14 │ x: i32
+15 │ Kind: enum { a  b }
+           ╘══╛ Cannot nest 'enum' declarations
+
+Error at record_member_syntax.ce:21:5
+20 │ x: i32
+21 │ T: trait
+        ╘═══╛ Cannot nest 'trait' declarations
+
+Error at record_member_syntax.ce:29:2
+28 │ x: i32
+29 │ ext
+     ╘═╛ Cannot nest 'ext' blocks
+
+Error at record_member_syntax.ce:38:2
+37 │ x: i32
+38 │ use foo.bar
+     ╘═╛ Cannot nest 'use' declarations
+
+Error at record_member_syntax.ce:43:9
+42 │ {
+43 │     x: i32 = 5
+                ^ Cannot give fields initial values
+
+Error at record_member_syntax.ce:48:3
+47 │ {
+48 │     x:
+          ^ Expected a type
+
+Error at record_member_syntax.ce:54:5
+53 │ {
+54 │     v: prop
+            ╘══╛ Expected a type
+
+Error at record_member_syntax.ce:62:2
+61 │ {
+62 │     self: i32
+         ╘══╛ 'self' is a keyword
+
+Hint at record_member_syntax.ce:68:2
+67 │ x: i32
+68 │ s: var i32 = undef
+     ^ 's' is never used
+
+Error at record_member_syntax.ce:68:15
+67 │ x: i32
+68 │ s: var i32 = undef
+                  ╘═══╛ Cannot use 'undef' on static variables
+
+Hint at record_member_syntax.ce:71:1
+70 │ 
+71 │ g: var i32 = undef
+     ^ 'g' is never used
+
+Error at record_member_syntax.ce:71:14
+70 │ 
+71 │ g: var i32 = undef
+                  ╘═══╛ Cannot use 'undef' on module variables
+
+[compilation failed]

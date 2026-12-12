@@ -1,0 +1,43 @@
+mod test
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+take: fun(t: Token)
+{
+}
+
+takeAll[const N: usize]: fun(values: array[Token, N])
+{
+}
+
+twice[const N: usize]: fun(values: array[Token, N])
+{
+	take(values[0])
+	take(values[0])
+}
+
+peek[const N: usize]: fun(values: array[Token, N]) -> i32
+{
+	take(values[0])
+	ret values[0].id
+}
+
+both[const N: usize]: fun(values: array[Token, N])
+{
+	take(values[0])
+	takeAll(values)
+}
+
+steal[const N: usize]: fun(values: ptr[array[Token, N]])
+{
+	take((*values)[0])
+}
+
+main: fun -> i32 => 0

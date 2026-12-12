@@ -1,0 +1,13 @@
+Error at conversion_constraints.ce:33:21
+32 │ val source = Source(1)
+33 │ val viaAs: ViaAs = convert(source)
+                        ╘═════╛ 'convert' requires 'T: new(Source)'
+                              | 'ViaAs' has no constructor taking 'Source'
+
+Error at conversion_constraints.ce:35:29
+34 │ val viaNew: ViaNew = convert(source)
+35 │ val viaStatic: ViaStatic = convert(source)
+                                ╘═════╛ 'convert' requires 'T: new(Source)'
+                                      | 'ViaStatic' has no constructor taking 'Source'
+
+[compilation failed]

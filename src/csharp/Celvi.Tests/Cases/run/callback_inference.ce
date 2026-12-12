@@ -1,0 +1,74 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Maybe[T]: own enum
+{
+	some(value: T)
+	none
+
+	map[U, F: fun[T -> U]]: fun(own self, selector: F) -> Maybe[U] => match self
+	{
+		some(val value) => some(selector(value))
+		none => none
+	}
+
+	valueOr: fun(own self, fallback: T) -> T => match self
+	{
+		some(val value) => value
+		none => fallback
+	}
+}
+
+Shown[Q]: trait
+{
+	shown: fun(self) -> Q
+}
+
+i32: impl Shown[i64]
+{
+	shown: fun(self) -> i64 => i64(self) * 2
+}
+
+Cell[T]: rec
+{
+	value: T
+
+	pair[Q, S: Shown[Q] + copy]: fun(self, other: S) -> Maybe[Q] => some(other.shown())
+	each[F: fun[imm[T]]]: fun(self, visit: F) => visit(@self.value)
+}
+
+with[R, F: fun[i32 -> R]]: fun(n: i32, action: F) -> R => action(n)
+
+countIf[T, F: fun[imm[T] -> bool]]: fun(items: array[T, 3], test: F) -> i32
+{
+	var count = 0
+	for @item in items
+		if test(item)
+			count += 1
+
+	ret count
+}
+
+double: fun(x: i32) -> i64 => i64(x) * 2
+
+main: fun -> i32
+{
+	val step = 3
+	val start: Maybe[i32] = some(4)
+	val moved = start.map(fun(x) => x + step)
+	val widened = moved.map(double)
+	val half = widened.map(fun(x) => f64(x) / 4.0)
+	printf("%.1f\n", half.valueOr(0.0))
+
+	val limit = 1
+	printf("%d %d\n", with(5, fun(x) => with(x, fun(y) => y * step)), countIf([1, 2, 3], fun(p) => *p > limit))
+
+	val cell = Cell(21)
+	printf("%lld\n", cell.pair(21).valueOr(0))
+	cell.each(fun(x) { printf("%d\n", *x + step) })
+	ret 0
+}

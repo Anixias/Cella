@@ -1,0 +1,25 @@
+drop 20
+- passed
+drop 21
+- passed
+drop 22
+- gave
+holder
+drop 3
+drop 4
+- reads
+- leaves
+drop 5
+- loops
+drop 10
+drop 11
+- loops
+- grid
+drop 31
+- grid
+drop 32
+- grid
+- grid
+drop 33
+drop 30
+[exit code 0]

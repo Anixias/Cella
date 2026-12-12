@@ -1,0 +1,39 @@
+mod test
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+Digest: trait
+{
+	hash: fun(self, seed: u64) -> u64
+}
+
+i32: impl Hash
+{
+	hash: fun(self) -> u64 => 0
+}
+
+Pair[T]: rec
+{
+	a: T
+}
+
+Pair[T: Hash]: impl
+{
+	hash: fun(self) -> u64 => 1
+	size: fun(self) -> u64 => 2
+}
+
+Pair[T: Hash]: impl Hash
+{
+	hash: fun(self) -> u64 => 2
+}
+
+Pair[T]: impl Digest
+{
+	hash: fun(self, seed: u64) -> u64 => seed
+}
+
+main: fun -> i32 => 0

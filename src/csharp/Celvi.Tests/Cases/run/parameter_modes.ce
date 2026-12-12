@@ -1,0 +1,149 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	frexp: fun(value: f64, exponent: ptr[i32]) -> f64
+}
+
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+Counter: rec
+{
+	count: i32
+
+	new: op(total: ptr[i32])
+	{
+		*total += 1
+		self.count = *total
+		double(@self.count)
+	}
+}
+
+Effect: enum
+{
+	none
+	hit(amount: i32)
+}
+
+damage: fun(hp: ptr[i32], amount: i32)
+{
+	*hp -= amount
+}
+
+double: fun(value: ptr[i32])
+{
+	*value *= 2
+}
+
+nudge: fun(p: ptr[Point], dx: i32)
+{
+	p.x += dx
+	damage(@p.y, 1)
+}
+
+shift: fun(p: ptr[Point])
+{
+	nudge(p, 10)
+}
+
+sum: fun(p: Point) -> i32 => p.x + p.y
+
+bump: fun(n: i32) -> i32
+{
+	n += 1
+	ret n
+}
+
+fill: fun(values: ptr[array[i32, 3]], v: i32)
+{
+	(*values)[0] = v
+	(*values)[2] = v * 2
+}
+
+countdown: fun(n: ptr[i32], steps: ptr[i32])
+{
+	if *n <= 0
+		ret
+
+	*n -= 1
+	*steps += 1
+	countdown(n, steps)
+}
+
+strength: fun(e: ptr[Effect]) -> i32
+{
+	if *e is hit(val n)
+		ret n
+
+	*e = Effect.hit(9)
+	ret 0
+}
+
+advance: fun(cursor: ptr[ptr[i32]], p: ptr[Point]) -> usize
+{
+	*cursor = *cursor + 1
+	(*p).x = 70
+	printf("%s %s %zu\n", nameOf(p), nameOf(p.y), sizeOf(*p))
+	ret sizeOf(*cursor)
+}
+
+overwrite: fun(a: ptr[i32], b: i32) -> i32
+{
+	*a = 100
+	ret b
+}
+
+main: fun -> i32
+{
+	var hp = 10
+	damage(@hp, 3)
+	var player = Point(1, 5)
+	damage(@player.x, 1)
+	var values = [4, 5, 6]
+	damage(@values[1], 2)
+	var target = 50
+	val pointer = @target
+	damage(@*pointer, 8)
+	printf("%d %d %d %d\n", hp, player.x, values[1], target)
+
+	nudge(@player, 3)
+	shift(@player)
+	printf("%d %d %d\n", player.x, player.y, sum(player))
+
+	val original = 7
+	printf("%d %d\n", bump(original), original)
+
+	fill(@values, 9)
+	printf("%d %d %d\n", values[0], values[1], values[2])
+
+	var total = 41
+	val counter = Counter(@total)
+	printf("%d %d\n", counter.count, total)
+
+	var n = 5
+	var steps = 0
+	countdown(@n, @steps)
+	printf("%d %d\n", n, steps)
+
+	var effect = Effect.none
+	val first = strength(@effect)
+	val second = strength(@effect)
+	printf("%d %d\n", first, second)
+
+	var cursor = @values[0]
+	val size = advance(@cursor, @player)
+	printf("%d %d %zu\n", player.x, *cursor, size)
+
+	var a = 1
+	printf("%d %d\n", overwrite(@a, a), a)
+
+	var exponent = 0
+	val mantissa = frexp(8.0, @exponent)
+	printf("%.2f %d\n", mantissa, exponent)
+	ret 0
+}

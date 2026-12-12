@@ -1,0 +1,26 @@
+Hint at jumps_outside_loops.ce:9:1
+8 │ 
+9 │ answer: fun -> i32
+    ╘════╛ 'answer' is never used
+
+Error at jumps_outside_loops.ce:11:2
+10 │ {
+11 │     ret
+         ╘═╛ 'answer' must return a value
+
+Error at jumps_outside_loops.ce:17:31
+16 │ val r = Role.fighter
+17 │ val x = match r { fighter => break, healer => 1 }
+                                  ╘═══╛ Cannot use 'break' outside loops
+
+Error at jumps_outside_loops.ce:18:31
+17 │ val x = match r { fighter => break, healer => 1 }
+18 │ val y = match r { fighter => cont, healer => 2 }
+                                  ╘══╛ Cannot use 'cont' outside loops
+
+Error at jumps_outside_loops.ce:19:2
+18 │ val y = match r { fighter => cont, healer => 2 }
+19 │ break
+     ╘═══╛ Cannot use 'break' outside loops
+
+[compilation failed]

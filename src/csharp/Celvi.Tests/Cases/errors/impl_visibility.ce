@@ -1,0 +1,30 @@
+mod test
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+Size: trait
+{
+	size: fun(self) -> usize
+}
+
+i32: mod impl Eq
+
+pub
+{
+	f64: impl Eq
+}
+
+[T]: pvt impl Size
+{
+	size: fun(self) -> usize => sizeOf(T)
+}
+
+i64: mod impl
+{
+	twice: pvt fun(self) -> i64 => self * 2
+}
+
+main: fun -> i32 => 0

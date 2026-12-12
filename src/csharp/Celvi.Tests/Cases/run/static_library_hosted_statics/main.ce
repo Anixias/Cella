@@ -1,0 +1,19 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+main: fun -> i32
+{
+	val a = s.bump()
+	val b = d.viaDll()
+	s.Counter[i32].count += 1000
+	val c = s.bump()
+	{
+		val temporary1 = 1.5
+		printf("%d %d %d %d %d\n", a, b, c, s.Counter[i32].count, s.scaled(@temporary1, 4))
+	}
+	ret 0
+}

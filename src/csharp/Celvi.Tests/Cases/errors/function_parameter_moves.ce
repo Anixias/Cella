@@ -1,0 +1,65 @@
+mod test
+
+Button: rec
+{
+	onClick: fun[]
+
+	new: op(onClick: fun[])
+	{
+		self.onClick = onClick
+	}
+}
+
+Plain: rec
+{
+	onClick: fun[]
+}
+
+Panel: rec
+{
+	handler: fun[i32 -> i32]
+
+	action: prop fun[i32 -> i32]
+	{
+		get(self) => self.handler
+		set(mut self, value) { self.handler = value }
+	}
+}
+
+saved: var fun[] = beep
+
+beep: fun
+{
+}
+
+keep: fun(onClick: fun[])
+{
+}
+
+attach[F: fun[]]: fun(button: ptr[Button], onClick: F)
+{
+	button.onClick = onClick
+}
+
+remember[F: fun[]]: fun(onClick: F)
+{
+	saved = onClick
+	keep(onClick)
+	val local: fun[] = onClick
+}
+
+back[F: fun[]]: fun(onClick: F) -> fun[] => onClick
+
+wrap[F: fun[]]: fun(onClick: F) -> Plain => Plain(onClick)
+
+call[F: fun[i32]]: fun(visit: F)
+{
+	visit(1, 2)
+}
+
+main: fun -> i32
+{
+	val base = 1
+	keep(fun { val copy = base })
+	ret 0
+}

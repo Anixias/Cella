@@ -1,0 +1,79 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Counter: rec
+{
+	count: i32
+
+	grow: fun(mut self)
+	{
+		val add = fun { self.count += 1 }
+		add()
+	}
+
+	+: op(left: Counter, right: Counter) -> Counter
+	{
+		val reset = fun { right.count = 0 }
+		reset()
+		ret left
+	}
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+
+	show: fun(self) -> fun[-> i32]
+	{
+		val read = fun -> i32 => self.id
+		printf("%d\n", read())
+		ret zero
+	}
+
+	take: fun(mut self)
+	{
+		val read = fun -> i32 => self.id
+		printf("%d\n", read())
+	}
+}
+
+Slot: own enum
+{
+	full(token: Token)
+	none
+}
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+zero: fun -> i32 => 0
+
+describe: fun(slot: imm[Slot])
+{
+	match *slot
+	{
+		full(val token) => printf("%d\n", call(fun => token.id))
+		none => printf("none\n")
+	}
+}
+
+each: fun(tokens: imm[array[Token, 2]])
+{
+	for @token in *tokens
+	{
+		val read = fun -> i32 => token.id
+		val keep = fun { val moved = *token }
+		keep()
+		printf("%d\n", read())
+	}
+}
+
+main: fun -> i32 => 0

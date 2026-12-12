@@ -1,0 +1,29 @@
+Error at no_legal_default.ce:36:36
+35 │ 
+36 │ needsNew[T: new]: fun -> Box[T] => Box[T]()
+                                        ╘══════╛ No constructor for 'Box[T]' accepts these arguments
+                                               | 'Box[T]' takes one argument for each field: value
+
+Error at no_legal_default.ce:41:10
+40 │ var v: Vec2
+41 │ val w = Vec2()
+             ╘════╛ No constructor for 'Vec2' accepts these arguments
+
+Error at no_legal_default.ce:42:16
+41 │ val w = Vec2()
+42 │ val r = blank[R]()
+                   ^ 'blank' requires 'T: default'
+                   | 'R' has no default
+
+Error at no_legal_default.ce:43:10
+42 │ val r = blank[R]()
+43 │ val b = Box[R]()
+             ╘══════╛ No constructor for 'Box[R]' accepts these arguments
+                    | 'Box[R]' takes one argument for each field: value
+
+Error at no_legal_default.ce:44:10
+43 │ val b = Box[R]()
+44 │ val f = v.x
+             ╘═╛ Cannot use uninitialized values
+
+[compilation failed]

@@ -1,0 +1,62 @@
+mod test
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Circle: rec impl Shape
+{
+	radius: i32
+
+	area: fun(self) -> i32 => self.radius
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Shelf: own rec
+{
+	items: array[Texture, 2]
+
+	[]: op(self, i: usize) -> imm[Texture] => @self.items[i]
+}
+
+fromIndexer: fun(shelf: imm[Shelf]) -> i32
+{
+	val texture = (*shelf)[0]
+	ret texture.id
+}
+
+fromPointer: fun(texture: imm[Texture]) -> i32
+{
+	val same = *texture
+	ret same.id
+}
+
+fromField: fun(shelf: imm[Shelf]) -> i32
+{
+	val items = shelf.items
+	ret items[0].id
+}
+
+byValue: fun(circle: Circle) -> i32
+{
+	val shape = dyn[Shape](circle)
+	ret shape.area()
+}
+
+pointed: fun(shelf: imm[Shelf], circle: Circle) -> i32
+{
+	val texture = @(*shelf)[0]
+	val shape = @dyn[Shape](circle)
+	ret texture.id + shape.area()
+}
+
+main: fun -> i32 => 0

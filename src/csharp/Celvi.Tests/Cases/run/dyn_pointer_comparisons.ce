@@ -1,0 +1,47 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Square: rec impl Shape
+{
+	side: i32
+
+	area: fun(self) -> i32 => self.side * self.side
+}
+
+print: fun(value: bool) => printf("%d ", i32(value))
+
+main: fun -> i32
+{
+	var first = Square(3)
+	val second = Square(3)
+	var p: ptr[dyn[Shape]] = null
+	var q: imm[dyn[Shape]] = null
+	print(p == null)
+	print(null != p)
+	print(q == null)
+	print(p == q)
+	printf("\n")
+	p = @first
+	q = @first
+	print(p == null)
+	print(q != null)
+	print(p == p)
+	print(p == q)
+	print(q == p)
+	print(p == ptr(@first))
+	printf("\n")
+	q = @second
+	print(p == q)
+	print(p != q)
+	printf("\n")
+	ret 0
+}

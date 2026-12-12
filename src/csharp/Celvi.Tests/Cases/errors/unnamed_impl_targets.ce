@@ -1,0 +1,18 @@
+mod test
+
+Hash: trait
+{
+}
+
+fun[i32 -> i32]: impl Hash
+dyn[Hash]: impl Hash
+imm[i32, i32]: impl Hash
+imm[i32]: rec
+{
+}
+
+ext fun[i32 -> i32]: impl Hash
+{
+}
+
+main: fun -> i32 => missing

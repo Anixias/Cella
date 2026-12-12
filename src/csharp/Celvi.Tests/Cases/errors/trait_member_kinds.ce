@@ -1,0 +1,32 @@
+mod test
+
+Sized: trait
+{
+	size: get(self) -> i32
+}
+
+Counted: trait
+{
+	count: fun(self) -> i32
+}
+
+Method: rec impl Sized
+{
+	x: i32
+
+	size: fun(self) -> i32 => self.x
+}
+
+Getter: rec impl Counted
+{
+	x: i32
+
+	count: get(self) -> i32 => self.x
+}
+
+Field: rec impl Sized
+{
+	size: i32
+}
+
+main: fun -> i32 => 0

@@ -1,0 +1,13 @@
+Ada 15
+removed Bob
+drop Bob
+Bob false false false
+count 1 false
+reused false true false true
+seen true false
+live Ada
+live Cid
+end
+drop Ada
+drop Cid
+[exit code 0]

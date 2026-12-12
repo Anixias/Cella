@@ -1,0 +1,99 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Buffer: own rec
+{
+	id: i32
+
+	new: op(id: i32)
+	{
+		self.id = id
+	}
+
+	drop: op
+	{
+	}
+}
+
+Plain: rec
+{
+	id: i32
+}
+
+Holder: own rec
+{
+	buffer: Buffer
+	matched: bool
+
+	new: op(source: imm[Buffer], address: ptr[Buffer])
+	{
+		self.buffer = Buffer(source.id)
+		self.matched = source == address
+	}
+}
+
+Effect: own enum
+{
+	none
+	owned(buffer: Buffer)
+}
+
+same: fun(buffer: imm[Buffer], address: ptr[Buffer]) -> bool => buffer == address
+samePlain: fun(plain: Plain, address: ptr[Plain]) -> bool => @plain == address
+sameHolder: fun(holder: imm[Holder], address: ptr[Holder]) -> bool => holder == address
+sameEffect: fun(effect: imm[Effect], address: ptr[Effect]) -> bool => effect == address
+sameArray: fun(values: imm[array[Buffer, 2]], address: ptr[array[Buffer, 2]]) -> bool => values == address
+forward: fun(buffer: imm[Buffer], address: ptr[Buffer]) -> bool => same(buffer, address)
+readId: fun(buffer: imm[Buffer]) -> i32 => buffer.id
+
+fromMut: fun(buffer: ptr[Buffer], address: ptr[Buffer]) -> bool => same(buffer, address)
+
+observe: fun(buffer: imm[Buffer], ignored: i32) -> i32 => buffer.id
+
+bump: fun(buffer: ptr[Buffer]) -> i32
+{
+	buffer.id += 100
+	ret 0
+}
+
+flag: fun(value: bool) -> i32 => i32(value)
+
+main: fun -> i32
+{
+	var buffer = Buffer(1)
+	var plain = Plain(2)
+	printf("local %d plain %d\n", flag(same(@buffer, @buffer)), flag(samePlain(plain, @plain)))
+
+	var holder = Holder(@buffer, @buffer)
+	printf("ctor %d field %d record %d\n", flag(holder.matched), flag(same(@holder.buffer, @holder.buffer)),
+		flag(sameHolder(@holder, @holder)))
+
+	var buffers = [Buffer(3), Buffer(4)]
+	val p = @buffer
+	printf("element %d deref %d array %d\n", flag(same(@buffers[1], @buffers[1])), flag(same(@*p, p)),
+		flag(sameArray(@buffers, @buffers)))
+
+	var effect = Effect.owned(Buffer(5))
+	printf("enum %d forward %d mut %d\n", flag(sameEffect(@effect, @effect)), flag(forward(@buffer, @buffer)),
+		flag(fromMut(@buffer, @buffer)))
+
+	match effect
+	{
+		owned(@inner) => printf("binding %d\n", flag(same(inner, inner)))
+		else => {}
+	}
+
+	val check = same
+	printf("fun %d\n", flag(check(@buffer, @buffer)))
+
+	{
+		val temporary1 = Buffer(7)
+		printf("temporary %d %d\n", readId(@temporary1), readId(@buffers[0]))
+	}
+	printf("observe %d\n", observe(@buffer, bump(@buffer)))
+	ret 0
+}

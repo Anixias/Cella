@@ -1,0 +1,6 @@
+Error at never_locals.ce:10:6
+ 9 │ {
+10 │     val x = abort()
+             ^ 'never' can only be a return type
+
+[compilation failed]

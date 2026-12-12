@@ -1,0 +1,67 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+Named: trait
+{
+	label: fun(self) -> i32
+}
+
+ptr[T]: impl Eq
+
+ptr: impl Eq
+
+ptr[i32]: impl Hash
+{
+	hash: fun(self) -> u64 => 7
+}
+
+ptr[T]: impl Named
+{
+	label: fun(self) -> i32 => 3
+}
+
+contains[T: Eq]: fun(values: imm[array[T, 3]], item: imm[T]) -> bool
+{
+	for @value in *values
+	{
+		if *value == *item
+			ret true
+	}
+
+	ret false
+}
+
+hashOf[T: Hash]: fun(value: imm[T]) -> u64 => value.hash()
+
+labelOf[T: Named]: fun(value: imm[T]) -> i32 => value.label()
+
+same[T: Eq]: fun(a: imm[T], b: imm[T]) -> bool => *a == *b
+
+main: fun -> i32
+{
+	var a = 1
+	var b = 2
+	var c = 3
+	val values = [@a, @b, @c]
+	val raw: ptr = @a
+	val p: ptr[i32] = @b
+	val q: ptr[i64] = null
+	val pb: ptr[i32] = @b
+	val none: ptr[i32] = null
+	printf("%d %d %d %d %d\n", contains(@values, @pb), contains(@values, @none), hashOf(@p), labelOf(@q), same(@raw, @raw))
+	ret 0
+}

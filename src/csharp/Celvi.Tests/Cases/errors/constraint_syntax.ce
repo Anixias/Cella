@@ -1,0 +1,14 @@
+mod test
+
+first[T: 3]: fun -> i32 = 0
+
+second[T: Shape[]: fun -> i32 = 0
+
+Box[T]: rec
+{
+	value: T
+}
+
+Box[T]: impl ,
+
+main: fun -> i32 => 0

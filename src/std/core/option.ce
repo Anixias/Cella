@@ -1,0 +1,41 @@
+﻿mod std
+
+Option[T]: pub enum
+{
+	none
+	some(value: T)
+	
+	hasValue: get(self) -> bool => self is some(_)
+	
+	unwrap: fun(own self) -> T => match self
+	{
+		some(val value) => value
+		none => panic "called '{nameOf(unwrap)}' on '{nameOf(none)}'"
+	}
+	
+	expect: fun(own self, message: str) -> T => match self
+	{
+		some(val value) => value
+		none => panic message
+	}
+	
+	valueOr: fun(own self, fallback: T) -> T => match self
+	{
+		some(val value) => value
+		none => fallback
+	}
+	
+	map[U, F: fun[T -> U]]: fun(own self, selector: F) -> Option[U] => match self
+	{
+		some(val value) => some(selector(value))
+		none => none
+	}
+	
+	?: op(own self) -> T => match self
+	{
+		some(val value) => value
+		none => ret none
+	}
+	
+	as: op(value: T) -> Option[T] => some(value)
+}

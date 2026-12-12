@@ -1,0 +1,114 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Row: own rec
+{
+	items: array[Text, 2]
+
+	swapIn: fun(mut self, text: Text)
+	{
+		record(own self.items[0])
+		printf("- handed over\n")
+		self.items[0] = text
+	}
+}
+
+consume: fun(text: Text) -> i32 => text.id
+
+record: fun(text: Text) when tracing
+{
+	printf("record %d\n", text.id)
+}
+
+both: fun(first: Text, second: Text) when tracing
+{
+	printf("both %d %d\n", first.id, second.id)
+}
+
+trace: fun(id: i32) when tracing
+{
+	printf("trace %d\n", id)
+}
+
+main: fun -> i32
+{
+	val data = [Text(1), Text(2), Text(3)]
+	record(own data[0])
+	printf("- own\n")
+	trace(consume(data[1]))
+	printf("- nested\n")
+
+	var refilled = [Text(10), Text(11)]
+	record(refilled[0])
+	refilled[0] = Text(12)
+	printf("- refilled\n")
+
+	val grid = [[Text(20), Text(21)], [Text(22), Text(23)]]
+	record(grid[1][0])
+	printf("- nested array\n")
+
+	val looped = [Text(30), Text(31)]
+	for i in 0..2
+	{
+		record(looped[i])
+		printf("- loop\n")
+	}
+
+	val offset = [Text(32), Text(33), Text(34)]
+	for i in 0..2
+	{
+		record(offset[i + 1])
+		printf("- offset\n")
+	}
+
+	val pairs = [Text(35), Text(36), Text(37), Text(38)]
+	for i in 0..2
+	{
+		both(pairs[i], pairs[i + 2])
+		printf("- pairs\n")
+	}
+
+	val some = [Text(60), Text(61), Text(62)]
+	for i in 0..3
+	{
+		if i != 1
+			trace(consume(some[i]))
+
+		printf("- some\n")
+	}
+
+	val chosen = [Text(70), Text(71)]
+	for i in 0..2
+	{
+		trace(match i
+		{
+			0 => 0
+			else => consume(chosen[i])
+		})
+
+		printf("- chosen\n")
+	}
+
+	val rows = [Row([Text(40), Text(41)])]
+	record(rows[0].items[1])
+	printf("- through fields\n")
+
+	var row = Row([Text(50), Text(51)])
+	row.swapIn(Text(52))
+	printf("end\n")
+	ret 0
+}

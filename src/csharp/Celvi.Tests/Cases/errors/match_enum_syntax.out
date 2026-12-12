@@ -1,0 +1,22 @@
+Error at match_enum_syntax.ce:3:16
+2 │ 
+3 │ Code: ext enum match i32
+                   ╘═══╛ Cannot use 'match' on ext enums
+
+Error at match_enum_syntax.ce:11:12
+10 │ zero = 0
+11 │ rest(value: i32) = else
+               ^ Expected ')'
+               | To match the '(' on line 11
+
+Error at match_enum_syntax.ce:15:1
+14 │ Untyped: enum match
+15 │ {
+     ^ Expected a type
+
+Error at match_enum_syntax.ce:19:18
+18 │ 
+19 │ Tagged: enum(u8) match i32
+                      ╘═══╛ Cannot use 'match' on enums with a tag type
+
+[compilation failed]

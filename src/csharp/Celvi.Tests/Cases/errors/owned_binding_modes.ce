@@ -1,0 +1,45 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Effect: own enum
+{
+	none
+	hold(buffer: Buffer)
+}
+
+make: fun(id: i32) -> Effect => Effect.hold(Buffer(id))
+take: fun(buffer: Buffer) -> i32 => buffer.id
+touch: fun(buffer: imm[Buffer])
+{
+}
+
+owned: fun -> i32
+{
+	match make(2)
+	{
+		hold(@buffer) => touch(buffer)
+		else => {}
+	}
+
+	ret 0
+}
+
+mutable: fun -> i32
+{
+	var effect = make(3)
+	match effect
+	{
+		hold(@buffer) => ret take(*buffer)
+		else => ret 0
+	}
+}
+
+main: fun -> i32 => 0

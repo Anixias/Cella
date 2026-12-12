@@ -1,0 +1,17 @@
+mod test
+
+inferred: fun -> i32
+{
+	var settled = undef
+	settled = 5
+	ret settled
+}
+
+main: fun -> i32
+{
+	val unsettled = undef
+	var conflicting = undef
+	conflicting = 7
+	conflicting = "seven"
+	ret inferred()
+}

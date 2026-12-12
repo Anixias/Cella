@@ -1,0 +1,51 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	view: fun(self) -> imm[i32] => @self.id
+	take: fun(own self) -> i32 => self.id
+	size: get(self) -> i32 => self.id
+	[]: op(self, index: usize) -> imm[i32] => @self.id
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Pair: rec
+{
+	left: i32
+	right: i32
+
+	sum: const fun(self) -> i32 => self.left + self.right
+}
+
+make: fun(id: i32) -> Text => Text(id)
+
+total: const i32 = Pair(4, 5).sum()
+
+main: fun -> i32
+{
+	{
+		val viewed = make(1).view()
+		val indexed = @make(2)[0]
+		printf("size %d\n", make(3).size)
+		printf("take %d\n", make(4).take())
+		printf("read %d %d\n", *viewed, *indexed)
+		printf("end of block\n")
+	}
+
+	for i in 0..2
+		printf("pass %d\n", *make(10 + i).view())
+
+	printf("total %d\n", total)
+	ret 0
+}

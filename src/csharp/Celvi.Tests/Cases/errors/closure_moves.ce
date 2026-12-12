@@ -1,0 +1,32 @@
+mod test
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+consume: fun(text: Text) { }
+
+main: fun -> i32
+{
+	val text = Text(1)
+	call(fun -> i32
+	{
+		val moved: Text = text
+		ret 0
+	})
+
+	call(fun -> i32
+	{
+		consume(text)
+		ret 0
+	})
+
+	ret 0
+}

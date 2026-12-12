@@ -1,0 +1,30 @@
+﻿mod std.io
+
+ErrorKind: pub enum
+{
+	other
+	notFound
+	permissionDenied
+	isDirectory
+	invalidInput
+	invalidData
+	alreadyExists
+	storageFull
+	unexpectedEnd
+	crossesDevices
+	directoryNotEmpty
+	notADirectory
+	linkLoop
+}
+
+IoError: pub rec
+{
+	kind: pvt set ErrorKind
+	code: pvt set u32
+	
+	new: op(kind: ErrorKind, code: u32)
+	{
+		self.kind = kind
+		self.code = code
+	}
+}

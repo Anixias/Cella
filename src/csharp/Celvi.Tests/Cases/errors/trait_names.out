@@ -1,0 +1,46 @@
+Error at trait_names.ce:8:24
+7 │ 
+8 │ Point: rec impl Hash + Shape + Missing
+                           ╘═══╛ 'Shape' is not a trait
+
+Error at trait_names.ce:8:32
+7 │ 
+8 │ Point: rec impl Hash + Shape + Missing
+                                   ╘═════╛ Trait 'Missing' not found in this scope
+
+Error at trait_names.ce:20:1
+19 │ 
+20 │ Nope: impl Hash
+     ╘══╛ Type 'Nope' not found in this scope
+
+Error at trait_names.ce:30:1
+29 │ 
+30 │ Box: impl Hash
+     ╘═╛ 'Box' takes one generic argument
+
+Error at trait_names.ce:35:1
+34 │ 
+35 │ i32[T]: impl Hash
+     ╘═╛ 'i32' takes no generic arguments
+
+Error at trait_names.ce:40:18
+39 │ 
+40 │ test.Point: impl Missing
+                      ╘═════╛ Trait 'Missing' not found in this scope
+
+Error at trait_names.ce:42:19
+41 │ 
+42 │ apply: fun(value: Self) -> i32 => 0
+                       ╘══╛ Type 'Self' not found in this scope
+
+Error at trait_names.ce:44:21
+43 │ 
+44 │ measure: fun(value: Hash) -> i32 => 0
+                         ╘══╛ 'Hash' is not a type
+
+Error at trait_names.ce:46:10
+45 │ 
+46 │ check[T: Shape]: fun(value: imm[T]) -> i32 => 0
+              ╘═══╛ 'Shape' is not a trait
+
+[compilation failed]

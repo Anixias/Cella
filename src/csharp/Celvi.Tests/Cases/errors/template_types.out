@@ -1,0 +1,36 @@
+Error at template_types.ce:15:17
+14 │ {
+15 │     log: fun(text: fstr[Display])
+                        ╘═══════════╛ Cannot use 'fstr[Display]' in 'ext' signatures
+
+Error at template_types.ce:18:19
+17 │ 
+18 │ a: fun(text: fstr[i32])
+                       ╘═╛ 'i32' is not a trait
+
+Error at template_types.ce:22:14
+21 │ 
+22 │ b: fun(text: fstr)
+                  ╘══╛ 'fstr' takes one generic argument
+
+Error at template_types.ce:26:14
+25 │ 
+26 │ c: fun(text: fstr[Display, Display])
+                  ╘════════════════════╛ 'fstr' takes one generic argument
+
+Error at template_types.ce:30:19
+29 │ 
+30 │ d: fun(text: fstr[Missing])
+                       ╘═════╛ Trait 'Missing' not found in this scope
+
+Error at template_types.ce:34:18
+33 │ 
+34 │ e: pub fun(text: fstr[Display])
+                      ╘═══════════╛ 'fstr[Display]' is less visible than 'e'
+
+Error at template_types.ce:38:14
+37 │ 
+38 │ f: fun(text: fstr[Hidden])
+                  ╘══════════╛ 'fstr[Hidden]' is less visible than 'f'
+
+[compilation failed]

@@ -1,0 +1,21 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+reset[T: null]: fun -> T => null
+
+isEmpty[T: null]: fun(value: imm[T]) -> bool => *value == null
+
+isSet[T: null]: fun(value: imm[T]) -> bool => null != *value
+
+main: fun -> i32
+{
+	var x = 5
+	val p: ptr[i32] = reset[ptr[i32]]()
+	val q = @x
+	val c = reset[cstr]()
+	printf("%d %d %d %d\n", i32(p == null), i32(isEmpty(@p)), i32(isSet(@q)), i32(isEmpty(@c)))
+	ret 0
+}

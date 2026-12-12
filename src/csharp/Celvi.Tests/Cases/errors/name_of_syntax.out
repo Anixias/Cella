@@ -1,0 +1,27 @@
+Error at name_of_syntax.ce:5:13
+4 │ {
+5 │     ret nameOf(5)
+                   ^ Expected a name
+
+Error at name_of_syntax.ce:10:17
+ 9 │ {
+10 │     ret nameOf(main())
+                        ^ Expected ')'
+                        | To match the '(' on line 10
+
+Error at name_of_syntax.ce:15:18
+14 │ {
+15 │     ret nameOf(main.)
+                         ^ Expected a name
+
+Error at name_of_syntax.ce:20:13
+19 │ {
+20 │     ret nameOf("main")
+                    ╘════╛ Expected a name
+
+Error at name_of_syntax.ce:26:1
+25 │     ret nameOf
+26 │ }
+     ^ Expected '('
+
+[compilation failed]

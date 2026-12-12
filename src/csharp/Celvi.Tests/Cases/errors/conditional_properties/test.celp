@@ -1,0 +1,25 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+
+[When.debug]
+BoundsChecks = false
+OutputType = "SharedLibrary"
+
+[When."windows || linux"]
+BoundsChecks = true
+
+[When."debug && unknown"]
+OverflowChecks = true
+
+[When."debug &&"]
+OverflowChecks = true
+
+[When."(debug"]
+OverflowChecks = true
+
+[When."debug release"]
+OverflowChecks = true
+
+[When.release]
+Flags = { extra = true }

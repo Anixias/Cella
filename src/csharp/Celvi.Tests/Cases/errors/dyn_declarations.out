@@ -1,0 +1,36 @@
+Error at dyn_declarations.ce:20:9
+19 │ {
+20 │     shape: dyn[Shape]
+                ╘════════╛ Cannot use 'dyn[Shape]' by value
+
+Error at dyn_declarations.ce:21:16
+20 │ shape: dyn[Shape]
+21 │ shapes: array[dyn[Shape], 2]
+                   ╘════════╛ Cannot use 'dyn[Shape]' by value
+
+Error at dyn_declarations.ce:26:23
+25 │ {
+26 │     show: fun(shape: ptr[dyn[Shape]])
+                              ╘════════╛ Cannot use 'dyn[Shape]' in 'ext' signatures
+
+Error at dyn_declarations.ce:29:14
+28 │ 
+29 │ make: fun -> dyn[Shape] => make()
+                  ╘════════╛ Cannot use 'dyn[Shape]' by value
+
+Error at dyn_declarations.ce:31:18
+30 │ 
+31 │ take: fun(shape: dyn[Shape]) => take(shape)
+                      ╘════════╛ Cannot use 'dyn[Shape]' by value
+
+Error at dyn_declarations.ce:33:21
+32 │ 
+33 │ bad: fun(shape: dyn[Point]) -> i32 => 0
+                         ╘═══╛ 'Point' is not a trait
+
+Error at dyn_declarations.ce:35:24
+34 │ 
+35 │ reveal: pub fun(shape: imm[dyn[Secret]]) -> i32 => 0
+                            ╘══════════════╛ 'dyn[Secret]' is less visible than 'reveal'
+
+[compilation failed]

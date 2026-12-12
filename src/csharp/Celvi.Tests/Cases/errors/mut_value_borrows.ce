@@ -1,0 +1,19 @@
+mod test
+
+Opt[T]: enum
+{
+	none
+	some(value: T)
+}
+
+pick: fun(v: ptr[i32]) -> Opt[ptr[i32]]
+{
+	ret Opt[ptr[i32]].some(*v)
+}
+
+main: fun -> i32
+{
+	var x = 1
+	val m: ptr[i32] = x
+	ret 0
+}

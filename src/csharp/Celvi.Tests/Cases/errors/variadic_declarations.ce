@@ -1,0 +1,56 @@
+mod test
+
+View[T]: rec
+{
+	data: pvt ptr[T]
+	length: pvt set usize
+
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+}
+
+Bytes: rec
+{
+	new: op(data: ptr[u8], length: usize)
+	{
+	}
+
+	new: op(data: ptr[i8], length: usize)
+	{
+	}
+
+	+: op(self, ...rest: View[i32]) -> i32 => 0
+}
+
+ext
+{
+	format: fun(text: cstr, ...values: View[i32]) -> i32
+	counted: fun(...values: View[i32], count: i32)
+	alone: fun(...values: View[i32])
+}
+
+Sink: trait
+{
+	put: fun(self, ...values: View[i32]) -> usize
+}
+
+Box: rec impl Sink
+{
+	id: i32
+
+	put: fun(self, values: View[i32]) -> usize => values.length
+}
+
+plain: fun(...values: i32) {}
+after: fun(...values: View[i32], last: i32) {}
+both: fun(...first: View[i32], ...second: View[i32]) {}
+owns: fun(own ...values: View[i32]) {}
+bytes: fun(...values: Bytes) {}
+compare: ext fun(...values: View[i32]) -> i32 => 0
+same: fun(values: View[i32]) {}
+same: fun(...values: View[i32]) {}
+
+main: fun(...args: View[str]) -> i32 => 0

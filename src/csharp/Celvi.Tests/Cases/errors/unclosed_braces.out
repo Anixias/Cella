@@ -1,0 +1,11 @@
+Error at unclosed_braces.ce:10:20
+ 9 │ {
+10 │     printf("%s\n", "a { b")
+                           ^ Expected '}' to close this '{'
+
+Error at unclosed_braces.ce:16:10
+15 │ {
+16 │     printf("{")
+                 ^ Expected '}' to close this '{'
+
+[compilation failed]

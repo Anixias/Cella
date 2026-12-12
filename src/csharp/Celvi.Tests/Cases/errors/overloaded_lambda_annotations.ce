@@ -1,0 +1,14 @@
+mod test
+
+pick[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(1)
+pick[F: fun[i64 -> i64]]: fun(f: F) -> i32 => 2
+
+single[F: fun[i32 -> i32]]: fun(f: F) -> i32 => f(1)
+
+main: fun -> i32
+{
+	pick(fun(x: Missing) => x)
+	pick(fun(x: i32) -> Absent => x)
+	single(fun(x: Unknown) => x)
+	ret 0
+}

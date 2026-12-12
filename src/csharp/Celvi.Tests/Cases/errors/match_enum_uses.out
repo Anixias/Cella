@@ -1,0 +1,38 @@
+Error at match_enum_uses.ce:22:51
+21 │ 
+22 │ unwrap[T: null]: fun(n: imm[Nullable[T]]) -> T => T(*n)
+                                                       ╘═══╛ No constructor for 'T' accepts argument of type 'Nullable[T]'
+
+Error at match_enum_uses.ce:24:36
+23 │ 
+24 │ describe: fun(s: Socket) -> i32 => match s { valid(val h) => h }
+                                        ╘═══╛ This match doesn't handle every case of 'Socket': 'invalid'
+
+Error at match_enum_uses.ce:28:10
+27 │ {
+28 │     val a = wrap(5)
+                 ╘══╛ 'wrap' requires 'T: null'
+                    | 'i32' has no null
+
+Error at match_enum_uses.ce:29:15
+28 │ val a = wrap(5)
+29 │ val b = wrap[Point](Point(1))
+                  ╘═══╛ 'wrap' requires 'T: null'
+                      | 'Point' has no null
+
+Error at match_enum_uses.ce:31:12
+30 │ var s = Socket(3)
+31 │ val raw = f32(s)
+               ╘════╛ No constructor for 'f32' accepts argument of type 'Socket'
+
+Hint at match_enum_uses.ce:35:1
+34 │ 
+35 │ writes: fun
+     ╘════╛ 'writes' is never used
+
+Error at match_enum_uses.ce:40:16
+39 │ {
+40 │     valid(@h) => *h = 4
+                      ╘╛ Cannot write through read-only pointers
+
+[compilation failed]

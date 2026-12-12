@@ -1,0 +1,11 @@
+Hint at conversion_writes.ce:18:1
+17 │ 
+18 │ read: fun(handle: Handle)
+     ╘══╛ 'read' is never used
+
+Error at conversion_writes.ce:26:7
+25 │ val handle = Handle(Sprite(1))
+26 │ heal(handle)
+          ╘════╛ Cannot convert type 'Handle' to 'ptr[Sprite]'
+
+[compilation failed]

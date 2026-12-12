@@ -1,0 +1,6 @@
+Error at loop_binding_modes.ce:62:6
+61 │ 
+62 │ for @i in 0..3
+         ^ Cannot iterate over ranges with '@'
+
+[compilation failed]

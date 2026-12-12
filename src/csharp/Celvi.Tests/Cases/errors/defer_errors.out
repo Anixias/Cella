@@ -1,0 +1,48 @@
+Error at defer_errors.ce:30:8
+29 │ {
+30 │     defer ret 1
+               ╘═══╛ Cannot use 'ret' in 'defer'
+
+Error at defer_errors.ce:36:8
+35 │ {
+36 │     defer break
+               ╘═══╛ Cannot use 'break' to leave 'defer'
+
+Error at defer_errors.ce:39:9
+38 │ {
+39 │     defer break outer
+               ╘═════════╛ Cannot use 'break' to leave 'defer'
+
+Error at defer_errors.ce:40:9
+39 │ defer break outer
+40 │ defer cont
+           ╘══╛ Cannot use 'cont' to leave 'defer'
+
+Error at defer_errors.ce:60:15
+59 │ {
+60 │     val value = choice?
+                     ╘═════╛ Cannot use '?' in 'defer'
+
+Error at defer_errors.ce:69:3
+68 │ if flag
+69 │     defer consume(Buffer(1))
+         ╘══════════════════════╛ Cannot use 'defer' as whole bodies
+
+Error at defer_errors.ce:71:8
+70 │ 
+71 │ defer val x = 1
+           ╘═══════╛ Cannot use declarations as whole bodies
+
+Error at defer_errors.ce:77:16
+76 │ val buffer = Buffer(2)
+77 │ defer consume(buffer)
+                   ╘════╛ Cannot use moved values
+                        | Moved on line 78
+
+Error at defer_errors.ce:83:16
+82 │ {
+83 │     defer consume(after)
+                       ╘═══╛ Symbol 'after' not found in this scope
+                           | Did you mean 'later'?
+
+[compilation failed]

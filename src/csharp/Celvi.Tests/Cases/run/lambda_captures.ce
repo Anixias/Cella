@@ -1,0 +1,148 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("free texture %d\n", self.id)
+	}
+}
+
+each[F: fun[i32]]: fun(values: array[i32, 3], visit: F)
+{
+	for value in values
+		visit(value)
+}
+
+apply[F: fun[i32 -> i32]]: fun(f: F, x: i32) -> i32 => f(x)
+
+infer[T, F: fun[T -> i32]]: fun(f: F, x: T) -> i32 => f(x)
+
+look[T]: fun(value: imm[T]) -> i32 => 7
+
+size[T]: fun(value: imm[T]) -> usize => sizeOf(T)
+
+keep[T: copy]: fun(value: T) -> T
+{
+	val get = fun -> T => value
+	ret get()
+}
+
+bump: fun(target: ptr[i32]) -> i32
+{
+	var count = *target
+	val next = fun -> i32
+	{
+		count += 1
+		ret count
+	}
+
+	*target = 100
+	ret next() + next()
+}
+
+copies: fun
+{
+	var step = 3
+	val add = fun(x: i32) -> i32 => x + step
+	step = 100
+	printf("copies %d %d\n", add(1), step)
+}
+
+counts: fun
+{
+	var count = 10
+	val next = fun -> i32
+	{
+		count += 1
+		ret count
+	}
+
+	next()
+	printf("counts %d\n", next())
+}
+
+tallies: fun
+{
+	var sum = 0
+	val tally = fun(value: i32) -> i32
+	{
+		sum += value
+		ret sum
+	}
+
+	val first = apply(tally, 5)
+	val second = infer(tally, 2)
+	printf("tallies %d %d %d\n", first, second, tally(1))
+}
+
+textures: fun
+{
+	val first = Texture(1)
+	val second = Texture(2)
+	val show = fun { printf("textures %d %d\n", second.id, first.id) }
+	show()
+	val moved = show
+	moved()
+	printf("textures end\n")
+}
+
+nests: fun
+{
+	var count = 0
+	val next = fun -> i32
+	{
+		val sum = @count
+		each([1, 2, 3], fun(value) { *sum += value })
+		ret count
+	}
+
+	val first = next()
+	printf("nests %d %d\n", first, next())
+}
+
+generics: fun
+{
+	val step = 3
+	val other = 4
+	val add = fun(x: i32) -> i32 => x + step + other
+	val borrowed: imm[dyn[fun[i32 -> i32]]] = @add
+	printf("generics %d %d %d %d %d %d\n", look(@add), i32(size(@add)), keep(5), i32(keep(2.5)), (*borrowed)(1), step)
+}
+
+arguments: fun
+{
+	var seen = 0
+	each([1, 2, 3], fun(value)
+	{
+		seen += value
+		printf("arguments %d\n", seen)
+	})
+}
+
+parameters: fun
+{
+	var value = 5
+	val result = bump(@value)
+	printf("parameters %d %d\n", result, value)
+}
+
+main: fun -> i32
+{
+	copies()
+	counts()
+	tallies()
+	textures()
+	nests()
+	generics()
+	arguments()
+	parameters()
+	ret 0
+}

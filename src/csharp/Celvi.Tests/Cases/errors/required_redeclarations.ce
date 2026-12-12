@@ -1,0 +1,60 @@
+mod test
+
+Ordering: pub enum
+{
+	less = -1
+	equal = 0
+	greater = 1
+}
+
+Ord: pub trait
+{
+	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
+
+	<: op(left: Self, right: Self) -> bool => match Self.compare(@left, @right) { less => true, else => false }
+}
+
+Strict: pub trait req Ord
+{
+	<: req op(left: Self, right: Self) -> bool
+}
+
+Again: pub trait req Ord
+{
+	compare: req fun(left: imm[Self], right: imm[Self]) -> Ordering
+}
+
+Loose: pub trait req Ord
+{
+	<: op(left: Self, right: Self) -> bool => true
+}
+
+Broken: pub trait req Ord
+{
+	compare: req fun(left: imm[Self], right: imm[Self]) -> Ordering => Ordering.equal
+	extra: req fun(self) -> i32
+}
+
+Bare: rec impl Strict
+{
+	value: i32
+
+	compare: fun(left: imm[Bare], right: imm[Bare]) -> Ordering => Ordering.equal
+}
+
+Mixed: rec impl Strict + Loose
+{
+	value: i32
+
+	compare: fun(left: imm[Mixed], right: imm[Mixed]) -> Ordering => Ordering.equal
+}
+
+Holder: rec
+{
+	count: i32
+
+	size: req fun(self) -> i32 => self.count
+	<: req op(left: Holder, right: Holder) -> bool => true
+}
+
+main: fun -> i32 => 0

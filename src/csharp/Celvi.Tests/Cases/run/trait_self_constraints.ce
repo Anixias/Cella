@@ -1,0 +1,130 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Bounded: trait req copy
+{
+	minValue: const Self
+	maxValue: const Self
+
+	span: fun(own self) -> Self
+}
+
+Limited: trait req Bounded
+
+i32: impl Bounded
+{
+	minValue: const i32 = -0x80000000
+	maxValue: const i32 = 0x7FFFFFFF
+
+	span: fun(own self) -> i32 => self
+}
+
+u8: impl Bounded
+{
+	minValue: const u8 = 0
+	maxValue: const u8 = 0xFF
+
+	span: fun(own self) -> u8 => self
+}
+
+u8: impl Limited
+
+Built: trait req new(i32)
+
+Meters: rec impl Built
+{
+	value: i32
+
+	new: op(value: i32)
+	{
+		self.value = value * 100
+	}
+}
+
+Named: trait
+{
+	name: fun(self) -> i32
+}
+
+Wrapper[U: trait]: trait req U
+
+i32: impl Named
+{
+	name: fun(self) -> i32 => self * 2
+}
+
+i32: impl Wrapper[Named]
+
+Measured: trait req copy
+{
+	measure: fun(self) -> i64
+	doubled: fun(self) -> i64
+	{
+		val copy = self
+		ret copy.measure() * 2
+	}
+}
+
+Wide: rec impl Measured
+{
+	a: i64
+	b: i64
+	c: i64
+	d: i64
+	e: i64
+
+	measure: fun(self) -> i64 => self.a + self.b + self.c + self.d + self.e
+}
+
+Callback: trait req fun[i32 -> i32]
+
+Logged: trait req Callback
+
+[T: fun[i32 -> i32]]: impl Callback
+
+[T: fun[i32 -> i32]]: impl Logged
+
+largest[T: Bounded]: fun -> T => T.maxValue
+kept[T: Bounded]: fun(value: T) -> T
+{
+	val first = value
+	val second = value
+	ret second.span()
+}
+
+limited[T: Limited]: fun(value: T) -> T
+{
+	val copy = value
+	ret copy
+}
+
+build[T: Built]: fun -> T => T(7)
+
+named[T: Wrapper[Named]]: fun(value: imm[T]) -> i32 => value.name()
+
+measured: fun(item: imm[dyn[Measured]]) -> i64 => item.measure() + item.doubled()
+
+wrapped: fun(item: imm[dyn[Wrapper[Named]]]) -> i32 => item.name() + dyn[Named](*item).name()
+
+called: fun(f: imm[dyn[Logged]]) -> i32 => (*f)(5) + calledBack(f)
+
+calledBack: fun(f: imm[dyn[Callback]]) -> i32 => (*f)(4)
+main: fun -> i32
+{
+	printf("%d %u\n", largest[i32](), largest[u8]())
+	printf("%d %u\n", kept[i32](12), limited[u8](34))
+	{
+		val temporary1 = 21
+		printf("%d %d\n", build[Meters]().value, named[i32](@temporary1))
+	}
+	val wide = Wide(1, 2, 3, 4, 5)
+	val number: i32 = 21
+	val offset = 10
+	val add = fun(x: i32) -> i32 => x + offset
+	printf("%lld %d %d\n", measured(@wide), wrapped(@number), called(@add))
+	ret 0
+}

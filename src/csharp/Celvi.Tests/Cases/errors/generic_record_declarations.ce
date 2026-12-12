@@ -1,0 +1,25 @@
+mod test
+
+Node: pvt rec
+{
+	value: i32
+}
+
+Box[T]: pub rec
+{
+	value: T
+}
+
+Twice[T, T]: rec
+{
+	value: T
+}
+
+Wrap[T]: rec
+{
+	inner: Wrap[i32]
+}
+
+take: pub fun(value: Box[Node]) -> i32 => 0
+
+main: fun -> i32 => 0

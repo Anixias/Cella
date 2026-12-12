@@ -1,0 +1,48 @@
+Hint at game\physics.ce:3:1
+2 │ 
+3 │ speed: val i32 = 1
+    ╘═══╛ 'speed' is never used
+
+Hint at geometry.ce:3:1
+2 │ 
+3 │ area: fun(w: i32, h: i32) -> i32 => w * h
+    ╘══╛ 'area' is never used
+
+Error at main.ce:3:14
+2 │ 
+3 │ use geometry.missing
+                 ╘═════╛ Module 'geometry' has no member 'missing'
+
+Error at main.ce:4:5
+3 │ use geometry.missing
+4 │ use gemoetry.area
+        ╘══════╛ Module 'gemoetry' not found
+               | Did you mean 'geometry'?
+
+Error at main.ce:5:5
+4 │ use gemoetry.area
+5 │ use nothing
+        ╘═════╛ Module 'nothing' not found
+
+Error at main.ce:6:21
+5 │ use nothing
+6 │ use geometry.[area, other]
+                        ╘═══╛ Module 'geometry' has no member 'other'
+
+Error at main.ce:7:5
+6 │ use geometry.[area, other]
+7 │ use geometry.area.more
+        ╘═══════════╛ 'geometry.area' is not a module
+
+Error at main.ce:8:10
+7 │ use geometry.area.more
+8 │ use game.phyics.speed
+             ╘════╛ Module 'game' has no member 'phyics'
+                  | Did you mean 'physics'?
+
+Hint at main.ce:9:1
+8 │ use game.phyics.speed
+9 │ use game.physics.*
+    ╘════════════════╛ Unused import
+
+[compilation failed]

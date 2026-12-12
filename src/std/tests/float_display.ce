@@ -1,0 +1,59 @@
+﻿mod test
+
+use std.io.printLine
+
+shortest: fun
+{
+	printLine("whole: {1.0} {-3.0} {0.0} {-0.0} {16777216f32} {123456789f32}")
+	printLine("tenths: {0.1} {0.2 + 0.1} {0.1f32} {f64(0.1f32)} {1.0 / 3.0} {1.0f32 / 3.0f32}")
+	printLine("limits: {0.0001} {0.00001} {0.00012345} {9999999999999998.0} {1e16} {1e16f32} {-1e16}")
+	printLine("f64 ends: {f64.maxValue} {f64.minValue} {f64.normal} {2.225073858507201e-308} {f64.subnormal}")
+	printLine("f32 ends: {f32.maxValue} {f32.minValue} {f32.normal} {1.1754942e-38f32} {f32.subnormal}")
+	printLine("powers of two: {9007199254740992.0} {9007199254740994.0} {5.684341886080802e-14} {9.8607613152626476e-32}")
+	printLine("powers of ten: {1e22} {1e23} {1e-7} {1e100} {1e-300} {1e10f32} {1e38f32}")
+}
+
+fixed: fun
+{
+	val x = 1234.5678
+	printLine("f: {x:f} {x:f0} {x:f1} {x:f2} {x:f6} {-x:f2} {1.5e-7:f} {1.5e20:f} {3.0:f}")
+	printLine("ties: {0.5:f0} {1.5:f0} {2.5:f0} {0.125:f2} {0.375:f2} {-2.5:f0} {0.25f32:f1}")
+	printLine("near ties: {1.005:f2} {9.995:f2} {0.50000000000000011:f0} {0.1f32:f9}")
+	printLine("carries: {9.99:f1} {99.95:f0} {0.999:f2} {999999.9999:f3}")
+	printLine("small: {0.04:f1} {0.06:f1} {1e-300:f3} {-0.001:f1} {-0.0:f2}")
+	printLine("exact: {0.1:f55} {1e23:f1}")
+	printLine("subnormal: {f64.subnormal:f1076}")
+	printLine("largest: {f32.maxValue:f0}")
+}
+
+exponent: fun
+{
+	val x = 1234.5678
+	printLine("e: {x:e} {x:e0} {x:e2} {x:E2} {-x:e10} {0.0:e} {0.0:e3} {1.0:e} {5e-7:e}")
+	printLine("carries: {9.99:e1} {999.96:e3} {2.5:e0} {3.5:e0}")
+	printLine("ends: {f64.maxValue:e16} {f64.subnormal:e20} {f32.maxValue:E8}")
+}
+
+special: fun
+{
+	val zero = 0.0
+	printLine("{zero / zero} {1.0 / zero} {-1.0 / zero} {f32.nan} {f32.posInf} {f32.negInf}")
+	printLine("{f64.nan:+} {f64.posInf:+} {f64.negInf:+} {f64.posInf:f2} {f64.nan:e2}")
+	printLine("[{f64.nan:>6f2}] [{f64.negInf:<6}] [{f64.posInf:^7}]")
+}
+
+layout: fun
+{
+	printLine("[{1.5:>8}] [{1.5:<8}] [{1.5:^8}] [{-1.5:*>8f2}] [{4.5:0>5f2}] [{1234.5:>3}]")
+	printLine("{1.5:+} {-1.5:+} {0.0:+f1} {-0.0:+} {1e20:+}")
+	printLine("ignored: {1.5:d3} {1.5:x} {1.5:#} {1.5:q2} {1.5:8} {1.5:.1}")
+}
+
+main: fun
+{
+	shortest()
+	fixed()
+	exponent()
+	special()
+	layout()
+}

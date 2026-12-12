@@ -1,0 +1,128 @@
+﻿mod std.fmt
+
+use std.[Option, View]
+use std.text.Utf8
+
+Align: pub enum
+{
+	left
+	right
+	center
+}
+
+Spec: pub rec
+{
+	text: pvt set str
+	isStandard: pvt set bool
+	fill: pvt set char
+	align: pvt set Align
+	width: pvt set usize
+	isSignShown: pvt set bool
+	isAlternate: pvt set bool
+	kind: pvt set str
+	digits: pvt set Option[usize]
+	
+	new: op(text: str)
+	{
+		self.text = text
+		self.fill = ' '
+		self.kind = ""
+		self.isStandard = self.parse()
+		if !self.isStandard
+		{
+			self.fill = ' '
+			self.align = left
+			self.width = 0
+			self.isSignShown = false
+			self.isAlternate = false
+			self.kind = ""
+			self.digits = none
+		}
+	}
+	
+	parse: pvt fun(mut self) -> bool
+	{
+		val bytes = View[u8](self.text.data, self.text.byteLength)
+		var position: usize = 0
+		var first: char
+		var firstLength: usize
+		if Utf8.tryDecode(bytes, @first, @firstLength) && firstLength < bytes.length &&
+			alignmentOf(bytes[firstLength]) is some(val fillAlign)
+		{
+			self.fill = first
+			self.align = fillAlign
+			position = firstLength + 1
+		}
+		else if !bytes.isEmpty && alignmentOf(bytes[0]) is some(val align)
+		{
+			self.align = align
+			position = 1
+		}
+		
+		if position > 0
+		{
+			if position >= bytes.length || !isDigit(bytes[position])
+				ret false
+			
+			if readNumber(bytes, @position) is some(val width)
+				self.width = width
+			else
+				ret false
+		}
+		
+		if position < bytes.length && bytes[position] == '+'u8
+		{
+			self.isSignShown = true
+			position += 1
+		}
+		
+		if position < bytes.length && bytes[position] == '#'u8
+		{
+			self.isAlternate = true
+			position += 1
+		}
+		
+		val kindStart = position
+		while position < bytes.length && isLetter(bytes[position])
+			position += 1
+		
+		self.kind = str(self.text.data + kindStart, position - kindStart)
+		if position > kindStart && position < bytes.length && isDigit(bytes[position])
+		{
+			if readNumber(bytes, @position) is some(val digits)
+				self.digits = some(digits)
+			else
+				ret false
+		}
+		
+		ret position == bytes.length
+	}
+}
+
+alignmentOf: pvt fun(byte: u8) -> Option[Align] => match byte
+{
+	'<'u8 => some(left)
+	'>'u8 => some(right)
+	'^'u8 => some(center)
+	else => none
+}
+
+isDigit: pvt fun(byte: u8) -> bool => byte >= '0'u8 && byte <= '9'u8
+
+isLetter: pvt fun(byte: u8) -> bool => byte >= 'a'u8 && byte <= 'z'u8 || byte >= 'A'u8 && byte <= 'Z'u8
+
+readNumber: pvt fun(bytes: View[u8], position: ptr[usize]) -> Option[usize]
+{
+	var value: usize = 0
+	while *position < bytes.length && isDigit(bytes[*position])
+	{
+		val digit = usize(bytes[*position] - '0'u8)
+		if value > (usize.maxValue - digit) / 10
+			ret none
+		
+		value = value * 10 + digit
+		*position += 1
+	}
+	
+	ret some(value)
+}

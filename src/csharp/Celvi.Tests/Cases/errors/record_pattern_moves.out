@@ -1,0 +1,27 @@
+Hint at record_pattern_moves.ce:25:1
+24 │ 
+25 │ destructor: fun -> i32
+     ╘════════╛ 'destructor' is never used
+
+Hint at record_pattern_moves.ce:36:1
+35 │ 
+36 │ borrowed: fun(p: imm[Pair]) -> i32
+     ╘══════╛ 'borrowed' is never used
+
+Hint at record_pattern_moves.ce:46:1
+45 │ 
+46 │ usedAfter: fun -> i32
+     ╘═══════╛ 'usedAfter' is never used
+
+Hint at record_pattern_moves.ce:48:6
+47 │ {
+48 │     var p = Pair(Name(1), Name(2))
+             ^ 'p' is never changed
+
+Error at record_pattern_moves.ce:54:10
+53 │ 
+54 │ val q = p
+             ^ Cannot use moved values
+             | Moved on line 49
+
+[compilation failed]

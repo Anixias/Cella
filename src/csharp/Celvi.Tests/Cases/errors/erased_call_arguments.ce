@@ -1,0 +1,37 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+take: fun(b: Buffer)
+{
+}
+
+consume: fun(b: Buffer) -> i32 => b.id
+
+trace: fun(id: i32) when release
+{
+}
+
+show: fun(b: imm[Buffer]) when release
+{
+}
+
+main: fun -> i32
+{
+	val a = Buffer(1)
+	take(a)
+	show(@a)
+	val x: i32
+	trace(x)
+	x = 1
+	val b = Buffer(2)
+	trace(consume(b))
+	ret b.id
+}

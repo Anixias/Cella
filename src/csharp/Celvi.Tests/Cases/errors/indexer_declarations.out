@@ -1,0 +1,76 @@
+Error at indexer_declarations.ce:7:2
+6 │ 
+7 │ []: op(i: usize) -> imm[i32] => @*ptr[i32](null)
+    ╘╛ Cannot declare '[]' operators without 'self'
+
+Error at indexer_declarations.ce:21:2
+20 │ 
+21 │ []: op(self) -> imm[i32] => @*self.pointer
+     ╘╛ '[]' operators need at least one parameter
+
+Error at indexer_declarations.ce:28:32
+27 │ 
+28 │ []: op(mut self, i: usize) -> i32 => self.pointer[i]
+                                   ╘═╛ Cannot return 'i32' from '[]' with 'mut self'
+
+Error at indexer_declarations.ce:35:2
+34 │ 
+35 │ []: op(self, i: usize)
+     ╘╛ '[]' operators need a return type
+
+Error at indexer_declarations.ce:46:32
+45 │ 
+46 │ []: op(mut self, i: usize) -> imm[i32] => @self.pointer[i]
+                                   ╘══════╛ Cannot return 'imm[i32]' from '[]' with 'mut self'
+
+Error at indexer_declarations.ce:53:2
+52 │ 
+53 │ []: op(self, i: usize) -> imm[i32] => @self.pointer[i]
+     ╘╛ '[]' with 'self' is declared more than once in 'Twice'
+
+Error at indexer_declarations.ce:55:2
+54 │ 
+55 │ []: op(self, key: str) -> imm[i32] => @self.pointer[0]
+     ╘╛ '[]' with 'self' is declared more than once in 'Twice'
+
+Error at indexer_declarations.ce:62:2
+61 │ 
+62 │ []: op(self, i: usize) -> imm[i32] => @self.pointer[i]
+     ╘╛ Cannot declare '[]' operators with different parameters
+
+Error at indexer_declarations.ce:64:2
+63 │ 
+64 │ []: op(mut self, i: isize) -> ptr[i32] => @self.pointer[i]
+     ╘╛ Cannot declare '[]' operators with different parameters
+
+Error at indexer_declarations.ce:72:28
+71 │ 
+72 │ []: op(self, i: usize) -> imm[i32] => @self.pointer[i]
+                               ╘══════╛ Cannot declare '[]' operators with different target types
+
+Error at indexer_declarations.ce:74:32
+73 │ 
+74 │ []: op(mut self, i: usize) -> ptr[i64] => @self.count
+                                   ╘══════╛ Cannot declare '[]' operators with different target types
+
+Error at indexer_declarations.ce:81:28
+80 │ 
+81 │ []: op(self, i: usize) -> f32 => self.values[i]
+                               ╘═╛ Cannot declare '[]' operators with different target types
+
+Error at indexer_declarations.ce:83:32
+82 │ 
+83 │ []: op(mut self, i: usize) -> ptr[f64] => @*ptr[f64](null)
+                                   ╘══════╛ Cannot declare '[]' operators with different target types
+
+Error at indexer_declarations.ce:90:2
+89 │ 
+90 │ []: op(self) -> imm[i32] => @*ptr[i32](null)
+     ╘╛ '[]' operators need at least one parameter
+
+Error at indexer_declarations.ce:95:2
+94 │ {
+95 │     []: op(i: usize) -> imm[i32]
+         ╘╛ Cannot declare '[]' operators without 'self'
+
+[compilation failed]

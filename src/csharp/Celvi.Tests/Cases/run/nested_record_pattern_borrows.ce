@@ -1,0 +1,108 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Name: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop name %d\n", self.id)
+	}
+}
+
+Holder: own rec
+{
+	name: Name
+
+	drop: op
+	{
+		printf("drop holder %d\n", self.name.id)
+	}
+}
+
+Wrap: own enum
+{
+	w(h: Holder)
+	pair(h: Holder, other: Name)
+	none
+}
+
+makeWrap: fun(id: i32) -> Wrap => Wrap.w(Holder(Name(id)))
+
+owned: fun -> i32
+{
+	val x = makeWrap(1)
+	match x
+	{
+		w(Holder(@name)) =>
+		{
+			printf("owned %d\n", name.id)
+			ret name.id
+		}
+
+		else => ret 0
+	}
+}
+
+temporary: fun -> i32
+{
+	val x = makeWrap(2)
+	match x
+	{
+		w(Holder(@name)) =>
+		{
+			printf("temporary %d\n", name.id)
+			ret name.id
+		}
+
+		else => ret 0
+	}
+}
+
+stored: fun -> i32
+{
+	val x = makeWrap(3)
+	match x
+	{
+		w(Holder(@name)) =>
+		{
+			printf("stored %d\n", name.id)
+			ret name.id
+		}
+
+		else => ret 0
+	}
+}
+
+mixed: fun(guarded: bool) -> i32
+{
+	val x = Wrap.pair(Holder(Name(4)), Name(5))
+	match x
+	{
+		pair(Holder(@name), Name(val id)) if guarded =>
+		{
+			printf("guarded %d %d\n", name.id, id)
+			ret name.id + id
+		}
+
+		pair(Holder(@name), @other) =>
+		{
+			printf("mixed %d %d\n", name.id, other.id)
+			ret name.id
+		}
+
+		else => ret 0
+	}
+}
+
+main: fun -> i32
+{
+	val total = owned() + temporary() + stored() + mixed(true) + mixed(false)
+	printf("total %d\n", total)
+	ret 0
+}

@@ -1,0 +1,52 @@
+mod test
+
+use game.*
+
+addOne: fun(value: ptr[i32])
+{
+	*value += 1
+}
+
+writes: fun
+{
+	var box = Box.make()
+	box.limit = 1
+	box.limit += 1
+	box.items[0] = 1
+	box.inner.amount = 1
+	box.inner.grow()
+}
+
+matches: fun
+{
+	var box = Box.make()
+	match box.shape
+	{
+		dot(@size) => *size += 1
+	}
+}
+
+adds: fun
+{
+	var box = Box.make()
+	addOne(@box.limit)
+}
+
+moves: fun
+{
+	var box = Box.make()
+	val taken = box.inner
+	val copied: Inner = box.inner
+}
+
+modules: fun
+{
+	var counter = Counter()
+	counter.total = 1
+}
+
+builds: fun -> Plain => Plain(1, 2, 3)
+
+defaults: fun -> Plain => Plain()
+
+main: fun -> i32 => 0

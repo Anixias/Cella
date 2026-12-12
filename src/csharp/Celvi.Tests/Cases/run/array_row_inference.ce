@@ -1,0 +1,45 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Choice: enum
+{
+	none
+	some(value: i32)
+}
+
+size[T]: fun(value: imm[T]) => printf("%d\n", i32(sizeOf(T)))
+bytes: fun(rows: array[array[u8, 2], 2]) => printf("%d\n", i32(rows[1][1]))
+
+main: fun -> i32
+{
+	val rows = [[u8(1), 2], [3, 4]]
+	size(@rows)
+	bytes(rows)
+	val later = [[1, 2], [3, 4], [u16(5), 6]]
+	size(@later)
+	val deep = [[[1], [2]], [[u8(3)], [4]]]
+	size(@deep)
+	val tooLarge = [[u8(1), 2], [300, 4]]
+	size(@tooLarge)
+	val floats = [[1.5, 2], [f32(3), 4]]
+	size(@floats)
+	val widened = [[1, 2], [3.5, 4]]
+	size(@widened)
+	val plain = [[1, 2], [3, 4]]
+	size(@plain)
+	val chosen = match plain[0][0]
+	{
+		1 => [5, 6]
+		else => [u8(7), 8]
+	}
+	size(@chosen)
+	val cases = [[none], [Choice.some(1)], [some(2)]]
+	size(@cases)
+	val nested = [[[none]], [[Choice.some(3)]]]
+	size(@nested)
+	ret 0
+}

@@ -1,0 +1,16 @@
+Hint at open_generic_literal_errors.ce:3:11
+2 │ 
+3 │ sum[const N: usize]: fun(values: array[u8, N]) -> i32 => 0
+              ^ 'N' doesn't match {camelCase}
+
+Error at open_generic_literal_errors.ce:8:16
+7 │ val values = [100, 200, 250]
+8 │ ret sum([100, 300]) + sum(values)
+                  ╘═╛ '300' doesn't fit in 'u8'
+
+Error at open_generic_literal_errors.ce:8:28
+7 │ val values = [100, 200, 250]
+8 │ ret sum([100, 300]) + sum(values)
+                              ╘════╛ Cannot convert type 'array[i32, 3]' to 'array[u8, 3]'
+
+[compilation failed]

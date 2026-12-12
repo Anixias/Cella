@@ -1,0 +1,7 @@
+Error at local_vals.ce:8:15
+7 │ var x: i32 = 1
+8 │ var y = x << bits
+                 ╘══╛ Shift amount 40 is out of range for 'i32'
+                    | 'i32' has 32 bits
+
+[compilation failed]

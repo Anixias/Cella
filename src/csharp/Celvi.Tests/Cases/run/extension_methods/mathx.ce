@@ -1,0 +1,42 @@
+mod mathx
+
+use geometry.Point
+
+i32: impl
+{
+	clamp: fun(self, low: i32, high: i32) -> i32
+	{
+		if self < low
+		{
+			ret low
+		}
+
+		ret pick(self, high)
+	}
+
+	pick: pvt fun(value: i32, high: i32) -> i32
+	{
+		if value > high
+		{
+			ret high
+		}
+
+		ret value
+	}
+
+	parse: fun(digit: u8) -> i32 => i32(digit) - 48
+	doubled: get(self) -> i32 => self * 2
+}
+
+Point: impl
+{
+	lengthSquared: fun(self) -> i32 => self.x * self.x + self.y * self.y
+	sum: fun(self) -> i32 => 0
+	sum: fun(self, extra: i32) -> i32 => self.x + self.y + extra
+	+: op(a: Point, b: Point) -> Point => Point(a.x + b.x, a.y + b.y)
+}
+
+[T]: impl
+{
+	byteSize: fun(self) -> usize => sizeOf(T)
+}

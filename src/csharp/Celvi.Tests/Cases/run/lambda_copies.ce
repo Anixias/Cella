@@ -1,0 +1,45 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+apply[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+twice[F: copy + fun[-> i32]]: fun(f: F) -> i32 => apply(f) + apply(f)
+
+main: fun -> i32
+{
+	val n = 2
+	val read = fun -> i32 => n
+	printf("%d %d\n", apply(read) + apply(read), twice(read))
+
+	var count = 0
+	val next = fun -> i32
+	{
+		count += 1
+		ret count
+	}
+
+	next()
+	val other = next
+	next()
+	next()
+	printf("%d %d\n", next(), other())
+
+	val token = Token(7)
+	val held = fun -> i32 => token.id
+	printf("%d\n", apply(held))
+	ret 0
+}

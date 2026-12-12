@@ -1,0 +1,16 @@
+mod test
+
+f: fun(s: cstr) -> i32 => 1
+
+main: fun -> i32
+{
+	var x: i32 = 3
+	val p = @x
+	val a = x - (p)
+	val b = (p) < x
+	val c = ((x)) * ((p))
+	val d = f(")") - p
+	val e = f("(") - p
+	val g = x < (p) < x
+	ret 0
+}

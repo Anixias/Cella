@@ -1,0 +1,37 @@
+mod test
+
+check: fun -> i32
+{
+	var count = 3
+	while count / 0 > 0
+		count -= 1
+
+	do
+	{
+		count += 1
+	} while count / 0 > 0
+
+	for _ in 0..count % 0
+	{
+	}
+
+	ret undef
+}
+
+addresses: fun -> i32
+{
+	val values = [1, 2]
+	if @values.length == null
+		ret 1
+
+	do
+	{
+	} while @values.length == null
+
+	ret 0
+}
+
+main: fun -> i32
+{
+	ret 0
+}

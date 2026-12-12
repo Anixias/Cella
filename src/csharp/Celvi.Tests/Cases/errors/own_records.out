@@ -1,0 +1,16 @@
+Hint at own_records.ce:25:6
+24 │ {
+25 │     var c = Countdown(4)
+             ^ 'c' is never changed
+
+Hint at own_records.ce:31:6
+30 │ val other = Countdown(2)
+31 │ val d: Countdown = other
+         ^ 'd' is never used
+
+Hint at own_records.ce:33:6
+32 │ val t = Ticket.open(1)
+33 │ val u: Ticket = t
+         ^ 'u' is never used
+
+[exit code 0]

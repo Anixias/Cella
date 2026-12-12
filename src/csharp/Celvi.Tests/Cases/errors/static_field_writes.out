@@ -1,0 +1,31 @@
+Hint at static_field_writes.ce:15:2
+14 │ origin: val Unit = Unit(0)
+15 │ clock: val i32 = now()
+     ╘═══╛ 'clock' is never used
+
+Error at static_field_writes.ce:15:19
+14 │ origin: val Unit = Unit(0)
+15 │ clock: val i32 = now()
+                      ╘═══╛ The initial value of 'clock' must be a constant
+
+Hint at static_field_writes.ce:20:1
+19 │ 
+20 │ writes: fun
+     ╘════╛ 'writes' is never used
+
+Error at static_field_writes.ce:22:2
+21 │ {
+22 │     Unit.maxHp = 1
+         ╘════════╛ Cannot reassign values
+
+Error at static_field_writes.ce:23:7
+22 │ Unit.maxHp = 1
+23 │ Unit.created = 5
+          ╘═════╛ 'created' is read-only outside its type
+
+Error at static_field_writes.ce:24:7
+23 │ Unit.created = 5
+24 │ Unit.created += 1
+          ╘═════╛ 'created' is read-only outside its type
+
+[compilation failed]

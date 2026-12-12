@@ -1,0 +1,5 @@
+Error at builtin_module_names.ce:1:5
+1 │ mod i32
+        ╘═╛ Cannot use 'i32' as a name
+
+[compilation failed]

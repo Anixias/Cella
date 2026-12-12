@@ -1,0 +1,6 @@
+Error at missing_type.ce:5:13
+4 │ {
+5 │     var count: = 5
+                   ^ Expected a type
+
+[compilation failed]

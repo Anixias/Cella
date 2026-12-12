@@ -1,0 +1,34 @@
+mod test
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+i32: impl Hash
+{
+	hash: fun(self) -> u64 => u64(self)
+}
+
+Box[u8]: impl
+{
+	small: fun(self) -> u8 => self.value
+}
+
+Box[K: Hash]: impl
+{
+	hashed: fun(self) -> u64 => 3
+}
+
+main: fun -> i32
+{
+	val fine = Box(u8(1)).small() + u8(Box(2).hashed())
+	val a = Box(2.5).small()
+	val b = Box(2.5).hashed()
+	ret 0
+}

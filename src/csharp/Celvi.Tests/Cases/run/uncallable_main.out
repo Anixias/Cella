@@ -1,0 +1,6 @@
+Hint at uncallable_main.ce:7:2
+6 │ 
+7 │ main: fun(self) => ret
+    ╘══╛ 'main' is never used
+
+[exit code 1]

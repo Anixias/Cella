@@ -1,0 +1,12 @@
+Hint at generic_record_moves.ce:7:2
+6 │ 
+7 │ copy: fun(own self) -> T
+    ╘══╛ 'copy' is never used
+
+Error at generic_record_moves.ce:11:7
+10 │ val second = first
+11 │ ret first
+         ╘═══╛ Cannot use moved values
+             | Moved on line 10
+
+[compilation failed]

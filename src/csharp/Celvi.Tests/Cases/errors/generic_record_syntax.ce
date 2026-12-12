@@ -1,0 +1,25 @@
+mod test
+
+Empty[]: rec
+{
+	value: i32
+}
+
+open[T: rec
+{
+	value: T
+}
+
+Constrained[T: 3]: rec
+{
+	value: T
+}
+
+Maybe[T]: ext enum
+{
+	none
+}
+
+limit[T]: val i32 = 3
+
+main: fun -> i32 => 0

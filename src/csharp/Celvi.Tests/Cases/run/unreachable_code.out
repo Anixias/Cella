@@ -1,0 +1,33 @@
+Warning at unreachable_code.ce:28:4
+27 │ cont
+28 │ total += 100
+     ^ Unreachable code
+
+Warning at unreachable_code.ce:34:4
+33 │ break
+34 │ val lost = Buffer(99)
+     ^ Unreachable code
+
+Warning at unreachable_code.ce:54:2
+53 │ 
+54 │ printf("never\n")
+     ^ Unreachable code
+
+Warning at unreachable_code.ce:61:2
+60 │ ret first.id
+61 │ val second = Buffer(2)
+     ^ Unreachable code
+
+Warning at unreachable_code.ce:68:2
+67 │ val views = [fallback, ret fallback.id]
+68 │ ret views[0].id
+     ^ Unreachable code
+
+Warning at unreachable_code.ce:78:2
+77 │ ret 0
+78 │ printf("after\n")
+     ^ Unreachable code
+
+drop 1 4 4 1 3
+drop 3 
+[exit code 0]

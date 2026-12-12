@@ -1,0 +1,31 @@
+Error at follow_on_errors.ce:5:14
+4 │ {
+5 │     var point = missingPoint
+                    ╘══════════╛ Symbol 'missingPoint' not found in this scope
+
+Error at follow_on_errors.ce:11:6
+10 │ {
+11 │     ret missingArray[missingIndex]
+             ╘══════════╛ Symbol 'missingArray' not found in this scope
+
+Error at follow_on_errors.ce:11:19
+10 │ {
+11 │     ret missingArray[missingIndex]
+                          ╘══════════╛ Symbol 'missingIndex' not found in this scope
+
+Error at follow_on_errors.ce:16:7
+15 │ {
+16 │     ret -missingValue
+              ╘══════════╛ Symbol 'missingValue' not found in this scope
+
+Error at follow_on_errors.ce:21:2
+20 │ {
+21 │     missingTarget.x = 5
+         ╘═══════════╛ Symbol 'missingTarget' not found in this scope
+
+Error at follow_on_errors.ce:26:13
+25 │ {
+26 │     var shape: Missing
+                    ╘═════╛ Type 'Missing' not found in this scope
+
+[compilation failed]

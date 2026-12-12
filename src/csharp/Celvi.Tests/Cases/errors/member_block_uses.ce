@@ -1,0 +1,52 @@
+mod test
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+Dup: trait
+{
+	dup: fun(self) -> Self
+}
+
+i32: impl Eq
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+Box[T: Eq]: impl
+{
+	same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
+	helper: pvt fun(self) -> i32 => 3
+	size: get(self) -> i32 => 4
+}
+
+Box[T: copy]: impl Dup
+{
+	dup: fun(self) -> Box[T] => Box(self.value)
+}
+
+check[T]: fun(a: imm[Box[T]]) -> bool => a.same(a)
+
+copies[T: Dup]: fun(value: T) -> T => value.dup()
+
+main: fun -> i32
+{
+	Box(Text(1)).same(Box(Text(2)))
+	Box(3).helper()
+	Box(Text(1)).size
+	copies(Box(Text(1)))
+	ret 0
+}

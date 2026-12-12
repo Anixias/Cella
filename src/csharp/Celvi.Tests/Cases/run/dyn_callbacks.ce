@@ -1,0 +1,69 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Sink: trait
+{
+	each: fun(self, visit: ptr[dyn[fun[i32]]])
+}
+
+Range: rec impl Sink
+{
+	count: i32
+
+	each: fun(self, visit: ptr[dyn[fun[i32]]])
+	{
+		for i in 0..self.count
+			(*visit)(i)
+	}
+}
+
+Button: rec
+{
+	pressed: ptr[dyn[fun[]]]
+}
+
+check: fun(test: imm[dyn[fun[i32 -> bool]]], x: i32) -> bool => (*test)(x)
+
+isThree: fun(x: i32) -> bool => x == 3
+
+descend: fun(n: i32, visit: imm[dyn[fun[i32]]])
+{
+	if n == 0
+		ret
+
+	(*visit)(n)
+	descend(n - 1, visit)
+}
+
+main: fun -> i32
+{
+	var total = 0
+	val sum = @total
+	var add = fun(x: i32) { *sum += x }
+	val range = Range(4)
+	val sink: imm[dyn[Sink]] = @range
+	sink.each(@add)
+	printf("%d\n", total)
+
+	val limit = 2
+	val over = fun(x: i32) -> bool => x > limit
+	val named = isThree
+	printf("%d %d\n", i32(check(@over, 3)), i32(check(@named, 2)))
+
+	var clicks = 0
+	val count = @clicks
+	var once = fun { *count += 1 }
+	var tenfold = fun { *count += 10 }
+	val buttons = [Button(@once), Button(@tenfold), Button(@once)]
+	for button in buttons
+		(*button.pressed)()
+
+	printf("%d\n", clicks)
+	descend(3, @add)
+	printf("%d\n", total)
+	ret 0
+}

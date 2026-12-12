@@ -1,0 +1,17 @@
+Error at single_candidate_arguments.ce:15:2
+14 │ var v = 1
+15 │ apply(takeInt, @v)
+     ╘═══╛ 'apply' requires 'F: fun[ptr[i32]]'
+         | 'fun[i32]' doesn't implement 'fun[ptr[i32]]'
+
+Error at single_candidate_arguments.ce:16:7
+15 │ apply(takeInt, @v)
+16 │ take("hello")
+          ╘═════╛ Cannot convert type 'string literal' to 'i32'
+
+Error at single_candidate_arguments.ce:18:7
+17 │ val s: str = "hello"
+18 │ puts(s)
+          ^ Cannot convert type 'str' to 'cstr'
+
+[compilation failed]

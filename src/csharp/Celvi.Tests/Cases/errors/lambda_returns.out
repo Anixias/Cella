@@ -1,0 +1,6 @@
+Error at lambda_returns.ce:7:8
+6 │ {
+7 │     apply(fun(x)
+              ╘═╛ Not all paths return a value
+
+[compilation failed]

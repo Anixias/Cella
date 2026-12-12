@@ -1,0 +1,57 @@
+Error at member_block_declarations.ce:12:2
+11 │ {
+12 │     value: T
+         ╘═══╛ 'value' is declared more than once in 'Box'
+
+Error at member_block_declarations.ce:14:2
+13 │ 
+14 │ peek: fun(self) -> i32 => 1
+     ╘══╛ 'peek' is declared more than once with the same signature
+
+Error at member_block_declarations.ce:20:2
+19 │ same: fun(self, other: imm[Box[T]]) -> bool => self.value == other.value
+20 │ peek: fun(self) -> i32 => 2
+     ╘══╛ 'peek' is declared more than once with the same signature
+
+Error at member_block_declarations.ce:21:2
+20 │ peek: fun(self) -> i32 => 2
+21 │ value: get(self) -> i32 => 4
+     ╘═══╛ 'value' is declared more than once in 'Box'
+
+Error at member_block_declarations.ce:22:2
+21 │ value: get(self) -> i32 => 4
+22 │ count: i32
+     ╘═══╛ Cannot declare fields in impl blocks
+
+Error at member_block_declarations.ce:23:2
+22 │ count: i32
+23 │ total: val i32 = 0
+     ╘═══╛ Cannot declare static fields in impl blocks
+
+Error at member_block_declarations.ce:25:2
+24 │ 
+25 │ new: op
+     ╘═╛ Cannot leave fields uninitialized
+       | 'value' is uninitialized
+
+Error at member_block_declarations.ce:29:2
+28 │ 
+29 │ drop: op
+     ╘══╛ Cannot declare destructors in impl blocks
+
+Error at member_block_declarations.ce:39:8
+38 │ 
+39 │ Point: impl
+            ╘══╛ Cannot declare 'impl' blocks that add no bounds
+
+Error at member_block_declarations.ce:44:9
+43 │ 
+44 │ Box[T]: impl
+             ╘══╛ Cannot declare 'impl' blocks that add no bounds
+
+Hint at member_block_declarations.ce:51:2
+50 │ {
+51 │     twice: fun(self) -> i32 => 2
+         ╘═══╛ 'twice' is never used
+
+[compilation failed]

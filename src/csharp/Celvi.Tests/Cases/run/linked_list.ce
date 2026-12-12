@@ -1,0 +1,16 @@
+mod test
+
+Node: rec
+{
+	value: i32
+	next: ptr[Node]
+}
+
+main: fun -> i32
+{
+	var third = Node(4, null)
+	var second = Node(2, @third)
+	var head = Node(1, @second)
+
+	ret head.value + (*head.next).value + (*(*head.next).next).value
+}

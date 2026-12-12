@@ -1,0 +1,71 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+Pair[A, B]: rec
+{
+	first: A
+	second: B
+}
+
+Cell[T]: rec
+{
+	value: T
+
+	new: op(value: T)
+	{
+		self.value = value
+	}
+
+	map[U, F: fun[T -> U]]: fun(own self, change: F) -> Cell[U] => Cell(change(self.value))
+
+	combine[U]: fun(first: T, second: U) -> Pair[T, U] => Pair(first, second)
+}
+
+Holder: rec
+{
+	id: i32
+
+	wrap[T]: fun(self, value: T) -> Pair[T, i32] => Pair(value, self.id)
+}
+
+Color: enum(u8)
+{
+	red
+	green
+
+	tag[T]: fun(self, value: T) -> i32 => 5
+
+	make[T]: fun(value: T) -> Color => Color.green
+}
+
+double: fun(value: i32) -> i64 => value * 2
+
+nest[T]: fun(value: T) -> Box[Box[T]] => Box(Box(value))
+
+main: fun -> i32
+{
+	val small = Box(1)
+	val wide: Box[i64] = Box(2)
+	val both = Pair(3, true)
+	val mapped = Cell(4).map(double)
+	val explicit = Cell(5).map(fun(x) -> i64 => double(x))
+	val combined = Cell[i8].combine(6, 7)
+	val combine = Cell[i8].combine[i16]
+	val held = Holder(8).wrap(9)
+	val nested = nest(10)
+	printf("%d %lld %d %lld %lld %d %d %d | ", small.value, wide.value, both.first, mapped.value, explicit.value,
+		combined.first, combined.second, combine(11, 12).second)
+	printf("%d %d %d | ", held.first, held.second, nested.value.value)
+	val color = Color.red
+	printf("%d %d %d\n", color.tag(true), color.tag[i8](3), Color.make(1.5) == Color.green)
+	ret 0
+}

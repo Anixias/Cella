@@ -1,0 +1,16 @@
+Error at enum_alias_arms.ce:14:20
+13 │ val e = Effect.none
+14 │ val a = match e { hit(val n) => n, strike(val n) => n, else => 0 }
+                       ╘════════╛ 'hit' and 'strike' are the same case
+
+Error at enum_alias_arms.ce:14:37
+13 │ val e = Effect.none
+14 │ val a = match e { hit(val n) => n, strike(val n) => n, else => 0 }
+                                        ╘═══════════╛ 'hit' and 'strike' are the same case
+
+Error at enum_alias_arms.ce:15:10
+14 │ val a = match e { hit(val n) => n, strike(val n) => n, else => 0 }
+15 │ val b = match e { none => 0, strike(val n) => n }
+             ╘═══╛ This match doesn't handle every case of 'Effect': 'heal'
+
+[compilation failed]

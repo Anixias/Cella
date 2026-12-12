@@ -1,0 +1,83 @@
+mod test
+
+take[T]: fun(t: T) -> i32 => 1
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op { }
+}
+
+Holder[T]: rec
+{
+	t: T
+
+	?: op(own self) -> i32 => take(self.t)
+}
+
+Pair: own rec
+{
+	t: Texture
+
+	?: op(own self) -> i32 => take(self.t) + take(self.t)
+}
+
+Plain: rec
+{
+	t: i32
+
+	?: op(own self) -> i32 => ret self.t
+}
+
+Result[T, E]: enum
+{
+	ok(value: T)
+	err(error: E)
+
+	?: op(own self) -> T => match self
+	{
+		ok(val value) => value
+		err(val error) => ret Result.err(error)
+	}
+}
+
+Wrap[T]: enum
+{
+	held(inner: Result[T, i32])
+
+	?: op(own self) -> T => match self
+	{
+		held(val inner) => inner?
+	}
+}
+
+one: fun -> i32
+{
+	val h = Holder(5)
+	val p = Pair(Texture(1))
+	ret h? + p?
+}
+
+two: fun -> i32
+{
+	val h = Holder(Texture(1))
+	val p = Pair(Texture(2))
+	ret h? + p?
+}
+
+three: fun -> bool
+{
+	val p = Plain(1)
+	val x = p?
+	ret true
+}
+
+four: fun -> bool
+{
+	val w = Wrap.held(Result[i32, i32].ok(1))
+	val x = w?
+	ret true
+}
+
+main: fun -> i32 => 0

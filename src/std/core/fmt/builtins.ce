@@ -1,0 +1,167 @@
+﻿mod std.fmt
+
+use std.Result
+use std.cmp.Eq
+use std.io.IoError
+use std.mem.Bitcast
+use std.text.[CString, Encoding, String, Text, untilZero]
+
+i8: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
+}
+
+i16: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
+}
+
+i32: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
+}
+
+i64: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
+}
+
+i128: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, self)
+}
+
+isize: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeSigned(out, i128(self))
+}
+
+u8: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
+}
+
+u16: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
+}
+
+u32: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
+}
+
+u64: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
+}
+
+u128: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, self, false)
+}
+
+usize: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeInteger(out, u128(self), false)
+}
+
+f32: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] =>
+		writeFloat(out, FloatParts(u64(Bitcast[f32, u32](self).to), 23, 8))
+}
+
+f64: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] =>
+		writeFloat(out, FloatParts(Bitcast[f64, u64](self).to, 52, 11))
+}
+
+bool: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => out.write(match self
+	{
+		true => "true"
+		else => "false"
+	})
+}
+
+char: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => out.write(self)
+}
+
+str: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => out.write(self)
+}
+
+cstr: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError]
+	{
+		if self == null
+			ret ok
+		
+		val bytes = untilZero(ptr[u8](self))
+		ret out.write(str(bytes.data, bytes.length))
+	}
+}
+
+ptr: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeAddress(out, usize(self))
+}
+
+Text[E: Encoding[T]]: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
+}
+
+String[E: Encoding[T: copy + Eq + default]]: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
+}
+
+CString[E: Encoding[T: copy + Eq + default]]: impl Display
+{
+	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeText[E](out, self)
+}
+
+writeSigned: pvt fun(out: ptr[Formatter], value: i128) -> Result[IoError] => match value < 0
+{
+	true => writeInteger(out, u128(-(value + 1)) + 1, true)
+	else => writeInteger(out, u128(value), false)
+}
+
+writeAddress: pvt fun(out: ptr[Formatter], address: usize) -> Result[IoError]
+{
+	var text: array[u8, 18]
+	text[0] = '0'u8
+	text[1] = 'x'u8
+	var digits: array[u8, 16]
+	var count: usize = 0
+	var rest = address
+	loop
+	{
+		digits[count] = digitOf(u64(rest % 16), "x")
+		rest /= 16
+		count += 1
+		if rest == 0
+			break
+	}
+	
+	for i in 0..count
+		text[2 + i] = digits[count - 1 - i]
+	
+	ret out.write(str(@text, 2 + count))
+}
+
+writeText[E: Encoding[T]]: pvt fun(out: ptr[Formatter], text: Text[E]) -> Result[IoError]
+{
+	for character in text.chars()
+		out.write(character)?
+	
+	ret ok
+}

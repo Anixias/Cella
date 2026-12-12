@@ -1,0 +1,11 @@
+Error at top_level_recovery_missing_colon.ce:3:8
+2 │ 
+3 │ helper fun -> i32 = 1
+           ╘═╛ Expected ':' after 'helper'
+
+Error at top_level_recovery_missing_colon.ce:7:6
+6 │ {
+7 │     var : i32 = 1
+            ^ Expected a name after 'var'
+
+[compilation failed]

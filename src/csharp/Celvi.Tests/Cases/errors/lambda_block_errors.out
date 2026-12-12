@@ -1,0 +1,11 @@
+Error at lambda_block_errors.ce:7:11
+6 │ {
+7 │     val x = )
+                ^ Expected an expression
+
+Error at lambda_block_errors.ce:18:9
+17 │ {
+18 │     ret a +
+               ^ Expected an expression
+
+[compilation failed]

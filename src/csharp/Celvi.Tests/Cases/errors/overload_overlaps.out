@@ -1,0 +1,81 @@
+Error at overload_overlaps.ce:15:1
+14 │ 
+15 │ defaulted: fun(x: i32 = 5) {}
+     ╘═══════╛ 'defaulted' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:16:1
+15 │ defaulted: fun(x: i32 = 5) {}
+16 │ defaulted: fun {}
+     ╘═══════╛ 'defaulted' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:18:1
+17 │ 
+18 │ packed: fun(x: i32) {}
+     ╘════╛ 'packed' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:19:1
+18 │ packed: fun(x: i32) {}
+19 │ packed: fun(...xs: View[i32]) {}
+     ╘════╛ 'packed' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:21:1
+20 │ 
+21 │ empty: fun {}
+     ╘═══╛ 'empty' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:22:1
+21 │ empty: fun {}
+22 │ empty: fun(...xs: View[i32]) {}
+     ╘═══╛ 'empty' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:24:1
+23 │ 
+24 │ head: fun(template: str) {}
+     ╘══╛ 'head' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:25:1
+24 │ head: fun(template: str) {}
+25 │ head: fun(template: str, ...args: View[i32]) {}
+     ╘══╛ 'head' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:27:1
+26 │ 
+27 │ both: fun(x: i32 = 0) {}
+     ╘══╛ 'both' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:28:1
+27 │ both: fun(x: i32 = 0) {}
+28 │ both: fun(...xs: View[i32]) {}
+     ╘══╛ 'both' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:34:2
+33 │ 
+34 │ new: op(start: i32 = 0)
+     ╘═╛ 'Counter.new' overloads cannot accept the same arguments
+
+Error at overload_overlaps.ce:38:2
+37 │ 
+38 │ new: op
+     ╘═╛ 'Counter.new' overloads cannot accept the same arguments
+
+Hint at overload_overlaps.ce:43:1
+42 │ 
+43 │ distinct: fun(x: str) {}
+     ╘══════╛ 'distinct' is never used
+
+Hint at overload_overlaps.ce:44:1
+43 │ distinct: fun(x: str) {}
+44 │ distinct: fun(...xs: View[i32]) {}
+     ╘══════╛ 'distinct' is never used
+
+Hint at overload_overlaps.ce:46:1
+45 │ 
+46 │ typed: fun(a: i32, b: i32 = 0) {}
+     ╘═══╛ 'typed' is never used
+
+Hint at overload_overlaps.ce:47:1
+46 │ typed: fun(a: i32, b: i32 = 0) {}
+47 │ typed: fun(a: i32, b: str) {}
+     ╘═══╛ 'typed' is never used
+
+[compilation failed]

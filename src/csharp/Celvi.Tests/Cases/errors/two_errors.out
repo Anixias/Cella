@@ -1,0 +1,11 @@
+Error at two_errors.ce:5:6
+4 │ {
+5 │     var : i32 = 1
+            ^ Expected a name after 'var'
+
+Error at two_errors.ce:11:13
+10 │ {
+11 │     var value: = 2
+                    ^ Expected a type
+
+[compilation failed]

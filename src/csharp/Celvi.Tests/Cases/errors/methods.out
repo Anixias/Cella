@@ -1,0 +1,51 @@
+Error at methods.ce:26:7
+25 │ {
+26 │     ret self
+             ╘══╛ Cannot use 'self' in static functions
+
+Error at methods.ce:31:3
+30 │ {
+31 │     restore(1)
+         ╘════════╛ Cannot call methods without a receiver
+
+Error at methods.ce:38:7
+37 │ var other = Unit.make(3)
+38 │ Unit.restore(1)
+          ╘═════╛ Cannot use methods through types
+
+Error at methods.ce:39:8
+38 │ Unit.restore(1)
+39 │ other.make(1)
+           ╘══╛ Cannot use static functions through values
+
+Error at methods.ce:40:8
+39 │ other.make(1)
+40 │ other.fly()
+           ╘═╛ Type 'Unit' has no member 'fly'
+
+Error at methods.ce:41:7
+40 │ other.fly()
+41 │ Unit.fly()
+          ╘═╛ Type 'Unit' has no member 'fly'
+
+Error at methods.ce:42:7
+41 │ Unit.fly()
+42 │ Unit.hp()
+          ╘╛ Cannot use fields through types
+
+Error at methods.ce:43:21
+42 │ Unit.hp()
+43 │ val method = other.restore
+                        ╘═════╛ Cannot use methods as values
+
+Error at methods.ce:44:23
+43 │ val method = other.restore
+44 │ val function = other.make
+                          ╘══╛ Cannot use static functions through values
+
+Error at methods.ce:45:2
+44 │ val function = other.make
+45 │ other.restore()
+     ╘═══════════╛ 'restore' takes one argument
+
+[compilation failed]

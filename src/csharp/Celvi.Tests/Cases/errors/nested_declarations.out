@@ -1,0 +1,21 @@
+Error at nested_declarations.ce:6:9
+5 │ x: i32
+6 │ Inner: rec
+           ╘═╛ Cannot nest 'rec' declarations
+
+Error at nested_declarations.ce:15:2
+14 │ x: i32
+15 │ ext
+     ╘═╛ Cannot nest 'ext' blocks
+
+Error at nested_declarations.ce:24:9
+23 │ x: i32
+24 │ Outer: impl
+            ╘══╛ Cannot nest 'impl' declarations
+
+Error at nested_declarations.ce:30:8
+29 │ x: i32
+30 │ Kind: enum { a  b }
+           ╘══╛ Cannot nest 'enum' declarations
+
+[compilation failed]

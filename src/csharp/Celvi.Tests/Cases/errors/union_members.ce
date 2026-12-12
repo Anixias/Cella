@@ -1,0 +1,24 @@
+mod test
+
+Name: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Holds: union
+{
+	name: Name
+	callback: fun[i32]
+	count: req i32
+	fine: i32
+
+	drop: op
+	{
+	}
+}
+
+main: fun -> i32 => 0

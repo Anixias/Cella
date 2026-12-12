@@ -1,0 +1,44 @@
+mod test
+
+call[F: fun[-> i32]]: fun(f: F) -> i32 => f()
+
+bump: fun(value: ptr[i32])
+{
+	*value += 1
+}
+
+watch: fun(limit: i32) -> i32 => call(fun -> i32
+{
+	limit = 2
+	ret limit
+})
+
+bumps: fun
+{
+	val base = 10
+	call(fun -> i32
+	{
+		bump(@base)
+		ret 0
+	})
+}
+
+main: fun -> i32
+{
+	bumps()
+	val base = 10
+	call(fun -> i32
+	{
+		base = 5
+		ret 0
+	})
+
+	for i in 0..3
+		call(fun -> i32
+		{
+			i += 1
+			ret i
+		})
+
+	ret 0
+}

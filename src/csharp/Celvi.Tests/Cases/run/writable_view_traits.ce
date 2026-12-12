@@ -1,0 +1,36 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Writable[T]: trait
+{
+	[]: op(self, i: usize) -> ptr[T]
+}
+
+View[T]: rec impl Writable[T]
+{
+	data: ptr[T]
+	length: usize
+
+	[]: op(self, i: usize) -> ptr[T] => @self.data[i]
+}
+
+fill[V: Writable[i32]]: fun(values: imm[V], count: usize, value: i32)
+{
+	for i in 0usize..count
+		(*values)[i] = value
+}
+
+main: fun -> i32
+{
+	var items = [1, 2, 3]
+	{
+		val temporary1 = View[i32](@items[0], 3)
+		fill(@temporary1, 3, 7)
+	}
+	printf("%d %d %d\n", items[0], items[1], items[2])
+	ret 0
+}

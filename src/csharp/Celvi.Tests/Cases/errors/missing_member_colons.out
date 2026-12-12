@@ -1,0 +1,31 @@
+Error at missing_member_colons.ce:5:4
+4 │ {
+5 │     x i32
+          ╘═╛ Expected ':' after 'x'
+
+Error at missing_member_colons.ce:10:6
+ 9 │ {
+10 │     get fun(self) -> i32 = 0
+             ╘═╛ Expected ':' after 'get'
+
+Error at missing_member_colons.ce:15:9
+14 │ {
+15 │     get[T] fun(self) -> i32 = 0
+                ╘═╛ Expected ':' after 'get'
+
+Error at missing_member_colons.ce:20:6
+19 │ {
+20 │     new op()
+             ╘╛ Expected ':' after 'new'
+
+Error at missing_member_colons.ce:27:7
+26 │ {
+27 │     drop op()
+              ╘╛ Expected ':' after 'drop'
+
+Error at missing_member_colons.ce:34:4
+33 │ {
+34 │     + op(self, other: Operator) -> Operator = other
+           ╘╛ Expected ':' after '+'
+
+[compilation failed]

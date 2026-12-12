@@ -1,0 +1,60 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Blob: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Maker: rec
+{
+	left: i32
+
+	for: op(mut self) -> bool
+	{
+		self.left -= 1
+		ret self.left >= 0
+	}
+
+	*: op(self) -> Blob => Blob(self.left)
+}
+
+Slot: own enum
+{
+	empty
+	full(blob: Blob)
+}
+
+take: fun(blob: Blob) -> i32 => blob.id
+
+main: fun -> i32
+{
+	for blob in Maker(3)
+	{
+		if blob.id == 1
+			cont
+
+		printf("take %d\n", take(blob))
+	}
+
+	val slots = [Slot.full(Blob(10)), Slot.empty, Slot.full(Blob(11))]
+	for slot in slots
+	{
+		match slot
+		{
+			full(val blob) => printf("full %d\n", take(blob))
+			empty => printf("empty\n")
+		}
+	}
+
+	ret 0
+}

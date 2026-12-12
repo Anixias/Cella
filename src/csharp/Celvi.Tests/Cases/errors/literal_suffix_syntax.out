@@ -1,0 +1,6 @@
+Error at literal_suffix_syntax.ce:6:10
+5 │ val x = 1
+6 │ val s = "a{x}"u8
+            ╘══════╛ Cannot use 'u8' on interpolated strings
+
+[compilation failed]

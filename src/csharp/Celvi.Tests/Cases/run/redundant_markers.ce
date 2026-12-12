@@ -1,0 +1,71 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Eq: trait
+{
+	==: op(a: Self, b: Self) -> bool
+}
+
+Ord: trait req Eq
+{
+	<: op(a: Self, b: Self) -> bool
+}
+
+Sorted: trait req Ord + Eq
+{
+	first: fun(self) -> i32
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("free texture %d\n", self.id)
+	}
+}
+
+Handler: rec
+{
+	callback: fun[]
+	scale: f32
+}
+
+Holder: own rec
+{
+	callback: req fun[]
+	texture: req Texture
+	handler: req Handler
+	handle: req i32
+	pointer: req ptr[i32]
+}
+
+Wrapper[T]: rec
+{
+	value: req T
+}
+
+within[T: Eq + Ord]: fun(value: imm[T], low: imm[T]) -> bool => *low < *value || *value == *low
+
+look: fun(texture: imm[Texture]) -> i32
+{
+	val same = texture
+	ret same.id
+}
+
+give: fun(texture: Texture) -> Texture
+{
+	ret texture
+}
+
+main: fun -> i32
+{
+	val double = fun(x: i32) -> i32 => x * 2
+	printf("%d\n", double(4))
+	ret 0
+}

@@ -1,0 +1,57 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Effect: own enum
+{
+	none
+	hit(amount: i32)
+	many(values: array[i32, 2])
+	hold(buffer: Buffer)
+}
+
+touch: fun(buffer: ptr[Buffer])
+{
+}
+
+touchHeld: fun(effect: Effect)
+{
+	if effect is hold(val buffer)
+		touch(@buffer)
+}
+
+main: fun -> i32
+{
+	var effect = Effect.hit(1)
+	if effect is hit(val n)
+		n = 2
+
+	match effect
+	{
+		many(val values) =>
+		{
+			values[0] = 3
+		}
+		hold(val buffer) =>
+		{
+			buffer.id = 4
+			buffer = Buffer(5)
+		}
+		else => ret 0
+	}
+
+	match Effect.hold(Buffer(6))
+	{
+		hold(val owned) => owned.id = 7
+		else => {}
+	}
+
+	ret 0
+}

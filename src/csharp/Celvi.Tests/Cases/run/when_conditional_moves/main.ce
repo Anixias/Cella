@@ -1,0 +1,238 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Text: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Kind: enum
+{
+	first
+	second
+	third
+}
+
+State: rec
+{
+	isOn: bool
+	kind: Kind
+}
+
+consume: fun(text: Text) -> bool => text.id > 0
+
+check: fun(value: bool) -> bool => value
+
+trace: fun(value: bool) when tracing
+{
+	printf("trace\n")
+}
+
+record: fun(text: Text) when tracing
+{
+	printf("record\n")
+}
+
+pair: fun(first: bool, second: bool) when tracing
+{
+	printf("pair\n")
+}
+
+divided: fun(n: i32, d: i32)
+{
+	val a = Text(1)
+	trace(d != 0 && n / d > 1 && consume(a))
+	printf("- divided\n")
+}
+
+overflowing: fun(n: i32)
+{
+	val a = Text(2)
+	trace(n != 2147483647 && n + 1 > 5 && consume(a))
+	printf("- overflowing\n")
+}
+
+unknown: fun(value: bool)
+{
+	val a = Text(3)
+	val b = Text(4)
+	trace(match check(value)
+	{
+		true => consume(a)
+		else => consume(b)
+	})
+
+	printf("- unknown\n")
+}
+
+kinds: fun(kind: Kind)
+{
+	val a = Text(5)
+	val b = Text(6)
+	val c = Text(7)
+	trace(match kind
+	{
+		first => consume(a)
+		second => consume(b)
+		third => consume(c)
+	})
+
+	printf("- kinds\n")
+}
+
+fields: fun(state: State)
+{
+	val a = Text(8)
+	trace(state.isOn && consume(a))
+	printf("- fields\n")
+}
+
+nested: fun(x: bool, y: bool)
+{
+	val a = Text(9)
+	val b = Text(10)
+	trace(match x
+	{
+		true => y && consume(a)
+		else => y || consume(b)
+	})
+
+	printf("- nested\n")
+}
+
+same: fun(x: bool)
+{
+	val a = Text(11)
+	trace(match x
+	{
+		true => consume(a)
+		else => !consume(a)
+	})
+
+	printf("- same\n")
+}
+
+two: fun(x: bool, y: bool)
+{
+	val a = Text(12)
+	val b = Text(13)
+	pair(x && consume(a), y && consume(b))
+	printf("- two\n")
+}
+
+changed: fun(x: bool)
+{
+	var flag = x
+	val a = Text(14)
+	trace((flag = !flag) && consume(a))
+	printf("- changed\n")
+}
+
+numbers: fun(n: i32)
+{
+	val a = Text(15)
+	val b = Text(16)
+	val c = Text(17)
+	trace(match n
+	{
+		0 => consume(a)
+		1..5 => consume(b)
+		else => consume(c)
+	})
+
+	printf("- numbers\n")
+}
+
+alternating: fun
+{
+	val texts = [Text(20), Text(21), Text(22), Text(23)]
+	for i in 0..4
+	{
+		trace(i % 2 == 1 && consume(texts[i]))
+		printf("- alternating\n")
+	}
+}
+
+once: fun
+{
+	val a = Text(24)
+	for i in 0..3
+	{
+		trace(i + 1 == 2 && consume(a))
+		printf("- once\n")
+	}
+}
+
+mixed: fun(value: bool)
+{
+	val texts = [Text(25), Text(26)]
+	for i in 0..2
+	{
+		trace(check(value) && consume(texts[i]))
+		printf("- mixed\n")
+	}
+}
+
+arms: fun(value: bool)
+{
+	val texts = [Text(27), Text(28)]
+	for i in 0..2
+	{
+		trace(match check(value)
+		{
+			true => consume(texts[i])
+			else => !consume(texts[i])
+		})
+
+		printf("- arms\n")
+	}
+}
+
+guarded: fun(value: bool)
+{
+	val a = Text(29)
+	if value
+		record(a)
+
+	printf("- guarded\n")
+}
+
+main: fun -> i32
+{
+	divided(10, 2)
+	divided(10, 0)
+	overflowing(10)
+	overflowing(2147483647)
+	unknown(true)
+	kinds(Kind.first)
+	kinds(Kind.third)
+	fields(State(true, Kind.first))
+	fields(State(false, Kind.first))
+	nested(true, true)
+	nested(true, false)
+	nested(false, true)
+	nested(false, false)
+	same(true)
+	two(true, false)
+	two(false, true)
+	changed(true)
+	numbers(0)
+	numbers(3)
+	numbers(9)
+	alternating()
+	once()
+	mixed(true)
+	arms(false)
+	guarded(true)
+	guarded(false)
+	ret 0
+}

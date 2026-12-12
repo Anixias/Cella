@@ -1,0 +1,22 @@
+mod test
+
+Buffer: own rec
+{
+	data: ptr
+
+	drop: op
+	{
+	}
+}
+
+Holder: own rec
+{
+	buffer: Buffer
+}
+
+main: fun -> i32
+{
+	var callback: ext fun[Buffer -> i32]
+	var fine: ext fun[ptr[Buffer] -> i32]
+	ret i32(sizeOf(ext fun[-> Holder]))
+}

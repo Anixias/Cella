@@ -1,0 +1,36 @@
+Error at enum_lifecycle_members.ce:7:2
+6 │ 
+7 │ new: op
+    ╘═╛ Cannot declare constructors in enums
+
+Error at enum_lifecycle_members.ce:11:2
+10 │ 
+11 │ drop: op
+     ╘══╛ Cannot declare destructors in enums
+
+Error at enum_lifecycle_members.ce:17:3
+16 │ {
+17 │     new: op(value: i32)
+         ╘═╛ Cannot declare constructors in enums
+
+Error at enum_lifecycle_members.ce:22:2
+21 │ 
+22 │ new[T]: op(value: T)
+     ╘═╛ Cannot declare constructors in enums
+
+Error at enum_lifecycle_members.ce:22:6
+21 │ 
+22 │ new[T]: op(value: T)
+         ^ Cannot declare type parameters on constructors
+
+Hint at enum_lifecycle_members.ce:26:2
+25 │ 
+26 │ describe: fun(self) -> i32 => 1
+     ╘══════╛ 'describe' is never used
+
+Error at enum_lifecycle_members.ce:27:2
+26 │ describe: fun(self) -> i32 => 1
+27 │ count: i32
+     ╘═══╛ Cannot declare fields in enums
+
+[compilation failed]

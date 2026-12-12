@@ -1,0 +1,19 @@
+mod test
+
+main: fun -> i32
+{
+	var signed: i32 = -1
+	var unsigned: u32 = 1
+	var huge: u128 = 1
+	var sum = signed + huge
+	var bits = signed & huge
+
+	var wide: i64 = 2
+	var size: usize = 3
+	var product = size * wide
+
+	var letter: char = 'a'
+	var next = letter * signed
+	var forced: char = unsigned
+	ret 0
+}

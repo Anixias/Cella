@@ -1,0 +1,9 @@
+mod test
+
+Box[T]: rec { value: T }
+
+main: fun -> i32
+{
+	val p: ptr[Box] = null
+	ret 0
+}

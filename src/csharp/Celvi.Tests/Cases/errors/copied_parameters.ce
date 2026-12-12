@@ -1,0 +1,34 @@
+mod test
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+
+	get: fun(own self) -> i32 => self.id
+}
+
+Shape: trait
+{
+	area: fun(self) -> i32
+}
+
+Card: own rec impl Shape
+{
+	token: Token
+
+	area: fun(own self) -> i32 => 1
+}
+
+show: fun(token: Token) -> i32 => token.id
+
+keep[T]: fun(value: T) -> i32 => 0
+
+copies[T: copy]: fun(value: T) -> i32 => 0
+
+holder[F: fun[Token -> i32]]: fun(f: F) -> i32 => 0
+
+main: fun -> i32 => 0

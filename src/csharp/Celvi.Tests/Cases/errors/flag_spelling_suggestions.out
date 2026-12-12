@@ -1,0 +1,7 @@
+Error at flag_spelling_suggestions.ce:3:18
+2 │ 
+3 │ traced: fun when debg {}
+                     ╘══╛ Flag 'debg' not found
+                        | Did you mean 'debug'?
+
+[compilation failed]

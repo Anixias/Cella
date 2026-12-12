@@ -1,0 +1,12 @@
+Error at generic_argument_expressions.ce:7:23
+6 │ {
+7 │     var x: array[i32, 2 +]
+                             ^ Expected an expression
+
+Error at generic_argument_expressions.ce:13:24
+12 │ {
+13 │     var x: array[i32, g(1 2)]
+                               ^ Expected ',' or ')'
+                               | To match the '(' on line 13
+
+[compilation failed]

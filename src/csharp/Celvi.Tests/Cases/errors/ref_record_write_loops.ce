@@ -1,0 +1,41 @@
+mod test
+
+View[T]: rec
+{
+	data: pvt ptr[T]
+	length: pvt set usize
+
+	new: op(data: ptr[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+
+	in: op(self) -> ViewCursor[T] => ViewCursor[T](self.data, self.length)
+}
+
+ViewCursor[T]: rec
+{
+	data: pvt ptr[T]
+	left: pvt usize
+
+	new: op(data: ptr[T], left: usize)
+	{
+		self.data = data
+		self.left = left
+	}
+
+	for: op(mut self) -> bool => self.left > 0
+
+	*: op(self) -> imm[T] => @*self.data
+}
+
+main: fun -> i32
+{
+	var four = [1, 2, 3, 4]
+	val v = View[i32](@four, 4)
+	for @x in v
+		*x = 0
+
+	ret 0
+}

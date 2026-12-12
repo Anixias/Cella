@@ -1,0 +1,49 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Pair: own rec
+{
+	left: Buffer
+	right: Buffer
+}
+
+make: fun(id: i32) -> Buffer => Buffer(id)
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
+sum: fun(pair: imm[Pair]) -> i32 => pair.left.id + pair.right.id
+
+numbers: fun -> i32
+{
+	var n: i32 = undef
+	n += 1
+	var m: i32 = undef
+	m = 2
+	ret m
+}
+
+sometimes: fun(flag: bool) -> i32
+{
+	var b: Buffer
+	if flag
+		b = make(1)
+
+	ret show(@b)
+}
+
+fields: fun -> i32
+{
+	var pair: Pair
+	pair.left = make(1)
+	val total = sum(@pair) + pair.left.id + pair.right.id
+	pair.right = make(2)
+	ret sum(@pair) + total
+}
+
+main: fun -> i32 => 0

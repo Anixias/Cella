@@ -1,0 +1,28 @@
+mod test
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+same[T]: fun(x: imm[T]) {}
+same[U]: fun(x: imm[U]) {}
+
+defaults[T]: fun(x: imm[T], y: i32 = 0) {}
+defaults[T]: fun(x: imm[T]) {}
+
+results[T]: fun(x: imm[T]) -> i32 => 1
+results[T]: fun(x: imm[T]) -> i64 => 2
+
+bounded[T: Show]: fun(x: imm[T]) {}
+bounded[U: Show]: fun(x: imm[U]) {}
+
+Box: rec
+{
+	v: i32
+
+	put[T]: fun(self, v: imm[T]) {}
+	put[U]: fun(self, v: imm[U]) {}
+}
+
+main: fun -> i32 => 0

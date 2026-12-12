@@ -1,0 +1,92 @@
+﻿mod std.mem
+
+use std.mem.[Allocator, Layout]
+
+when windows
+{
+	pvt ext
+	{
+		VirtualAlloc: fun(address: ptr, size: usize, allocationType: u32, protection: u32) -> ptr
+		VirtualProtect: fun(address: ptr, size: usize, protection: u32, oldProtection: ptr[u32]) -> i32
+	}
+	
+	mapPages: pvt fun(size: usize) -> ptr => VirtualAlloc(null, size, 0x3000, 0x04)
+	
+	closePages: pvt fun(memory: ptr, size: usize) -> bool
+	{
+		var old: u32 = 0
+		ret VirtualProtect(memory, size, 0x01, @old) != 0
+	}
+}
+else
+{
+	pvt ext
+	{
+		mmap: fun(address: ptr, size: usize, protection: i32, flags: i32, file: i32, offset: i64) -> ptr
+		mprotect: fun(address: ptr, size: usize, protection: i32) -> i32
+	}
+	
+	mapPages: pvt fun(size: usize) -> ptr
+	{
+		val memory = mmap(null, size, 0x03, 0x22, -1, 0)
+		if isize(memory) == -1
+			ret null
+		
+		ret memory
+	}
+	
+	closePages: pvt fun(memory: ptr, size: usize) -> bool => mprotect(memory, size, 0) == 0
+}
+
+DebugBlock: pvt rec
+{
+	check: u64
+	size: usize
+	alignment: usize
+	base: ptr
+	total: usize
+}
+
+DebugHeap: pub rec impl Allocator
+{
+	pageSize: pvt const usize = 4096
+	allocated: pvt const u64 = 0xA110CA7EDB10C4ED
+	
+	allocate: fun(mut self, layout: Layout) -> ptr
+	{
+		if layout.alignment > pageSize
+			panic "'{nameOf(DebugHeap)}' can't align to more than a page"
+		
+		val front = sizeOf(DebugBlock) + alignOf(DebugBlock) + layout.alignment
+		val dataSize = (layout.size + front + pageSize - 1) / pageSize * pageSize
+		val total = dataSize + pageSize
+		val base = mapPages(total)
+		if base == null
+			ret null
+		
+		val end = usize(base) + dataSize
+		if !closePages(ptr(end), pageSize)
+			panic "'{nameOf(DebugHeap)}' couldn't protect a guard page"
+		
+		val start = (end - layout.size) / layout.alignment * layout.alignment
+		*findBlock(start) = DebugBlock(allocated, layout.size, layout.alignment, base, total)
+		ret ptr(start)
+	}
+	
+	release: fun(mut self, memory: ptr, layout: Layout)
+	{
+		val block = findBlock(usize(memory))
+		if block.check != allocated
+			panic "'{nameOf(DebugHeap)}' was given memory it didn't allocate"
+		
+		if block.size != layout.size || block.alignment != layout.alignment
+			panic "memory was released with a different layout than it was allocated with"
+		
+		block.check = 0
+		if !closePages(block.base, block.total)
+			panic "'{nameOf(DebugHeap)}' couldn't protect released memory"
+	}
+	
+	findBlock: pvt fun(start: usize) -> ptr[DebugBlock] =>
+		ptr[DebugBlock]((start - sizeOf(DebugBlock)) / alignOf(DebugBlock) * alignOf(DebugBlock))
+}

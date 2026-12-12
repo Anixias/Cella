@@ -1,0 +1,26 @@
+Hint at method_returns.ce:23:2
+22 │ 
+23 │ keep: fun(self, enemy: Enemy) -> imm[Enemy] => @enemy
+     ╘══╛ 'keep' is never used
+
+Error at method_returns.ce:23:49
+22 │ 
+23 │ keep: fun(self, enemy: Enemy) -> imm[Enemy] => @enemy
+                                                    ╘════╛ Cannot return addresses of locals
+
+Hint at method_returns.ce:32:2
+31 │ 
+32 │ get: fun(self) -> imm[i32] => @self.x
+     ╘═╛ 'get' is never used
+
+Hint at method_returns.ce:34:2
+33 │ 
+34 │ take: fun(own self) -> imm[i32] => @self.x
+     ╘══╛ 'take' is never used
+
+Error at method_returns.ce:34:37
+33 │ 
+34 │ take: fun(own self) -> imm[i32] => @self.x
+                                        ╘═════╛ Cannot return addresses of locals
+
+[compilation failed]

@@ -1,0 +1,45 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Named: trait
+{
+	name: fun(self) -> i32
+}
+
+Shape: trait req Named
+{
+	area: fun(self) -> i32
+}
+
+Other: trait
+{
+	name: fun(self) -> i32
+}
+
+A: rec
+{
+	v: i32
+}
+
+A: impl Named
+{
+	name: fun(self) -> i32 => 1
+}
+
+A: impl Shape
+{
+	area: fun(self) -> i32 => self.v
+}
+
+f: fun(s: imm[dyn[Shape]]) -> i32 => Named((*s)).name() * 10 + Shape((*s)).name() * 100 + Shape((*s)).area()
+
+main: fun -> i32
+{
+	val a = A(3)
+	printf("%d\n", f(@a))
+	ret 0
+}

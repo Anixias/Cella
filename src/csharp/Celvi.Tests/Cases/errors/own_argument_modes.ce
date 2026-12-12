@@ -1,0 +1,34 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op {}
+}
+
+Wrapper: rec
+{
+	id: i32
+
+	new: op(buffer: imm[Buffer])
+	{
+		self.id = buffer.id
+	}
+}
+
+show: fun(buffer: imm[Buffer]) -> i32 => buffer.id
+count: fun(n: i32) -> i32 => n
+take: fun(buffer: Buffer) -> i32 => buffer.id
+
+main: fun -> i32
+{
+	var b = Buffer(1)
+	var n = 3
+	val f: fun[i32 -> i32] = count
+	val shown = show(b)
+	val counted = count(n)
+	val called = f(n)
+	val wrapped = Wrapper(@b)
+	ret take(b)
+}

@@ -1,0 +1,134 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+}
+
+Sprite: rec
+{
+	hp: i32
+}
+
+Item: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop item %d\n", self.id)
+	}
+}
+
+Slot[T]: rec
+{
+	value: T
+
+	as: op(self) -> imm[T] => @self.value
+	as: op(mut self) -> ptr[T] => @self.value
+}
+
+Box[T]: own rec
+{
+	pointer: pvt ptr[T]
+
+	new: op(value: T)
+	{
+		self.pointer = ptr[T](malloc(sizeOf(T)))
+		own *self.pointer = value
+	}
+
+	new: op(own self) -> T
+	{
+		val value = own *self.pointer
+		free(self.pointer)
+		self.pointer = ptr[T](null)
+		ret value
+	}
+
+	drop: op
+	{
+		if self.pointer != null
+		{
+			drop *self.pointer
+			free(self.pointer)
+		}
+	}
+}
+
+Buffer: own rec
+{
+	size: i32
+
+	drop: op
+	{
+		printf("drop buffer %d\n", self.size)
+	}
+}
+
+Text: own rec
+{
+	size: i32
+
+	as: op(own self) -> Buffer => Buffer(self.size)
+
+	drop: op
+	{
+		printf("drop text %d\n", self.size)
+	}
+}
+
+draw: fun(sprite: imm[Sprite])
+{
+	printf("draw %d\n", sprite.hp)
+}
+
+heal: fun(sprite: ptr[Sprite])
+{
+	sprite.hp += 10
+}
+
+send: fun(buffer: Buffer)
+{
+	printf("send %d\n", buffer.size)
+}
+
+unbox[T]: fun(boxed: Box[T]) -> T => T(boxed)
+
+views: fun
+{
+	var hero = Slot(Sprite(5))
+	draw(hero)
+	heal(hero)
+	draw(hero)
+}
+
+consuming: fun
+{
+	val text = Text(1)
+	send(text)
+	send(Text(2))
+	val kept: Buffer = Text(3)
+	val other = Text(4)
+	val moved: Buffer = other
+	printf("kept %d %d\n", kept.size, moved.size)
+}
+
+unboxing: fun
+{
+	val boxed = Box(Item(1))
+	val item = unbox(boxed)
+	printf("unboxed %d\n", item.id)
+	val direct = Item(Box(Item(2)))
+	printf("unboxed %d\n", direct.id)
+}
+
+main: fun -> i32
+{
+	views()
+	consuming()
+	unboxing()
+	ret 0
+}

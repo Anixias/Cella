@@ -1,0 +1,116 @@
+Error at hidden_signature_types.ce:5:20
+4 │ {
+5 │     native: fun(node: ptr[Node])
+                          ╘═══════╛ 'Node' is less visible than 'native'
+
+Error at hidden_signature_types.ce:25:8
+24 │ {
+25 │     copy: Shared
+               ╘════╛ 'Shared' is less visible than 'copy'
+
+Error at hidden_signature_types.ce:28:11
+27 │ secret: mod Secret
+28 │ pointer: ptr[Node]
+              ╘═══════╛ 'Node' is less visible than 'pointer'
+
+Error at hidden_signature_types.ce:33:8
+32 │ {
+33 │     node: Node
+               ╘══╛ 'Node' is less visible than 'node'
+
+Error at hidden_signature_types.ce:34:10
+33 │ node: Node
+34 │ secret: Secret
+             ╘════╛ 'Secret' is less visible than 'secret'
+
+Error at hidden_signature_types.ce:35:9
+34 │ secret: Secret
+35 │ nodes: array[Node, 2]
+            ╘════════════╛ 'Node' is less visible than 'nodes'
+
+Error at hidden_signature_types.ce:36:12
+35 │ nodes: array[Node, 2]
+36 │ callback: fun[Node -> i32]
+               ╘══════════════╛ 'Node' is less visible than 'callback'
+
+Error at hidden_signature_types.ce:38:16
+37 │ 
+38 │ new: op(node: Node)
+                   ╘══╛ 'Node' is less visible than 'new'
+
+Error at hidden_signature_types.ce:42:17
+41 │ 
+42 │ *: op(self) -> imm[Node] => @self.node
+                    ╘═══════╛ 'Node' is less visible than '*'
+
+Error at hidden_signature_types.ce:43:26
+42 │ *: op(self) -> imm[Node] => @self.node
+43 │ read: fun(self, secret: Secret) -> i32 => 0
+                             ╘════╛ 'Secret' is less visible than 'read'
+
+Error at hidden_signature_types.ce:44:15
+43 │ read: fun(self, secret: Secret) -> i32 => 0
+44 │ make: fun -> Node => Node(1)
+                  ╘══╛ 'Node' is less visible than 'make'
+
+Hint at hidden_signature_types.ce:45:2
+44 │ make: fun -> Node => Node(1)
+45 │ peek: mod fun(secret: Secret) -> i32 => 0
+     ╘══╛ 'peek' is never used
+
+Hint at hidden_signature_types.ce:46:2
+45 │ peek: mod fun(secret: Secret) -> i32 => 0
+46 │ inner: pvt fun(node: Node) -> i32 => 0
+     ╘═══╛ 'inner' is never used
+
+Error at hidden_signature_types.ce:52:13
+51 │ empty
+52 │ leaf(node: Node)
+                ╘══╛ 'Node' is less visible than 'Tree'
+
+Hint at hidden_signature_types.ce:59:2
+58 │ 
+59 │ make: fun -> Node => Node(1)
+     ╘══╛ 'make' is never used
+
+Error at hidden_signature_types.ce:64:8
+63 │ {
+64 │     node: Node
+               ╘══╛ 'Node' is less visible than 'node'
+
+Error at hidden_signature_types.ce:68:14
+67 │ 
+68 │ make: fun -> Node => Node(1)
+                  ╘══╛ 'Node' is less visible than 'make'
+
+Error at hidden_signature_types.ce:70:17
+69 │ 
+70 │ take: fun(node: Node) -> i32 => node.value
+                     ╘══╛ 'Node' is less visible than 'take'
+
+Error at hidden_signature_types.ce:72:23
+71 │ 
+72 │ expose: mod fun(node: Node) -> i32 => node.value
+                           ╘══╛ 'Node' is less visible than 'expose'
+
+Hint at hidden_signature_types.ce:74:1
+73 │ 
+74 │ keep: pvt fun(node: Node) -> i32 => node.value
+     ╘══╛ 'keep' is never used
+
+Hint at hidden_signature_types.ce:76:1
+75 │ 
+76 │ share: mod fun(secret: Secret) -> i32 => secret.code
+     ╘═══╛ 'share' is never used
+
+Error at hidden_signature_types.ce:78:25
+77 │ 
+78 │ export: pub fun(shared: Shared) -> i32 => shared.value
+                             ╘════╛ 'Shared' is less visible than 'export'
+
+Error at hidden_signature_types.ce:80:13
+79 │ 
+80 │ origin: val Node = Node(0)
+                 ╘══╛ 'Node' is less visible than 'origin'
+
+[compilation failed]

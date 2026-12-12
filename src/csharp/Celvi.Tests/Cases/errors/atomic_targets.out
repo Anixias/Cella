@@ -1,0 +1,41 @@
+Error at atomic_targets.ce:31:18
+30 │ val h = Holder[i32](@x)
+31 │ val b = atomic *h
+                     ^ Cannot access values atomically through 'Holder[i32]'
+
+Error at atomic_targets.ce:33:18
+32 │ val v: ptr = ptr(@x)
+33 │ val c = atomic *v
+                     ^ Cannot access values atomically through 'ptr'
+
+Error at atomic_targets.ce:36:17
+35 │ val pp: ptr[Point] = @point
+36 │ val d = atomic *pp
+                    ╘═╛ Cannot access 'Point' values atomically
+
+Error at atomic_targets.ce:39:17
+38 │ val ps: ptr[str] = @text
+39 │ val e = atomic *ps
+                    ╘═╛ Cannot access 'str' values atomically
+
+Error at atomic_targets.ce:42:17
+41 │ val pb: ptr[i128] = @big
+42 │ val f = atomic *pb
+                    ╘═╛ Cannot access 'i128' values atomically
+
+Error at atomic_targets.ce:45:17
+44 │ val pk: ptr[Kind] = @kind
+45 │ val g = atomic *pk
+                    ╘═╛ Cannot access 'Kind' values atomically
+
+Error at atomic_targets.ce:47:17
+46 │ val pd: ptr[dyn[Shape]] = ptr[dyn[Shape]](null)
+47 │ val i = atomic *pd
+                    ╘═╛ Cannot access 'dyn[Shape]' values atomically
+
+Error at atomic_targets.ce:49:17
+48 │ val q: ptr[fun[i32 -> i32]] = ptr[fun[i32 -> i32]](null)
+49 │ val j = atomic *q
+                    ╘╛ Cannot access 'fun[i32 -> i32]' values atomically
+
+[compilation failed]

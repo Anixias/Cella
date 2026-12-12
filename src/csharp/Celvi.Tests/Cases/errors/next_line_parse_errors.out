@@ -1,0 +1,16 @@
+Error at next_line_parse_errors.ce:3:1
+2 │ 
+3 │ )
+    ^ Unexpected token
+
+Error at next_line_parse_errors.ce:7:8
+6 │ 
+7 │ Point: rec
+           ╘═╛ Expected '{'
+
+Error at next_line_parse_errors.ce:17:10
+16 │ {
+17 │     val a = -
+                 ^ Expected an expression
+
+[compilation failed]

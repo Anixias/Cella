@@ -1,0 +1,33 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Pair: rec
+{
+	left: i32
+	right: i32
+}
+
+Counter[T]: rec
+{
+	value: T
+	created: var Pair = Pair(0, 0)
+
+	new: op(value: T)
+	{
+		self.value = value
+		Counter[T].created.left += 1
+	}
+}
+
+main: fun -> i32
+{
+	val a = Counter[i32](1)
+	val b = Counter[i32](2)
+	val c = Counter[f64](1.5)
+	printf("%d %d\n", Counter[i32].created.left, Counter[f64].created.left)
+	ret 0
+}

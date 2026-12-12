@@ -1,0 +1,32 @@
+  trace 1
+  4
+  one
+  chained
+  drop 1
+  two
+  drop 12
+  chained
+  drop 2
+  other
+  drop 13
+  chained
+  drop 3
+  show 60
+  drop 60
+  armed
+  show 62
+  drop 62
+  drop 61
+  armed
+  show 63
+  drop 63
+  armed
+  show 80
+  drop 80
+  show 81
+  drop 81
+  show 71
+  drop 71
+  4
+  drop 1
+[exit code 0]

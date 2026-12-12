@@ -1,0 +1,65 @@
+﻿mod std.mem
+
+use std.[Hash, HashBuilder]
+use std.cmp.Eq
+
+Box[T]: pub own rec
+{
+	data: pvt req ptr[T]
+	alloc: pvt set Alloc
+	
+	new: op(value: T)
+	{
+		self = Box[T](value, Alloc())
+	}
+	
+	new: op(value: T, allocator: Alloc)
+	{
+		self.alloc = allocator
+		
+		// TODO Move to const after const functions exist
+		val layout = Layout.of[T]()
+		
+		val p = self.alloc.allocate(layout)
+		if p == null
+			panic "out of memory"
+		
+		self.data = ptr[T](p)
+		own *self.data = value
+	}
+	
+	drop: op
+	{
+		drop *self.data
+		
+		// TODO Move to const after const functions exist
+		val layout = Layout.of[T]()
+		self.alloc.release(self.data, layout)
+	}
+	
+	unbox: fun(own self) -> T
+	{
+		val p = own self.data
+		val value = own *p
+		
+		// TODO Move to const after const functions exist
+		val layout = Layout.of[T]()
+		self.alloc.release(p, layout)
+		
+		ret value
+	}
+	
+	*: op(self) -> imm[T] => @*self.data
+	*: op(mut self) -> ptr[T] => @*self.data
+}
+
+Box[T: Hash]: impl Hash
+{
+	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H]) => (*self).hash(hashBuilder)
+}
+
+Box[T: Eq]: impl Eq
+{
+	==: op(left: Box[T], right: Box[T]) -> bool => *left == *right
+	!=: op(left: Box[T], right: Box[T]) -> bool => !(*left == *right)
+}

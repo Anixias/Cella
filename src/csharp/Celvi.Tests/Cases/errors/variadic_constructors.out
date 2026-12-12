@@ -1,0 +1,12 @@
+Error at variadic_constructors.ce:24:2
+23 │ 
+24 │ new: op(values: View[i32])
+     ╘═╛ 'new' doesn't match 'Maker.new'
+
+Error at variadic_constructors.ce:56:25
+55 │ 
+56 │ takes: fun(needs: Needs[Packs]) {}
+                             ╘═══╛ 'Needs' requires 'T: new(View[i32])'
+                                 | 'Packs' has no constructor taking 'View[i32]'
+
+[compilation failed]

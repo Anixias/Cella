@@ -1,0 +1,6 @@
+Error at dereference_syntax.ce:12:5
+11 │ 
+12 │ *: fun(self) -> imm[Buffer] => imm *self.pointer
+        ╘═╛ Expected 'op'
+
+[compilation failed]

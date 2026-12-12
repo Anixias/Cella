@@ -1,0 +1,5 @@
+99 100 50 5 1 true
+aligned true
+[stderr]
+Panic at mem/debugHeap.ce:83:4: memory was released with a different layout than it was allocated with
+[exit code -1073740286]

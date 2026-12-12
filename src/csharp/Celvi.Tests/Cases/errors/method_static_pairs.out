@@ -1,0 +1,21 @@
+Error at method_static_pairs.ce:7:2
+6 │ 
+7 │ f: fun(self)
+    ^ 'P.f' is declared more than once with the same signature
+
+Error at method_static_pairs.ce:11:2
+10 │ 
+11 │ f: fun(self)
+     ^ 'P.f' is declared more than once with the same signature
+
+Error at method_static_pairs.ce:15:2
+14 │ 
+15 │ h: fun(p: P)
+     ^ 'P.h' is declared more than once with the same signature
+
+Error at method_static_pairs.ce:19:2
+18 │ 
+19 │ h: fun(q: P)
+     ^ 'P.h' is declared more than once with the same signature
+
+[compilation failed]

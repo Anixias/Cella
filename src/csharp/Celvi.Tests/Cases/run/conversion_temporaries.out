@@ -1,0 +1,12 @@
+Hint at conversion_temporaries.ce:36:16
+35 │ 
+36 │ array[T, const N: usize]: impl
+                    ^ 'N' doesn't match {camelCase}
+
+Hint at conversion_temporaries.ce:65:6
+64 │ val c: View[i32] = Span[i32](four)
+65 │ val d: Span[i32] = four
+         ^ 'd' is never used
+
+2 7 4 4 400 9
+[exit code 0]

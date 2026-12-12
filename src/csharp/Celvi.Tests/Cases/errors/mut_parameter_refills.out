@@ -1,0 +1,66 @@
+Hint at mut_parameter_refills.ce:31:1
+30 │ 
+31 │ whole: fun(buffer: ptr[Buffer])
+     ╘═══╛ 'whole' is never used
+
+Error at mut_parameter_refills.ce:33:7
+32 │ {
+33 │     take(*buffer)
+              ╘═════╛ Cannot move 'Buffer' values implicitly
+
+Hint at mut_parameter_refills.ce:40:2
+39 │ 
+40 │ lose: fun(mut self) -> i32
+     ╘══╛ 'lose' is never used
+
+Error at mut_parameter_refills.ce:42:17
+41 │ {
+42 │     val old = own self.pair
+                       ╘═══════╛ Cannot leave 'self' partly moved
+
+Hint at mut_parameter_refills.ce:46:2
+45 │ 
+46 │ lend: fun(mut self) -> i32 => take(own self.pair.left)
+     ╘══╛ 'lend' is never used
+
+Error at mut_parameter_refills.ce:46:41
+45 │ 
+46 │ lend: fun(mut self) -> i32 => take(own self.pair.left)
+                                            ╘════════════╛ Cannot leave 'self' partly moved
+
+Hint at mut_parameter_refills.ce:48:2
+47 │ 
+48 │ early: fun(mut self, flag: bool) -> i32
+     ╘═══╛ 'early' is never used
+
+Error at mut_parameter_refills.ce:50:17
+49 │ {
+50 │     val old = own self.pair.left
+                       ╘════════════╛ Cannot leave 'self' partly moved
+
+Hint at mut_parameter_refills.ce:58:2
+57 │ 
+58 │ trade: fun(mut self)
+     ╘═══╛ 'trade' is never used
+
+Hint at mut_parameter_refills.ce:66:1
+65 │ 
+66 │ swap: fun(pair: ptr[Pair])
+     ╘══╛ 'swap' is never used
+
+Error at mut_parameter_refills.ce:82:8
+81 │ self.buffer = make(id)
+82 │ keep(self)
+          ╘══╛ Cannot leave 'self' moved
+
+Hint at mut_parameter_refills.ce:86:1
+85 │ 
+86 │ implicit: fun(buffer: ptr[Buffer])
+     ╘══════╛ 'implicit' is never used
+
+Error at mut_parameter_refills.ce:88:21
+87 │ {
+88 │     val copy: Buffer = *buffer
+                            ╘═════╛ Cannot move 'Buffer' values implicitly
+
+[compilation failed]

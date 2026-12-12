@@ -1,0 +1,18 @@
+Hint at typed_variadics.ce:22:16
+21 │ 
+22 │ array[T, const N: usize]: impl
+                    ^ 'N' doesn't match {camelCase}
+
+0 5 10
+% has % hp: Ada 30
+none:
+[log] % %: 1 two
+6 9
+2 0.5 7
+2 0
+one x
+many 1
+many 2
+many 0
+3
+[exit code 0]

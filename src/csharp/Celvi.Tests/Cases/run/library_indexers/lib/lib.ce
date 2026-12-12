@@ -1,0 +1,52 @@
+mod lib
+
+ext
+{
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+}
+
+List[T: copy]: pub own rec
+{
+	items: req ptr[T]
+	length: pvt set usize
+
+	new: op(length: usize, value: T)
+	{
+		self.items = ptr[T](malloc(sizeOf(T) * length))
+		self.length = length
+		var i: usize = 0
+		while i < length
+		{
+			self.items[i] = value
+			i += 1
+		}
+	}
+
+	[]: op(self, i: usize) -> imm[T] => @self.items[i]
+
+	[]: op(mut self, i: usize) -> ptr[T] => @self.items[i]
+
+	drop: op
+	{
+		free(self.items)
+	}
+}
+
+Scores: pub own rec
+{
+	values: array[i32, 3]
+
+	[]: op(self, i: usize) -> imm[i32] => @self.values[i]
+
+	[]: pvt op(mut self, i: usize) -> ptr[i32] => @self.values[i]
+
+	reset: fun(mut self, i: usize)
+	{
+		self[i] = 0
+	}
+
+	drop: op
+	{
+	}
+}

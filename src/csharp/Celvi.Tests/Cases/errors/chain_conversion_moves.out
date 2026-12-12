@@ -1,0 +1,6 @@
+Error at chain_conversion_moves.ce:27:26
+26 │ {
+27 │     val shared = Value(1) < Owned(2) < Value(3)
+                                 ╘══════╛ Cannot move operands shared by two comparisons
+
+[compilation failed]

@@ -1,0 +1,37 @@
+Error at interpolation_syntax.ce:5:9
+4 │ {
+5 │     ret "x{}y"
+               ^ Expected an expression
+
+Error at interpolation_syntax.ce:10:13
+ 9 │ {
+10 │     ret "x{"a" "b"}y"
+                    ╘═╛ Expected '}'
+                      | To match the '{' on line 10
+
+Error at interpolation_syntax.ce:15:14
+14 │ {
+15 │     ret "x{"a" +}y"
+                     ^ Expected an expression
+
+Error at interpolation_syntax.ce:20:8
+19 │ {
+20 │     ret "x{"a"
+               ^ Expected '}' to close this '{'
+
+Error at interpolation_syntax.ce:25:9
+24 │ {
+25 │     ret "x{:spec}y"
+                ^ Expected an expression
+
+Error at interpolation_syntax.ce:30:6
+29 │ {
+30 │     ret "x{"a":\q}y"
+             ╘══════════╛ Invalid escape sequence in string literal
+
+Error at interpolation_syntax.ce:35:8
+34 │ {
+35 │     ret "x{"a":spec
+               ^ Expected '}' to close this '{'
+
+[compilation failed]

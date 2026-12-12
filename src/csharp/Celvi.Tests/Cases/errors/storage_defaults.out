@@ -1,0 +1,11 @@
+Error at storage_defaults.ce:14:23
+13 │ 
+14 │ take: fun(c: Closer = shared) -> i32 => c.id
+                           ╘════╛ The default value of 'c' must be a constant
+
+Error at storage_defaults.ce:16:28
+15 │ 
+16 │ peek: fun(c: imm[Closer] = @shared) -> i32 => c.id
+                                ╘═════╛ The default value of 'c' must be a constant
+
+[compilation failed]

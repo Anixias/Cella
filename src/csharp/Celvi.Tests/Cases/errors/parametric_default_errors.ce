@@ -1,0 +1,7 @@
+mod test
+
+value: var usize = 3
+
+f[T]: fun(x: imm[T], extra: usize = sizeOf(T) + value) -> usize => extra
+
+main: fun -> i32 => 0

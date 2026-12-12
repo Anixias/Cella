@@ -1,0 +1,64 @@
+mod test
+
+Buffer: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Tally: rec
+{
+	count: ptr[i32]
+	step: i32
+}
+
+Holder: rec
+{
+	buffer: imm[Buffer]
+}
+
+Effect: own enum
+{
+	none
+	hold(buffer: Buffer)
+}
+
+make: fun(id: i32) -> Buffer => Buffer(id)
+
+returnBorrow: fun -> imm[i32]
+{
+	val x = 5
+	ret @x
+}
+
+returnBinding: fun(fallback: ptr[Buffer]) -> imm[Buffer]
+{
+	val effect = Effect.hold(Buffer(1))
+	match effect
+	{
+		hold(val buffer) => ret @buffer
+		none => ret fallback
+	}
+}
+
+returnTemporary: fun -> Holder => Holder(@make(3))
+
+returnOwned: fun(buffer: Buffer) -> imm[Buffer] => @buffer
+
+returnOwnedCopy: fun(value: i32) -> imm[i32] => @value
+
+returnCopied: fun(a: i32, b: i32) -> imm[i32]
+{
+	if a > b
+		ret @a
+	ret @b
+}
+
+returnCopiedField: fun(tally: Tally) -> imm[i32] => @tally.step
+
+returnCopiedText: fun(text: str) -> imm[str] => @text
+
+main: fun -> i32 => 0

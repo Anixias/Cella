@@ -1,0 +1,40 @@
+Error at ext_signature_borrows.ce:30:18
+29 │ {
+30 │     puts: fun(text: str) -> i32
+                         ╘═╛ Cannot use 'str' in 'ext' signatures
+
+Error at ext_signature_borrows.ce:31:15
+30 │ puts: fun(text: str) -> i32
+31 │ take: fun(h: Holder) -> i32
+                  ╘════╛ Cannot use 'Holder' in 'ext' signatures
+                       | 'Holder' contains 'dyn[Shape]'
+
+Error at ext_signature_borrows.ce:32:19
+31 │ take: fun(h: Holder) -> i32
+32 │ takeWrap: fun(w: Wrap)
+                      ╘══╛ Cannot use 'Wrap' in 'ext' signatures
+                         | 'Wrap' contains 'dyn[Shape]'
+
+Error at ext_signature_borrows.ce:34:21
+33 │ getenv: fun(name: cstr) -> imm[u8]
+34 │ numbers: fun(list: array[i32, 2])
+                        ╘═══════════╛ Cannot use 'array[i32, 2]' in 'ext' signatures
+
+Error at ext_signature_borrows.ce:35:15
+34 │ numbers: fun(list: array[i32, 2])
+35 │ make: fun -> array[u8, 4]
+                  ╘══════════╛ Cannot use 'array[u8, 4]' in 'ext' signatures
+
+Error at ext_signature_borrows.ce:37:16
+36 │ read: fun(data: imm[array[u8, 8]]) -> usize
+37 │ outer: fun(o: Outer)
+                   ╘═══╛ Cannot use 'Outer' in 'ext' signatures
+                       | 'Outer' contains 'dyn[Shape]'
+
+Error at ext_signature_borrows.ce:38:16
+37 │ outer: fun(o: Outer)
+38 │ calls: fun(c: Callbacks)
+                   ╘═══════╛ Cannot use 'Callbacks' in 'ext' signatures
+                           | 'Callbacks' contains 'fun[]'
+
+[compilation failed]

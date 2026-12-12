@@ -1,0 +1,66 @@
+Warning at addressed_generic_constants.ce:55:7
+54 │ const single = filled[T]()
+55 │ see(@many)
+          ╘══╛ May copy 1000 bytes or more
+
+Warning at addressed_generic_constants.ce:57:7
+56 │ see(@many[1])
+57 │ see(@mixed)
+          ╘═══╛ May copy 404 bytes or more
+
+Warning at addressed_generic_constants.ce:59:7
+58 │ see(@mixed.value)
+59 │ see(@mixed.rest)
+          ╘════════╛ Copies 400 bytes
+
+Warning at addressed_generic_constants.ce:60:7
+59 │ see(@mixed.rest)
+60 │ see(@links)
+          ╘═══╛ May copy 320 bytes or more
+
+Warning at addressed_generic_constants.ce:61:7
+60 │ see(@links)
+61 │ see(@choice)
+          ╘════╛ May copy 301 bytes or more
+
+Warning at addressed_generic_constants.ce:62:7
+61 │ see(@choice)
+62 │ see(@sized)
+          ╘═══╛ May copy 280 bytes or more
+
+0
+0
+400
+0
+400
+320
+1
+280
+0
+8
+0
+
+1000
+1
+404
+1
+400
+320
+301
+284
+10
+12
+1
+
+4000
+4
+404
+4
+400
+320
+1204
+296
+40
+16
+4
+[exit code 0]

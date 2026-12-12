@@ -1,0 +1,56 @@
+﻿mod std
+
+View[T]: pub rec
+{
+	data: pvt set imm[T]
+	length: pvt set usize
+	
+	isEmpty: get(self) -> bool => self.length == 0
+	
+	new: op(data: imm[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+	}
+	
+	// TODO Accept ranges like v[a..b]
+	slice: fun(self, start: usize, end: usize) -> View[T]
+	{
+		if start > end || end > self.length
+			panic "index out of bounds"
+		
+		ret View[T](self.data + start, end - start)
+	}
+	
+	[]: op(self, index: usize) -> imm[T]
+	{
+		if index >= self.length
+			panic "index out of bounds"
+		
+		ret @self.data[index]
+	}
+	
+	in: op(self) -> ViewCursor[T] => ViewCursor[T](self.data, self.length)
+}
+
+ViewCursor[T]: pub rec
+{
+	data: pvt imm[T]
+	length: pvt usize
+	position: pvt usize
+	
+	new: op(data: imm[T], length: usize)
+	{
+		self.data = data
+		self.length = length
+		self.position = 0
+	}
+	
+	for: op(mut self) -> bool
+	{
+		self.position += 1
+		ret self.position <= self.length
+	}
+	
+	*: op(self) -> imm[T] => @self.data[self.position - 1]
+}

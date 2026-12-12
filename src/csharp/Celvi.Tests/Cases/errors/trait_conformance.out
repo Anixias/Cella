@@ -1,0 +1,87 @@
+Error at trait_conformance.ce:32:19
+31 │ 
+32 │ Missing: rec impl Hash
+                       ╘══╛ 'Missing' needs 'Hash.hash'
+
+Error at trait_conformance.ce:32:19
+31 │ 
+32 │ Missing: rec impl Hash
+                       ╘══╛ 'Missing' needs 'Hash.put'
+
+Error at trait_conformance.ce:32:19
+31 │ 
+32 │ Missing: rec impl Hash
+                       ╘══╛ 'Missing' needs 'Hash.=='
+
+Error at trait_conformance.ce:41:2
+40 │ 
+41 │ hash: fun(self) -> i32 => 0
+     ╘══╛ 'hash' doesn't match 'Hash.hash'
+
+Error at trait_conformance.ce:42:2
+41 │ hash: fun(self) -> i32 => 0
+42 │ put: fun(self, value: i32) { }
+     ╘═╛ 'put' doesn't match 'Hash.put'
+
+Error at trait_conformance.ce:46:15
+45 │ 
+46 │ Box: rec impl Sized
+                   ╘═══╛ 'Box' needs a setter for 'Sized.limit'
+
+Error at trait_conformance.ce:50:8
+49 │ 
+50 │ size: get(self) -> u8 => 0
+           ╘═╛ 'size' doesn't match 'Sized.size'
+
+Error at trait_conformance.ce:54:17
+53 │ 
+54 │ Twice: rec impl Hash
+                     ╘══╛ 'Twice' implements 'Hash' more than once
+
+Error at trait_conformance.ce:58:2
+57 │ 
+58 │ hash: fun(self) -> u64 => 1
+     ╘══╛ 'Twice.hash' is declared more than once with the same signature
+
+Error at trait_conformance.ce:63:13
+62 │ 
+63 │ Twice: impl Hash
+                 ╘══╛ 'Twice' implements 'Hash' more than once
+
+Error at trait_conformance.ce:65:2
+64 │ {
+65 │     hash: fun(self) -> u64 => 2
+         ╘══╛ 'Twice.hash' is declared more than once with the same signature
+
+Error at trait_conformance.ce:68:16
+67 │ 
+68 │ Both: rec impl Num + Num
+                    ╘═╛ 'Both' implements 'Num' more than once
+
+Error at trait_conformance.ce:68:22
+67 │ 
+68 │ Both: rec impl Num + Num
+                          ╘═╛ 'Both' implements 'Num' more than once
+
+Error at trait_conformance.ce:80:2
+79 │ 
+80 │ new: op(capacity: i32)
+     ╘═╛ 'new' doesn't match 'Make.new'
+
+Error at trait_conformance.ce:86:16
+85 │ 
+86 │ Pair: rec impl Make
+                    ╘══╛ 'Pair' needs 'Make.new'
+
+Error at trait_conformance.ce:91:11
+90 │ 
+91 │ f64: impl Num
+               ╘═╛ 'f64' needs 'Num.~'
+
+Error at trait_conformance.ce:103:7
+102 │ 
+103 │ Keyed[T]: impl Named
+            ^ 'Keyed' requires 'T: Hash'
+            | 'T' doesn't implement 'Hash'
+
+[compilation failed]

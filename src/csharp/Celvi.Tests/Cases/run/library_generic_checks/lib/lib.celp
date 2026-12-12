@@ -1,0 +1,4 @@
+OutputType = "SharedLibrary"
+StandardLibrary = "None"
+SystemLinkPreference = "Dynamic"
+OverflowChecks = false

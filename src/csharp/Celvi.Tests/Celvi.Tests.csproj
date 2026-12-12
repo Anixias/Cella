@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <CreateHardLinksForAdditionalFilesIfPossible>true</CreateHardLinksForAdditionalFilesIfPossible>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ThreadPoolMinThreads>512</ThreadPoolMinThreads>
+  </PropertyGroup>
+  
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.1"/>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <ProjectReference Include="..\Celvi.Bindings\Celvi.Bindings.csproj"/>
+    <ProjectReference Include="..\Celvi.Compiler\Celvi.Compiler.csproj"/>
+    <ProjectReference Include="..\Celvi.Core\Celvi.Core.csproj"/>
+    <ProjectReference Include="..\Celvi.LanguageServer\Celvi.LanguageServer.csproj"/>
+    <Compile Include="..\Celvi.Launcher\Pins.cs" Link="Launcher\Pins.cs"/>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <None Remove="Cases\**\*.c"/>
+    <None Remove="Cases\**\*.h"/>
+  </ItemGroup>
+  
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+
+</Project>

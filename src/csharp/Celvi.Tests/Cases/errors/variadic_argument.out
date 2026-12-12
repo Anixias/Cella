@@ -1,0 +1,11 @@
+Error at variadic_argument.ce:18:20
+17 │ var point: Point
+18 │ printf("%s %d\n", name, point)
+                       ╘══╛ Cannot pass 'str' values to variadic functions
+
+Error at variadic_argument.ce:18:26
+17 │ var point: Point
+18 │ printf("%s %d\n", name, point)
+                             ╘═══╛ Cannot pass 'Point' values to variadic functions
+
+[compilation failed]
