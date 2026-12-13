@@ -25,6 +25,10 @@ $Upstream = @{
 		Urls = @($AlmaLinux | ForEach-Object { "$_/BaseOS/x86_64/os/Packages/glibc-2.34-283.el9_8.x86_64.rpm" })
 		Sha256 = 'ccaa3e5bae82c0ef04cdb9a6ec60bebe385bed77a29c1a10a7d32a3a0abff244'
 	}
+	GlibcSource = @{
+		Urls = @('https://vault.almalinux.org/9.8/BaseOS/Source/Packages/glibc-2.34-283.el9_8.src.rpm')
+		Sha256 = '679b8a355c110888b92bc017eed0dda1ba2a238dfb591ece11752b67bb369992'
+	}
 	GlibcDevel = @{
 		Urls = @($AlmaLinux | ForEach-Object { "$_/AppStream/x86_64/os/Packages/glibc-devel-2.34-283.el9_8.x86_64.rpm" })
 		Sha256 = '2859ecfe172fb8db2a8d71e8f50c4530ab39afc327e71ab4b6efc9e5278ca476'
@@ -33,6 +37,10 @@ $Upstream = @{
 		Urls = @($AlmaLinux | ForEach-Object { "$_/AppStream/x86_64/os/Packages/compiler-rt-21.1.8-2.el9.x86_64.rpm" })
 		Sha256 = 'd1001b879ef0420e6d820fd9df2f5e257bdaa3c5e2cd07a3de7c4b80e908d463'
 	}
+}
+
+$PublishedSources = @{
+	'linux-x64-gnu' = @('GlibcSource')
 }
 
 function Get-Extracted {

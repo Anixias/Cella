@@ -1,4 +1,4 @@
 .gitignore
 *.vsix
 celvi.dic
-sync-version.js
+prepare-package.js

@@ -55,6 +55,8 @@ To build a component on its own, run:
 
 The `linux-x64` LLVM (`-Kind llvm -Name linux-x64`) only builds on Linux.
 
+Pass `-IncludeSource` to add the upstream source packages listed in `$PublishedSources`, as the release workflow does. The LGPL requires glibc's source to be available wherever its binaries are, so when you change the glibc pins, change `GlibcSource` to the same version.
+
 To fill a folder with the components for development builds, run this and set `CELVI_HOME` to the folder:
 
 ```
@@ -62,6 +64,10 @@ To fill a folder with the components for development builds, run this and set `C
 ```
 
 It uses published archives where they exist and runs the recipes for the rest.
+
+## Licenses
+
+When you add a library, or code based on someone else's, check that its license allows it and add it to `THIRD-PARTY-NOTICES.md`. Avoid anything in the standard library whose license asks for a notice in compiled programs, since every program that uses it would have to include one.
 
 ## Adding a target
 

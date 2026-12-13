@@ -196,4 +196,6 @@ The tests are golden files in `src/csharp/Celvi.Tests/Cases`, plus the standard 
 
 ## License
 
-Celvi is licensed under the [MIT License](LICENSE).
+Celvi is under the [Apache License 2.0 with the LLVM exception](LICENSE). You can use it for anything, change it and fork it, and contributions to it come under the same license. Programs you build with it are yours and don't need to carry Celvi's license. Some contain other people's work that asks for a notice, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The license covers the code, not the Celvi name and icons. If you release a fork, give it its own name and icons.

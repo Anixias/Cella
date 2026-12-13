@@ -93,6 +93,17 @@ void AddComponent(string directory, string link)
     </ItemGroup>
   </Target>
 
+  <Target Name="PublishRuntimeLicenses" BeforeTargets="ComputeResolvedFilesToPublishList"
+          DependsOnTargets="ResolveFrameworkReferences" Condition="'$(CelviComponentLayout)' == 'true'">
+    <ItemGroup>
+      <ShippedRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(FrameworkName)' == 'Microsoft.NETCore.App'"/>
+      <ResolvedFileToPublish Include="%(ShippedRuntimePack.PackageDirectory)/LICENSE.TXT"
+                             RelativePath="licenses/dotnet/LICENSE.TXT" CopyToPublishDirectory="PreserveNewest"/>
+      <ResolvedFileToPublish Include="%(ShippedRuntimePack.PackageDirectory)/THIRD-PARTY-NOTICES.TXT"
+                             RelativePath="licenses/dotnet/THIRD-PARTY-NOTICES.TXT" CopyToPublishDirectory="PreserveNewest"/>
+    </ItemGroup>
+  </Target>
+
   <Target Name="UseComponentLibLLVM" AfterTargets="ResolvePackageAssets" Condition="'$(CelviComponentLayout)' == 'true'">
     <ItemGroup>
       <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)"

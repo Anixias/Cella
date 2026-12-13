@@ -28,6 +28,8 @@ foreach ($project in 'Celvi.Compiler', 'Celvi.LanguageServer', 'Celvi.Bindings')
 $components = Get-ComponentVersions
 [ordered]@{ llvm = $components.llvm[$hostName]; toolchains = $components.toolchains } | ConvertTo-Json |
 	Set-Content (Join-Path $staging 'components.json')
+Copy-Item (Join-Path $Repository 'LICENSE'), (Join-Path $Repository 'NOTICE'),
+	(Join-Path $Repository 'THIRD-PARTY-NOTICES.md') $staging
 New-Archive -Directory $staging -Path (Join-Path $Output (Get-VersionAsset -Version $version -HostName $hostName))
 
 $installer = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer'

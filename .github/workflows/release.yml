@@ -47,7 +47,7 @@ jobs:
 
       - name: Build ${{ matrix.component.kind }} ${{ matrix.component.name }}
         shell: pwsh
-        run: ./tools/build-component.ps1 -Kind ${{ matrix.component.kind }} -Name ${{ matrix.component.name }} -Output dist
+        run: ./tools/build-component.ps1 -Kind ${{ matrix.component.kind }} -Name ${{ matrix.component.name }} -Output dist -IncludeSource
 
       - uses: actions/upload-artifact@v4
         with:

@@ -37,6 +37,7 @@ Fnv1a: pub rec impl HashBuilder
 	getHash: fun(self) -> u64 => self.state
 }
 
+// Based on rapidhash V3, Copyright (C) 2025 Nicolas De Carli, MIT License (see THIRD-PARTY-NOTICES.md)
 Rapidhash: pub rec impl HashBuilder
 {
 	secret0: pvt const u64 = 0x2D358DCCAA6C78A5

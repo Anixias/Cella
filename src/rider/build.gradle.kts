@@ -49,6 +49,12 @@ intellijPlatform {
 	instrumentCode = false
 }
 
+tasks.processResources {
+	from(rootDir.resolve("../../LICENSE")) {
+		into("META-INF")
+	}
+}
+
 tasks.test {
 	useJUnitPlatform()
 	systemProperty("celvi.cases", rootDir.resolve("../csharp/Celvi.Tests/Cases").absolutePath)

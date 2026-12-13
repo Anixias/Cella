@@ -73,6 +73,7 @@ FloatParts: rec
 	}
 }
 
+// Based on Drachennest, Copyright 2020 Alexander Bolz, Boost Software License 1.0 (see THIRD-PARTY-NOTICES.md)
 Decimal: rec
 {
 	log10Of2: pvt const i32 = 1262611
