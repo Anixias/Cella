@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, Hash, Option, Rapidhash]
+use std.[Cursor, Hash, Option, Wyhash]
 use std.cmp.Eq
 use std.mem.[Alloc, fillBytes, Layout]
 
@@ -79,7 +79,7 @@ HashMap[K: Hash + Eq, V]: pub own rec
 	
 	hashOf: pvt fun(self, key: imm[K]) -> u64
 	{
-		var builder = Rapidhash()
+		var builder = Wyhash()
 		key.hash(@builder)
 		ret builder.getHash()
 	}
@@ -206,7 +206,7 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V]: impl
 		if self.capacity == 0
 			ret SlotSearch(0, false)
 		
-		var builder = Rapidhash()
+		var builder = Wyhash()
 		key.hash(@builder)
 		val mask = self.capacity - 1
 		var index = usize(builder.getHash() & u64(mask))

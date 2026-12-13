@@ -67,7 +67,7 @@ It uses published archives where they exist and runs the recipes for the rest.
 
 ## Licenses
 
-When you add a library, or code based on someone else's, check that its license allows it and add it to `THIRD-PARTY-NOTICES.md`. Avoid anything in the standard library whose license asks for a notice in compiled programs, since every program that uses it would have to include one.
+When you add a library, or code based on someone else's, check that its license allows it. Add it to `THIRD-PARTY-NOTICES.md` only if the license asks for a notice; public domain code doesn't need one. Avoid anything in the standard library whose license asks for a notice in compiled programs, since every program that uses it would have to include one.
 
 ## Adding a target
 

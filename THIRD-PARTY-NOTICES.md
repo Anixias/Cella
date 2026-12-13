@@ -4,20 +4,12 @@ Celvi itself is under the [Apache License 2.0 with the LLVM exception](LICENSE).
 
 ## In the programs you build
 
-The exception means that programs built with Celvi don't need to carry Celvi's license. Two pieces of other people's work ask for their notices to come with your program when it contains them:
-
-| When your program | It contains | Include |
-| --- | --- | --- |
-| uses `HashMap`, `HashSet` or `Rapidhash` | a version of rapidhash | the [rapidhash notice](#rapidhash) below |
-| is built for `windows-x64-gnu` | parts of the MinGW-w64 runtime | `COPYING.MinGW-w64-runtime.txt` from `toolchains/windows-x64-gnu/<version>/licenses/mingw-w64` in the Celvi folder |
-
-Programs can also contain parts of compiler-rt, the GNU C Library's startup files and Alexander Bolz's number printing. Their licenses ask for nothing in compiled programs.
+The exception means that programs built with Celvi don't need to carry Celvi's license. Programs built for `windows-x64-gnu` also contain parts of the MinGW-w64 runtime, which asks for its notices to come with them. They're in `COPYING.MinGW-w64-runtime.txt`, under `toolchains/windows-x64-gnu/<version>/licenses/mingw-w64` in the Celvi folder.
 
 ## In Celvi
 
 | Work | Used for | License |
 | --- | --- | --- |
-| [rapidhash](https://github.com/Nicoshev/rapidhash) | `Rapidhash` in `src/std/core/hash.ce` | MIT, [below](#rapidhash) |
 | [Drachennest](https://github.com/abolz/Drachennest) | printing floats in `src/std/core/fmt/decimal.ce` | Boost 1.0, [below](#drachennest) |
 | [CsToml](https://github.com/prozolic/CsToml) | reading project files | MIT, [below](#cstoml) |
 | [LLVMSharp](https://github.com/dotnet/LLVMSharp) | calling LLVM | MIT, [below](#llvmsharp). `libLLVMSharp` also contains parts of LLVM. |
@@ -28,37 +20,6 @@ Programs can also contain parts of compiler-rt, the GNU C Library's startup file
 | [Gradle](https://gradle.org) wrapper | building the Rider plugin | Apache 2.0 |
 
 The packages inside the VS Code extension each carry their own license file.
-
-## rapidhash
-
-```
-rapidhash V3 - Very fast, high quality, platform-independent hashing algorithm.
-
-Based on 'wyhash', by Wang Yi <godspeed_china@yeah.net>
-
-Copyright (C) 2025 Nicolas De Carli
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-You can contact the author at:
-- rapidhash source repository: https://github.com/Nicoshev/rapidhash
-```
 
 ## Drachennest
 

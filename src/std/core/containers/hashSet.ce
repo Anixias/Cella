@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, Hash, Rapidhash]
+use std.[Cursor, Hash, Wyhash]
 use std.cmp.Eq
 use std.mem.[Alloc, fillBytes, Layout]
 
@@ -70,7 +70,7 @@ HashSet[T: Hash + Eq]: pub own rec
 	
 	hashOf: pvt fun(self, value: imm[T]) -> u64
 	{
-		var builder = Rapidhash()
+		var builder = Wyhash()
 		value.hash(@builder)
 		ret builder.getHash()
 	}
@@ -163,7 +163,7 @@ HashSet[T: Hash + Eq + Eq[Q: Hash]]: impl
 		if self.capacity == 0
 			ret SetSearch(0, false)
 		
-		var builder = Rapidhash()
+		var builder = Wyhash()
 		value.hash(@builder)
 		val mask = self.capacity - 1
 		var index = usize(builder.getHash() & u64(mask))
