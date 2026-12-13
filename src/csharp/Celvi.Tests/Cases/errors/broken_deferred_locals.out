@@ -1,0 +1,6 @@
+Error at broken_deferred_locals.ce:5:9
+4 │ {
+5 │     val x( : i32
+               ^ Expected an expression
+
+[compilation failed]

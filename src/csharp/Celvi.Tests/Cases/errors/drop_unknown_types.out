@@ -1,0 +1,11 @@
+Error at drop_unknown_types.ce:14:13
+13 │ {
+14 │     texts: ptr[[Text]]
+                    ╘════╛ '[Text]' is not a type
+
+Error at drop_unknown_types.ce:15:15
+14 │ texts: ptr[[Text]]
+15 │ missing: ptr[Missing]
+                  ╘═════╛ Type 'Missing' not found in this scope
+
+[compilation failed]

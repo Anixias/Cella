@@ -1,0 +1,27 @@
+mod test
+
+Details: rec
+{
+	code: Missing
+}
+
+Choice: enum
+{
+	none
+	some(value: i32)
+	bad(details: Details)
+	
+	?: op(own self) -> i32 => match self
+	{
+		some(val value) => value
+		none => ret none
+		bad(val details) => ret some(details.code + 1)
+	}
+}
+
+next: fun(choice: Choice) -> Choice => some(choice? + 1)
+
+main: fun
+{
+	next(none)
+}

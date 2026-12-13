@@ -1,0 +1,6 @@
+Error at leftover_function_values.ce:7:19
+6 │ {
+7 │     val value: i32 = ٣
+                         ^ Unexpected character '٣'
+
+[compilation failed]

@@ -1,0 +1,36 @@
+mod test
+
+Text: own rec
+{
+	id: i32
+	
+	drop: op
+	{
+	}
+}
+
+Holder: own rec
+{
+	texts: ptr[[Text]]
+	missing: ptr[Missing]
+	
+	drop: op
+	{
+		drop *self.texts
+		drop *self.missing
+		drop self.texts[0]
+	}
+}
+
+clear: fun(holder: ptr[Holder])
+{
+	defer drop *holder.texts
+	if holder == null
+		drop *holder.missing
+}
+
+main: fun
+{
+	val holder: ptr[Holder] = null
+	clear(holder)
+}

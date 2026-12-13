@@ -1,0 +1,91 @@
+Error at undeclared_array_names.ce:18:22
+17 │ 
+18 │ argument: fun => id([left, right()])
+                          ╘══╛ Symbol 'left' not found in this scope
+
+Error at undeclared_array_names.ce:18:28
+17 │ 
+18 │ argument: fun => id([left, right()])
+                                ╘═════╛ Symbol 'right' not found in this scope
+
+Error at undeclared_array_names.ce:20:21
+19 │ 
+20 │ nested: fun => id([[left], [right]])
+                         ╘══╛ Symbol 'left' not found in this scope
+
+Error at undeclared_array_names.ce:20:29
+19 │ 
+20 │ nested: fun => id([[left], [right]])
+                                 ╘═══╛ Symbol 'right' not found in this scope
+
+Error at undeclared_array_names.ce:22:24
+21 │ 
+22 │ construct: fun => Box([left, right])
+                            ╘══╛ Symbol 'left' not found in this scope
+
+Error at undeclared_array_names.ce:22:30
+21 │ 
+22 │ construct: fun => Box([left, right])
+                                  ╘═══╛ Symbol 'right' not found in this scope
+
+Error at undeclared_array_names.ce:24:24
+23 │ 
+24 │ converted: fun => add([left, right], 1)
+                            ╘══╛ Symbol 'left' not found in this scope
+
+Error at undeclared_array_names.ce:24:30
+23 │ 
+24 │ converted: fun => add([left, right], 1)
+                                  ╘═══╛ Symbol 'right' not found in this scope
+
+Error at undeclared_array_names.ce:28:12
+27 │ {
+28 │     for x in [left, right]
+                   ╘══╛ Symbol 'left' not found in this scope
+
+Error at undeclared_array_names.ce:28:18
+27 │ {
+28 │     for x in [left, right]
+                         ╘═══╛ Symbol 'right' not found in this scope
+
+Error at undeclared_array_names.ce:36:12
+35 │ {
+36 │     true => [one, two]
+                  ╘═╛ Cannot infer the type of 'one'
+
+Error at undeclared_array_names.ce:36:17
+35 │ {
+36 │     true => [one, two]
+                       ╘═╛ Cannot infer the type of 'two'
+
+Error at undeclared_array_names.ce:37:12
+36 │ true => [one, two]
+37 │ else => [two, one]
+              ╘═╛ Cannot infer the type of 'two'
+
+Error at undeclared_array_names.ce:37:17
+36 │ true => [one, two]
+37 │ else => [two, one]
+                   ╘═╛ Cannot infer the type of 'one'
+
+Error at undeclared_array_names.ce:43:20
+42 │ {
+43 │     val values: array[Missing, 2] = [left(1), right(2)]
+                           ╘═════╛ Type 'Missing' not found in this scope
+
+Error at undeclared_array_names.ce:43:35
+42 │ {
+43 │     val values: array[Missing, 2] = [left(1), right(2)]
+                                          ╘═════╛ Symbol 'left' not found in this scope
+
+Error at undeclared_array_names.ce:43:44
+42 │ {
+43 │     val values: array[Missing, 2] = [left(1), right(2)]
+                                                   ╘══════╛ Symbol 'right' not found in this scope
+
+Hint at undeclared_array_names.ce:46:1
+45 │ 
+46 │ matched: fun(flag: bool)
+     ╘═════╛ 'matched' is never used
+
+[compilation failed]

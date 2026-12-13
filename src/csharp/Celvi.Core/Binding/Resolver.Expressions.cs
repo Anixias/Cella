@@ -116,8 +116,11 @@ public sealed partial class Resolver
 		}
 		
 		var peers = visited.OfType<IResolvedExpressionNode>().Select(static value => value.Type).ToList();
-		if (survey is not null && node.Values is [_, ..] && visited.All(static value => value is null) &&
-		    node.Values.All(IsCaseNameSyntax))
+		var isOpenRow = survey is not null && node.Values is [_, ..] && visited.All(static value => value is null) &&
+		                node.Values.All(IsCaseNameSyntax);
+		
+		MarkCaseRow(node, isOpenRow);
+		if (isOpenRow)
 			return new ResolvedArrayExpressionNode(_typePool.GetArrayType(CaseNameType.Instance, node.Values.Length),
 				[..node.Values.Select(value => CreateCaseName(GetCaseToken(value)!.Value, value))], node);
 		

@@ -465,10 +465,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	
 	private void CheckDeferredWrite(WriteEvent write, InitState state, MovePaths paths)
 	{
-		if (!IsDeferredRoot(write.Place))
+		if (!IsDeferredRoot(write.Place) || paths.Find(write.Place) is not { } path)
 			return;
 		
-		var path = paths.GetRoot(write.Place.Root);
 		if ((state.GetOwnState(path) & (PathState.Initialized | PathState.Moved)) != 0)
 			Report(write.Location, "Cannot reassign values",
 				DescribeSites(write.Location,

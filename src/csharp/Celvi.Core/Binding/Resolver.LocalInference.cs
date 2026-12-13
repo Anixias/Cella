@@ -19,7 +19,7 @@ public sealed partial class Resolver
 		var activeSurvey = survey = new LocalSurvey();
 		var surveyed = resolve();
 		survey = null;
-		if (!activeSurvey.HasLocals)
+		if (activeSurvey.IsSettled)
 		{
 			Commit(checkpoint);
 			return surveyed;
@@ -78,6 +78,12 @@ public sealed partial class Resolver
 			Value = isCaseName ? CreateCaseName(GetCaseToken(initializer)!.Value, initializer) : value,
 			IsCaseName = isCaseName
 		}, [value]);
+	}
+	
+	private void MarkCaseRow(ArrayExpressionNode row, bool isOpen)
+	{
+		if (survey is { } activeSurvey && activeSurvey.MarkRow(row, isOpen))
+			Journal(() => activeSurvey.MarkRow(row, !isOpen));
 	}
 	
 	private bool IsUndecidedCase(IExpressionNode syntax, IResolvedExpressionNode value) =>

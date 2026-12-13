@@ -1,0 +1,57 @@
+mod test
+
+Choice: enum
+{
+	one
+	two
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+id[T]: fun(x: T) -> T => x
+show: fun(choices: array[Choice, 2]) { }
+add: fun(left: i32, right: i32) -> i32 => left + right
+
+argument: fun => id([left, right()])
+
+nested: fun => id([[left], [right]])
+
+construct: fun => Box([left, right])
+
+converted: fun => add([left, right], 1)
+
+iterate: fun
+{
+	for x in [left, right]
+		add(x, 1)
+}
+
+arms: fun(flag: bool)
+{
+	val choices = match flag
+	{
+		true => [one, two]
+		else => [two, one]
+	}
+}
+
+missingType: fun
+{
+	val values: array[Missing, 2] = [left(1), right(2)]
+}
+
+matched: fun(flag: bool)
+{
+	show(match flag
+	{
+		true => [one, two]
+		else => [two, one]
+	})
+}
+
+main: fun
+{
+}

@@ -696,7 +696,9 @@ public sealed partial class SignatureCollector
 			if (_typePool.FindConstraintViolation(declared[i], impl.TargetArguments[i], map) is not { } violation)
 				continue;
 			
-			Diagnostics.Add(violation.At(node.TypeParameters[i].SourceLocation));
+			Diagnostics.Add(violation.At(i < node.TypeParameters.Length
+				? node.TypeParameters[i].SourceLocation
+				: node.Target.SourceLocation));
 			isValid = false;
 		}
 		

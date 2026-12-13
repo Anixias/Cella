@@ -435,9 +435,14 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedExpressionStatementNode node)
 	{
-		if (!isLeftover && !IsAllowedAsStatement(node.Expression))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
-				"Cannot use values as statements"));
+		if (!IsAllowedAsStatement(node.Expression))
+		{
+			if (isLeftover)
+				isStatementBroken = true;
+			else
+				Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
+					"Cannot use values as statements"));
+		}
 		
 		// ^Need to check for purity of expressions. Pure expressions as statements is either an error or a warning
 		VisitNode(node.Expression);
@@ -446,9 +451,6 @@ public sealed class TypeChecker
 	public void Visit(ResolvedDropStatementNode node)
 	{
 		var target = node.Target;
-		if (target is ResolvedInvalidExpressionNode)
-			return;
-		
 		if (!IsThroughPointer(target) || FindPlaceOwner(target) is not null)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, target.Syntax.SourceLocation,
 				"Cannot use 'drop' except through pointers"));
@@ -548,7 +550,12 @@ public sealed class TypeChecker
 	public void Visit(ResolvedReturnExpressionNode node)
 	{
 		if (node.HasUnknownTarget)
+		{
+			if (node.Value is { } discarded and not ResolvedInvalidExpressionNode)
+				VisitUnreported(discarded);
+			
 			return;
+		}
 		
 		if (deferLabels is not null)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Syntax.SourceLocation, "Cannot use 'ret' in 'defer'"));
@@ -568,6 +575,16 @@ public sealed class TypeChecker
 		_returnedValues.Add((value, currentDiagnostics));
 		VisitNode(value);
 		CheckConsumed(value);
+	}
+	
+	private void VisitUnreported(IResolvedExpressionNode node)
+	{
+		var outer = currentDiagnostics;
+		currentDiagnostics = [];
+		var previous = Diagnostics.Redirect(currentDiagnostics);
+		VisitNode(node);
+		Diagnostics.Redirect(previous);
+		currentDiagnostics = outer;
 	}
 	
 	private void ReportRedundantOwn(IResolvedExpressionNode value)

@@ -1,0 +1,19 @@
+Error at derived_target_argument_violations.ce:29:1
+28 │ 
+29 │ Box[Number]: impl
+     ╘═╛ 'Box' requires 'T: Counts'
+       | 'i32' doesn't implement 'Counts'
+
+Error at derived_target_argument_violations.ce:34:1
+33 │ 
+34 │ Box[Number]: impl Counts
+     ╘═╛ 'Box' requires 'T: Counts'
+       | 'i32' doesn't implement 'Counts'
+
+Error at derived_target_argument_violations.ce:39:1
+38 │ 
+39 │ Pair[A, Number]: impl
+     ╘══╛ 'Pair' requires 'T: Counts'
+        | 'i32' doesn't implement 'Counts'
+
+[compilation failed]

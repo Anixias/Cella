@@ -1,0 +1,13 @@
+mod test
+
+main: fun -> i32
+{
+	val x( : i32
+	while true
+	{
+		x = 3
+		break
+	}
+	
+	ret x
+}

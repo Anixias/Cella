@@ -1,0 +1,10 @@
+mod test
+
+helper: fun -> i32 => 1
+
+main: fun -> i32
+{
+	val value: i32 = ٣
+	helper value
+	ret value
+}

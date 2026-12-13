@@ -59,8 +59,11 @@ public sealed class LocalSurvey
 	private readonly Dictionary<IResolvedExpressionNode, ImmutableArray<TrackedLocal>> _tracked = [];
 	private readonly HashSet<IResolvedExpressionNode> _defaulted = [];
 	private readonly List<LocalUse> _uses = [];
+	private readonly HashSet<ArrayExpressionNode> _openRows = [];
 	
-	public bool HasLocals => _locals.Count > 0;
+	public bool IsSettled => _locals.Count == 0 && _openRows.Count == 0;
+	
+	public bool MarkRow(ArrayExpressionNode row, bool isOpen) => isOpen ? _openRows.Add(row) : _openRows.Remove(row);
 	
 	public OpenLocal Declare(OpenLocal local)
 	{

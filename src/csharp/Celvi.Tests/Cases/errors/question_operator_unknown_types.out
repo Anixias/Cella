@@ -1,0 +1,6 @@
+Error at question_operator_unknown_types.ce:5:8
+4 │ {
+5 │     code: Missing
+              ╘═════╛ Type 'Missing' not found in this scope
+
+[compilation failed]

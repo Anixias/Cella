@@ -1,0 +1,46 @@
+mod test
+
+Counts: trait
+{
+	count: fun(own self) -> i32
+}
+
+Holds[T]: trait
+{
+	get: fun(own self) -> T
+}
+
+Number: rec impl Holds[i32]
+{
+	get: fun(own self) -> i32 => 1
+}
+
+Box[H: Holds[T: Counts]]: rec
+{
+	inner: H
+}
+
+Pair[A, H: Holds[T: Counts]]: rec
+{
+	first: A
+	second: H
+}
+
+Box[Number]: impl
+{
+	size: fun(self) -> i32 => 1
+}
+
+Box[Number]: impl Counts
+{
+	count: fun(own self) -> i32 => 2
+}
+
+Pair[A, Number]: impl
+{
+	size: fun(self) -> i32 => 3
+}
+
+main: fun
+{
+}
