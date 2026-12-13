@@ -174,9 +174,11 @@ public sealed class Server
 			{
 				var uri = GetUri(parameters);
 				var (references, keywords) = await _workspace.GetTokensAsync(uri, ct);
-				if (CelviProject.IsProjectFile(Protocol.ToPath(uri)))
+				var isSolution = ProjectSearch.IsSolutionFile(Protocol.ToPath(uri));
+				if (isSolution || CelviProject.IsProjectFile(Protocol.ToPath(uri)))
 					return _workspace.GetText(uri) is { } project
-						? SemanticTokens.EncodeProject(project, SettingKeys.Find(project), references)
+						? SemanticTokens.EncodeProject(project, SettingKeys.Find(project,
+							isSolution ? CelviSolution.IsSettingPath : CelviProject.IsSettingPath), references)
 						: null;
 				
 				return SemanticTokens.Encode(references, keywords);

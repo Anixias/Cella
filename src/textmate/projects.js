@@ -1,5 +1,6 @@
 const vscode = require("vscode");
 const childProcess = require("child_process");
+const fs = require("fs");
 const path = require("path");
 
 const buildFolders = new Set(["bin", "obj"]);
@@ -14,10 +15,13 @@ function isExecutable(project) {
 	return project.outputType === "Executable" || project.outputType === "WindowedExecutable";
 }
 
+const contains = (folder, file) => key(file).startsWith(key(folder) + path.sep);
+
 class ProjectModel {
 	constructor(getClient) {
 		this.getClient = getClient;
 		this.projects = [];
+		this.solutions = [];
 		this.changed = new vscode.EventEmitter();
 	}
 
@@ -41,17 +45,21 @@ class ProjectModel {
 			this.projects = (await this.request("celvi/projects", {})).map(project => ({
 				...project,
 				path: vscode.Uri.parse(project.uri).fsPath,
+				solution: project.solution && vscode.Uri.parse(project.solution).fsPath,
 				references: project.references.map(reference => ({
 					...reference,
 					ownerUri: project.uri,
 					target: vscode.Uri.parse(reference.uri).fsPath
 				}))
 			}));
+
+			this.solutions = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath).flatMap(folder =>
+				fs.readdirSync(folder).filter(name => name.endsWith(".cels")).sort().slice(0, 1).map(name => path.join(folder, name)));
 		} catch {
 			return;
 		}
 
-		await vscode.commands.executeCommand("setContext", "celvi.hasProjects", this.projects.length > 0);
+		await vscode.commands.executeCommand("setContext", "celvi.hasProjects", this.projects.length + this.solutions.length > 0);
 		this.changed.fire();
 	}
 
@@ -64,6 +72,12 @@ class ProjectModel {
 			textDocument: { uri: document.uri.toString() },
 			text: document.getText()
 		});
+	}
+
+	async editFile(uri, edits) {
+		const document = await vscode.workspace.openTextDocument(uri);
+		if (await this.edit(document, edits))
+			await document.save();
 	}
 
 	async edit(document, edits) {
@@ -164,16 +178,12 @@ async function pickProjects(model, owner, current, canPickMany, title) {
 }
 
 class ProjectTree {
-	constructor(model, icon) {
+	constructor(model, icons) {
 		this.model = model;
-		this.icon = icon;
+		this.icons = icons;
 		this.changed = new vscode.EventEmitter();
 		this.onDidChangeTreeData = this.changed.event;
 		model.changed.event(() => this.changed.fire());
-	}
-
-	refresh() {
-		this.changed.fire();
 	}
 
 	getTreeItem(element) {
@@ -181,13 +191,12 @@ class ProjectTree {
 	}
 
 	async getChildren(element) {
-		if (!element) {
-			const folders = this.model.projects.map(project => key(path.dirname(project.path)));
-			return this.model.projects
-				.filter(project => !folders.some(folder => key(path.dirname(project.path)).startsWith(folder + path.sep)))
-				.sort((left, right) => left.name.localeCompare(right.name))
-				.map(project => this.projectNode(project.path));
-		}
+		if (!element)
+			return this.model.solutions.map(solution => this.solutionNode(solution)).concat(this.projectNodes(project =>
+				!project.solution && !this.model.solutions.some(solution => contains(path.dirname(solution), project.path))));
+
+		if (element.kind === "solution")
+			return this.projectNodes(project => project.solution && key(project.solution) === key(element.path));
 
 		if (element.kind === "project") {
 			const project = this.model.find(element.path);
@@ -204,12 +213,29 @@ class ProjectTree {
 		return [];
 	}
 
+	projectNodes(isShown) {
+		const projects = this.model.projects.filter(isShown);
+		return projects
+			.filter(project => !projects.some(other => contains(path.dirname(other.path), path.dirname(project.path))))
+			.sort((left, right) => left.name.localeCompare(right.name))
+			.map(project => this.projectNode(project.path));
+	}
+
+	solutionNode(file) {
+		const item = new vscode.TreeItem(path.basename(file, ".cels"), vscode.TreeItemCollapsibleState.Expanded);
+		item.iconPath = this.icons.solution;
+		item.id = `solution:${key(file)}`;
+		item.contextValue = "celviSolution";
+		item.command = { command: "vscode.open", title: "Open", arguments: [vscode.Uri.file(file)] };
+		return { kind: "solution", path: file, item };
+	}
+
 	projectNode(file) {
 		const project = this.model.find(file);
 		const item = new vscode.TreeItem(path.basename(file, ".celp"), vscode.TreeItemCollapsibleState.Collapsed);
-		item.iconPath = this.icon;
+		item.iconPath = this.icons.project;
 		item.id = `project:${key(file)}`;
-		item.contextValue = project && isExecutable(project) ? "celviProjectExecutable" : "celviProject";
+		item.contextValue = `celviProject${project && isExecutable(project) ? "Executable" : ""}${project?.listed ? "Listed" : ""}`;
 		return { kind: "project", path: file, item };
 	}
 
@@ -223,7 +249,7 @@ class ProjectTree {
 
 	referenceNode(reference) {
 		const item = new vscode.TreeItem(path.basename(reference.target, ".celp"), vscode.TreeItemCollapsibleState.None);
-		item.iconPath = reference.exists ? this.icon : new vscode.ThemeIcon("warning");
+		item.iconPath = reference.exists ? this.icons.project : new vscode.ThemeIcon("warning");
 		item.description = reference.condition ?? undefined;
 		item.id = `reference:${reference.ownerUri}:${reference.condition ?? ""}:${reference.index}:${key(reference.target)}`;
 		item.contextValue = "celviReference";
@@ -383,16 +409,16 @@ class PropertiesEditor {
 
 function register(context, getClient, tools) {
 	const model = new ProjectModel(getClient);
-	const iconUri = name => vscode.Uri.joinPath(context.extensionUri, "icons", name);
-	const icon = { light: iconUri("celvi-project.svg"), dark: iconUri("celvi-project-dark.svg") };
-	const tree = new ProjectTree(model, icon);
+	const iconUri = name => vscode.Uri.joinPath(context.extensionUri, "icons", `${name}.svg`);
+	const icon = name => ({ light: iconUri(name), dark: iconUri(`${name}-dark`) });
+	const tree = new ProjectTree(model, { project: icon("celvi-project"), solution: icon("celvi-solution") });
 	const view = vscode.window.createTreeView("celvi.projects", { treeDataProvider: tree, showCollapseAll: true });
-	const projectWatcher = vscode.workspace.createFileSystemWatcher("**/*.celp");
+	const projectWatcher = vscode.workspace.createFileSystemWatcher("**/*.{celp,cels}");
 	const fileWatcher = vscode.workspace.createFileSystemWatcher("**/*", false, true, false);
 	let pending;
-	const refreshTree = () => {
+	const refresh = () => {
 		clearTimeout(pending);
-		pending = setTimeout(() => tree.refresh(), 300);
+		pending = setTimeout(() => model.refresh(), 300);
 	};
 
 	const projectOf = item => {
@@ -415,15 +441,23 @@ function register(context, getClient, tools) {
 		view,
 		projectWatcher,
 		fileWatcher,
-		projectWatcher.onDidChange(() => model.refresh()),
-		projectWatcher.onDidCreate(() => model.refresh()),
-		projectWatcher.onDidDelete(() => model.refresh()),
-		fileWatcher.onDidCreate(refreshTree),
-		fileWatcher.onDidDelete(refreshTree),
+		projectWatcher.onDidChange(refresh),
+		fileWatcher.onDidCreate(refresh),
+		fileWatcher.onDidDelete(refresh),
+		vscode.workspace.onDidChangeTextDocument(event => /\.cel[ps]$/.test(event.document.fileName) && refresh()),
 		vscode.window.registerCustomEditorProvider("celvi.projectProperties",
 			new PropertiesEditor(context, model, tools.celviCommand)),
 		vscode.commands.registerCommand("celvi.refreshProjects", () => model.refresh()),
-		vscode.commands.registerCommand("celvi.newProject", () => newProject(tools.celviCommand)),
+		vscode.commands.registerCommand("celvi.newProject", item => newProject(tools.celviCommand, item)),
+		vscode.commands.registerCommand("celvi.addProject", async item => {
+			const picked = await vscode.window.showOpenDialog({ title: "Add Existing Project", canSelectMany: true,
+				filters: { "Celvi projects": ["celp"] }, defaultUri: vscode.Uri.file(path.dirname(item.path)) });
+
+			await model.editFile(vscode.Uri.file(item.path), (picked ?? []).filter(file => !model.find(file.fsPath)?.listed)
+				.map(file => ({ addProject: file.toString() })));
+		}),
+		vscode.commands.registerCommand("celvi.removeProject", item =>
+			model.editFile(vscode.Uri.file(model.find(item.path).solution), [{ removeProject: vscode.Uri.file(item.path).toString() }])),
 		vscode.commands.registerCommand("celvi.editProjectFile", async item => {
 			const project = projectOf(item);
 			if (project)
@@ -456,10 +490,8 @@ function register(context, getClient, tools) {
 				return;
 
 			const reference = item.reference;
-			const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(item.reference.ownerUri));
 			const edit = { removeReference: reference.index, ...(reference.condition ? { condition: reference.condition } : {}) };
-			if (await model.edit(document, [edit]))
-				await document.save();
+			await model.editFile(vscode.Uri.parse(reference.ownerUri), [edit]);
 		}),
 		vscode.commands.registerCommand("celvi.buildProject", async item => {
 			const project = projectOf(item);
@@ -480,13 +512,13 @@ function register(context, getClient, tools) {
 	return model;
 }
 
-async function newProject(celviCommand) {
+async function newProject(celviCommand, item) {
 	const title = "New Celvi Project";
 	const kind = await vscode.window.showQuickPick(["Executable", "Library"], { title, placeHolder: "Type" });
 	if (!kind)
 		return;
 
-	const location = await vscode.window.showOpenDialog({
+	const location = item?.kind === "solution" ? [vscode.Uri.file(path.dirname(item.path))] : await vscode.window.showOpenDialog({
 		title,
 		canSelectFiles: false,
 		canSelectFolders: true,
@@ -505,6 +537,7 @@ async function newProject(celviCommand) {
 	if (!options)
 		return;
 
+	await vscode.workspace.saveAll(false);
 	const args = ["new", name, ...(kind === "Library" ? ["--lib"] : []), ...(options.length > 0 ? ["--gitignore"] : [])];
 	const created = await new Promise(resolve => childProcess.execFile(celviCommand(), args, { cwd: location[0].fsPath },
 		(error, stdout, stderr) => {

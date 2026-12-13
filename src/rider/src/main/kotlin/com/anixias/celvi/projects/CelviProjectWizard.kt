@@ -21,7 +21,6 @@ import com.intellij.ui.dsl.builder.Panel
 import com.jetbrains.rider.projectView.projectTemplates.wizardTemplates.adapter.RiderProjectWizardMode
 import com.jetbrains.rider.projectView.projectTemplates.wizardTemplates.adapter.WizardMode
 import com.jetbrains.rider.projectView.projectTemplates.wizardTemplates.common.riderNewProjectWizardBaseStep
-import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.charset.StandardCharsets
@@ -37,8 +36,26 @@ class CelviProjectWizard : GeneratorNewProjectWizard, RiderProjectWizardMode {
 		.nextStep(::CelviTemplateStep)
 }
 
+object CelviTemplates {
+	val kinds = arrayOf("Executable", "Library")
+
+	fun create(folder: Path, kind: Any?, vararg arguments: String): String? {
+		val celvi = CelviBuild.findCelvi() ?: return "Install Celvi, or set it in Settings | Languages & Frameworks | Celvi."
+		val command = listOfNotNull(celvi, "new", "--lib".takeIf { kind == kinds[1] }) + arguments
+		val output = runCatching {
+			Files.createDirectories(folder)
+			ExecUtil.execAndGetOutput(GeneralCommandLine(command)
+				.withWorkDirectory(folder.toFile())
+				.withCharset(StandardCharsets.UTF_8), 30000)
+		}.getOrElse { return it.message ?: "Couldn't run '$celvi'." }
+
+		LocalFileSystem.getInstance().refreshIoFiles(listOf(folder.toFile()), true, true, null)
+		return if (output.exitCode == 0) null else output.stdout.ifBlank { output.stderr }.trim()
+	}
+}
+
 class CelviTemplateStep(parent: NewProjectWizardStep) : AbstractNewProjectWizardStep(parent) {
-	private val kind = ComboBox(arrayOf("Executable", "Library"))
+	private val kind = ComboBox(CelviTemplates.kinds)
 	private val gitignore = JBCheckBox("Add .gitignore")
 
 	override fun setupUI(builder: Panel) {
@@ -48,30 +65,8 @@ class CelviTemplateStep(parent: NewProjectWizardStep) : AbstractNewProjectWizard
 
 	override fun setupProject(project: Project) {
 		val data = baseData ?: return
-		val folder = Path.of(data.contentEntryPath)
-		val celvi = CelviBuild.findCelvi()
-		if (celvi == null) {
-			report(project, "Install Celvi, or set it in Settings | Languages & Frameworks | Celvi.")
-			return
-		}
-
-		val arguments = listOfNotNull(celvi, "new", "--lib".takeIf { kind.selectedItem == "Library" },
-			"--gitignore".takeIf { gitignore.isSelected })
-
-		val output = runCatching {
-			Files.createDirectories(folder)
-			ExecUtil.execAndGetOutput(GeneralCommandLine(arguments)
-				.withWorkDirectory(folder.toFile())
-				.withCharset(StandardCharsets.UTF_8), 30000)
-		}.getOrElse {
-			report(project, it.message ?: "Couldn't run '$celvi'.")
-			return
-		}
-
-		if (output.exitCode != 0)
-			report(project, output.stdout.ifBlank { output.stderr }.trim())
-
-		LocalFileSystem.getInstance().refreshIoFiles(listOf(File(folder.toString())), true, true, null)
+		val options = if (gitignore.isSelected) arrayOf("--gitignore") else emptyArray()
+		CelviTemplates.create(Path.of(data.contentEntryPath), kind.selectedItem, *options)?.let { report(project, it) }
 	}
 
 	private fun report(project: Project, message: String) {

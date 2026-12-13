@@ -1,6 +1,7 @@
 package com.anixias.celvi.server
 
 import com.anixias.celvi.CelpFileType
+import com.anixias.celvi.CelsFileType
 import com.anixias.celvi.highlighting.CelviColors
 import com.anixias.celvi.highlighting.CelviHighlighter
 import com.anixias.celvi.lexer.CelviScanner
@@ -83,7 +84,7 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 			return
 		
 		val legend = server.legend ?: return
-		val isProject = FileDocumentManager.getInstance().getFile(document)?.fileType == CelpFileType
+		val isProject = FileDocumentManager.getInstance().getFile(document)?.fileType in setOf(CelpFileType, CelsFileType)
 		val markup = DocumentMarkupModel.forDocument(document, project, true)
 		val existing = HashMap<Span, ArrayDeque<RangeHighlighter>>()
 		for (highlighter in document.getUserData(highlightersKey).orEmpty()) {

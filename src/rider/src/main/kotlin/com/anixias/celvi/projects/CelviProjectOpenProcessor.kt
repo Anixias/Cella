@@ -1,6 +1,7 @@
 package com.anixias.celvi.projects
 
 import com.anixias.celvi.CelviIcons
+import com.anixias.celvi.run.CelviProjects
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.projectImport.ProjectOpenProcessor
@@ -11,7 +12,7 @@ class CelviProjectOpenProcessor : ProjectOpenProcessor() {
 
 	override val icon = CelviIcons.PROJECT
 
-	override fun canOpenProject(file: VirtualFile) = !file.isDirectory && file.extension == "celp"
+	override fun canOpenProject(file: VirtualFile) = !file.isDirectory && CelviProjects.isProjectOrSolution(file.name)
 
 	override fun isProjectFile(file: VirtualFile) = canOpenProject(file)
 

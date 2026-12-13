@@ -2,7 +2,7 @@
 	"$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
 	"name": "Celvi Project",
 	"scopeName": "source.celp",
-	"fileTypes": ["celp"],
+	"fileTypes": ["celp", "cels"],
 	"patterns": [
 		{ "include": "#comments" },
 		{ "include": "#tables" },

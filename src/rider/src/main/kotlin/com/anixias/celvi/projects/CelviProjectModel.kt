@@ -1,5 +1,6 @@
 package com.anixias.celvi.projects
 
+import com.anixias.celvi.run.CelviProjects
 import com.anixias.celvi.server.CelviServer
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -40,6 +41,8 @@ data class CelviProjectInfo(
 	val name: String,
 	val outputType: String?,
 	val referenceable: Boolean,
+	val isInSolution: Boolean,
+	val isListed: Boolean,
 	val references: List<CelviReference>) {
 	val isExecutable: Boolean get() = outputType == "Executable" || outputType == "WindowedExecutable"
 }
@@ -56,6 +59,7 @@ class CelviProjectModel(private val project: Project) : Disposable {
 			val path = pathOf(entry.text("uri") ?: return@mapNotNull null)
 			CelviProjectInfo(path, entry.text("name") ?: path.fileName.toString().removeSuffix(".celp"),
 				entry.text("outputType"), entry.get("referenceable")?.asBoolean == true,
+				entry.text("solution") != null, entry.get("listed")?.asBoolean == true,
 				entry.getAsJsonArray("references")?.mapNotNull { parseReference(path, it) }.orEmpty())
 		}
 
@@ -73,17 +77,17 @@ class CelviProjectModel(private val project: Project) : Disposable {
 	private val explorerAlarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
 
 	@Volatile
-	private var loaded = false
-
-	@Volatile
 	var projects: List<CelviProjectInfo> = emptyList()
 		private set
 
+	val solutionProjects get() = projects.filter { it.isInSolution }
+
 	init {
+		refresh()
 		val connection = project.messageBus.connect(this)
 		connection.subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
 			override fun after(events: List<VFileEvent>) {
-				if (events.any { it.path.endsWith(".celp", ignoreCase = true) })
+				if (events.any { CelviProjects.isProjectOrSolution(it.path) })
 					refresh()
 				
 				if (events.any { it !is VFileContentChangeEvent })
@@ -119,11 +123,6 @@ class CelviProjectModel(private val project: Project) : Disposable {
 	}
 
 	fun find(celp: Path): CelviProjectInfo? {
-		if (!loaded) {
-			loaded = true
-			refresh()
-		}
-
 		val normalized = celp.normalize()
 		return projects.firstOrNull { it.path == normalized }
 	}
@@ -133,27 +132,31 @@ class CelviProjectModel(private val project: Project) : Disposable {
 		alarm.addRequest({
 			val server = CelviServer.get(project)
 			val (result, _) = server.await(server.requestProject { it.projects(JsonObject()) }, 30000) ?: return@addRequest
+			val hadSolution = solutionProjects.isNotEmpty()
 			projects = parse(result ?: return@addRequest)
-			loaded = true
-			ApplicationManager.getApplication().invokeLater({ update() }, project.disposed)
+			ApplicationManager.getApplication().invokeLater({
+				update()
+				if (!hadSolution)
+					CelviExplorer.tryGetInstance(project)?.expandSolution()
+			}, project.disposed)
 		}, 300)
 	}
 
 	private fun update() {
-		attachOutsideReferences()
+		attachOutsideProjects()
 		SolutionExplorerViewPane.tryGetInstance(project)?.updateFromRoot(true)
 		CelviExplorer.tryGetInstance(project)?.updateFromRoot(true)
 	}
 
-	private fun attachOutsideReferences() {
+	private fun attachOutsideProjects() {
 		val base = project.basePath?.let { Path.of(it).normalize() } ?: return
 		if (!project.isDirectorySolution)
 			return
 
 		val updater = WorkspaceUserModelUpdater.getInstance(project)
-		val folders = projects.flatMap { it.references }
-			.filter { it.exists }
-			.mapNotNull { it.target.parent }
+		val targets = projects.flatMap { it.references }.filter { it.exists }.map { it.target }
+		val folders = (targets + solutionProjects.map { it.path })
+			.mapNotNull { it.parent }
 			.filter { !it.startsWith(base) }
 			.distinct()
 

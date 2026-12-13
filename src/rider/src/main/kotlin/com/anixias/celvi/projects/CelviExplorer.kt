@@ -9,6 +9,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.util.ui.tree.TreeUtil
 import com.jetbrains.rider.projectView.views.SolutionViewNode
 import com.jetbrains.rider.projectView.views.SolutionViewPaneBase
 import com.jetbrains.rider.projectView.views.SolutionViewRootNodeBase
@@ -18,6 +19,7 @@ import com.jetbrains.rider.projectView.views.solutionExplorer.SolutionExplorerVi
 import com.jetbrains.rider.workspaceModel.WorkspaceUserModelUpdater
 import java.nio.file.Files
 import java.nio.file.Path
+import javax.swing.JComponent
 
 object CelviExplorerSettings : SolutionExplorerViewSettings {
 	override fun isShowAllFiles(project: Project) = false
@@ -39,7 +41,7 @@ class CelviExplorer(project: Project) : SolutionViewPaneBase(project, CelviExplo
 
 		private fun hasProjects(folder: Path, depth: Int): Boolean {
 			val entries = runCatching { Files.list(folder).use { it.toList() } }.getOrNull() ?: return false
-			if (entries.any { Files.isRegularFile(it) && it.fileName.toString().endsWith(".celp") })
+			if (entries.any { Files.isRegularFile(it) && CelviProjects.isProjectOrSolution(it.fileName.toString()) })
 				return true
 
 			return depth > 0 && entries.any {
@@ -57,6 +59,13 @@ class CelviExplorer(project: Project) : SolutionViewPaneBase(project, CelviExplo
 	override fun getId() = ID
 
 	override fun getWeight() = Weight
+
+	override fun createComponent(): JComponent = super.createComponent().also { expandSolution() }
+
+	fun expandSolution() {
+		if (CelviProjects.solutionOf(project) != null)
+			TreeUtil.promiseExpand(tree ?: return, 2)
+	}
 
 	override fun createSelectInTarget() = object : SolutionViewSelectInTargetBase(project) {
 		override fun canSelect(context: SelectInContext) = true
@@ -86,6 +95,7 @@ class CelviExplorerRootNode(project: Project) : SolutionViewRootNodeBase(project
 	}
 
 	override fun calculateChildren(): MutableList<AbstractTreeNode<*>> {
+		CelviProjects.solutionOf(myProject)?.let { return mutableListOf(CelviSolutionNode(myProject, it)) }
 		val nodes = mutableListOf<AbstractTreeNode<*>>()
 		val roots = listOfNotNull(myProject.guessProjectDir()) + WorkspaceUserModelUpdater.getInstance(myProject)
 			.getAttachedFolders()

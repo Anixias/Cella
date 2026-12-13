@@ -4,6 +4,8 @@ public static class CelviSolution
 {
 	public const string Projects = "Projects";
 	
+	public static bool IsSettingPath(IReadOnlyList<string> path) => path is [Projects];
+	
 	public static List<string> Read(string path, string text, List<ProjectDiagnostic> errors)
 	{
 		var directory = Path.GetDirectoryName(path)!;

@@ -360,6 +360,42 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	}
 	
 	[Fact]
+	public async Task EditsTheProjectsOfASolution()
+	{
+		var engine = Path.ChangeExtension(await WriteLibraryAsync(Path.Combine(_directory, "engine"), ""), ".celp");
+		var tools = Path.ChangeExtension(await WriteLibraryAsync(Path.Combine(_directory, "tools"), ""), ".celp");
+		await File.WriteAllTextAsync(ProjectPath, "[[ProjectReferences]]\nPath = 'engine/engine.celp'\n", Token);
+		var solution = Path.Combine(_directory, "all.cels");
+		const string text = "Projects = [\n\t'test.celp',\n]\n";
+		await File.WriteAllTextAsync(solution, text, Token);
+		await InitializeAsync();
+		
+		await OpenAsync(Path.ChangeExtension(tools, ".ce"), "");
+		var response = await ReadResponseAsync(await RequestAsync("celvi/projects", new JsonObject()));
+		Assert.Equal([("engine", "all.cels", false), ("test", "all.cels", true), ("tools", null, false)],
+			((JsonArray)response["result"]!).Select(static project =>
+				((string)project!["name"]!, Path.GetFileName((string?)project["solution"]), (bool)project["listed"]!)));
+		
+		await OpenAsync(solution, text);
+		Assert.Equal(1, await CountTokensAsync(solution));
+		Assert.Equal("\t'tools/tools.celp',\n", await EditAsync("addProject", tools));
+		Assert.Equal("", await EditAsync("removeProject", ProjectPath));
+		Assert.Null(await EditAsync("removeProject", engine));
+		Assert.Equal(0, await ShutDownAsync());
+		
+		async Task<string?> EditAsync(string change, string project)
+		{
+			var edited = await ReadResponseAsync(await RequestAsync("celvi/editProject", new JsonObject
+			{
+				["textDocument"] = new JsonObject { ["uri"] = UriOf(solution) },
+				["edits"] = new JsonArray(new JsonObject { [change] = UriOf(project) })
+			}));
+			
+			return (string?)((JsonArray)edited["result"]!["edits"]!).SingleOrDefault()?["newText"];
+		}
+	}
+	
+	[Fact]
 	public async Task PublishesProjectSyntaxErrorsOnTheirLine()
 	{
 		await File.WriteAllTextAsync(ProjectPath,

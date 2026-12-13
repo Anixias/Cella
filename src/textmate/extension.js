@@ -51,10 +51,11 @@ async function activate(context) {
 		initializationOptions: () => ({ configuration: serverConfiguration(activeConfiguration()) }),
 		documentSelector: [
 			{ scheme: "file", language: "celvi" },
-			{ scheme: "file", language: "celvi-project" }
+			{ scheme: "file", language: "celvi-project" },
+			{ scheme: "file", language: "celvi-solution" }
 		],
 		synchronize: {
-			fileEvents: vscode.workspace.createFileSystemWatcher("**/*.{ce,celp}")
+			fileEvents: vscode.workspace.createFileSystemWatcher("**/*.{ce,celp,cels}")
 		}
 	});
 

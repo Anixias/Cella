@@ -2,7 +2,6 @@ package com.anixias.celvi.psi
 
 import com.anixias.celvi.CelviFileType
 import com.anixias.celvi.CelviLanguage
-import com.anixias.celvi.CelpFileType
 import com.anixias.celvi.CelpLanguage
 import com.anixias.celvi.lexer.CelpLexer
 import com.anixias.celvi.lexer.CelpTokenTypes
@@ -22,7 +21,7 @@ class CelviFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, Celv
 }
 
 class CelpFile(viewProvider: FileViewProvider) : PsiFileBase(viewProvider, CelpLanguage) {
-	override fun getFileType() = CelpFileType
+	override fun getFileType() = viewProvider.fileType
 }
 
 private val flatParser = PsiParser { root, builder ->

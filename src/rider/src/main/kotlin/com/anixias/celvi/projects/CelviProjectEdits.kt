@@ -74,7 +74,7 @@ object CelviProjectEdits {
 			projects?.first?.let(CelviProjectModel::parse).orEmpty(), versions)
 	}
 
-	fun apply(project: Project, celp: VirtualFile, edits: JsonArray): Boolean {
+	fun apply(project: Project, celp: VirtualFile, edits: JsonArray, command: String = "Change Project Settings"): Boolean {
 		if (edits.isEmpty)
 			return true
 
@@ -97,7 +97,7 @@ object CelviProjectEdits {
 		}
 
 		val changes = result.getAsJsonArray("edits")?.mapNotNull { it as? JsonObject }.orEmpty()
-		WriteCommandAction.runWriteCommandAction(project, "Change Project Settings", null, {
+		WriteCommandAction.runWriteCommandAction(project, command, null, {
 			for (change in changes.reversed()) {
 				val range = change.getAsJsonObject("range") ?: continue
 				val start = offsetOf(document, range.getAsJsonObject("start"))
@@ -169,7 +169,7 @@ object CelviProjectEdits {
 		}.getOrDefault(emptyList())
 	}
 
-	private fun <T> runWithProgress(project: Project, title: String, compute: () -> T): T? =
+	fun <T> runWithProgress(project: Project, title: String, compute: () -> T): T? =
 		ProgressManager.getInstance().runProcessWithProgressSynchronously(
 			ThrowableComputable<T, RuntimeException> { compute() }, title, true, project)
 

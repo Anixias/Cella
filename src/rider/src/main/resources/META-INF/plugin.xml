@@ -2,7 +2,7 @@
 	<id>com.anixias.celvi</id>
 	<name>Celvi</name>
 	<vendor>Anixias</vendor>
-	<description><![CDATA[Language support for Celvi source (.ce) and project (.celp) files.]]></description>
+	<description><![CDATA[Language support for Celvi source (.ce), project (.celp) and solution (.cels) files.]]></description>
 	
 	<depends>com.intellij.modules.platform</depends>
 	<depends>com.intellij.modules.rider</depends>
@@ -14,6 +14,8 @@
 		          language="Celvi" extensions="ce"/>
 		<fileType name="Celvi Project" implementationClass="com.anixias.celvi.CelpFileType" fieldName="INSTANCE"
 		          language="CelviProject" extensions="celp"/>
+		<fileType name="Celvi Solution" implementationClass="com.anixias.celvi.CelsFileType" fieldName="INSTANCE"
+		          extensions="cels"/>
 		
 		<lang.parserDefinition language="Celvi" implementationClass="com.anixias.celvi.psi.CelviParserDefinition"/>
 		<lang.parserDefinition language="CelviProject"
@@ -102,6 +104,17 @@
 		<group id="Celvi.ProblemFilters" class="com.anixias.celvi.server.CelviProblemFilters">
 			<add-to-group group-id="ProblemsView.Options" anchor="after" relative-to-action="ProblemsView.SeverityFilters"/>
 		</group>
+		<action id="Celvi.NewProject" class="com.anixias.celvi.projects.CelviNewProjectAction" text="New Celvi Project…">
+			<add-to-group group-id="SolutionViewAddGroup.PrimarySection" anchor="first"/>
+		</action>
+		<action id="Celvi.AddProject" class="com.anixias.celvi.projects.CelviAddProjectAction"
+		        text="Existing Celvi Project…">
+			<add-to-group group-id="SolutionViewAddGroup.PrimarySection" anchor="after" relative-to-action="Celvi.NewProject"/>
+		</action>
+		<action id="Celvi.RemoveProject" class="com.anixias.celvi.projects.CelviRemoveProjectAction"
+		        text="Remove from Solution" icon="AllIcons.General.Remove" use-shortcut-of="$Delete">
+			<add-to-group group-id="SolutionExplorerPopupMenu" anchor="first"/>
+		</action>
 		<action id="Celvi.RemoveReference" class="com.anixias.celvi.projects.CelviRemoveReferenceAction"
 		        text="Remove Reference" icon="AllIcons.General.Remove" use-shortcut-of="$Delete">
 			<add-to-group group-id="SolutionExplorerPopupMenu" anchor="first"/>

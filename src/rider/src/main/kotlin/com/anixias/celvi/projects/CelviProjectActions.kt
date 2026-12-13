@@ -2,6 +2,7 @@ package com.anixias.celvi.projects
 
 import com.anixias.celvi.CelviIcons
 import com.anixias.celvi.run.CelviProjects
+import com.anixias.celvi.server.CelviServer
 import com.google.gson.JsonArray
 import com.intellij.ide.util.treeView.AbstractTreeNode
 import com.intellij.openapi.actionSystem.ActionPlaces
@@ -12,14 +13,23 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.remoting.ActionRemoteBehaviorSpecification
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.fileChooser.FileChooser
+import com.intellij.openapi.fileChooser.FileChooserDescriptor
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.ui.InputValidator
 import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.ui.ValidationInfo
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.components.JBTextField
+import com.intellij.ui.components.dialog
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.ui.JBUI
 import com.jetbrains.rider.projectView.views.SolutionViewNode
 import com.jetbrains.rider.projectView.views.solutionExplorer.SolutionExplorerViewPane
@@ -100,6 +110,71 @@ class CelviRemoveReferenceAction : CelviProjectAction() {
 			if (!CelviProjectEdits.apply(project, celp, edits))
 				return
 		}
+	}
+}
+
+abstract class CelviSolutionAction : CelviProjectAction() {
+	override fun update(event: AnActionEvent) {
+		event.presentation.isEnabledAndVisible = CelviSelection.nodes(event).singleOrNull() is CelviSolutionNode
+		event.presentation.icon = CelviIcons.PROJECT
+	}
+
+	override fun actionPerformed(event: AnActionEvent) {
+		val project = event.project ?: return
+		change(project, CelviProjects.solutionOf(project) ?: return)
+	}
+
+	protected abstract fun change(project: Project, solution: VirtualFile)
+}
+
+class CelviNewProjectAction : CelviSolutionAction() {
+	override fun change(project: Project, solution: VirtualFile) {
+		val name = JBTextField(30)
+		val kind = ComboBox(CelviTemplates.kinds)
+		val content = panel {
+			row("Name:") { cell(name).align(AlignX.FILL) }
+			row("Type:") { cell(kind) }
+		}
+
+		dialog("New Celvi Project", content, focusedComponent = name, project = project) {
+			FileDocumentManager.getInstance().saveAllDocuments()
+			val error = if (name.text.isBlank()) "Enter a name" else CelviProjectEdits.runWithProgress(project, "Creating project") {
+				CelviTemplates.create(solution.parent.toNioPath(), kind.selectedItem, name.text.trim())
+			}
+
+			error?.let { listOf(ValidationInfo(it, name)) }
+		}.show()
+	}
+}
+
+class CelviAddProjectAction : CelviSolutionAction() {
+	override fun change(project: Project, solution: VirtualFile) {
+		val model = CelviProjectModel.get(project)
+		val descriptor = FileChooserDescriptor(true, false, false, false, false, true).withFileFilter { it.extension == "celp" }
+		val edits = JsonArray()
+		for (celp in FileChooser.chooseFiles(descriptor, project, solution.parent)) {
+			if (model.find(celp.toNioPath())?.isListed != true)
+				edits.add(CelviProjectEdits.edit(null) { addProperty("addProject", CelviServer.uriOf(celp)) })
+		}
+
+		CelviProjectEdits.apply(project, solution, edits, "Add Project")
+	}
+}
+
+class CelviRemoveProjectAction : CelviProjectAction() {
+	override fun update(event: AnActionEvent) {
+		val nodes = CelviSelection.nodes(event)
+		event.presentation.isEnabledAndVisible = nodes.isNotEmpty() &&
+			nodes.all { it is CelviProjectNode && CelviProjectModel.get(it.project!!).find(it.path)?.isListed == true }
+	}
+
+	override fun actionPerformed(event: AnActionEvent) {
+		val project = event.project ?: return
+		val edits = JsonArray()
+		for (node in CelviSelection.nodes(event).filterIsInstance<CelviProjectNode>())
+			edits.add(CelviProjectEdits.edit(null) { addProperty("removeProject", CelviServer.uriOf(node.celp)) })
+
+		CelviProjectEdits.apply(project, CelviProjects.solutionOf(project) ?: return, edits, "Remove Project")
 	}
 }
 

@@ -69,6 +69,21 @@ public sealed class CelpDocumentTests
 		Assert.Equal(expected, CelpDocument.Parse(text).AddItem("Projects", "new").Text);
 	
 	[Theory]
+	[InlineData("Projects = ['new']\n", "Projects = []\n")]
+	[InlineData("Projects = [ 'new', ] # one\n", "Projects = [] # one\n")]
+	[InlineData("Projects = ['new', 'a']\n", "Projects = ['a']\n")]
+	[InlineData("Projects = ['a', \"new\", 'b']\n", "Projects = ['a', 'b']\n")]
+	[InlineData("Projects = ['a', 'new', ]\n", "Projects = ['a', ]\n")]
+	[InlineData("Projects = [\n\t'new',\n]\n", "Projects = [\n]\n")]
+	[InlineData("Projects = [\n\t'a',\n\t'new' # last\n]\n", "Projects = [\n\t'a',\n]\n")]
+	[InlineData("Projects = [\r\n\t# first\r\n\t'new', # new\r\n\t'a',\r\n]\r\n",
+		"Projects = [\r\n\t# first\r\n\t'a',\r\n]\r\n")]
+	[InlineData("Projects = [\n\t'new', 'a',\n\t'b',\n]\n", "Projects = [\n\t'a',\n\t'b',\n]\n")]
+	[InlineData("Projects = ['a']\n", "Projects = ['a']\n")]
+	public void RemovesListItemsInPlace(string text, string expected) =>
+		Assert.Equal(expected, CelpDocument.Parse(text).RemoveItem("Projects", static item => item == "new").Text);
+	
+	[Theory]
 	[InlineData("Projects = 'a'\n")]
 	[InlineData("Projects = [\n")]
 	public void KeepsListsItCannotRead(string text) =>

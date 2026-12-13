@@ -71,6 +71,27 @@ class CelviSolutionExplorerCustomization(project: Project) : SolutionExplorerCus
 	}
 }
 
+class CelviSolutionNode(project: Project, cels: VirtualFile) : CelviFileNode(project, cels, CelviExplorerSettings) {
+	override fun calculateChildren(): MutableList<AbstractTreeNode<*>> {
+		val model = CelviProjectModel.get(myProject)
+		val paths = model.solutionProjects.map { it.path }
+		return paths.filter { path -> paths.none { it.parent != path.parent && path.startsWith(it.parent) } }
+			.mapNotNull(model::virtualFile)
+			.sortedBy { it.name.lowercase() }
+			.mapTo(mutableListOf()) { CelviProjectNode(myProject, it, CelviExplorerSettings) }
+	}
+
+	override fun update(presentation: PresentationData) {
+		presentation.setIcon(CelviIcons.SOLUTION)
+		presentation.addText(value.nameWithoutExtension, SimpleTextAttributes.REGULAR_ATTRIBUTES)
+	}
+
+	override fun hasProblemFileBeneath() =
+		WolfTheProblemSolver.getInstance(myProject).hasProblemFilesBeneath { contains(it) }
+
+	override fun contains(file: VirtualFile) = file == value || children.any { (it as CelviProjectNode).contains(file) }
+}
+
 class CelviProjectNode(project: Project, celp: VirtualFile, private val settings: SolutionExplorerViewSettings) :
 	SolutionViewNode<VirtualFile>(project, celp) {
 	companion object {
@@ -128,7 +149,7 @@ class CelviProjectNode(project: Project, celp: VirtualFile, private val settings
 	override fun navigate(requestFocus: Boolean) = OpenFileDescriptor(myProject, celp).navigate(requestFocus)
 }
 
-class CelviFileNode(project: Project, file: VirtualFile, private val settings: SolutionExplorerViewSettings) :
+open class CelviFileNode(project: Project, file: VirtualFile, private val settings: SolutionExplorerViewSettings) :
 	SolutionViewNode<VirtualFile>(project, file) {
 	private val inner = SolutionExplorerFileNode(project, file, emptyList(), settings, false, false)
 	

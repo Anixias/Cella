@@ -41,10 +41,22 @@
 					"light": "./icons/celvi-project.svg",
 					"dark": "./icons/celvi-project-dark.svg"
 				}
+			},
+			{
+				"id": "celvi-solution",
+				"aliases": ["Celvi Solution"],
+				"extensions": [".cels"],
+				"configuration": "./celp-language-configuration.json",
+				"icon": {
+					"light": "./icons/celvi-solution.svg",
+					"dark": "./icons/celvi-solution-dark.svg"
+				}
 			}
 		],
 		"commands": [
 			{ "command": "celvi.newProject", "title": "New Project", "category": "Celvi" },
+			{ "command": "celvi.addProject", "title": "Add Existing Project…", "category": "Celvi" },
+			{ "command": "celvi.removeProject", "title": "Remove from Solution", "category": "Celvi" },
 			{ "command": "celvi.editProjectFile", "title": "Edit Project File", "category": "Celvi", "icon": "$(edit)" },
 			{ "command": "celvi.properties", "title": "Properties", "category": "Celvi" },
 			{ "command": "celvi.addReference", "title": "Add Project Reference…", "category": "Celvi" },
@@ -75,13 +87,16 @@
 			"view/item/context": [
 				{ "command": "celvi.editProjectFile", "when": "view == celvi.projects && viewItem =~ /^celviProject/", "group": "inline" },
 				{ "command": "celvi.buildProject", "when": "view == celvi.projects && viewItem =~ /^celviProject/", "group": "1_build@1" },
-				{ "command": "celvi.runProject", "when": "view == celvi.projects && viewItem == celviProjectExecutable", "group": "1_build@2" },
-				{ "command": "celvi.debugProject", "when": "view == celvi.projects && viewItem == celviProjectExecutable", "group": "1_build@3" },
+				{ "command": "celvi.runProject", "when": "view == celvi.projects && viewItem =~ /^celviProjectExecutable/", "group": "1_build@2" },
+				{ "command": "celvi.debugProject", "when": "view == celvi.projects && viewItem =~ /^celviProjectExecutable/", "group": "1_build@3" },
 				{ "command": "celvi.newFile", "when": "view == celvi.projects && viewItem =~ /^celvi(Project|Folder)/", "group": "2_add@1" },
 				{ "command": "celvi.addReference", "when": "view == celvi.projects && viewItem =~ /^celvi(Project|References)/", "group": "2_add@2" },
 				{ "command": "celvi.editProjectFile", "when": "view == celvi.projects && viewItem =~ /^celviProject/", "group": "3_project@1" },
 				{ "command": "celvi.properties", "when": "view == celvi.projects && viewItem =~ /^celviProject/", "group": "3_project@2" },
-				{ "command": "celvi.removeReference", "when": "view == celvi.projects && viewItem == celviReference", "group": "3_project@1" }
+				{ "command": "celvi.removeProject", "when": "view == celvi.projects && viewItem =~ /^celviProject.*Listed$/", "group": "3_project@3" },
+				{ "command": "celvi.removeReference", "when": "view == celvi.projects && viewItem == celviReference", "group": "3_project@1" },
+				{ "command": "celvi.newProject", "when": "view == celvi.projects && viewItem == celviSolution", "group": "2_add@1" },
+				{ "command": "celvi.addProject", "when": "view == celvi.projects && viewItem == celviSolution", "group": "2_add@2" }
 			],
 			"explorer/context": [
 				{ "command": "celvi.addReference", "when": "resourceExtname == .celp", "group": "7_celvi@1" },
@@ -89,6 +104,8 @@
 			],
 			"commandPalette": [
 				{ "command": "celvi.removeReference", "when": "false" },
+				{ "command": "celvi.addProject", "when": "false" },
+				{ "command": "celvi.removeProject", "when": "false" },
 				{ "command": "celvi.editProjectFile", "when": "celvi.hasProjects" },
 				{ "command": "celvi.properties", "when": "celvi.hasProjects" },
 				{ "command": "celvi.addReference", "when": "celvi.hasProjects" },
@@ -115,6 +132,11 @@
 			},
 			{
 				"language": "celvi-project",
+				"scopeName": "source.celp",
+				"path": "./syntaxes/celp.tmLanguage.json"
+			},
+			{
+				"language": "celvi-solution",
 				"scopeName": "source.celp",
 				"path": "./syntaxes/celp.tmLanguage.json"
 			}
@@ -224,5 +246,5 @@
 	"devDependencies": {
 		"@vscode/vsce": "^3.9.2"
 	},
-	"activationEvents": ["workspaceContains:**/*.celp"]
+	"activationEvents": ["workspaceContains:**/*.celp", "workspaceContains:*.cels"]
 }

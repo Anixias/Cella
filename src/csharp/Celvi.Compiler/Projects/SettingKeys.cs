@@ -5,14 +5,16 @@ namespace Celvi.Compiler.Projects;
 public sealed class SettingKeys
 {
 	private readonly string _text;
+	private readonly Func<IReadOnlyList<string>, bool> _isSetting;
 	private readonly List<TextRange> _settings = [];
 	private int position;
 	
-	private SettingKeys(string text) => _text = text;
+	private SettingKeys(string text, Func<IReadOnlyList<string>, bool> isSetting) =>
+		(_text, _isSetting) = (text, isSetting);
 	
-	public static IReadOnlyList<TextRange> Find(string text)
+	public static IReadOnlyList<TextRange> Find(string text, Func<IReadOnlyList<string>, bool> isSetting)
 	{
-		var keys = new SettingKeys(text);
+		var keys = new SettingKeys(text, isSetting);
 		keys.ScanDocument();
 		return keys._settings;
 	}
@@ -66,7 +68,7 @@ public sealed class SettingKeys
 				return path;
 			
 			path.Add(part);
-			if (CelviProject.IsSettingPath(path))
+			if (_isSetting(path))
 				_settings.Add(new TextRange(start, position));
 			
 			SkipSpace(false);

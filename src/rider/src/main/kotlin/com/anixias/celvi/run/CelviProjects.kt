@@ -1,5 +1,7 @@
 package com.anixias.celvi.run
 
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.vfs.VirtualFile
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,6 +25,11 @@ object CelviProjects {
 
 	fun projectFilesIn(directory: VirtualFile): List<VirtualFile> =
 		directory.children.filter { !it.isDirectory && it.extension == "celp" }.sortedBy { it.name }
+
+	fun solutionOf(project: Project): VirtualFile? = project.guessProjectDir()?.children
+		?.filter { !it.isDirectory && it.extension == "cels" }?.minByOrNull { it.name }
+
+	fun isProjectOrSolution(path: String) = path.endsWith(".celp", ignoreCase = true) || path.endsWith(".cels", ignoreCase = true)
 
 	fun name(project: Path) = project.fileName.toString().removeSuffix(".celp")
 

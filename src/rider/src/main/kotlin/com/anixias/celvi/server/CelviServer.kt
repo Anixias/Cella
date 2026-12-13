@@ -2,6 +2,8 @@ package com.anixias.celvi.server
 
 import com.anixias.celvi.CelviFileType
 import com.anixias.celvi.CelpFileType
+import com.anixias.celvi.CelsFileType
+import com.anixias.celvi.run.CelviProjects
 import com.anixias.celvi.run.CelviRunConfiguration
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -86,7 +88,7 @@ class CelviServer(private val project: Project) : Disposable {
 		
 		fun get(project: Project): CelviServer = project.service()
 		
-		fun isCelvi(file: VirtualFile?) = file != null && (file.fileType == CelviFileType || file.fileType == CelpFileType)
+		fun isCelvi(file: VirtualFile?) = file?.fileType in setOf(CelviFileType, CelpFileType, CelsFileType)
 		
 		fun uriOf(file: VirtualFile): String = Path.of(file.path).toUri().toString()
 		
@@ -150,7 +152,7 @@ class CelviServer(private val project: Project) : Disposable {
 		event is VFileContentChangeEvent && documents.containsKey(uriOf(event.file))
 	
 	private fun affectsSources(event: VFileEvent) = event.file?.isDirectory == true ||
-		event.path.endsWith(".ce", ignoreCase = true) || event.path.endsWith(".celp", ignoreCase = true)
+		event.path.endsWith(".ce", ignoreCase = true) || CelviProjects.isProjectOrSolution(event.path)
 	
 	private fun followMovedDocuments() {
 		for ((uri, entry) in documents.entries.toList()) {
@@ -333,7 +335,7 @@ class CelviServer(private val project: Project) : Disposable {
 		open(document, file)
 	}
 	
-	private fun languageOf(uri: String) = if (uri.endsWith(".celp", ignoreCase = true)) "celvi-project" else "celvi"
+	private fun languageOf(uri: String) = if (CelviProjects.isProjectOrSolution(uri)) "celvi-project" else "celvi"
 	
 	private fun reopenDocuments(server: CelviLanguageServer) {
 		CelviProblems.get(project).clear()

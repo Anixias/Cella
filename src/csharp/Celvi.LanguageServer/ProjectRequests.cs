@@ -13,18 +13,21 @@ public static class ProjectRequests
 	public static JsonArray List(IEnumerable<string> roots, IEnumerable<string> openProjects,
 		Func<string, string?> textAt)
 	{
-		var paths = roots
-			.Where(Directory.Exists)
-			.SelectMany(root => ProjectSearch.FindSolution(root) is { } solution
-				? FindListedProjects(solution, textAt)
-				: ProjectSearch.FindProjects(root))
-			.Concat(openProjects)
-			.Select(Path.GetFullPath)
-			.Distinct(Protocol.PathComparer)
-			.Order(Protocol.PathComparer);
+		var found = new SortedDictionary<string, (string? Solution, bool IsListed)>(Protocol.PathComparer);
+		List<string> searched = [];
+		foreach (var root in roots.Where(Directory.Exists))
+		{
+			if (ProjectSearch.FindSolution(root) is { } solution)
+				AddSolutionProjects(found, solution, textAt);
+			else
+				searched.AddRange(ProjectSearch.FindProjects(root));
+		}
+		
+		foreach (var path in searched.Concat(openProjects))
+			found.TryAdd(Path.GetFullPath(path), default);
 		
 		var projects = new JsonArray();
-		foreach (var path in paths)
+		foreach (var (path, (solution, isListed)) in found)
 		{
 			if (textAt(path) is not { } text)
 				continue;
@@ -36,6 +39,8 @@ public static class ProjectRequests
 				["name"] = Path.GetFileNameWithoutExtension(path),
 				["outputType"] = document.GetValue(CelpDocument.PathOf(nameof(CelviProject.OutputType))) as string,
 				["referenceable"] = document.GetValue(CelpDocument.PathOf(nameof(CelviProject.Referenceable))) is true,
+				["solution"] = solution is null ? null : Protocol.ToUri(solution),
+				["listed"] = isListed,
 				["references"] = DescribeReferences(path, document)
 			});
 		}
@@ -43,13 +48,14 @@ public static class ProjectRequests
 		return projects;
 	}
 	
-	private static HashSet<string> FindListedProjects(string solution, Func<string, string?> textAt)
+	private static void AddSolutionProjects(SortedDictionary<string, (string? Solution, bool IsListed)> found,
+		string solution, Func<string, string?> textAt)
 	{
-		var found = new HashSet<string>(Protocol.PathComparer);
-		var pending = new Queue<string>(CelviSolution.Read(solution, textAt(solution) ?? "", []));
+		var listed = CelviSolution.Read(solution, textAt(solution) ?? "", []);
+		var pending = new Queue<string>(listed);
 		while (pending.TryDequeue(out var path))
 		{
-			if (!found.Add(path) || textAt(path) is not { } text)
+			if (!found.TryAdd(path, (solution, listed.Contains(path))) || textAt(path) is not { } text)
 				continue;
 			
 			var document = CelpDocument.Parse(text);
@@ -57,8 +63,6 @@ public static class ProjectRequests
 				         .SelectMany(document.GetReferences))
 				pending.Enqueue(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, reference.Path)));
 		}
-		
-		return found;
 	}
 	
 	public static JsonObject Describe(string path, string text)
@@ -149,10 +153,19 @@ public static class ProjectRequests
 		if ((string?)edit["removeCondition"] is { } removed)
 			return document.RemoveTable(ConditionTable(removed));
 		
+		var directory = Path.GetDirectoryName(path)!;
+		if ((string?)edit["addProject"] is { } project)
+			return document.AddItem(CelviSolution.Projects, RelativePath(directory, project));
+		
+		if ((string?)edit["removeProject"] is { } listed)
+			return document.RemoveItem(CelviSolution.Projects, entry =>
+				Protocol.PathComparer.Equals(Path.GetFullPath(Path.Combine(directory, entry)), Protocol.ToPath(listed)));
+		
 		if ((string?)edit["addReference"] is { } uri)
 		{
-			var target = Path.GetRelativePath(Path.GetDirectoryName(path)!, Protocol.ToPath(uri)).Replace('\\', '/');
-			List<(string Key, object Value)> values = [(nameof(ProjectReference.Path), target)];
+			List<(string Key, object Value)> values =
+				[(nameof(ProjectReference.Path), RelativePath(directory, uri))];
+			
 			if ((string?)edit["alias"] is { Length: > 0 } alias)
 				values.Add((nameof(ProjectReference.Alias), alias));
 			
@@ -172,6 +185,9 @@ public static class ProjectRequests
 		
 		throw new CelpEditException("Unknown project change");
 	}
+	
+	private static string RelativePath(string directory, string uri) =>
+		Path.GetRelativePath(directory, Protocol.ToPath(uri)).Replace('\\', '/');
 	
 	private static object ToValue(SettingInfo setting, JsonNode value)
 	{

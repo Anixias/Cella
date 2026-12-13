@@ -179,7 +179,7 @@ Every project references the standard library. Set `StandardLibrary = "Core"` to
 
 ## Editors
 
-Each release includes a VS Code extension and a Rider plugin. They highlight Celvi code and run the language server (`celvi lsp`) for diagnostics, hover, go-to-definition, find usages and completion. Both show Celvi projects in the sidebar with their files and references, create new projects, and edit a project's settings and references in a form that rewrites only the lines it changes.
+Each release includes a VS Code extension and a Rider plugin. They highlight Celvi code and run the language server (`celvi lsp`) for diagnostics, hover, go-to-definition, find usages and completion. Both show Celvi projects in the sidebar with their files and references, create new projects, and edit a project's settings and references in a form that rewrites only the lines it changes. With a solution, the sidebar shows its projects, and you can create, add and remove them there.
 
 ## Building
 

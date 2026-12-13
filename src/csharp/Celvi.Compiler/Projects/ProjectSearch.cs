@@ -7,7 +7,10 @@ public static class ProjectSearch
 	
 	public static string? FindSolution(string path) => Directory.Exists(path)
 		? FindSolutions(path).FirstOrDefault()
-		: path.EndsWith(SolutionFileExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(path) ? path : null;
+		: IsSolutionFile(path) && File.Exists(path) ? path : null;
+	
+	public static bool IsSolutionFile(string path) =>
+		path.EndsWith(SolutionFileExtension, StringComparison.OrdinalIgnoreCase);
 	
 	public static IEnumerable<string> FindSolutions(string directory) =>
 		Directory.EnumerateFiles(directory, $"*{SolutionFileExtension}").Order(StringComparer.Ordinal);

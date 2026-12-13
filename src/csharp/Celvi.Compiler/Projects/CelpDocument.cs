@@ -135,6 +135,28 @@ public sealed partial class CelpDocument
 			$"{(hasComma ? "" : ",")}{Text[end..lineEnd]}{indent}{element}{(hasComma ? "," : "")}{_newLine}", path);
 	}
 	
+	public CelpDocument RemoveItem(string key, Func<string, bool> matches)
+	{
+		var path = PathOf(key);
+		var entries = _reader.ListEntries.Where(entry => entry.Setting == key).ToList();
+		var index = entries.FindIndex(entry => matches(entry.Value));
+		if (index < 0 || FindValue(path) is not { } list)
+			return this;
+		
+		var (start, end) = (entries[index].Start - 1, entries[index].End + 1);
+		var (lineStart, lineEnd) = (Text.LastIndexOf('\n', start) + 1, LineEnd(end));
+		if (Text[lineStart..start].Trim() is "" &&
+		    Text[end..lineEnd].TrimStart(',', ' ', '\t').TrimEnd() is "" or ['#', ..])
+			return Replace(lineStart, lineEnd, "", path);
+		
+		if (index + 1 < entries.Count)
+			return Replace(start, entries[index + 1].Start - 1, "", path);
+		
+		return index > 0
+			? Replace(entries[index - 1].End + 1, end, "", path)
+			: Replace(list.Start + 1, list.End - 1, "", path);
+	}
+	
 	public CelpDocument Remove(ImmutableArray<CelpKey> table, string key)
 	{
 		var path = table.Add(new CelpKey(key));
