@@ -121,6 +121,31 @@ public sealed class CommandLineTests : IDisposable
 			await CelviAsync(_directory, "run", "game", "--target", other));
 	}
 	
+	private async Task<string> WriteProjectAsync(string name, string settings)
+	{
+		var folder = Directory.CreateDirectory(Path.Combine(_directory, name)).FullName;
+		var path = Path.Combine(folder, $"{name}.celp");
+		await File.WriteAllTextAsync(path, settings, Token);
+		await File.WriteAllTextAsync(Path.Combine(folder, "main.ce"), $"mod {name}\n\nmain: fun -> i32 => 0\n", Token);
+		return path;
+	}
+	
+	[Fact]
+	public async Task ReportsProjectProblemsInsteadOfRunning()
+	{
+		var broken = await WriteProjectAsync("broken", "OutputType =\n");
+		Assert.Equal((1, $"{broken}:1: Expected a value\n"), await CelviAsync(_directory, "run", "broken"));
+		
+		foreach (var (name, other) in new[] { ("first", "second"), ("second", "first") })
+			await WriteProjectAsync(name, "OutputType = \"StaticLibrary\"\nStandardLibrary = \"None\"\n\n" +
+			                              $"[[ProjectReferences]]\nPath = '../{other}/{other}.celp'\n");
+		
+		const string cycle = "Project references form a cycle: first.celp -> second.celp -> first.celp\n";
+		var project = Path.Combine("first", "first.celp");
+		Assert.Equal((1, cycle), await CelviAsync(_directory, "run", project));
+		Assert.Equal((1, cycle), await CelviAsync(_directory, "build", project, "--entry", "first.main"));
+	}
+	
 	[Fact]
 	public async Task AsksWhichProgramToRun()
 	{

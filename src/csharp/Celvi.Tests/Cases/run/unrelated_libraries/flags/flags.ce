@@ -1,0 +1,13 @@
+mod flags
+
+Shows: pub trait
+{
+	show: fun(self) -> bool
+}
+
+[T]: impl Shows
+{
+	show: fun(self) -> bool => true
+}
+
+check[T]: pub fun(value: imm[T]) -> bool => value.show()

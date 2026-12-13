@@ -209,6 +209,77 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
+	private async Task<string> WriteCyclicProjectAsync(string name, string reference)
+	{
+		var folder = Directory.CreateDirectory(Path.Combine(_directory, name)).FullName;
+		await File.WriteAllTextAsync(Path.Combine(folder, $"{name}.ce"),
+			$"mod {name}\n\nvalue: pub fun -> i32 => true\n", Token);
+		
+		var path = Path.Combine(folder, $"{name}.celp");
+		await File.WriteAllTextAsync(path,
+			$"{LibraryProject}\n[[ProjectReferences]]\nPath = '../{reference}/{reference}.celp'\n", Token);
+		
+		return path;
+	}
+	
+	private const string LibraryProject = "OutputType = \"StaticLibrary\"\nStandardLibrary = \"None\"\n";
+	
+	private async Task<string[]> ReadMessagesAsync(string path, Func<string[], bool> predicate)
+	{
+		string[] messages = [];
+		await ReadUntilAsync(message =>
+		{
+			if ((string?)message["method"] != "textDocument/publishDiagnostics" ||
+			    !Protocol.PathComparer.Equals(Protocol.ToPath((string)message["params"]!["uri"]!), path))
+				return false;
+			
+			messages = [..((JsonArray)message["params"]!["diagnostics"]!).Select(static d => (string)d!["message"]!)];
+			return predicate(messages);
+		});
+		
+		return messages;
+	}
+	
+	private async Task<int> CountTokensAsync(string path)
+	{
+		var response = await ReadResponseAsync(await RequestAsync("textDocument/semanticTokens/full",
+			new JsonObject { ["textDocument"] = new JsonObject { ["uri"] = UriOf(path) } }));
+		
+		return ((JsonArray)response["result"]!["data"]!).Count / 5;
+	}
+	
+	[Fact]
+	public async Task ChecksProjectsBesideCycles()
+	{
+		var first = await WriteCyclicProjectAsync("first", "second");
+		var second = await WriteCyclicProjectAsync("second", "first");
+		await InitializeAsync();
+		await OpenSourceAsync(InvalidSource);
+		
+		Assert.Equal(["Project references form a cycle: first.celp -> second.celp -> first.celp"],
+			await ReadMessagesAsync(first, static messages => messages.Length > 0));
+		
+		Assert.NotEqual(0, await CountTokensAsync(SourcePath));
+		Assert.Equal(0, await CountTokensAsync(Path.ChangeExtension(first, ".ce")));
+		
+		await NotifyAsync("textDocument/didOpen", new JsonObject
+		{
+			["textDocument"] = new JsonObject
+			{
+				["uri"] = UriOf(second),
+				["languageId"] = "celvi",
+				["version"] = 1,
+				["text"] = LibraryProject
+			}
+		});
+		
+		Assert.Equal(["Cannot convert type 'bool' to 'i32'"],
+			await ReadMessagesAsync(Path.ChangeExtension(first, ".ce"), static messages => messages.Length > 0));
+		
+		Assert.NotEqual(0, await CountTokensAsync(Path.ChangeExtension(first, ".ce")));
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task PublishesProjectSyntaxErrorsOnTheirLine()
 	{

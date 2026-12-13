@@ -57,6 +57,7 @@ public sealed partial class TypePool
 	private readonly Dictionary<FunctionSymbol, FunctionInfo> _genericFunctions = [];
 	private readonly Dictionary<GlobalSymbol, GlobalInfo> _genericGlobals = [];
 	private readonly Dictionary<GlobalSymbol, GlobalInfo> _globalInstances = [];
+	private readonly List<Conformance> _allConformances = [];
 	private readonly List<Conformance> _conformances = [];
 	private readonly Dictionary<TypeSymbol, List<Conformance>> _conformancesByTarget = [];
 	private readonly List<Conformance> _arrayConformances = [];
@@ -80,6 +81,7 @@ public sealed partial class TypePool
 	private readonly Dictionary<TypeParameterSymbol, ImmutableArray<TypeParameterSymbol>> _parameterBounds = [];
 	private readonly Dictionary<TypeParameterSymbol, ImmutableArray<FunctionInfo>> _constructorBounds = [];
 	private readonly Dictionary<TraitSymbol, ImmutableArray<TraitType>> _requiredTraits = [];
+	private readonly List<(ImplSymbol Impl, TypeSymbol Target)> _allMemberBlocks = [];
 	private readonly List<(ImplSymbol Impl, TypeSymbol Target)> _memberBlocks = [];
 	
 	public TypePool(ConversionTable conversionTable, OperatorRegistry operatorRegistry, SizeTable sizeTable)

@@ -1,0 +1,13 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+main: fun -> i32
+{
+	val cell = numbers.Cell(21)
+	printf("%d %d\n", numbers.render(@cell), flags.check(@cell))
+	ret 0
+}

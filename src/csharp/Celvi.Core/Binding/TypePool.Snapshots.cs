@@ -61,6 +61,7 @@ public sealed partial class TypePool
 		snapshot.Save(_genericFunctions);
 		snapshot.Save(_genericGlobals);
 		snapshot.Save(_globalInstances);
+		snapshot.Save(_allConformances);
 		snapshot.Save(_conformances);
 		snapshot.SaveNested(_conformancesByTarget);
 		snapshot.Save(_arrayConformances);
@@ -75,6 +76,7 @@ public sealed partial class TypePool
 		snapshot.Save(_parameterBounds);
 		snapshot.Save(_constructorBounds);
 		snapshot.Save(_requiredTraits);
+		snapshot.Save(_allMemberBlocks);
 		snapshot.Save(_memberBlocks);
 		snapshot.SaveNested(_atomicRequirements);
 		snapshot.SaveNested(_typeConstantUses);

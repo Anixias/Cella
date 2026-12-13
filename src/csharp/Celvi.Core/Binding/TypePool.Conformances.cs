@@ -48,9 +48,32 @@ public sealed partial class TypePool
 		return computed;
 	}
 	
+	public void EnterProject(IReadOnlySet<string> files)
+	{
+		InvalidateConformanceCache();
+		_conformances.Clear();
+		_conformancesByTarget.Clear();
+		_arrayConformances.Clear();
+		_pointerConformances.Clear();
+		_blanketConformances.Clear();
+		_memberBlocks.Clear();
+		_memberBlocks.AddRange(_allMemberBlocks.Where(block =>
+			files.Contains(block.Impl.Node.SourceLocation.Source.FilePath)));
+		
+		foreach (var conformance in _allConformances.Where(conformance =>
+			         files.Contains(conformance.Location.Source.FilePath)))
+			IndexConformance(conformance);
+	}
+	
 	public void AddConformance(Conformance conformance)
 	{
 		InvalidateConformanceCache();
+		_allConformances.Add(conformance);
+		IndexConformance(conformance);
+	}
+	
+	private void IndexConformance(Conformance conformance)
+	{
 		_conformances.Add(conformance);
 		if (conformance.Target is TypeParameterSymbol)
 			_blanketConformances.Add(conformance);
@@ -596,6 +619,7 @@ public sealed partial class TypePool
 	public void AddMemberBlock(ImplSymbol impl, TypeSymbol target)
 	{
 		InvalidateConformanceCache();
+		_allMemberBlocks.Add((impl, target));
 		_memberBlocks.Add((impl, target));
 	}
 	

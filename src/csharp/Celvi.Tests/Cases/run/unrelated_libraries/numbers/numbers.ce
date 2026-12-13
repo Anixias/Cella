@@ -1,0 +1,18 @@
+mod numbers
+
+Show: pub trait
+{
+	show: fun(self) -> i32
+}
+
+Cell: pub rec
+{
+	value: i32
+}
+
+Cell: impl Show
+{
+	show: fun(self) -> i32 => self.value
+}
+
+render[T: Show]: pub fun(value: imm[T]) -> i32 => value.show() * 2

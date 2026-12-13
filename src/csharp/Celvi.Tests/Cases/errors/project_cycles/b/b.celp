@@ -1,0 +1,8 @@
+OutputType = "StaticLibrary"
+StandardLibrary = "None"
+
+[[ProjectReferences]]
+Path = '../a/a.celp'
+
+[[ProjectReferences]]
+Path = '../c/c.celp'

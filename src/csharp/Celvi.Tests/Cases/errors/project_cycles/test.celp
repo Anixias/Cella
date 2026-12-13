@@ -1,0 +1,14 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+
+[[ProjectReferences]]
+Path = 'a/a.celp'
+
+[[ProjectReferences]]
+Path = 'alone/alone.celp'
+
+[[ProjectReferences]]
+Path = 'user/user.celp'
+
+[[ProjectReferences]]
+Path = 'good/good.celp'

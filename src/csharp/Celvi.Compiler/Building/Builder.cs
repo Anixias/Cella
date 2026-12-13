@@ -118,21 +118,31 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		// Phase 0b: Dependency graph
 		var dependencyGraph = await MapDependenciesAsync(projectPaths, ct);
 		
-		if (dependencyGraph.FindCycle() is [_, ..] cycle)
-		{
-			var names = cycle.Append(cycle[0]).Select(static project => Path.GetFileName(project.FilePath));
-			_problems.Add(ProjectDiagnostic.About($"Project references form a cycle: {string.Join(" -> ", names)}",
-				cycle.Select(static project => project.FilePath)));
-			
-			ReportProblems();
-			return Fail();
-		}
-		
-		var projectDependencies = dependencyGraph.GetResolutionOrder().ToDictionary(static p => p,
+		var (ordered, blocked) = dependencyGraph.GetResolutionOrder();
+		ValidateReferences(dependencyGraph, blocked);
+		var projectDependencies = ordered.Concat(blocked).ToDictionary(static p => p,
 			p => dependencyGraph.GetDependencies(p).ToImmutableArray());
 		
 		AssignBundledOutputs(projectDependencies);
+		var builtInFlags = BuildFlags.Create(options.Target, options.OptimizeMode);
+		var linkPreferences = FindLinkPreferences(projectDependencies);
+		foreach (var (project, preference) in linkPreferences)
+		{
+			if (project.Project is { Referenceable: true, OutputType: var type } && type.IsExecutable() &&
+			    preference == SystemLinkPreference.Static)
+				_problems.Add(ProjectDiagnostic.In(project.FilePath,
+					"A referenceable executable can't link the C runtime statically"));
+		}
+		
+		ValidateFlags(projectDependencies.Keys, builtInFlags, options.FlagOverrides);
+		ValidateOutputNames(projectDependencies);
+		ValidateLibraryNames(projectDependencies.Keys);
+		ReportProblems();
+		
 		var roots = FindRoots(projectDependencies);
+		if (roots.Count == 0 && (options.Entry is not null || options.RequiresProgram))
+			return Fail();
+		
 		if (options.Entry is not null)
 		{
 			if (roots is not [var root])
@@ -154,27 +164,30 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 			programProjectPath = program.FilePath;
 		}
 		
-		var builtInFlags = BuildFlags.Create(options.Target, options.OptimizeMode);
-		var linkPreferences = FindLinkPreferences(projectDependencies);
-		foreach (var (project, preference) in linkPreferences)
-		{
-			if (project.Project is { Referenceable: true, OutputType: var type } && type.IsExecutable() &&
-			    preference == SystemLinkPreference.Static)
-				_problems.Add(ProjectDiagnostic.In(project.FilePath,
-					"A referenceable executable can't link the C runtime statically"));
-		}
-		
-		ValidateFlags(projectDependencies.Keys, builtInFlags, options.FlagOverrides);
-		ValidateOutputNames(projectDependencies);
-		ValidateLibraryNames(projectDependencies.Keys);
-		ReportProblems();
-		
 		_unchecked.UnionWith(_problems.Where(static problem => problem.StopsChecking)
 			.SelectMany(static problem => problem.Projects));
 		
 		generatesCode = !HasErrors;
 		var result = await BuildProjectsAsync(projectDependencies, linkPreferences, ct);
 		return result with { Succeeded = result.Succeeded && !HasErrors, ProgramPath = programPath };
+	}
+	
+	private void ValidateReferences(DependencyGraph<ProjectInfo> graph, List<ProjectInfo> blocked)
+	{
+		var reported = new HashSet<ProjectInfo>();
+		foreach (var project in blocked.OrderBy(static project => project.FilePath, StringComparer.Ordinal))
+		{
+			if (reported.Contains(project) || graph.FindCycle(project) is not { } cycle)
+				continue;
+			
+			reported.UnionWith(cycle);
+			var names = cycle.Append(cycle[0]).Select(static member => Path.GetFileName(member.FilePath));
+			_problems.Add(ProjectDiagnostic.About($"Project references form a cycle: {string.Join(" -> ", names)}",
+				cycle.Select(static member => member.FilePath)) with
+				{
+					StopsChecking = true
+				});
+		}
 	}
 	
 	private static List<ProjectInfo> FindRoots(Dictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)

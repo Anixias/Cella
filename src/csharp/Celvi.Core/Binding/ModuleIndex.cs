@@ -76,7 +76,7 @@ public sealed class ModuleIndex
 		}
 	}
 	
-	public bool IsReachable(TraitSymbol trait) => _projectFiles.Contains(trait.Node.SourceLocation.Source.FilePath);
+	public IReadOnlySet<string> ProjectFiles => _projectFiles;
 	
 	public ModulePathSymbol Root { get; }
 	

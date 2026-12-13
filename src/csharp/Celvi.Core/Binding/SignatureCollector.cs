@@ -133,6 +133,7 @@ public sealed partial class SignatureCollector
 		typePool.FindParametricFault = Evaluator.FindInstanceFault;
 		typePool.IntegerFits = Evaluator.Fits;
 		Modules = new ModuleIndex(assemblyName, symbolTable, dependencyList, indirectList, aliases);
+		typePool.EnterProject(Modules.ProjectFiles);
 	}
 	
 	public void Collect(IReadOnlyCollection<FileNode> files, IConstantResolver constantResolver)

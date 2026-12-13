@@ -31,11 +31,9 @@ public class DependencyGraph<T> where T : notnull
 	/// <summary>
 	/// Returns nodes in an order such that each node appears only after its dependencies.
 	/// </summary>
-	/// <returns>An <see cref="IEnumerable{T}"/> of nodes in resolution order.</returns>
-	/// <exception cref="InvalidOperationException">Thrown when the graph contains a cycle.</exception>
-	public IEnumerable<T> GetResolutionOrder()
+	public (List<T> Ordered, List<T> Blocked) GetResolutionOrder()
 	{
-		var yieldedCount = 0;
+		var ordered = new List<T>(_nodes.Count);
 		var unresolvedDependencies = new Dictionary<T, int>();
 		var reverse = new Dictionary<T, HashSet<T>>();
 		
@@ -63,9 +61,7 @@ public class DependencyGraph<T> where T : notnull
 		{
 			var node = queue.Dequeue();
 			
-			yieldedCount++;
-			yield return node;
-			
+			ordered.Add(node);
 			if (!reverse.TryGetValue(node, out var dependents))
 				continue;
 			
@@ -77,41 +73,36 @@ public class DependencyGraph<T> where T : notnull
 			}
 		}
 		
-		if (yieldedCount != _nodes.Count)
-			throw new InvalidOperationException("The dependency graph contains a cycle and cannot be resolved.");
+		return (ordered, [.._nodes.Where(node => unresolvedDependencies[node] > 0)]);
 	}
 	
-	public List<T> FindCycle()
+	public List<T>? FindCycle(T node)
 	{
-		var finished = new Dictionary<T, bool>();
-		var path = new List<T>();
-		foreach (var node in _nodes)
+		var dependents = new Dictionary<T, T>();
+		var pending = new Queue<T>([node]);
+		while (pending.TryDequeue(out var next))
 		{
-			if (Visit(node) is { } cycle)
-				return cycle;
-		}
-		
-		return [];
-		
-		List<T>? Visit(T node)
-		{
-			if (finished.TryGetValue(node, out var isFinished))
-				return isFinished
-					? null
-					: [..path.SkipWhile(entry => !EqualityComparer<T>.Default.Equals(entry, node))];
-			
-			finished[node] = false;
-			path.Add(node);
-			foreach (var dependency in GetDependencies(node))
+			foreach (var dependency in GetDependencies(next))
 			{
-				if (Visit(dependency) is { } cycle)
-					return cycle;
+				if (!dependents.TryAdd(dependency, next))
+					continue;
+				
+				if (!dependency.Equals(node))
+				{
+					pending.Enqueue(dependency);
+					continue;
+				}
+				
+				var cycle = new List<T> { next };
+				while (!cycle[^1].Equals(node))
+					cycle.Add(dependents[cycle[^1]]);
+				
+				cycle.Reverse();
+				return cycle;
 			}
-			
-			path.RemoveAt(path.Count - 1);
-			finished[node] = true;
-			return null;
 		}
+		
+		return null;
 	}
 	
 	public IEnumerable<T> GetDependencies(T item)
