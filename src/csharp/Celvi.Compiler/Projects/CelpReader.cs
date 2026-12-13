@@ -50,7 +50,7 @@ public sealed partial class CelpReader
 	}
 	
 	public List<(int Line, string Message)> Errors { get; } = [];
-	public List<CelpEntry> ImportEntries { get; } = [];
+	public List<CelpEntry> ListEntries { get; } = [];
 	public List<CelpItem> Items { get; } = [];
 	
 	public static CelpReader Read(string text)
@@ -76,7 +76,7 @@ public sealed partial class CelpReader
 	
 	private sealed record StringValue(string Value, int Start, int End, bool IsExact);
 	
-	private int GetLine(int offset)
+	public int GetLine(int offset)
 	{
 		var index = _lineStarts.BinarySearch(offset);
 		return (index >= 0 ? index : ~index - 1) + 1;
@@ -230,10 +230,9 @@ public sealed partial class CelpReader
 		Items.Add(new CelpItem([..path], CelpItemKind.Value, GetLineStart(start), keyStart, valueStart, position,
 			ToItemValue(value), false));
 		
-		if (table.Count == 0 && segments is
-			    [var setting and (nameof(CelviProject.Imports) or nameof(CelviProject.Prelude))] &&
+		if (table.Count == 0 && segments is [var setting] &&
 		    value is List<object?> elements && elements.All(static element => element is StringValue))
-			ImportEntries.AddRange(elements.Cast<StringValue>()
+			ListEntries.AddRange(elements.Cast<StringValue>()
 				.Select(entry => new CelpEntry(setting, entry.Value, entry.Start, entry.End, entry.IsExact)));
 	}
 	

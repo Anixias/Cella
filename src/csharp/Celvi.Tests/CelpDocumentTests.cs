@@ -56,6 +56,24 @@ public sealed class CelpDocumentTests
 			document.Set(_release, "DebugInfo", false).Text);
 	}
 	
+	[Theory]
+	[InlineData("", "Projects = ['new']\n")]
+	[InlineData("Projects = []\n", "Projects = ['new']\n")]
+	[InlineData("Projects = [\n]\n", "Projects = [\n\t'new',\n]\n")]
+	[InlineData("Projects = ['a', \"b\"] # both\n", "Projects = ['a', \"b\", 'new'] # both\n")]
+	[InlineData("Projects = ['a', ]", "Projects = ['a', 'new', ]")]
+	[InlineData("Projects = [\n\t'a',\n\t'b', # last\n]\n", "Projects = [\n\t'a',\n\t'b', # last\n\t'new',\n]\n")]
+	[InlineData("Projects = [\n\t'a' # last\n]\n", "Projects = [\n\t'a', # last\n\t'new'\n]\n")]
+	[InlineData("Projects = [\r\n  'a',\r\n]\r\n", "Projects = [\r\n  'a',\r\n  'new',\r\n]\r\n")]
+	public void AddsListItemsInPlace(string text, string expected) =>
+		Assert.Equal(expected, CelpDocument.Parse(text).AddItem("Projects", "new").Text);
+	
+	[Theory]
+	[InlineData("Projects = 'a'\n")]
+	[InlineData("Projects = [\n")]
+	public void KeepsListsItCannotRead(string text) =>
+		Assert.Throws<CelpEditException>(() => CelpDocument.Parse(text).AddItem("Projects", "new"));
+	
 	[Fact]
 	public void RemovesSettings()
 	{

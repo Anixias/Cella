@@ -280,6 +280,85 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	
+	private async Task<string> WriteLibraryAsync(string folder, string source)
+	{
+		Directory.CreateDirectory(folder);
+		var name = Path.GetFileName(folder);
+		await File.WriteAllTextAsync(Path.Combine(folder, $"{name}.celp"), LibraryProject, Token);
+		var path = Path.Combine(folder, $"{name}.ce");
+		await File.WriteAllTextAsync(path, $"mod {name}\n\n{source}\n", Token);
+		return path;
+	}
+	
+	private Task OpenAsync(string path, string text) => NotifyAsync("textDocument/didOpen", new JsonObject
+	{
+		["textDocument"] = new JsonObject
+		{
+			["uri"] = UriOf(path),
+			["languageId"] = "celvi",
+			["version"] = 1,
+			["text"] = text
+		}
+	});
+	
+	private async Task<string[]> ListProjectsAsync()
+	{
+		var response = await ReadResponseAsync(await RequestAsync("celvi/projects", new JsonObject()));
+		return [..((JsonArray)response["result"]!).Select(static project => (string)project!["name"]!).Order()];
+	}
+	
+	[Fact]
+	public async Task ChecksTheProjectsOfASolution()
+	{
+		const string invalid = "value: pub fun -> i32 => true";
+		var listed = await WriteLibraryAsync(Path.Combine(_directory, "listed"), invalid);
+		var unlisted = await WriteLibraryAsync(Path.Combine(_directory, "unlisted"), invalid);
+		var outside = await WriteLibraryAsync(Path.Combine(TestDirectory.Create("server"), "outside"), invalid);
+		await File.WriteAllTextAsync(Path.Combine(_directory, "All.cels"),
+			$"Projects = ['listed/listed.celp', '{Path.ChangeExtension(outside, ".celp")}']\n", Token);
+		
+		await InitializeAsync();
+		Assert.Equal(["Cannot convert type 'bool' to 'i32'"],
+			await ReadMessagesAsync(listed, static messages => messages.Length > 0));
+		
+		Assert.Equal(["Cannot convert type 'bool' to 'i32'"],
+			await ReadMessagesAsync(outside, static messages => messages.Length > 0));
+		
+		Assert.NotEqual(0, await CountTokensAsync(outside));
+		Assert.Equal(0, await CountTokensAsync(unlisted));
+		Assert.Equal(["listed", "outside"], await ListProjectsAsync());
+		
+		await OpenAsync(unlisted, await File.ReadAllTextAsync(unlisted, Token));
+		Assert.Equal(["Cannot convert type 'bool' to 'i32'"],
+			await ReadMessagesAsync(unlisted, static messages => messages.Length > 0));
+		
+		Assert.NotEqual(0, await CountTokensAsync(unlisted));
+		Assert.NotEqual(0, await CountTokensAsync(listed));
+		Assert.Equal(["listed", "outside", "unlisted"], await ListProjectsAsync());
+		
+		await NotifyAsync("textDocument/didClose",
+			new JsonObject { ["textDocument"] = new JsonObject { ["uri"] = UriOf(unlisted) } });
+		
+		await ReadMessagesAsync(unlisted, static messages => messages.Length == 0);
+		Assert.Equal(["listed", "outside"], await ListProjectsAsync());
+		Assert.Equal(0, await ShutDownAsync());
+		Directory.Delete(Path.GetDirectoryName(Path.GetDirectoryName(outside))!, true);
+	}
+	
+	[Fact]
+	public async Task PublishesSolutionProblems()
+	{
+		var solution = Path.Combine(_directory, "All.cels");
+		await File.WriteAllTextAsync(solution, "Projects = [\n\t'test.celp',\n\t'missing.celp',\n]\n", Token);
+		await File.WriteAllTextAsync(SourcePath, InvalidSource, Token);
+		await InitializeAsync();
+		Assert.Equal(["Project 'missing.celp' not found"],
+			await ReadMessagesAsync(solution, static messages => messages.Length > 0));
+		
+		Assert.NotEqual(0, await CountTokensAsync(SourcePath));
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task PublishesProjectSyntaxErrorsOnTheirLine()
 	{

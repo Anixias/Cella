@@ -121,13 +121,95 @@ public sealed class CommandLineTests : IDisposable
 			await CelviAsync(_directory, "run", "game", "--target", other));
 	}
 	
-	private async Task<string> WriteProjectAsync(string name, string settings)
+	private async Task<string> WriteProjectAsync(string name, string settings, string value = "0")
 	{
 		var folder = Directory.CreateDirectory(Path.Combine(_directory, name)).FullName;
 		var path = Path.Combine(folder, $"{name}.celp");
 		await File.WriteAllTextAsync(path, settings, Token);
-		await File.WriteAllTextAsync(Path.Combine(folder, "main.ce"), $"mod {name}\n\nmain: fun -> i32 => 0\n", Token);
+		await File.WriteAllTextAsync(Path.Combine(folder, "main.ce"), $"mod {name}\n\nmain: fun -> i32 => {value}\n",
+			Token);
+		
 		return path;
+	}
+	
+	private static string Settings(string outputType, params string[] references) =>
+		$"OutputType = \"{outputType}\"\nStandardLibrary = \"None\"\n" + string.Concat(references.Select(static name =>
+			$"\n[[ProjectReferences]]\nPath = '../{name}/{name}.celp'\n"));
+	
+	private Task WriteSolutionAsync(string text) =>
+		File.WriteAllTextAsync(Path.Combine(_directory, "All.cels"), text, Token);
+	
+	private static string[] NamesOf(string output) =>
+	[
+		..output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.Split(" -> ")[0])
+	];
+	
+	[Fact]
+	public async Task BuildsTheProjectsOfASolution()
+	{
+		await WriteProjectAsync("app", Settings("Executable", "lib"), "3");
+		await WriteProjectAsync("lib", Settings("StaticLibrary"));
+		await WriteProjectAsync("unlisted", Settings("Executable"), "true");
+		await WriteSolutionAsync("Projects = ['app/app.celp']\n");
+		
+		var (exitCode, output) = await CelviAsync(_directory, "build");
+		Assert.Equal(0, exitCode);
+		Assert.Equal(["lib", "app"], NamesOf(output));
+		Assert.Equal((3, ""), await CelviAsync(_directory, "run"));
+		Assert.Equal((3, ""), await CelviAsync(Path.Combine(_directory, "lib"), "run", "../All.cels"));
+		Assert.Equal(1, (await CelviAsync(_directory, "build", "unlisted")).ExitCode);
+		
+		await WriteSolutionAsync("Projects = []\n");
+		Assert.Equal((1, "No projects found in '.'\n"), await CelviAsync(_directory, "build"));
+	}
+	
+	[Fact]
+	public async Task ReportsSolutionProblems()
+	{
+		await WriteProjectAsync("app", Settings("Executable"), "true");
+		var solution = Path.Combine(_directory, "All.cels");
+		await WriteSolutionAsync("Name = \"all\"\nProjects = [\n\t'missing.celp',\n\t'app',\n\t'app/main.ce',\n\t'app/app.celp',\n]\n");
+		var (exitCode, output) = await CelviAsync(_directory, "build");
+		Assert.Equal(1, exitCode);
+		Assert.StartsWith($"{solution}: Unknown setting 'Name'\n" +
+		                  $"{solution}:3: Project 'missing.celp' not found\n" +
+		                  $"{solution}:4: Project 'app' not found\n" +
+		                  $"{solution}:5: 'app/main.ce' is not a project file\n", output);
+		
+		Assert.Contains("Cannot convert type 'bool' to 'i32'", output);
+		
+		await WriteSolutionAsync("Projects = 'app/app.celp'\n");
+		Assert.Equal((1, $"{solution}: 'Projects' must be a list of strings\n"), await CelviAsync(_directory, "build"));
+		
+		await WriteSolutionAsync("Projects = [\n");
+		Assert.Equal((1, $"{solution}:2: Expected a value\n"), await CelviAsync(_directory, "build"));
+		
+		var other = Path.Combine(_directory, "Other.cels");
+		await File.WriteAllTextAsync(other, "Projects = ['app/app.celp']\n", Token);
+		var shared = $"{solution}: Cannot share a directory with 'Other.cels'\n" +
+		             $"{other}: Cannot share a directory with 'All.cels'\n";
+		
+		Assert.Equal((1, shared), await CelviAsync(_directory, "build"));
+		Assert.Equal((1, shared), await CelviAsync(_directory, "build", "Other.cels"));
+	}
+	
+	[Fact]
+	public async Task AddsNewProjectsToTheSolution()
+	{
+		var solution = Path.Combine(_directory, "All.cels");
+		await WriteSolutionAsync("Projects = [\n]\n");
+		Assert.Equal((0, "Created 'game'\nAdded 'game' to 'All.cels'\n"), await CelviAsync(_directory, "new", "game"));
+		Assert.Equal((0, "Created 'gen'\nAdded 'gen' to 'All.cels'\n"),
+			await CelviAsync(_directory, "new", Path.Combine("tools", "gen")));
+		
+		Assert.Equal("Projects = [\n\t'game/game.celp',\n\t'tools/gen/gen.celp',\n]\n",
+			await File.ReadAllTextAsync(solution, Token));
+		
+		await WriteSolutionAsync("Projects = ['late/late.celp'");
+		Assert.Equal((1, "'All.cels': Can't change 'Projects' in this file\n"),
+			await CelviAsync(_directory, "new", "late"));
+		
+		Assert.False(Directory.Exists(Path.Combine(_directory, "late")));
 	}
 	
 	[Fact]

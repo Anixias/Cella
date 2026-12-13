@@ -29,6 +29,20 @@ public sealed class LauncherTests : IDisposable
 	}
 	
 	[Fact]
+	public void ReadsThePinsASolutionLists()
+	{
+		Write("app/app.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.2.0\"\n");
+		Write("other/other.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.10.0\"\n");
+		var solution = Write("All.cels", "Projects = ['app/app.celp', 'missing.celp', 'app', 4]\n");
+		Assert.Equal("0.2.0", Pins.FindHighest(_directory)?.ToString());
+		Assert.Equal("0.2.0", Pins.FindHighest(solution)?.ToString());
+		Assert.Equal("0.10.0", Pins.FindHighest(Path.Combine(_directory, "other"))?.ToString());
+		
+		Write("All.cels", "Projects = [");
+		Assert.Null(Pins.FindHighest(_directory));
+	}
+	
+	[Fact]
 	public void IgnoresProjectsWithoutAValidPin()
 	{
 		Write("app/app.celp", "OutputType = \"Executable\"\n");

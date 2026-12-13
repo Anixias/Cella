@@ -90,13 +90,15 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	public void Open(string uri, string text, int? version)
 	{
 		var path = Protocol.ToPath(uri);
+		bool hasRoots;
 		lock (_lock)
 		{
 			_documents[path] = (uri, text, version);
 			_publishedDiagnostics.Remove(path);
+			hasRoots = _roots.Count > 0;
 		}
 		
-		if (!IsInRoot(path) && FindProjectDirectory(path) is { } directory)
+		if (!hasRoots && FindProjectDirectory(path) is { } directory)
 			AddRoot(directory);
 		
 		RequestCheck();
@@ -286,11 +288,11 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		CancellationToken ct)
 	{
 		if (await FindAsync(uri, line, character, ct) is not { Declaration: { } declaration } reference ||
-		    reference.Symbol is ModulePathSymbol || !IsName(reference.Location.GetText().ToString()) ||
-		    !IsInRoot(declaration.Source.FilePath))
+		    reference.Symbol is ModulePathSymbol || !IsName(reference.Location.GetText().ToString()))
 			return null;
 		
-		return reference;
+		lock (_lock)
+			return _results.Any(pair => Covers(pair.Key, pair.Value, declaration.Source.FilePath)) ? reference : null;
 	}
 	
 	public static bool IsName(string text) =>
@@ -377,11 +379,12 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		}
 	}
 	
-	private bool IsInRoot(string path)
-	{
-		lock (_lock)
-			return _roots.Any(root => Contains(root, path));
-	}
+	private static string? FindRoot(IReadOnlyList<string> roots, string path) =>
+		roots.FirstOrDefault(root => Contains(root, path)) ?? roots.FirstOrDefault();
+	
+	private static bool Covers(string root, BuildResult result, string path) =>
+		Contains(root, path) ||
+		result.RequestedProjects.Any(project => Contains(Path.GetDirectoryName(project)!, path));
 	
 	private static bool Contains(string root, string path) =>
 		Protocol.PathComparer.Equals(root, path) ||
@@ -440,9 +443,14 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 				static pair => (pair.Value.Uri, pair.Value.Version), Protocol.PathComparer);
 		}
 		
+		var openProjects = opened.Keys
+			.SelectMany(path => FindOwningProjects(path).Select(project => (Root: FindRoot(roots, path), Project: project)))
+			.ToLookup(static entry => entry.Root, static entry => entry.Project);
+		
 		foreach (var root in roots)
 		{
-			if (await RunAsync(root, builder => builder.BuildAsync(root, unsaved, ct), ct) is not { } result)
+			if (await RunAsync(root, builder => builder.BuildAsync(root, unsaved, ct, openProjects[root]), ct) is not
+			    { } result)
 				continue;
 			
 			lock (_lock)
@@ -495,7 +503,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		Dictionary<string, string> unsaved;
 		lock (_lock)
 		{
-			root = _roots.FirstOrDefault(root => Contains(root, path));
+			root = FindRoot(_roots, path);
 			unsaved = _documents.ToDictionary(static pair => pair.Key, static pair => pair.Value.Text,
 				Protocol.PathComparer);
 		}
@@ -521,11 +529,11 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		}
 	}
 	
-	private static string? FindOwningProject(string path) =>
-		FindProjectDirectory(path) is { } directory &&
-		Directory.EnumerateFiles(directory, "*.celp").ToList() is [var project]
-			? project
-			: null;
+	private static string? FindOwningProject(string path) => FindOwningProjects(path) is [var project] ? project : null;
+	
+	private static List<string> FindOwningProjects(string path) => FindProjectDirectory(path) is { } directory
+		? [..Directory.EnumerateFiles(directory, "*.celp")]
+		: [];
 	
 	private async Task<BuildResult?> RunAsync(string root, Func<Builder, Task<BuildResult>> build,
 		CancellationToken ct)
@@ -585,10 +593,14 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	public JsonArray ListProjects()
 	{
 		string[] roots;
+		string[] opened;
 		lock (_lock)
+		{
 			roots = [.._roots];
+			opened = [.._documents.Keys];
+		}
 		
-		return ProjectRequests.List(roots, TextAt);
+		return ProjectRequests.List(roots, opened.SelectMany(FindOwningProjects), TextAt);
 	}
 	
 	private string? TextAt(string path)
@@ -629,11 +641,11 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 				DiagnosticsAt(inactive.Source.FilePath).Add(Protocol.ToInactiveLsp(inactive));
 		}
 		
-		foreach (var path in opened.Keys.Where(path => Contains(root, path)))
+		foreach (var path in opened.Keys.Where(path => Covers(root, result, path)))
 			DiagnosticsAt(path);
 		
-		var current = new HashSet<string>(byFile.Keys.Where(path => Contains(root, path) || opened.ContainsKey(path)),
-			Protocol.PathComparer);
+		var current = new HashSet<string>(
+			byFile.Keys.Where(path => Covers(root, result, path) || opened.ContainsKey(path)), Protocol.PathComparer);
 		
 		foreach (var path in current)
 			await PublishAsync(path, byFile[path], opened);

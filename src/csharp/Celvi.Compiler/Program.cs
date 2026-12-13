@@ -22,9 +22,9 @@ internal static class Program
 		["--verbose", "--hints", "--release", "--flag", "--target", "--entry", "--emit-ir", "--emit-asm"];
 	
 	private const string Usage =
-		"Usage: celvi build [project file or folder] [--release] [--verbose] [--hints] [--flag <name>[=true|false]] " +
+		"Usage: celvi build [project, solution or folder] [--release] [--verbose] [--hints] [--flag <name>[=true|false]] " +
 		"[--target windows-x64|windows-x64-gnu|linux-x64] [--entry <module.function>] [--emit-ir] [--emit-asm]\n" +
-		"       celvi run [project file or folder] [build options] [-- program arguments]\n" +
+		"       celvi run [project, solution or folder] [build options] [-- program arguments]\n" +
 		"       celvi new [name] [--lib] [--gitignore]\n" +
 		"       celvi --version";
 	

@@ -10,17 +10,17 @@ internal static class Program
 	private const string Usage =
 		"Usage: celvi <command> [arguments]\n" +
 		"\n" +
-		"  build [project file or folder]  Build a project with its pinned Celvi version\n" +
-		"  run [project file or folder]    Build a program and run it\n" +
-		"  new [name]                      Create a project\n" +
-		"  bind <library.toml>             Generate bindings for a C library\n" +
-		"  install [version]               Install a version (the latest when none is given)\n" +
-		"  uninstall <version>             Remove a version\n" +
-		"  list [--installed]              List installed and available versions\n" +
-		"  lsp                             Start the language server for the current folder\n" +
-		"  self update                     Update this launcher\n" +
-		"  self uninstall                  Remove Celvi completely\n" +
-		"  +<version> <command>            Run one command with another installed version";
+		"  build [project, solution or folder]  Build with the pinned Celvi version\n" +
+		"  run [project, solution or folder]    Build a program and run it\n" +
+		"  new [name]                           Create a project\n" +
+		"  bind <library.toml>                  Generate bindings for a C library\n" +
+		"  install [version]                    Install a version (the latest when none is given)\n" +
+		"  uninstall <version>                  Remove a version\n" +
+		"  list [--installed]                   List installed and available versions\n" +
+		"  lsp                                  Start the language server for the current folder\n" +
+		"  self update                          Update this launcher\n" +
+		"  self uninstall                       Remove Celvi completely\n" +
+		"  +<version> <command>                 Run one command with another installed version";
 	
 	public static async Task<int> Main(string[] args)
 	{

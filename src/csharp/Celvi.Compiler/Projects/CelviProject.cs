@@ -147,7 +147,7 @@ public sealed partial class CelviProject
 			return null;
 		
 		var project = root.GetValue<CelviProject>();
-		project.ImportEntries = [..reader.ImportEntries];
+		project.ImportEntries = [..reader.ListEntries];
 		project.ProjectReferences?.RemoveAll(static r => r.Path is null);
 		
 		foreach (var (key, node) in root["When"u8])

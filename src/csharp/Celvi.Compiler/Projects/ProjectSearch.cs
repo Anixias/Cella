@@ -3,6 +3,14 @@
 public static class ProjectSearch
 {
 	private const string ProjectSearchPattern = "*.celp";
+	private const string SolutionFileExtension = ".cels";
+	
+	public static string? FindSolution(string path) => Directory.Exists(path)
+		? FindSolutions(path).FirstOrDefault()
+		: path.EndsWith(SolutionFileExtension, StringComparison.OrdinalIgnoreCase) && File.Exists(path) ? path : null;
+	
+	public static IEnumerable<string> FindSolutions(string directory) =>
+		Directory.EnumerateFiles(directory, $"*{SolutionFileExtension}").Order(StringComparer.Ordinal);
 	
 	public static IEnumerable<string> FindProjects(string directory)
 	{

@@ -81,7 +81,8 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	}
 	
 	public async Task<BuildResult> BuildAsync(string sourcePath,
-		IReadOnlyDictionary<string, string>? unsavedFiles = null, CancellationToken ct = default)
+		IReadOnlyDictionary<string, string>? unsavedFiles = null, CancellationToken ct = default,
+		IEnumerable<string>? openProjects = null)
 	{
 		_projects.Clear();
 		_problems.Clear();
@@ -99,19 +100,25 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		// Phase 0a: Project collection
 		var projectPaths = new HashSet<string>();
 		
-		if (Directory.Exists(sourcePath))
+		if (ProjectSearch.FindSolution(sourcePath) is { } solution)
+			projectPaths.UnionWith(await ReadSolutionAsync(solution, ct));
+		else if (Directory.Exists(sourcePath))
 			projectPaths.UnionWith(FindProjects(sourcePath));
-		else if (File.Exists(sourcePath) && !CelviProject.IsProjectFile(sourcePath))
+		else if (CelviProject.IsProjectFile(sourcePath))
+			projectPaths.Add(sourcePath);
+		else
 		{
 			output.WriteLine($"'{sourcePath}' is not a project file");
 			return Fail();
 		}
-		else if (File.Exists(sourcePath))
-			projectPaths.Add(sourcePath);
 		
+		projectPaths.UnionWith(openProjects ?? []);
 		if (projectPaths.Count == 0)
 		{
-			output.WriteLine($"No projects found in '{sourcePath}'");
+			ReportProblems();
+			if (!HasErrors)
+				output.WriteLine($"No projects found in '{sourcePath}'");
+			
 			return Fail();
 		}
 		
@@ -169,7 +176,12 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		
 		generatesCode = !HasErrors;
 		var result = await BuildProjectsAsync(projectDependencies, linkPreferences, ct);
-		return result with { Succeeded = result.Succeeded && !HasErrors, ProgramPath = programPath };
+		return result with
+		{
+			Succeeded = result.Succeeded && !HasErrors,
+			ProgramPath = programPath,
+			RequestedProjects = [..projectPaths]
+		};
 	}
 	
 	private void ValidateReferences(DependencyGraph<ProjectInfo> graph, List<ProjectInfo> blocked)
@@ -218,7 +230,8 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 				return null;
 			
 			case var programs:
-				var names = programs.Select(project => $"'{Path.GetRelativePath(sourcePath, project.FilePath)}'");
+				var folder = Directory.Exists(sourcePath) ? sourcePath : Path.GetDirectoryName(Path.GetFullPath(sourcePath))!;
+				var names = programs.Select(project => $"'{Path.GetRelativePath(folder, project.FilePath)}'");
 				output.WriteLine($"'{sourcePath}' has several programs: {string.Join(", ", names)}");
 				return null;
 		}
@@ -529,6 +542,12 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		
 		_canonicalPaths[full] = match;
 		return match;
+	}
+	
+	private async Task<List<string>> ReadSolutionAsync(string solution, CancellationToken ct)
+	{
+		var path = FindCanonicalPath(solution);
+		return CelviSolution.Read(path, await ReadTextAsync(path, ct), _problems);
 	}
 	
 	private async Task<CelviProject?> LoadProjectAsync(string path, CancellationToken ct)

@@ -102,6 +102,39 @@ public sealed partial class CelpDocument
 		return AppendSection($"[{FormatPath(table)}]", [line], path);
 	}
 	
+	public CelpDocument AddItem(string key, string item)
+	{
+		var path = PathOf(key);
+		if (FindValue(path) is not { } list)
+			return Set([], key, Array.Empty<string>()).AddItem(key, item);
+		
+		if (list.Value is not List<object?>)
+			throw Unsupported(path);
+		
+		var element = IsLiteral(item) ? $"'{item}'" : Quote(item);
+		if (_reader.ListEntries.LastOrDefault(entry => entry.Setting == key) is not { } last)
+		{
+			var opening = LineEnd(list.Start);
+			return opening < list.End
+				? Replace(opening, opening, $"\t{element},{_newLine}", path)
+				: Replace(list.Start + 1, list.Start + 1, element, path);
+		}
+		
+		var end = last.End;
+		while (Text[end] is '"' or '\'')
+			end++;
+		
+		var lineEnd = LineEnd(end);
+		if (lineEnd >= list.End)
+			return Replace(end, end, $", {element}", path);
+		
+		var hasComma = Text.AsSpan(end).TrimStart().StartsWith(",");
+		var line = Text[(Text.LastIndexOf('\n', end - 1) + 1)..end];
+		var indent = line[..^line.TrimStart().Length];
+		return Replace(end, lineEnd,
+			$"{(hasComma ? "" : ",")}{Text[end..lineEnd]}{indent}{element}{(hasComma ? "," : "")}{_newLine}", path);
+	}
+	
 	public CelpDocument Remove(ImmutableArray<CelpKey> table, string key)
 	{
 		var path = table.Add(new CelpKey(key));

@@ -118,11 +118,11 @@ Windows programs link with Visual Studio's C++ build tools and the Windows SDK w
 
 ```
 celvi new [name] [--lib] [--gitignore]
-celvi build [project file or folder] [--release] [--target windows-x64|windows-x64-gnu|linux-x64]
-celvi run [project file or folder] [--release] [-- program arguments]
+celvi build [project, solution or folder] [--release] [--target windows-x64|windows-x64-gnu|linux-x64]
+celvi run [project, solution or folder] [--release] [-- program arguments]
 ```
 
-`celvi new game` creates a `game` folder with `game.celp` and a `main.ce` that prints "Hello, World!". Without a name it sets up the current folder. `--lib` makes a static library instead, and `--gitignore` adds a `.gitignore` for `bin/` and `obj/`.
+`celvi new game` creates a `game` folder with `game.celp` and a `main.ce` that prints "Hello, World!". Without a name it sets up the current folder. `--lib` makes a static library instead, and `--gitignore` adds a `.gitignore` for `bin/` and `obj/`. If the current folder has a solution, the project is added to it.
 
 `celvi run` builds the program and runs it in the current folder, passing everything after `--` to it, and exits with the program's exit code.
 
@@ -163,6 +163,17 @@ BoundsChecks = false
 `CelviVersion` pins the version that builds the project. Without a pin, the newest installed version builds it. `celvi +0.1.0 build` uses another installed version for one command.
 
 `OutputType` is `Executable`, `WindowedExecutable`, `SharedLibrary` or `StaticLibrary`. Other settings are `AssemblyName`, `SystemLinkPreference`, `BoundsChecks`, `OverflowChecks`, `DebugInfo`, `Referenceable`, `Flags`, `Lints`, `Naming`, `Imports`, `Prelude` and `StandardLibrary`. Output goes to the project's `bin` folder.
+
+A solution is a `.cels` file that lists the projects to work on:
+
+```toml
+Projects = [
+	'game/game.celp',
+	'tools/packer/packer.celp',
+]
+```
+
+In a folder with a solution, builds and editors use the listed projects and the ones they reference. Without one, they use every project in the folder. Paths are relative to the solution, or absolute. A folder can have only one solution.
 
 Every project references the standard library. Set `StandardLibrary = "Core"` to use only the part that doesn't need an operating system, or `"None"` to leave it out.
 

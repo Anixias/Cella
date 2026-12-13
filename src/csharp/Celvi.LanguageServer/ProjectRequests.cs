@@ -10,11 +10,15 @@ public static class ProjectRequests
 {
 	private static readonly ImmutableArray<CelpKey> _topLevel = [];
 	
-	public static JsonArray List(IEnumerable<string> roots, Func<string, string?> textAt)
+	public static JsonArray List(IEnumerable<string> roots, IEnumerable<string> openProjects,
+		Func<string, string?> textAt)
 	{
 		var paths = roots
 			.Where(Directory.Exists)
-			.SelectMany(ProjectSearch.FindProjects)
+			.SelectMany(root => ProjectSearch.FindSolution(root) is { } solution
+				? FindListedProjects(solution, textAt)
+				: ProjectSearch.FindProjects(root))
+			.Concat(openProjects)
 			.Select(Path.GetFullPath)
 			.Distinct(Protocol.PathComparer)
 			.Order(Protocol.PathComparer);
@@ -37,6 +41,24 @@ public static class ProjectRequests
 		}
 		
 		return projects;
+	}
+	
+	private static HashSet<string> FindListedProjects(string solution, Func<string, string?> textAt)
+	{
+		var found = new HashSet<string>(Protocol.PathComparer);
+		var pending = new Queue<string>(CelviSolution.Read(solution, textAt(solution) ?? "", []));
+		while (pending.TryDequeue(out var path))
+		{
+			if (!found.Add(path) || textAt(path) is not { } text)
+				continue;
+			
+			var document = CelpDocument.Parse(text);
+			foreach (var reference in document.Conditions.Select(ConditionTable).Prepend(_topLevel)
+				         .SelectMany(document.GetReferences))
+				pending.Enqueue(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, reference.Path)));
+		}
+		
+		return found;
 	}
 	
 	public static JsonObject Describe(string path, string text)

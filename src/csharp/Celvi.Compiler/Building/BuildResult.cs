@@ -15,6 +15,7 @@ public sealed record BuildResult
 )
 {
 	public string? ProgramPath { get; init; }
+	public ImmutableArray<string> RequestedProjects { get; init; } = [];
 }
 
 public sealed record ProjectCheck

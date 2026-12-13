@@ -63,11 +63,30 @@ internal static class ProjectTemplate
 			return 1;
 		}
 		
+		var solution = ProjectSearch.FindSolution(Environment.CurrentDirectory);
+		CelpDocument? listing = null;
+		try
+		{
+			if (solution is not null)
+				listing = CelpDocument.Parse(File.ReadAllText(solution)).AddItem(CelviSolution.Projects,
+					Path.GetRelativePath(".", Path.Combine(directory, $"{name}.celp")).Replace('\\', '/'));
+		}
+		catch (CelpEditException exception)
+		{
+			Console.WriteLine($"'{Path.GetFileName(solution)}': {exception.Message}");
+			return 1;
+		}
+		
 		Directory.CreateDirectory(directory);
 		foreach (var (fileName, text) in files)
 			File.WriteAllText(Path.Combine(directory, fileName), text);
 		
 		Console.WriteLine($"Created '{name}'");
+		if (solution is null || listing is null)
+			return 0;
+		
+		File.WriteAllText(solution, listing.Text);
+		Console.WriteLine($"Added '{name}' to '{Path.GetFileName(solution)}'");
 		return 0;
 	}
 	
