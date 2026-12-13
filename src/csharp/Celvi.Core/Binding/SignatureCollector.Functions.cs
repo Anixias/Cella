@@ -18,7 +18,6 @@ public sealed partial class SignatureCollector
 		ReportDuplicateParameters(node.Parameters);
 		ReportVariadicParameters(node.Parameters, null);
 		
-		var scope = new Scope();
 		var paramTypes = new List<TypeSymbol>(node.Parameters.Length + 1);
 		
 		var selfSymbol = function.Parameters[0];
@@ -26,7 +25,6 @@ public sealed partial class SignatureCollector
 		
 		paramTypes.Add(selfType);
 		_builder.VariableTypes[selfSymbol] = selfType;
-		scope.Define(selfSymbol);
 		
 		var declaredTypes = new List<TypeSymbol>(node.Parameters.Length);
 		for (var i = 0; i < node.Parameters.Length; i++)
@@ -41,7 +39,6 @@ public sealed partial class SignatureCollector
 			
 			paramTypes.Add(paramType);
 			_builder.VariableTypes[paramSymbol] = paramType;
-			scope.Define(paramSymbol);
 		}
 		
 		var defaults =
@@ -52,7 +49,8 @@ public sealed partial class SignatureCollector
 		
 		var (mangledName, mangledBase) = context.Mangle(function, signature);
 		function.QualifiedName = context.Qualify(function);
-		var info = new FunctionInfo(mangledName, function, signature, scope, null, context.File)
+		var info = new FunctionInfo(mangledName, function, signature, Scope.Empty.With(function.Parameters), null,
+			context.File)
 		{
 			MangledBase = mangledBase
 		};
@@ -72,13 +70,11 @@ public sealed partial class SignatureCollector
 		var selfType = _typePool.GetPointerType(context.ContainingType!);
 		_builder.VariableTypes[self] = selfType;
 		
-		var scope = new Scope();
-		scope.Define(self);
-		
 		var signature = new FunctionSignature([selfType], NativeSymbols.Void, false, GetModes(function));
 		var (mangledName, mangledBase) = context.Mangle(function, signature);
 		function.QualifiedName = context.Qualify(function);
-		var info = new FunctionInfo(mangledName, function, signature, scope, null, context.File)
+		var info = new FunctionInfo(mangledName, function, signature, Scope.Empty.With(function.Parameters), null,
+			context.File)
 		{
 			MangledBase = mangledBase
 		};
@@ -98,8 +94,6 @@ public sealed partial class SignatureCollector
 			: node.Identifier.Type != TokenType.Identifier ? "operators"
 			: null);
 		
-		var scope = new Scope();
-		
 		var paramTypes = new List<TypeSymbol>(function.Parameters.Length);
 		if (node.Receiver is { } receiver)
 		{
@@ -116,7 +110,6 @@ public sealed partial class SignatureCollector
 			
 			paramTypes.Add(selfType);
 			_builder.VariableTypes[self] = selfType;
-			scope.Define(self);
 		}
 		
 		var visibility = GetEffectiveVisibility(function, context);
@@ -139,7 +132,6 @@ public sealed partial class SignatureCollector
 			
 			paramTypes.Add(paramType);
 			_builder.VariableTypes[paramSymbol] = paramType;
-			scope.Define(paramSymbol);
 		}
 		
 		TypeSymbol returnType;
@@ -170,7 +162,8 @@ public sealed partial class SignatureCollector
 		
 		var (mangledName, mangledBase) = context.Mangle(function, signature);
 		function.QualifiedName = context.Qualify(function);
-		var info = new FunctionInfo(mangledName, function, signature, scope, null, context.File)
+		var info = new FunctionInfo(mangledName, function, signature, Scope.Empty.With(function.Parameters), null,
+			context.File)
 		{
 			MangledBase = mangledBase
 		};
@@ -251,7 +244,7 @@ public sealed partial class SignatureCollector
 	{
 		var parameterTypes = function.Parameters.Select(static _ => (TypeSymbol)NativeSymbols.Invalid);
 		var signature = new FunctionSignature(parameterTypes, NativeSymbols.Invalid, false, GetModes(function));
-		return new(null, function, signature, new Scope(), null, declaration.Context.File);
+		return new(null, function, signature, Scope.Empty, null, declaration.Context.File);
 	}
 	
 	private static IEnumerable<ParameterMode> GetModes(FunctionSymbol function) =>

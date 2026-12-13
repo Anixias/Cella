@@ -17,10 +17,7 @@ public sealed partial class Resolver
 			static name => $"'{name}' is declared more than once in this scope"));
 		
 		var statements = new List<IResolvedStatementNode>(node.StatementNodes.Length);
-		var scope = CurrentScope?.CreateChild();
-		
-		var resolutionContext = CurrentResolutionContext with { LocalScope = scope };
-		_resolutionContexts.Push(resolutionContext);
+		_resolutionContexts.Push(CurrentResolutionContext);
 		foreach (var child in node.StatementNodes)
 			statements.Add(VisitNode(child));
 		
@@ -89,17 +86,17 @@ public sealed partial class Resolver
 		
 		var name = varExpr.Identifier.Text;
 		if (Probe?.Covers(varExpr.Identifier) == true)
-			Probe.Capture(CompletionPlace.Label, (CurrentScope?.GetLabels() ?? [])
+			Probe.Capture(CompletionPlace.Label, CurrentScope.Labels
 				.DistinctBy(static label => label.Name)
 				.Select(static label => new CompletionCandidate(label)), null);
 		
-		if (CurrentScope?.ResolveLabel(name) is { } label)
+		if (CurrentScope.ResolveLabel(name) is { } label)
 			return (label, null);
 		
 		if (CurrentResolutionContext.Resolve(name) is not null)
 			return (null, Error(node, $"'{name}' is not a label", null, varExpr));
 		
-		var labels = CurrentScope?.GetLabelNames().Distinct() ?? [];
+		var labels = CurrentScope.Labels.Select(static label => label.Name).Distinct();
 		return (null, Error(node, DiagnosticReporter.ReportUndefinedSymbol(labelNode, name, labels), null));
 	}
 	
@@ -111,7 +108,7 @@ public sealed partial class Resolver
 	
 	public IResolvedStatementNode Visit(DeferStatementNode node)
 	{
-		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope?.CreateChild() });
+		_resolutionContexts.Push(CurrentResolutionContext);
 		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
@@ -194,18 +191,23 @@ public sealed partial class Resolver
 	public IResolvedStatementNode Visit(BrokenStatementNode node)
 	{
 		if (node.Name is { } name)
-			CurrentResolutionContext.LocalScope!.Define(new LocalVariableSymbol(name, NativeSymbols.Invalid,
-				node.IsMutable));
+			DeclareLocal(new(name, NativeSymbols.Invalid, node.IsMutable));
 		
 		return new ResolvedBlockStatementNode([], node);
 	}
 	
+	private void DeclareLocal(LocalVariableSymbol symbol)
+	{
+		var context = CurrentResolutionContext with { LocalScope = CurrentScope.With(symbol) };
+		_resolutionContexts.Pop();
+		_resolutionContexts.Push(context);
+	}
+	
 	public IResolvedStatementNode Visit(VarStatementNode node)
 	{
-		var resolutionContext = CurrentResolutionContext;
 		TypeSymbol? type;
 		if (node.Type is { } specifiedType)
-			type = resolutionContext.ResolveType(specifiedType);
+			type = CurrentResolutionContext.ResolveType(specifiedType);
 		else
 			type = settledTypes?.GetValueOrDefault(node);
 		
@@ -276,7 +278,7 @@ public sealed partial class Resolver
 			StartsZeroed = node.IsMutable && initializer is null && HasLocalDefault(type)
 		};
 		
-		resolutionContext.LocalScope!.Define(symbol);
+		DeclareLocal(symbol);
 		if (open is not null)
 			survey!.Bind(symbol, open);
 		else if (node.Type is null && initializer is not null && FindOpenAddress(initializer) is { } address)
@@ -302,27 +304,15 @@ public sealed partial class Resolver
 				$"The initial value of '{name.Text}' must be a constant"));
 	}
 	
+	private static LabelSymbol? CreateLabel(Token? label) => label is { } name ? new(name) : null;
+	
 	public IResolvedStatementNode Visit(WhileStatementNode node)
 	{
 		var condition = VisitNode(node.Condition, NativeSymbols.Bool);
 		
-		// Create a scope for the body and label (if applicable)
-		var scope = CurrentScope?.CreateChild() ?? new();
-		foreach (var binding in GetTrueBindings(condition))
-			scope.Define(binding);
-		
-		var resolutionContext = CurrentResolutionContext with { LocalScope = scope };
-		
-		LabelSymbol? symbol;
-		if (node.Label is { } label)
-		{
-			symbol = new(label);
-			scope.Define(symbol);
-		}
-		else
-			symbol = null;
-		
-		_resolutionContexts.Push(resolutionContext);
+		var symbol = CreateLabel(node.Label);
+		var scope = CurrentScope.With(GetTrueBindings(condition)).With(symbol);
+		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = scope });
 		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
@@ -334,20 +324,8 @@ public sealed partial class Resolver
 	{
 		var condition = VisitNode(node.Condition, NativeSymbols.Bool);
 		
-		// Create a scope for the body and label (if applicable)
-		var scope = CurrentScope?.CreateChild() ?? new();
-		var resolutionContext = CurrentResolutionContext with { LocalScope = scope };
-		
-		LabelSymbol? symbol;
-		if (node.Label is { } label)
-		{
-			symbol = new(label);
-			scope.Define(symbol);
-		}
-		else
-			symbol = null;
-		
-		_resolutionContexts.Push(resolutionContext);
+		var symbol = CreateLabel(node.Label);
+		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(symbol) });
 		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();
@@ -363,11 +341,8 @@ public sealed partial class Resolver
 		if (header.Binding is { } binding && index is not null)
 			ReportRepeatedBindings([binding, index]);
 		
-		var scope = CreateScope([header.Binding, index]);
-		LabelSymbol? label = node.Label is { } labelToken ? new(labelToken) : null;
-		if (label is not null)
-			scope.Define(label);
-		
+		var label = CreateLabel(node.Label);
+		var scope = CurrentScope.With([header.Binding, index, label]);
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = scope });
 		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
@@ -377,20 +352,8 @@ public sealed partial class Resolver
 	
 	public IResolvedStatementNode Visit(LoopStatementNode node)
 	{
-		// Create a scope for the body and label (if applicable)
-		var scope = CurrentScope?.CreateChild() ?? new();
-		var resolutionContext = CurrentResolutionContext with { LocalScope = scope };
-		
-		LabelSymbol? symbol;
-		if (node.Label is { } label)
-		{
-			symbol = new(label);
-			scope.Define(symbol);
-		}
-		else
-			symbol = null;
-		
-		_resolutionContexts.Push(resolutionContext);
+		var symbol = CreateLabel(node.Label);
+		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(symbol) });
 		ReportWholeBody(node.Body);
 		var body = VisitNode(node.Body);
 		_resolutionContexts.Pop();

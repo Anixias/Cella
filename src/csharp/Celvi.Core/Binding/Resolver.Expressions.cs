@@ -475,7 +475,7 @@ public sealed partial class Resolver
 				named.Add(resolved);
 				return true;
 			
-			case VarExpressionNode variable when CurrentScope?.ResolveLabel(variable.Identifier.Text) is not null:
+			case VarExpressionNode variable when CurrentScope.ResolveLabel(variable.Identifier.Text) is not null:
 				return true;
 			
 			case VarExpressionNode variable:

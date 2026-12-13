@@ -632,18 +632,9 @@ public sealed partial class Resolver
 				"Cannot use 'defer' as whole bodies"));
 	}
 	
-	private Scope CreateScope(IEnumerable<LocalVariableSymbol?> bindings)
-	{
-		var scope = CurrentScope?.CreateChild() ?? new Scope();
-		foreach (var binding in bindings.OfType<LocalVariableSymbol>())
-			scope.Define(binding);
-		
-		return scope;
-	}
-	
 	private IResolvedStatementNode VisitInScope(IStatementNode node, IEnumerable<LocalVariableSymbol?> bindings)
 	{
-		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CreateScope(bindings) });
+		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) });
 		var result = VisitNode(node);
 		_resolutionContexts.Pop();
 		return result;
@@ -652,7 +643,7 @@ public sealed partial class Resolver
 	private IResolvedExpressionNode VisitInScope(IExpressionNode node, IEnumerable<LocalVariableSymbol?> bindings,
 		TypeSymbol? target = null, TypeSymbol? hint = null)
 	{
-		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CreateScope(bindings) });
+		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) });
 		var result = target is null && hint is not null ? VisitHinted(node, hint) : VisitNode(node, target);
 		_resolutionContexts.Pop();
 		return result;

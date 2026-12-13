@@ -652,9 +652,8 @@ public readonly struct ResolutionContext
 	
 	public IEnumerable<Symbol> GetAllSymbols()
 	{
-		for (var scope = LocalScope; scope is not null; scope = scope.Parent)
-			foreach (var symbol in scope.Symbols)
-				yield return symbol;
+		foreach (var symbol in LocalScope?.Symbols ?? [])
+			yield return symbol;
 		
 		if (ContainingFunction is { } function)
 			foreach (var param in function.Symbol.Parameters)

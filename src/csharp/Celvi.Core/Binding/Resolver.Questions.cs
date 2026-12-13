@@ -51,12 +51,11 @@ public sealed partial class Resolver
 		var self = new LocalVariableSymbol(new(TokenType.KeywordSelf, node.Op.SourceLocation, "self"), operand.Type,
 			false) { IsSynthesized = true };
 		
-		var scope = new Scope();
-		scope.Define(self);
+		var scope = Scope.Empty.With(self);
 		if (!info.TypeArguments.IsDefaultOrEmpty)
 		{
 			foreach (var (parameter, argument) in TypePool.CreateMap(function.TypeParameters, info.TypeArguments))
-				scope.Define(parameter.Name, argument);
+				scope = scope.With(parameter.Name, argument);
 		}
 		
 		_resolutionContexts.Push(WithResolverState(declaration) with

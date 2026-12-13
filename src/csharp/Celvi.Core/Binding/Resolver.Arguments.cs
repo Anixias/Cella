@@ -148,8 +148,8 @@ public sealed partial class Resolver
 	private FunctionType? ExpectLocalLambda(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
 		IExpressionNode node) =>
 		node is VarExpressionNode name &&
-		FindOpenLocal(name) is { Initializer: LambdaExpressionNode lambda }
-			? ExpectLambda(shape, values, index, ResolveAnnotations(lambda))
+		FindOpenLocal(name) is { Initializer: LambdaExpressionNode lambda } open
+			? ExpectLambda(shape, values, index, ResolveIn(open.Context, () => ResolveAnnotations(lambda)))
 			: null;
 	
 	private List<(int Shape, TypeSymbol?[] Hints, int Cost)> FindRetries(ImmutableArray<IExpressionNode> nodes,
@@ -451,7 +451,7 @@ public sealed partial class Resolver
 		MatchExpressionNode match => match.Arms.Any(arm => arm.Value is { } value && IsDeferred(value)),
 		AccessExpressionNode => FindGenericCaseEnum(node) is not null,
 		VarExpressionNode name => CurrentResolutionContext.Resolve(name.Identifier.Text) is null ||
-		                          FindOpenLocal(name) is { } open && (open.IsCaseName || NeedsTarget(open.Initializer)),
+		                          FindOpenLocal(name) is { NeedsTarget: true },
 		_ => false
 	};
 	

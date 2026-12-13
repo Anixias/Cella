@@ -2,41 +2,51 @@
 
 namespace Celvi.Core.Binding;
 
-public sealed class Scope(Scope? parent = null)
+public sealed class Scope
 {
-	public Scope? Parent { get; } = parent;
-	public IReadOnlyCollection<Symbol> Symbols => _symbols.Values;
+	public static Scope Empty { get; } = new(null, "", null);
 	
-	private readonly Dictionary<string, Symbol> _symbols = [];
-	private readonly Dictionary<string, LabelSymbol> _labels = [];
+	public IEnumerable<Symbol> Symbols => GetChain().Where(static symbol => symbol is not LabelSymbol);
+	public IEnumerable<LabelSymbol> Labels => GetChain().OfType<LabelSymbol>();
 	
-	public void Define(Symbol symbol)
+	private readonly Scope? _parent;
+	private readonly string _name;
+	private readonly Symbol? _symbol;
+	
+	private Scope(Scope? parent, string name, Symbol? symbol)
 	{
-		if (symbol is LabelSymbol label)
-			_labels[label.Name] = label;
-		else if (symbol.Name != "_")
-			_symbols[symbol.Name] = symbol;
+		_parent = parent;
+		_name = name;
+		_symbol = symbol;
 	}
 	
-	public void Define(string name, Symbol symbol) => _symbols[name] = symbol;
+	public Scope With(string name, Symbol symbol) => new(this, name, symbol);
 	
-	public Symbol? Resolve(string name) =>
-		GetChain().Select(scope => scope._symbols.GetValueOrDefault(name))
-			.FirstOrDefault(static symbol => symbol is not null);
+	public Scope With(Symbol? symbol) =>
+		symbol is null || symbol is not LabelSymbol && symbol.Name == "_" ? this : With(symbol.Name, symbol);
 	
-	public LabelSymbol? ResolveLabel(string name) =>
-		GetChain().Select(scope => scope._labels.GetValueOrDefault(name))
-			.FirstOrDefault(static label => label is not null);
+	public Scope With(IEnumerable<Symbol?> symbols) =>
+		symbols.Aggregate(this, static (scope, symbol) => scope.With(symbol));
 	
-	public IEnumerable<string> GetLabelNames() => GetChain().SelectMany(static scope => scope._labels.Keys);
-	
-	public IEnumerable<LabelSymbol> GetLabels() => GetChain().SelectMany(static scope => scope._labels.Values);
-	
-	private IEnumerable<Scope> GetChain()
+	public Symbol? Resolve(string name)
 	{
-		for (var scope = this; scope is not null; scope = scope.Parent)
-			yield return scope;
+		for (var scope = this; scope is not null; scope = scope._parent)
+		{
+			if (scope._symbol is not (null or LabelSymbol) && scope._name == name)
+				return scope._symbol;
+		}
+		
+		return null;
 	}
 	
-	public Scope CreateChild() => new(this);
+	public LabelSymbol? ResolveLabel(string name) => Labels.FirstOrDefault(label => label.Name == name);
+	
+	private IEnumerable<Symbol> GetChain()
+	{
+		for (var scope = this; scope is not null; scope = scope._parent)
+		{
+			if (scope._symbol is { } symbol)
+				yield return symbol;
+		}
+	}
 }

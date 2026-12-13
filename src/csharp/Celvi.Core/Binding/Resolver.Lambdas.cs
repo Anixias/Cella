@@ -205,14 +205,10 @@ public sealed partial class Resolver
 		};
 		
 		Journal(() => lambdaCount--);
-		var scope = new Scope();
-		foreach (var parameter in parameters)
-			scope.Define(parameter);
-		
 		var signature = new FunctionSignature(types, returnType, hasVariadicParameter: takesVariadic);
 		symbol.QualifiedName = outer.Qualify(symbol);
 		var (mangledName, mangledBase) = outer.Mangle(symbol, signature);
-		var info = new FunctionInfo(mangledName, symbol, signature, scope, null, outer.File)
+		var info = new FunctionInfo(mangledName, symbol, signature, Scope.Empty.With(parameters), null, outer.File)
 			{ MangledBase = mangledBase };
 		
 		_signatures.AddLambda(info);

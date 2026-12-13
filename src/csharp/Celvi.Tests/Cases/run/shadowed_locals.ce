@@ -1,0 +1,98 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Color: enum
+{
+	red
+	blue
+}
+
+byte: fun(x: u8) -> i32 => i32(x)
+size: fun(text: str) -> i32 => 4
+sum: fun(row: array[u8, 2]) -> i32 => i32(row[0]) + i32(row[1])
+apply[F: fun[u8 -> u8]]: fun(f: F) -> i32 => i32(f(3))
+
+pick: fun(color: Color) -> i32 => match color
+{
+	red => 1
+	blue => 2
+}
+
+sameName: fun -> i32
+{
+	val h = 4
+	{
+		val h = h
+		{
+			val h = h
+			ret byte(h)
+		}
+	}
+}
+
+laterName: fun -> i32
+{
+	val a = 5
+	{
+		val b = a
+		val a = "text"
+		ret byte(b) + size(a)
+	}
+}
+
+rowName: fun -> i32
+{
+	val n = 6
+	val row = [n, n]
+	{
+		val n = "text"
+		ret sum(row) + size(n)
+	}
+}
+
+caseName: fun -> i32
+{
+	val colors = [blue, red]
+	val same = colors
+	{
+		val red = "text"
+		val blue = "text"
+		val colors = "text"
+		var total = size(red) + size(blue) + size(colors)
+		total += pick(same[0]) * 100
+		for color in same
+			total += pick(color) * 1000
+		
+		ret total
+	}
+}
+
+lambdaName: fun -> i32
+{
+	val double = fun(x) => x + x
+	{
+		val x = "text"
+		ret apply(double) + size(x)
+	}
+}
+
+loopName: fun -> i32
+{
+	val i = 3
+	var total = 0
+	for i in 0..i
+		total += byte(i)
+	
+	ret total
+}
+
+main: fun -> i32
+{
+	printf("%d %d %d\n", sameName(), laterName(), rowName())
+	printf("%d %d %d\n", caseName(), lambdaName(), loopName())
+	ret 0
+}

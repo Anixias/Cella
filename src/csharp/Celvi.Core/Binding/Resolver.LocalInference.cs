@@ -76,8 +76,17 @@ public sealed partial class Resolver
 		return DeclareOpen(new(declaration, name, initializer, CurrentResolutionContext)
 		{
 			Value = isCaseName ? CreateCaseName(GetCaseToken(initializer)!.Value, initializer) : value,
-			IsCaseName = isCaseName
+			IsCaseName = isCaseName,
+			NeedsTarget = NeedsTarget(initializer)
 		}, [value]);
+	}
+	
+	private T ResolveIn<T>(ResolutionContext context, Func<T> resolve)
+	{
+		_resolutionContexts.Push(context);
+		var result = resolve();
+		_resolutionContexts.Pop();
+		return result;
 	}
 	
 	private void MarkCaseRow(ArrayExpressionNode row, bool isOpen)
@@ -170,26 +179,25 @@ public sealed partial class Resolver
 				syntax = syntax.Values is [ArrayExpressionNode inner, ..] ? inner : null;
 			
 			if (syntax is { Values: [var element, ..] })
-				return new(tracked.Local.Declaration, tracked.Local.Identifier, element, tracked.Local.Context)
-				{
-					Owner = tracked.Local,
-					Value = ResolveElement(element, tracked.Local.Context),
-					Lengths = [..tracked.Lengths, syntax.Values.Length],
-					IsCaseName = IsCaseNameSyntax(element)
-				};
+				return ResolveIn(tracked.Local.Context, () => CreateElement(tracked, element, syntax.Values.Length));
 		}
 		
 		return null;
 	}
 	
-	private IResolvedExpressionNode ResolveElement(IExpressionNode element, ResolutionContext context)
+	private OpenLocal CreateElement(TrackedLocal tracked, IExpressionNode element, int length)
 	{
 		var checkpoint = OpenCheckpoint();
-		_resolutionContexts.Push(context);
 		var value = VisitNode(element, null);
-		_resolutionContexts.Pop();
 		Rollback(checkpoint);
-		return value;
+		return new(tracked.Local.Declaration, tracked.Local.Identifier, element, CurrentResolutionContext)
+		{
+			Owner = tracked.Local,
+			Value = value,
+			Lengths = [..tracked.Lengths, length],
+			IsCaseName = IsCaseNameSyntax(element),
+			NeedsTarget = NeedsTarget(element)
+		};
 	}
 	
 	private bool CouldBecome(IResolvedExpressionNode node, TypeSymbol type) => node switch
@@ -239,9 +247,8 @@ public sealed partial class Resolver
 	{
 		ArrayExpressionNode or LambdaExpressionNode => true,
 		MatchExpressionNode match => match.Arms.All(arm => arm.Value is { } value && IsCaseNameSyntax(value)),
-		VarExpressionNode name when FindOpenLocal(name) is { } other => other.IsCaseName ||
-		                                                                NeedsTarget(other.Initializer),
-		_ => false
+		VarExpressionNode name when FindOpenLocal(name) is { } other => other.NeedsTarget,
+		_ => IsCaseNameSyntax(initializer)
 	};
 	
 	private OpenLocal? FindOpenPlace(IResolvedExpressionNode node) => survey?.Find(node);
@@ -299,13 +306,8 @@ public sealed partial class Resolver
 		settledSurvey?.Find(name) is { } open && settledTypes?.ContainsKey(open.Declaration) == false &&
 		CanResolveAs(open, type);
 	
-	private bool CanResolveAs(OpenLocal open, TypeSymbol type)
-	{
-		_resolutionContexts.Push(open.Context);
-		var fits = CanResolveAs(open.Initializer, type);
-		_resolutionContexts.Pop();
-		return fits;
-	}
+	private bool CanResolveAs(OpenLocal open, TypeSymbol type) =>
+		ResolveIn(open.Context, () => CanResolveAs(open.Initializer, type));
 	
 	private bool CanResolveAs(IExpressionNode syntax, TypeSymbol type)
 	{
@@ -319,15 +321,13 @@ public sealed partial class Resolver
 	private IResolvedExpressionNode Substitute(OpenLocal local)
 	{
 		var expected = ExpectedType;
-		_resolutionContexts.Push(local.Context);
-		var value = local switch
+		var value = ResolveIn(local.Context, () => local switch
 		{
 			{ IsCaseName: true } => CreateCaseName(GetCaseToken(local.Initializer)!.Value, local.Initializer),
 			{ Initializer: LambdaExpressionNode lambda } => ResolveLambda(lambda, expected as FunctionType),
 			_ => ((IExpressionNodeVisitor<IResolvedExpressionNode>)this).Visit(local.Initializer)
-		};
+		});
 		
-		_resolutionContexts.Pop();
 		var tracked = local.Tracked;
 		if (expected is not null && !IsInvalid(value) && value.Type is not UntypedType &&
 		    GuidesType(local.Initializer, expected))

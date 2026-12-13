@@ -1,0 +1,31 @@
+Error at self_initialized_locals.ce:9:10
+8 │ {
+9 │     val h = h
+                ^ Symbol 'h' not found in this scope
+
+Error at self_initialized_locals.ce:15:12
+14 │ {
+15 │     val xs = [xs]
+                   ╘╛ Symbol 'xs' not found in this scope
+
+Error at self_initialized_locals.ce:21:11
+20 │ {
+21 │     val a = [b]
+                  ^ Symbol 'b' not found in this scope
+
+Error at self_initialized_locals.ce:22:11
+21 │ val a = [b]
+22 │ val b = [a]
+              ^ Cannot convert type 'array[u8, 1]' to 'u8'
+
+Error at self_initialized_locals.ce:29:10
+28 │ {
+29 │     val a = b
+                 ^ Symbol 'b' not found in this scope
+
+Error at self_initialized_locals.ce:37:17
+36 │ {
+37 │     val f = fun => f()
+                        ╘═╛ Symbol 'f' not found in this scope
+
+[compilation failed]

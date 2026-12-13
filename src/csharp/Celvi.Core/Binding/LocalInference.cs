@@ -21,6 +21,7 @@ public sealed class OpenLocal
 	public ResolutionContext Context { get; } = context;
 	public IResolvedExpressionNode? Value { get; init; }
 	public bool IsCaseName { get; init; }
+	public bool NeedsTarget { get; init; }
 	public bool IsCounter { get; init; }
 	public OpenLocal? Owner { get; init; }
 	public ImmutableArray<BigInteger> Lengths { get; init; } = [];

@@ -246,16 +246,12 @@ public sealed partial class Resolver
 		var symbol = new FunctionSymbol("$panic", target.Syntax, Visibility.Project, null, parameters,
 			FunctionKind.Free);
 		
-		var scope = new Scope();
-		foreach (var parameter in parameters)
-			scope.Define(parameter);
-		
 		var signature = new FunctionSignature([NativeSymbols.Str, NativeSymbols.Str], NativeSymbols.Never);
 		symbol.QualifiedName = context.Qualify(symbol);
 		var mangledName = Mangling.MangleAdapter(context.Modules?.AssemblyName, "panic",
 			_signatures.GetFunctionInfo(target).MangledName ?? target.Name);
 		
-		var info = new FunctionInfo(mangledName, symbol, signature, scope, null, context.File);
+		var info = new FunctionInfo(mangledName, symbol, signature, Scope.Empty.With(parameters), null, context.File);
 		var syntax = new VarExpressionNode(message);
 		var located = new ResolvedVarExpressionNode(parameters[1], NativeSymbols.Str, new VarExpressionNode(place));
 		IResolvedExpressionNode[] args = target.Parameters.Length == 2

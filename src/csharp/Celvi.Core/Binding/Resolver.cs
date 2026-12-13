@@ -85,7 +85,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private LocalSurvey? settledSurvey;
 	private IExpressionNode? placeTarget;
 	private ResolutionContext CurrentResolutionContext => _resolutionContexts.Peek();
-	private Scope? CurrentScope => CurrentResolutionContext.LocalScope;
+	private Scope CurrentScope => CurrentResolutionContext.LocalScope ?? Scope.Empty;
 	private bool reportedNesting;
 	
 	private TypeSymbol? CurrentTargetType => _expectations.TryPeek(out var top) && !top.IsHint ? top.Type : null;

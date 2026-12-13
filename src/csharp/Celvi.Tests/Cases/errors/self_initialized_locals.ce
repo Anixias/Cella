@@ -1,0 +1,48 @@
+mod test
+
+take: fun(x: ptr[i32]) { }
+byte: fun(x: u8) { }
+row: fun(xs: array[u8, 1]) { }
+
+itself: fun
+{
+	val h = h
+	take(h)
+}
+
+inRow: fun
+{
+	val xs = [xs]
+	row(xs)
+}
+
+inEachOther: fun
+{
+	val a = [b]
+	val b = [a]
+	row(a)
+	row(b)
+}
+
+beforeDeclaration: fun
+{
+	val a = b
+	val b = 1
+	byte(a)
+	byte(b)
+}
+
+inLambda: fun
+{
+	val f = fun => f()
+	f()
+}
+
+main: fun
+{
+	itself()
+	inRow()
+	inEachOther()
+	beforeDeclaration()
+	inLambda()
+}

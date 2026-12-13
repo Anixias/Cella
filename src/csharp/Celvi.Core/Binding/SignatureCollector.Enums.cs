@@ -269,7 +269,7 @@ public sealed partial class SignatureCollector
 	private ImmutableArray<BigInteger> CollectCaseValues(EnumSymbol enumType, ResolutionContext context,
 		IntegerType? valueType)
 	{
-		var scope = new Scope();
+		var scope = Scope.Empty;
 		var values = ImmutableArray.CreateBuilder<BigInteger>(enumType.Cases.Length);
 		var next = BigInteger.Zero;
 		foreach (var enumCase in enumType.Cases)
@@ -287,7 +287,7 @@ public sealed partial class SignatureCollector
 			values.Add(value);
 			_typePool.RegisterCaseValue(enumCase, value);
 			var caseType = valueType ?? NativeSymbols.Int128;
-			scope.Define(new LocalVariableSymbol(enumCase.Node.Identifier, caseType, false)
+			scope = scope.With(new LocalVariableSymbol(enumCase.Node.Identifier, caseType, false)
 			{
 				ConstantValue = new IntegerConstant(caseType, value)
 			});
