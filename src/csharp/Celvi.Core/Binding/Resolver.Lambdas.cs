@@ -72,9 +72,9 @@ public sealed partial class Resolver
 				return Error(node, "Cannot infer the return type", null);
 			
 			var checkpoint = OpenCheckpoint();
-			EnterLambda(outer, CreateLambdaInfo(node, outer, types, NativeSymbols.Void, takesVariadic));
+			var probed = EnterLambda(outer, CreateLambdaInfo(node, outer, types, NativeSymbols.Void, takesVariadic));
 			var value = AsPlace(MaterializeAsDefault(VisitNode(probe, null)));
-			ExitLambda();
+			ExitLambda(probed);
 			Rollback(checkpoint);
 			returnType = value.Type;
 		}
@@ -91,7 +91,7 @@ public sealed partial class Resolver
 				: new ReturnExpressionNode(expression.SourceLocation, expression)))
 			: VisitNode(node.BlockBody!);
 		
-		ExitLambda();
+		ExitLambda(frame);
 		var function = new ResolvedFunctionNode(info, body, info.Symbol.Syntax);
 		_lambdas.Add(function);
 		Journal(() => _lambdas.Remove(function));
@@ -225,7 +225,6 @@ public sealed partial class Resolver
 	private LambdaFrame EnterLambda(ResolutionContext outer, FunctionInfo info)
 	{
 		var frame = new LambdaFrame(outer, Containment?.EnterLambda());
-		_lambdaFrames.Add(frame);
 		_resolutionContexts.Push(outer with
 		{
 			ContainingFunction = info,
@@ -233,50 +232,43 @@ public sealed partial class Resolver
 			InlineReturn = null,
 			Capture = name => (Symbol?)frame.Bindings.GetValueOrDefault(name) ??
 			                  (outer.ResolveNear(name) is LocalVariableSymbol or ParameterSymbol or CapturedSymbol
-				                  ? new CapturedSymbol(name)
+				                  ? new CapturedSymbol(name, frame)
 				                  : null)
 		});
 		
 		return frame;
 	}
 	
-	private void ExitLambda()
+	private void ExitLambda(LambdaFrame frame)
 	{
 		_resolutionContexts.Pop();
-		Containment?.ExitLambda(_lambdaFrames[^1].Holder);
-		_lambdaFrames.RemoveAt(_lambdaFrames.Count - 1);
+		Containment?.ExitLambda(frame.Holder);
 	}
 	
-	private IResolvedExpressionNode ResolveCapture(VarExpressionNode node)
+	private IResolvedExpressionNode ResolveCapture(VarExpressionNode node, CapturedSymbol symbol)
 	{
-		if (survey is { } activeSurvey &&
-		    FindCapturedLocal(_lambdaFrames.Count - 1, node.Identifier.Text) is { } local &&
-		    activeSurvey.Find(local) is { } open)
+		if (FindCapturedLocal(symbol) is { } local && survey?.Find(local) is { } open)
 			return node == storeTarget || node == placeTarget
 				? new ResolvedVarExpressionNode(local, local.Type, node)
 				: Substitute(open);
 		
-		return Capture(_lambdaFrames.Count - 1, node) is { } binding
+		return Capture(symbol, node) is { } binding
 			? ResolveSymbolValue(node, binding)
 			: new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 	}
 	
-	private LocalVariableSymbol? FindCapturedLocal(int level, string name) =>
-		_lambdaFrames[level].Outer.ResolveNear(name) switch
-		{
-			CapturedSymbol when level > 0 => FindCapturedLocal(level - 1, name),
-			var outer => outer as LocalVariableSymbol
-		};
+	private static LocalVariableSymbol? FindCapturedLocal(CapturedSymbol symbol) => symbol.Outer is CapturedSymbol outer
+		? FindCapturedLocal(outer)
+		: symbol.Outer as LocalVariableSymbol;
 	
-	private LocalVariableSymbol? Capture(int level, VarExpressionNode node)
+	private LocalVariableSymbol? Capture(CapturedSymbol symbol, VarExpressionNode node)
 	{
-		var frame = _lambdaFrames[level];
-		var name = node.Identifier.Text;
+		var frame = symbol.Frame;
+		var name = symbol.Name;
 		if (frame.Bindings.TryGetValue(name, out var existing))
 			return existing;
 		
-		var outer = frame.Outer.ResolveNear(name);
-		var captured = outer is CapturedSymbol ? Capture(level - 1, node) : outer as VariableSymbol;
+		var captured = symbol.Outer is CapturedSymbol outer ? Capture(outer, node) : symbol.Outer as VariableSymbol;
 		if (captured is null)
 			return null;
 		

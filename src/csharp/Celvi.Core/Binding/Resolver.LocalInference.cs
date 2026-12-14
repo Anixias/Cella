@@ -77,7 +77,8 @@ public sealed partial class Resolver
 		{
 			Value = isCaseName ? CreateCaseName(GetCaseToken(initializer)!.Value, initializer) : value,
 			IsCaseName = isCaseName,
-			NeedsTarget = NeedsTarget(initializer)
+			NeedsTarget = NeedsTarget(value),
+			Source = initializer is VarExpressionNode source ? FindOpenLocal(source) : null
 		}, [value]);
 	}
 	
@@ -95,8 +96,9 @@ public sealed partial class Resolver
 			Journal(() => activeSurvey.MarkRow(row, !isOpen));
 	}
 	
-	private bool IsUndecidedCase(IExpressionNode syntax, IResolvedExpressionNode value) =>
-		survey is not null && (IsCaseNameSyntax(syntax) || FindOpenPlace(value) is { IsCaseName: true });
+	private bool IsUndecided(IExpressionNode syntax, IResolvedExpressionNode value) =>
+		survey is not null && (IsCaseNameSyntax(syntax) || syntax is LambdaExpressionNode ||
+		                       FindOpenPlace(value) is { IsCaseName: true } or { Lambda: not null });
 	
 	private void Link(OpenLocal local, OpenLocal other)
 	{
@@ -196,7 +198,7 @@ public sealed partial class Resolver
 			Value = value,
 			Lengths = [..tracked.Lengths, length],
 			IsCaseName = IsCaseNameSyntax(element),
-			NeedsTarget = NeedsTarget(element)
+			NeedsTarget = NeedsTarget(value)
 		};
 	}
 	
@@ -220,18 +222,32 @@ public sealed partial class Resolver
 			or TokenType.FloatLiteral or TokenType.StringLiteral or TokenType.KeywordNull,
 		InterpolatedStringExpressionNode or UndefExpressionNode { Type: null } => true,
 		ArrayExpressionNode array => !array.Values.IsEmpty && array.Values.All(IsOpenSyntax),
-		MatchExpressionNode match => match.Arms.All(arm => arm.Value is { } value && IsCaseNameSyntax(value)),
+		MatchExpressionNode match => match.Arms.All(IsOpenArm),
 		LambdaExpressionNode lambda => lambda.Parameters.Any(static parameter => parameter.Type is null),
 		UnaryOpExpressionNode { Op.Type: TokenType.OpMinus } unary => IsOpenSyntax(unary.Operand),
 		VarExpressionNode name when FindOpenLocal(name) is not null => true,
 		_ => IsCaseNameSyntax(node)
 	};
 	
-	private OpenLocal? FindOpenLocal(VarExpressionNode name) =>
-		survey is { } activeSurvey &&
-		CurrentResolutionContext.Resolve(name.Identifier.Text) is LocalVariableSymbol local
-			? activeSurvey.Find(local)
-			: null;
+	private bool IsOpenArm(MatchExpressionArmNode arm)
+	{
+		if (arm.Value is not { } value)
+			return false;
+		
+		var bindings = arm.Patterns
+			.SelectMany(static pattern => pattern.BoundNames)
+			.Select(static name => new LocalVariableSymbol(name, NativeSymbols.Invalid, false));
+		
+		return ResolveIn(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) },
+			() => IsOpenSyntax(value));
+	}
+	
+	private OpenLocal? FindOpenLocal(VarExpressionNode name)
+	{
+		var symbol = CurrentResolutionContext.Resolve(name.Identifier.Text);
+		var local = symbol is CapturedSymbol captured ? FindCapturedLocal(captured) : symbol as LocalVariableSymbol;
+		return local is null ? null : survey?.Find(local);
+	}
 	
 	private bool IsCaseNameSyntax(IExpressionNode node) => GetCaseToken(node) is { } name &&
 	                                                       CurrentResolutionContext.Resolve(name.Text) is null;
@@ -243,13 +259,7 @@ public sealed partial class Resolver
 		_ => null
 	};
 	
-	private bool NeedsTarget(IExpressionNode initializer) => initializer switch
-	{
-		ArrayExpressionNode or LambdaExpressionNode => true,
-		MatchExpressionNode match => match.Arms.All(arm => arm.Value is { } value && IsCaseNameSyntax(value)),
-		VarExpressionNode name when FindOpenLocal(name) is { } other => other.NeedsTarget,
-		_ => IsCaseNameSyntax(initializer)
-	};
+	private static bool NeedsTarget(IResolvedExpressionNode value) => value.Type is not UntypedType or CaseNameType;
 	
 	private OpenLocal? FindOpenPlace(IResolvedExpressionNode node) => survey?.Find(node);
 	
@@ -353,11 +363,11 @@ public sealed partial class Resolver
 		});
 		
 		var tracked = local.Tracked;
-		if (expected is not null && !IsInvalid(value) && value.Type is not UntypedType &&
-		    GuidesType(local.Initializer, expected))
-			RecordUse(tracked.Local,
-				Wrap(local.Initializer is LambdaExpressionNode ? expected : value.Type, tracked.Lengths),
-				LocalUseKind.Read);
+		if (local.Initializer is LambdaExpressionNode && expected is FunctionType && !IsInvalid(value))
+			RecordUse(tracked.Local, Wrap(expected, tracked.Lengths), LocalUseKind.Read);
+		else if (expected is not null && !IsInvalid(value) && value.Type is not UntypedType &&
+		         GuidesType(local.Initializer, expected))
+			RecordUse(tracked.Local, Wrap(value.Type, tracked.Lengths), LocalUseKind.Read);
 		
 		survey!.Track(value, [tracked]);
 		return value;

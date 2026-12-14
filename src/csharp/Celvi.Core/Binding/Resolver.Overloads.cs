@@ -327,7 +327,8 @@ public sealed partial class Resolver
 		
 		if (target is PointerType { BaseType: var pointee })
 		{
-			if (pointee != NativeSymbols.Void && (open.Value is null || HaveSameShape(open.Value.Type, pointee)))
+			if (pointee != NativeSymbols.Void &&
+			    (open.Value is null || open.Lambda is not null || HaveSameShape(open.Value.Type, pointee)))
 				RecordPlaceUse(open, FindOpenConformer(open, pointee) ?? pointee);
 		}
 		else if (FindAddressedArray(open, target) is { } array)
@@ -366,6 +367,7 @@ public sealed partial class Resolver
 	private int MatchOpenPlace(OpenLocal open, TypeSymbol target) => open.Value switch
 	{
 		null => 0,
+		_ when open.Lambda is not null => CanResolveAs(open, target) ? 0 : int.MaxValue,
 		{ Type: ArrayType type } when type == target => 0,
 		{ Type: ArrayType } when target is ArrayType => CanResolveAs(open, target) ? 1 : int.MaxValue,
 		var value when !CouldBecome(value, target) => int.MaxValue,

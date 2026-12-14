@@ -1,0 +1,23 @@
+mod test
+
+plain: fun(f: fun[u8 -> u8]) -> u8 => f(1)
+look: fun(f: imm[fun[u8 -> u8]]) -> u8 => (*f)(1)
+apply[F: fun[u8 -> u8]]: fun(f: F) -> u8 => f(1)
+applyWide[F: fun[u16 -> u16]]: fun(f: F) -> u16 => f(1)
+
+main: fun -> i32
+{
+	val k: u8 = 1
+	val f = fun(x) => x + k
+	plain(f)
+	val g = fun(x) => x + k
+	look(@g)
+	val h = fun(x) => x
+	val i = h
+	apply(h)
+	applyWide(i)
+	val j = fun(x, y) => x
+	apply(j)
+	val unused = fun(x) => x
+	ret 0
+}

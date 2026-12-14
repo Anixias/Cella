@@ -27,7 +27,7 @@ public sealed partial class Resolver
 			? DeclareOpen(new(node, node.Binding, node.Source, CurrentResolutionContext) { IsCounter = true }, bounds)
 			: null;
 		
-		var type = settledTypes?.GetValueOrDefault(node) ??
+		var type = settledTypes?.GetValueOrDefault(node).Type ??
 		           (AnyInvalid(bounds[0], bounds[1]) ? NativeSymbols.Invalid : FindBoundType(bounds));
 		
 		if (type is not (InvalidType or IntegerStorageType))
@@ -75,7 +75,7 @@ public sealed partial class Resolver
 			? DeclareOpen(new(node, name, start, CurrentResolutionContext) { IsCounter = true }, [])
 			: null;
 		
-		var type = settledTypes?.GetValueOrDefault(node) ?? MaterializeAsDefault(VisitNode(start)).Type;
+		var type = settledTypes?.GetValueOrDefault(node).Type ?? MaterializeAsDefault(VisitNode(start)).Type;
 		var index = new LocalVariableSymbol(name, type, false) { IsLoopBinding = true };
 		if (open is not null)
 			survey!.Bind(index, open);

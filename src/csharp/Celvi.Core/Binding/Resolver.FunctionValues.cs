@@ -258,8 +258,8 @@ public sealed partial class Resolver
 			case TraitSymbol or TypeParameterSymbol { IsTrait: true }:
 				return RejectNamedValue(node, symbol, "Cannot use traits as values");
 			
-			case CapturedSymbol when node is VarExpressionNode variable:
-				return ResolveCapture(variable);
+			case CapturedSymbol captured when node is VarExpressionNode variable:
+				return ResolveCapture(variable, captured);
 			
 			case TypeSymbol:
 				return RejectNamedValue(node, symbol, "Cannot use types as values");

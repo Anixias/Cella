@@ -50,6 +50,12 @@ public sealed class PatternNode
 	
 	public bool IsInclusive => Operator?.Type == TokenType.OpDotDotEqual;
 	
+	public IEnumerable<Token> BoundNames => Elements
+		.Prepend(Binding)
+		.OfType<PatternNode>()
+		.SelectMany(static part => part.BoundNames)
+		.Concat(Kind == PatternKind.Binding ? [CaseName] : []);
+	
 	public static PatternNode CreateCase(IEnumerable<Token> typePath, Token caseName, IEnumerable<PatternNode> elements,
 		bool hasParentheses, SourceLocation sourceLocation) => new(PatternKind.Case, sourceLocation)
 	{

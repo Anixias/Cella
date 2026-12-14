@@ -1,0 +1,81 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Color: enum
+{
+	red
+	blue
+}
+
+Shape: enum
+{
+	dot
+	circle(radius: u8)
+}
+
+paint: fun(color: Color) -> i32 => match color
+{
+	red => 1
+	blue => 2
+}
+
+draw: fun(shape: Shape) -> i32 => match shape
+{
+	dot => 0
+	circle(val radius) => i32(radius)
+}
+
+sum: fun(row: array[u8, 2]) -> i32 => i32(row[0]) + i32(row[1])
+count: fun(row: array[Color, 2]) -> i32 => paint(row[0]) * 10 + paint(row[1])
+call: fun(f: fun[u8 -> u8]) -> i32 => i32(f(3))
+
+cases: fun(flag: bool) -> i32
+{
+	val first = blue
+	val second = match flag { true => first, else => red }
+	val third = match flag { true => second, else => match flag { true => red, else => second } }
+	ret paint(third)
+}
+
+payloads: fun(flag: bool) -> i32
+{
+	val small = circle(4)
+	val shape = match flag { true => small, else => circle(9) }
+	ret draw(shape)
+}
+
+rows: fun(flag: bool) -> i32
+{
+	val base = [1, 2]
+	val row = match flag { true => base, else => [30, 40] }
+	val colors = match flag { true => [red, blue], else => [blue, red] }
+	ret sum(row) * 100 + count(colors)
+}
+
+lambdas: fun(flag: bool) -> i32
+{
+	val double = fun(x) => x * 2
+	val f = match flag { true => double, else => fun(x) => x + 10 }
+	ret call(f)
+}
+
+boundNames: fun(shape: Shape) -> i32
+{
+	val blue = 7
+	val size = match shape { circle(val blue) => blue, dot => 1 }
+	ret i32(size) * 10 + i32(blue)
+}
+
+main: fun -> i32
+{
+	printf("%d %d\n", cases(true), cases(false))
+	printf("%d %d\n", payloads(true), payloads(false))
+	printf("%d %d\n", rows(true), rows(false))
+	printf("%d %d\n", lambdas(true), lambdas(false))
+	printf("%d %d\n", boundNames(circle(5)), boundNames(dot))
+	ret 0
+}

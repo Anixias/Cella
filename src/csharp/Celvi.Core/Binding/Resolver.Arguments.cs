@@ -42,13 +42,12 @@ public sealed partial class Resolver
 		
 		var checkpoint = OpenCheckpoint();
 		foreach (var i in deferred)
-			values[i] = nodes[i] is LambdaExpressionNode lambda
+			values[i] = FindLambda(nodes[i]) is { } lambda
 				? VisitLambdaArgument(lambda, i, shapes, values)
 				: VisitDeferred(nodes[i], i, shapes,
 				[
 					..shapes.Select(shape =>
-						ExpectedAt(shape, values, i) ?? ExpectArrayLiteral(shape, values, i, nodes[i]) ??
-						ExpectLocalLambda(shape, values, i, nodes[i]))
+						ExpectedAt(shape, values, i) ?? ExpectArrayLiteral(shape, values, i, nodes[i]))
 				]);
 		
 		var resolved = values.Select(static value => value!).ToArray();
@@ -77,7 +76,7 @@ public sealed partial class Resolver
 		Rollback(checkpoint);
 		foreach (var i in deferred)
 		{
-			resolved[i] = nodes[i] is LambdaExpressionNode lambda
+			resolved[i] = FindLambda(nodes[i]) is { } lambda
 				? VisitLambdaArgument(lambda, i, [shapes[shape]], resolved)
 				: VisitDeferred(nodes[i], i, [shapes[shape]], [hints[i]]);
 			
@@ -145,12 +144,13 @@ public sealed partial class Resolver
 			: null;
 	}
 	
-	private FunctionType? ExpectLocalLambda(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
-		IExpressionNode node) =>
-		node is VarExpressionNode name &&
-		FindOpenLocal(name) is { Initializer: LambdaExpressionNode lambda } open
-			? ExpectLambda(shape, values, index, ResolveIn(open.Context, () => ResolveAnnotations(lambda)))
-			: null;
+	private LambdaArgument? FindLambda(IExpressionNode node) => node switch
+	{
+		LambdaExpressionNode lambda => new(lambda, CurrentResolutionContext, null),
+		VarExpressionNode name when FindOpenLocal(name)?.Lambda is
+			{ Initializer: LambdaExpressionNode lambda, Context: var context } => new(lambda, context, name),
+		_ => null
+	};
 	
 	private List<(int Shape, TypeSymbol?[] Hints, int Cost)> FindRetries(ImmutableArray<IExpressionNode> nodes,
 		IReadOnlyList<CallShape> shapes, IResolvedExpressionNode[] values, List<int> deferred,
@@ -176,15 +176,15 @@ public sealed partial class Resolver
 			{
 				var trial = values.ToArray();
 				foreach (var i in deferred)
-					trial[i] = nodes[i] is LambdaExpressionNode lambda
+					trial[i] = FindLambda(nodes[i]) is { } lambda
 						? VisitLambdaArgument(lambda, i, [shapes[index]], trial, true, checksBodies)
 						: VisitDeferred(nodes[i], i, [shapes[index]], [hints[i]]);
 				
 				return AnyInvalid(trial) || checkpoint.HasErrors || !accepts(index, trial)
 					? null
 					: deferred
-						.Select(i => nodes[i] is LambdaExpressionNode
-							? FindLambdaDistance(nodes[i], trial, shapes[index], i) ?? 0
+						.Select(i => FindLambda(nodes[i]) is { } lambda
+							? FindLambdaDistance(lambda, trial, shapes[index], i) ?? 0
 							: FindCaseDistance(nodes[i], values[i], trial[i], shapes[index], i) ??
 							  LiteralDistance(values[i].Type, trial[i].Type))
 						.Aggregate(0, AddCosts);
@@ -219,15 +219,17 @@ public sealed partial class Resolver
 		return IsInvalid(natural) ? null : LiteralDistance(natural.Type, enumType);
 	}
 	
-	private int? FindLambdaDistance(IExpressionNode node, IResolvedExpressionNode[] trial, CallShape shape,
+	private int? FindLambdaDistance(LambdaArgument lambda, IResolvedExpressionNode[] trial, CallShape shape,
 		int index)
 	{
-		if (node is not LambdaExpressionNode { ExpressionBody: not null, ReturnType: null } lambda ||
+		if (lambda.Syntax is not { ExpressionBody: not null, ReturnType: null } ||
 		    ExpectLambda(shape, trial, index, ResolveAnnotations(lambda)) is not { } target)
 			return null;
 		
 		var checkpoint = OpenCheckpoint();
-		var natural = ResolveLambda(lambda, target, false, true, shape.Open).Type;
+		var natural = ResolveIn(lambda.Context, () =>
+			ResolveLambda(lambda.Syntax, target, false, true, shape.Open)).Type;
+		
 		var hasErrors = checkpoint.HasErrors;
 		Rollback(checkpoint);
 		return !hasErrors && natural is FunctionGroupType { Functions: [var function] }
@@ -272,7 +274,7 @@ public sealed partial class Resolver
 		{
 			var hints = new TypeSymbol?[values.Length];
 			foreach (var i in deferred)
-				hints[i] = ExpectedAt(shape, settled, i, choice) ?? (nodes[i] is LambdaExpressionNode lambda
+				hints[i] = ExpectedAt(shape, settled, i, choice) ?? (FindLambda(nodes[i]) is { } lambda
 					? ExpectLambda(shape, settled, i, ResolveAnnotations(lambda))
 					: null);
 			
@@ -312,15 +314,16 @@ public sealed partial class Resolver
 		.Where(static entry => entry.Type is not null)
 		.ToDictionary(static entry => entry.Parameter, static entry => entry.Type!);
 	
-	private IResolvedExpressionNode VisitLambdaArgument(LambdaExpressionNode node, int index,
+	private IResolvedExpressionNode VisitLambdaArgument(LambdaArgument lambda, int index,
 		IReadOnlyList<CallShape> shapes, IReadOnlyList<IResolvedExpressionNode?> values, bool isTrial = false,
 		bool checksBody = false)
 	{
+		var node = lambda.Syntax;
 		var settled = values.Select((value, i) => i == index ? null : value).ToList();
-		var annotations = ResolveAnnotations(node);
+		var annotations = ResolveAnnotations(lambda);
 		if (annotations.Types.Any(static type => type is InvalidType) || annotations.ReturnType is InvalidType)
 		{
-			if (!isTrial)
+			if (!isTrial && lambda.Name is null)
 				ReportAnnotations(node);
 			
 			return new ResolvedInvalidExpressionNode(node);
@@ -336,13 +339,30 @@ public sealed partial class Resolver
 		
 		if (expected.Count == 0 && shapes.Any(shape => index < shape.Parameters.Count &&
 		                                               shape.Parameters[index] is InvalidType))
-			return ResolveLambda(node, NativeSymbols.Invalid, !isTrial || checksBody);
+			return ResolveFor(NativeSymbols.Invalid, []);
 		
 		var fitting = expected.Where(entry => Fits(annotations, entry.Type, entry.Open)).ToList();
 		var target = fitting is [var single] ? single : expected is [var only] ? only : null;
 		return target is null && expected.Count > 1
 			? new ResolvedFunctionGroupExpressionNode(new FunctionGroupType("fun", [], "fun"), node)
-			: ResolveLambda(node, target?.Type, !isTrial || checksBody, open: target?.Open ?? []);
+			: ResolveFor(target?.Type, target?.Open ?? []);
+		
+		IResolvedExpressionNode ResolveFor(TypeSymbol? type, ImmutableArray<TypeParameterSymbol> open) =>
+			lambda.Name is { } name && (!isTrial || checksBody)
+				? VisitLambdaName(name, lambda, type, open, ParameterTypesAt(shapes, index))
+				: ResolveIn(lambda.Context, () => ResolveLambda(node, type, !isTrial || checksBody, open: open));
+	}
+	
+	private IResolvedExpressionNode VisitLambdaName(VarExpressionNode name, LambdaArgument lambda, TypeSymbol? type,
+		ImmutableArray<TypeParameterSymbol> open, IEnumerable<TypeSymbol> parameterTypes)
+	{
+		if (type is null || IsKnown(type, open))
+			return VisitArgument(name, parameterTypes, type);
+		
+		var inferred = ResolveIn(lambda.Context, () => ResolveLambda(lambda.Syntax, type, false, open: open));
+		return inferred is ResolvedFunctionGroupExpressionNode { Group.Functions: [var function] }
+			? VisitArgument(name, parameterTypes, GetNaturalType(function))
+			: inferred;
 	}
 	
 	private FunctionType? ExpectLambda(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
@@ -376,6 +396,9 @@ public sealed partial class Resolver
 				.Select(trait => shape.Outer.GetValueOrDefault(trait))
 				.OfType<FunctionType>()
 				.FirstOrDefault();
+	
+	private LambdaAnnotations ResolveAnnotations(LambdaArgument lambda) =>
+		ResolveIn(lambda.Context, () => ResolveAnnotations(lambda.Syntax));
 	
 	private LambdaAnnotations ResolveAnnotations(LambdaExpressionNode node)
 	{
@@ -534,6 +557,9 @@ public sealed partial class Resolver
 				MaterializationMode.Overload).Cost)
 			.All(static cost => cost != int.MaxValue);
 	}
+	
+	private IResolvedExpressionNode VisitExpected(IExpressionNode node, Expectation expectation) =>
+		expectation is { IsHint: true, Type: { } hint } ? VisitHinted(node, hint) : VisitNode(node, expectation.Type);
 	
 	private IResolvedExpressionNode VisitHinted(IExpressionNode node, TypeSymbol hint)
 	{

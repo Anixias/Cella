@@ -1,0 +1,74 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+apply[F: fun[u8 -> u8]]: fun(f: F) -> i32 => i32(f(1))
+map[T, R, F: fun[T -> R]]: fun(x: T, f: F) -> R => f(x)
+pick[F: fun[u8 -> u8]]: fun(f: F) -> i32 => i32(f(2))
+pick[F: fun[u8, u8 -> u8]]: fun(f: F) -> i32 => i32(f(3, 4))
+plain: fun(f: fun[u8 -> u8]) -> i32 => i32(f(5))
+look: fun(f: imm[fun[u8 -> u8]]) -> i32 => i32((*f)(6))
+
+captures: fun(k: u8) -> i32
+{
+	val f = fun(x) => x + k
+	ret apply(f)
+}
+
+aliases: fun(k: u8) -> i32
+{
+	val f = fun(x) => x + k
+	val g = f
+	val h = g
+	ret apply(h) + apply(f)
+}
+
+results: fun(k: u16) -> i32
+{
+	val wide = fun(x) => i32(x) * 100000
+	val isSmall = fun(x) => x < 10
+	ret map(k, wide) + (match map(k, isSmall) { true => 1, else => 0 })
+}
+
+overloads: fun(k: u8) -> i32
+{
+	val one = fun(x) => x + k
+	val two = fun(x, y) => x * y + k
+	ret pick(one) * 100 + pick(two)
+}
+
+nested: fun(k: u8) -> i32
+{
+	val f = fun(x) { ret x * k }
+	val row = [1, 2]
+	val run = fun -> i32 => apply(f) + first(row)
+	ret run()
+}
+
+first: fun(row: array[u8, 2]) -> i32 => i32(row[1])
+
+pointers: fun -> i32
+{
+	val f = fun(x) => x + 1
+	val p = @f
+	ret look(p) * 100 + apply(f) * 10 + plain(f)
+}
+
+replaced: fun -> i32
+{
+	var f = fun(x) => x + 1
+	val before = apply(f)
+	f = fun(x) => x * 9
+	ret before * 10 + apply(f)
+}
+
+main: fun -> i32
+{
+	printf("%d %d %d\n", captures(10), aliases(20), results(3))
+	printf("%d %d\n", overloads(7), nested(5))
+	printf("%d %d\n", pointers(), replaced())
+	ret 0
+}

@@ -1,0 +1,31 @@
+Error at undecided_lambda_locals.ce:12:8
+11 │ val f = fun(x) => x + k
+12 │ plain(f)
+           ^ Cannot convert a lambda with captures to 'fun[u8 -> u8]'
+
+Error at undecided_lambda_locals.ce:13:10
+12 │ plain(f)
+13 │ val g = fun(x) => x + k
+             ╘═════════════╛ Cannot convert a lambda with captures to 'fun[u8 -> u8]'
+
+Error at undecided_lambda_locals.ce:15:6
+14 │ look(@g)
+15 │ val h = fun(x) => x
+         ^ Cannot infer the type of 'h' from 'fun[u8 -> u8]' and 'fun[u16 -> u16]'
+
+Error at undecided_lambda_locals.ce:16:6
+15 │ val h = fun(x) => x
+16 │ val i = h
+         ^ Cannot infer the type of 'i' from 'fun[u8 -> u8]' and 'fun[u16 -> u16]'
+
+Error at undecided_lambda_locals.ce:19:10
+18 │ applyWide(i)
+19 │ val j = fun(x, y) => x
+             ╘════════════╛ 'fun[u8 -> u8]' takes one parameter
+
+Error at undecided_lambda_locals.ce:21:19
+20 │ apply(j)
+21 │ val unused = fun(x) => x
+                      ^ Cannot infer the type of 'x'
+
+[compilation failed]

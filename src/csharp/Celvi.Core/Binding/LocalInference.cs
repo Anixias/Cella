@@ -26,6 +26,8 @@ public sealed class OpenLocal
 	public bool NeedsTarget { get; init; }
 	public bool IsCounter { get; init; }
 	public OpenLocal? Owner { get; init; }
+	public OpenLocal? Source { get; init; }
+	public OpenLocal? Lambda => Initializer is LambdaExpressionNode ? this : Source?.Lambda;
 	public ImmutableArray<BigInteger> Lengths { get; init; } = [];
 	public Dictionary<Expectation, Resolution> Reads { get; } = [];
 	public TrackedLocal Tracked => new(Owner ?? this, Lengths);
@@ -54,7 +56,7 @@ public readonly record struct LocalUse(OpenLocal Local, LocalUseKind Kind, TypeS
 
 public readonly record struct LocalSettlement
 (
-	IReadOnlyDictionary<ISyntaxNode, TypeSymbol> Types,
+	IReadOnlyDictionary<ISyntaxNode, Expectation> Types,
 	IReadOnlyList<(OpenLocal Local, ImmutableArray<TypeSymbol> Types)> Conflicts
 );
 
@@ -137,7 +139,7 @@ public sealed class LocalSurvey
 		foreach (var use in _uses.Where(static use => use.Kind == LocalUseKind.Link))
 			parents[FindRoot(parents, use.Local)] = FindRoot(parents, use.Other!);
 		
-		var types = new Dictionary<ISyntaxNode, TypeSymbol>();
+		var types = new Dictionary<ISyntaxNode, Expectation>();
 		var conflicts = new List<(OpenLocal, ImmutableArray<TypeSymbol>)>();
 		var uses = _uses
 			.Where(use => parents.ContainsKey(use.Local))
@@ -158,7 +160,9 @@ public sealed class LocalSurvey
 			
 			foreach (var member in group)
 			{
-				types[member.Declaration] = choice ?? NativeSymbols.Invalid;
+				types[member.Declaration] = new(choice ?? NativeSymbols.Invalid,
+					member.Lambda is not null && writes.Count == 0);
+				
 				if (!conflicting.IsDefault)
 					conflicts.Add((member, conflicting));
 			}

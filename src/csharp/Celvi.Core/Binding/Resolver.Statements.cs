@@ -205,12 +205,11 @@ public sealed partial class Resolver
 	
 	public IResolvedStatementNode Visit(VarStatementNode node)
 	{
-		TypeSymbol? type;
-		if (node.Type is { } specifiedType)
-			type = CurrentResolutionContext.ResolveType(specifiedType);
-		else
-			type = settledTypes?.GetValueOrDefault(node);
+		var expectation = node.Type is { } specifiedType
+			? new(CurrentResolutionContext.ResolveType(specifiedType), false)
+			: settledTypes?.GetValueOrDefault(node) ?? default;
 		
+		var type = expectation.IsHint ? null : expectation.Type;
 		OpenLocal? open = null;
 		IResolvedExpressionNode? initializer;
 		if (node.ExpressionNode is not { } initializerNode)
@@ -226,7 +225,7 @@ public sealed partial class Resolver
 		}
 		else
 		{
-			var value = VisitNode(initializerNode, null);
+			var value = VisitExpected(initializerNode, expectation);
 			open = DeclareIfOpen(node, node.Identifier, initializerNode, value);
 			
 			initializer = MaterializeAsDefault(value);

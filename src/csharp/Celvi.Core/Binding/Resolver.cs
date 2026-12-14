@@ -74,13 +74,12 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private readonly HashSet<Diagnostic> _inferenceFailures = new(ReferenceEqualityComparer.Instance);
 	private readonly List<ResolvedFunctionNode> _lambdas = [];
 	private readonly HashSet<IExpressionNode> _resolvingFallbacks = [];
-	private readonly List<LambdaFrame> _lambdaFrames = [];
 	private IExpressionNode? storeTarget;
 	private List<Action>? journal;
 	private int openCheckpoints;
 	private int lambdaCount;
 	private LocalSurvey? survey;
-	private IReadOnlyDictionary<ISyntaxNode, TypeSymbol>? settledTypes;
+	private IReadOnlyDictionary<ISyntaxNode, Expectation>? settledTypes;
 	private LocalSurvey? settledSurvey;
 	private IExpressionNode? placeTarget;
 	private ResolutionContext CurrentResolutionContext => _resolutionContexts.Peek();
@@ -457,6 +456,13 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 			new Dictionary<TypeParameterSymbol, TypeSymbol>();
 	}
 	
+	private readonly record struct LambdaArgument
+	(
+		LambdaExpressionNode Syntax,
+		ResolutionContext Context,
+		VarExpressionNode? Name
+	);
+	
 	private sealed record LambdaAnnotations
 	(
 		ImmutableArray<TypeSymbol?> Types,
@@ -469,6 +475,12 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public IStatementNode? Holder { get; } = holder;
 		public Dictionary<string, LocalVariableSymbol> Bindings { get; } = [];
 		public List<(LocalVariableSymbol Binding, VarExpressionNode Use)> Captures { get; } = [];
+	}
+	
+	private sealed class CapturedSymbol(string name, LambdaFrame frame) : Symbol(name)
+	{
+		public LambdaFrame Frame { get; } = frame;
+		public Symbol? Outer => Frame.Outer.ResolveNear(Name);
 	}
 	
 	private readonly record struct Redirection

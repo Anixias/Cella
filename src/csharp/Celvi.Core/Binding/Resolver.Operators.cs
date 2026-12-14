@@ -22,7 +22,7 @@ public sealed partial class Resolver
 		if (op.Type == TokenType.OpAt)
 			placeTarget = node.Operand;
 		
-		var operand = VisitNode(node.Operand, settledTypes?.GetValueOrDefault(node));
+		var operand = VisitExpected(node.Operand, settledTypes?.GetValueOrDefault(node) ?? default);
 		placeTarget = outerTarget;
 		var consumed = isLiteral && _unaryOpJobs.Pop().Consumed;
 		
@@ -31,7 +31,7 @@ public sealed partial class Resolver
 				? new ResolvedLiteralExpressionNode(literal.Type, literal.Value, node)
 				: operand;
 		
-		if (IsInvalid(operand) && (op.Type != TokenType.OpAt || !IsUndecidedCase(node.Operand, operand)))
+		if (IsInvalid(operand) && (op.Type != TokenType.OpAt || !IsUndecided(node.Operand, operand)))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		if (operand.Type is NeverType && op.Type != TokenType.OpAt)

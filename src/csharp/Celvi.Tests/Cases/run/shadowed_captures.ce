@@ -1,0 +1,40 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+byte: fun(x: u8) -> i32 => i32(x)
+size: fun(text: str) -> i32 => 4
+
+laterName: fun -> i32
+{
+	val a = 1
+	val outer = fun -> i32
+	{
+		val b = a + a
+		val a = "text"
+		val inner = fun -> i32 => byte(b) * 10 + size(a)
+		ret inner()
+	}
+	ret outer()
+}
+
+sameName: fun -> i32
+{
+	val a = 3
+	val outer = fun -> i32
+	{
+		val a = a
+		val inner = fun -> i32 => byte(a)
+		ret inner()
+	}
+	ret outer()
+}
+
+main: fun -> i32
+{
+	printf("%d %d\n", laterName(), sameName())
+	ret 0
+}

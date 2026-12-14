@@ -943,8 +943,6 @@ public sealed class NativeFStrPartNode(FStrPart part) : IDeclarationNode
 	public SourceLocation SourceLocation => SourceLocation.None;
 }
 
-public sealed class CapturedSymbol(string name) : Symbol(name);
-
 public sealed class AmbiguousSymbol(string name, IEnumerable<Symbol> candidates) : Symbol(name)
 {
 	public ImmutableArray<Symbol> Candidates { get; } = candidates.ToImmutableArray();
