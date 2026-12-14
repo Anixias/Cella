@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
-using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -27,7 +26,8 @@ public sealed class SemanticModel
 	private static readonly StringComparer _pathComparer =
 		OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 	
-	private readonly OrderedDictionary<string, List<SymbolReference>> _references = new(_pathComparer);
+	private readonly string _path;
+	private readonly List<SymbolReference> _references = [];
 	private readonly Dictionary<Type, PropertyInfo[]> _children = [];
 	private readonly Func<FunctionSymbol, FunctionInfo?>? _functions;
 	private readonly Func<GlobalSymbol, GlobalInfo?>? _globals;
@@ -42,7 +42,7 @@ public sealed class SemanticModel
 	private readonly Dictionary<IExpressionNode, AccessExpressionNode> _accesses =
 		new(ReferenceEqualityComparer.Instance);
 	
-	public SemanticModel(IEnumerable<ResolvedFileNode> files, IEnumerable<(Token Name, Symbol Symbol)> names,
+	public SemanticModel(string path, ResolvedFileNode? file, IEnumerable<(Token Name, Symbol Symbol)> names,
 		Func<FunctionSymbol, FunctionInfo?>? functions = null,
 		Func<GlobalSymbol, GlobalInfo?>? globals = null,
 		Func<TypeConstantUse, (GlobalSymbol Declared, Constant? Value)?>? typeConstants = null,
@@ -51,6 +51,7 @@ public sealed class SemanticModel
 		Func<FunctionSymbol, Constant?>? foldedFunctions = null,
 		IEnumerable<IResolvedExpressionNode>? signatureExpressions = null)
 	{
+		_path = path;
 		_imports = imports;
 		_foldedFunctions = foldedFunctions;
 		_functions = functions;
@@ -59,7 +60,7 @@ public sealed class SemanticModel
 		_caseValues = caseValues;
 		_usages = new(IndexUsages);
 		_types = new(IndexTypes);
-		foreach (var file in files)
+		if (file is not null)
 			Walk(file);
 		
 		WalkSignatureExpressions(signatureExpressions ?? []);
@@ -82,33 +83,27 @@ public sealed class SemanticModel
 				symbols.Skip(1));
 		
 		var declared = new Dictionary<Symbol, string>(ReferenceEqualityComparer.Instance);
-		foreach (var reference in _references.Values.SelectMany(static references => references))
+		foreach (var reference in _references)
 		{
 			if (reference.Symbol is LocalVariableSymbol or ParameterSymbol &&
 			    reference.Declaration == reference.Location)
 				declared.TryAdd(reference.Symbol, reference.Description);
 		}
 		
-		foreach (var references in _references.Values)
+		for (var i = 0; i < _references.Count; i++)
 		{
-			for (var i = 0; i < references.Count; i++)
-			{
-				if (references[i].Symbol is TypeParameterSymbol { Definition: { } definition })
-					references[i] = references[i] with { Declaration = definition.SourceLocation };
-				else if (declared.TryGetValue(references[i].Symbol, out var description))
-					references[i] = references[i] with { Description = description };
-			}
+			if (_references[i].Symbol is TypeParameterSymbol { Definition: { } definition })
+				_references[i] = _references[i] with { Declaration = definition.SourceLocation };
+			else if (declared.TryGetValue(_references[i].Symbol, out var description))
+				_references[i] = _references[i] with { Description = description };
 		}
 	}
 	
-	public SymbolReference? Find(string path, int offset)
+	public SymbolReference? Find(int offset)
 	{
-		if (!_references.TryGetValue(path, out var references))
-			return null;
-		
 		SymbolReference? best = null;
 		var bestContains = false;
-		foreach (var reference in references)
+		foreach (var reference in _references)
 		{
 			var range = reference.Location.Range;
 			if (offset < range.Start || offset > range.End)
@@ -133,11 +128,7 @@ public sealed class SemanticModel
 			: imports.SourcesOf(symbol);
 	}
 	
-	public IReadOnlyList<SymbolReference> GetReferences(string path) =>
-		_references.TryGetValue(path, out var references) ? references : [];
-	
-	public IEnumerable<SymbolReference> GetReferences() =>
-		_references.Values.SelectMany(static references => references);
+	public IReadOnlyList<SymbolReference> References => _references;
 	
 	public IReadOnlyList<SourceLocation> InactiveCalls => _inactiveCalls;
 	
@@ -152,7 +143,7 @@ public sealed class SemanticModel
 	private Dictionary<string, SymbolReference> IndexTypes()
 	{
 		var types = new Dictionary<string, SymbolReference>();
-		foreach (var reference in GetReferences())
+		foreach (var reference in _references)
 		{
 			if (reference.Symbol is NamedTypeSymbol or TraitSymbol or TraitType or TypeParameterSymbol)
 				types.TryAdd(reference.Location.GetText().ToString(), reference);
@@ -164,7 +155,7 @@ public sealed class SemanticModel
 	private Dictionary<string, Dictionary<TextRange, List<SymbolReference>>> IndexUsages()
 	{
 		var usages = new Dictionary<string, Dictionary<TextRange, List<SymbolReference>>>(_pathComparer);
-		foreach (var reference in GetReferences())
+		foreach (var reference in _references)
 		{
 			if (reference.Declaration is not { } declaration)
 				continue;
@@ -206,15 +197,11 @@ public sealed class SemanticModel
 	
 	private void Add(SourceLocation location, Symbol symbol, string description, IEnumerable<Symbol>? overloads = null)
 	{
-		var path = location.Source.FilePath;
-		if (path.Length == 0 || !location.Range.IsValid ||
+		if (location.Source.FilePath != _path || !location.Range.IsValid ||
 		    symbol is InvalidType or LocalVariableSymbol { IsSynthesized: true })
 			return;
 		
-		if (!_references.TryGetValue(path, out var references))
-			_references[path] = references = [];
-		
-		references.Add(new(location, symbol, description)
+		_references.Add(new(location, symbol, description)
 		{
 			OverloadDeclarations =
 			[
@@ -232,25 +219,14 @@ public sealed class SemanticModel
 	
 	private void WalkSignatureExpressions(IEnumerable<IResolvedExpressionNode> expressions)
 	{
-		var known = _references.Values.SelectMany(static references => references)
-			.Select(static reference => reference.Location)
-			.ToHashSet();
-		
-		var counts = _references.ToDictionary(static entry => entry.Key, static entry => entry.Value.Count);
+		var known = _references.Select(static reference => reference.Location).ToHashSet();
+		var start = _references.Count;
 		foreach (var expression in expressions)
 			Walk(expression);
 		
-		foreach (var (path, references) in _references)
-		{
-			var start = counts.GetValueOrDefault(path);
-			var added = references.Skip(start)
-				.Where(reference => !known.Contains(reference.Location))
-				.FirstOfEach(static reference => reference.Location)
-				.ToList();
-			
-			references.RemoveRange(start, references.Count - start);
-			references.AddRange(added);
-		}
+		var added = _references.Skip(start).Where(reference => known.Add(reference.Location)).ToList();
+		_references.RemoveRange(start, _references.Count - start);
+		_references.AddRange(added);
 	}
 	
 	private void Walk(object root)

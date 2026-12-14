@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Celvi.Compiler;
 using Celvi.Compiler.Building;
-using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.CodeGen;
@@ -14,7 +13,7 @@ using Celvi.Diagnostics;
 
 namespace Celvi.LanguageServer;
 
-public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
+public sealed class Workspace(Func<JsonObject, Task> notify)
 {
 	private const int ErrorMessage = 1;
 	private const int InfoMessage = 3;
@@ -55,8 +54,11 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	private Task warming = Task.CompletedTask;
 	private string? probedProject;
 	private Dictionary<string, string> checkedTexts = new(Protocol.PathComparer);
-	private TaskCompletionSource checkCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+	private readonly Dictionary<string, (string Text, FileModel File)> _resolvedFiles = new(Protocol.PathComparer);
+	private TaskCompletionSource progressed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	private bool hasChecked;
+	private CancellationTokenSource outdated = new();
+	private string? editedPath;
 	private int projectGeneration;
 	private bool refreshesTokens;
 	private int refreshCount;
@@ -95,6 +97,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		{
 			_documents[path] = (uri, text, version);
 			_publishedDiagnostics.Remove(path);
+			editedPath = path;
 			hasRoots = _roots.Count > 0;
 		}
 		
@@ -123,7 +126,10 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	public void Change(string uri, string text, int? version)
 	{
 		lock (_lock)
-			_documents[Protocol.ToPath(uri)] = (uri, text, version);
+		{
+			editedPath = Protocol.ToPath(uri);
+			_documents[editedPath] = (uri, text, version);
+		}
 		
 		RequestCheck();
 	}
@@ -139,7 +145,11 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		RequestCheck();
 	}
 	
-	public void RequestCheck() => _changes.Release();
+	public void RequestCheck()
+	{
+		Interlocked.Exchange(ref outdated, new()).Cancel();
+		_changes.Release();
+	}
 	
 	public void ForgetProjects() => Interlocked.Increment(ref projectGeneration);
 	
@@ -185,38 +195,47 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		RequestCheck();
 	}
 	
-	public async Task<SymbolReference?> FindAsync(string uri, int line, int character, CancellationToken ct) =>
-		(await FindInModelAsync(uri, line, character, ct))?.Reference;
+	public async Task<SymbolReference?> FindAsync(string uri, int line, int character, CancellationToken ct)
+	{
+		var path = Protocol.ToPath(uri);
+		var (files, text) = await GetModelsAsync(path, ct);
+		return Find(path, files, text ?? TextAt(path), line, character);
+	}
 	
-	public async Task<(SymbolReference Reference, SemanticModel Model)?> FindInModelAsync(string uri, int line,
-		int character, CancellationToken ct)
+	public async Task<(SymbolReference Reference, ImmutableArray<FileModel> Models)?> FindInProjectAsync(string uri,
+		int line, int character, CancellationToken ct)
 	{
 		var path = Protocol.ToPath(uri);
 		var (projects, text) = await GetCheckedProjectsAsync(path, ct);
-		text ??= File.Exists(path) ? await File.ReadAllTextAsync(path, ct) : null;
-		if (text is null)
-			return null;
-		
-		var offset = Protocol.ToOffset(text, line, character);
-		foreach (var model in ModelsOf(path, projects))
+		text ??= TextAt(path);
+		foreach (var project in projects)
 		{
-			if (model.Find(path, offset) is { } reference)
-				return (reference, model);
+			if (Find(path, project.Models, text, line, character) is { } reference)
+				return (reference, project.Models);
 		}
 		
 		return null;
 	}
 	
+	private static SymbolReference? Find(string path, IEnumerable<FileModel> files, string? text, int line,
+		int character)
+	{
+		if (text is null)
+			return null;
+		
+		var offset = Protocol.ToOffset(text, line, character);
+		return ModelsOf(path, files)
+			.Select(file => file.Model.Find(offset))
+			.FirstOrDefault(static reference => reference is not null);
+	}
+	
 	public async Task<(IReadOnlyList<SymbolReference> References, ImmutableArray<Token> Keywords)> GetTokensAsync(
 		string uri, CancellationToken ct)
 	{
-		var path = Protocol.ToPath(uri);
-		var projects = (await GetCheckedProjectsAsync(path, ct)).Projects;
-		var references = ModelsOf(path, projects)
-			.Select(model => model.GetReferences(path))
-			.FirstOrDefault(static references => references.Count > 0) ?? [];
-		
-		return (references, FindFile(projects, path)?.Syntax is FileNode file ? file.ContextualKeywords : []);
+		var (files, _) = await GetModelsAsync(Protocol.ToPath(uri), ct);
+		return (files.Select(static file => file.Model.References)
+				.FirstOrDefault(static references => references.Count > 0) ?? [],
+			files.FirstOrDefault()?.Syntax?.ContextualKeywords ?? []);
 	}
 	
 	public async Task<(IReadOnlyList<Diagnostic> Diagnostics, ResolvedFileNode? File, ProjectCheck? Project,
@@ -255,39 +274,50 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		];
 	}
 	
-	private async Task<(ProjectCheck[] Projects, string? Text)> GetCheckedProjectsAsync(string path,
-		CancellationToken ct)
+	private async Task<(FileModel[] Files, string? Text)> GetModelsAsync(string path, CancellationToken ct) =>
+		await WaitForAsync(path, text =>
+			text is not null && _resolvedFiles.TryGetValue(path, out var resolved) && resolved.Text == text
+				? [resolved.File]
+				: FindCheckedProjects(path, text) is { } projects
+					? ModelsOf(path, projects.SelectMany(static project => project.Models)).ToArray()
+					: null, ct);
+	
+	private Task<(ProjectCheck[] Projects, string? Text)> GetCheckedProjectsAsync(string path, CancellationToken ct) =>
+		WaitForAsync(path, text => FindCheckedProjects(path, text), ct);
+	
+	private ProjectCheck[]? FindCheckedProjects(string path, string? text) => hasChecked &&
+	                                                                          (text is null ||
+	                                                                           checkedTexts.TryGetValue(path,
+		                                                                           out var checkedText) &&
+	                                                                           checkedText == text)
+		? [.._results.Values.SelectMany(static result => result.Projects)]
+		: null;
+	
+	private async Task<(T Result, string? Text)> WaitForAsync<T>(string path, Func<string?, T?> find,
+		CancellationToken ct) where T : class
 	{
+		using var stopping = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, ct);
 		while (true)
 		{
-			Task completed;
-			ProjectCheck[] projects;
-			string? text;
-			bool isCurrent;
+			Task progress;
 			lock (_lock)
 			{
-				completed = checkCompleted.Task;
-				projects = [.._results.Values.SelectMany(static result => result.Projects)];
-				text = _documents.TryGetValue(path, out var document) ? document.Text : null;
-				isCurrent = hasChecked && (text is null ||
-				                           checkedTexts.TryGetValue(path, out var checkedText) && checkedText == text);
+				var text = _documents.TryGetValue(path, out var document) ? document.Text : null;
+				if (find(text) is { } found)
+					return (found, text);
+				
+				progress = progressed.Task;
 			}
 			
-			if (!isCurrent)
-			{
-				using var stopping = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token, ct);
-				await completed.WaitAsync(stopping.Token);
-				continue;
-			}
-			
-			return (projects, text);
+			await progress.WaitAsync(stopping.Token);
 		}
 	}
 	
 	public async Task<SymbolReference?> FindRenameableAsync(string uri, int line, int character,
 		CancellationToken ct)
 	{
-		if (await FindAsync(uri, line, character, ct) is not { Declaration: { } declaration } reference ||
+		if (await FindInProjectAsync(uri, line, character, ct) is not
+			    ({ Declaration: { } declaration } reference, _) ||
 		    reference.Symbol is ModulePathSymbol || !IsName(reference.Location.GetText().ToString()))
 			return null;
 		
@@ -303,7 +333,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	public async Task<IReadOnlyList<SourceLocation>> FindUsagesAsync(string uri, int line, int character,
 		bool includeDeclaration, CancellationToken ct)
 	{
-		if ((await FindAsync(uri, line, character, ct))?.Declaration is not { } declaration)
+		if (await FindInProjectAsync(uri, line, character, ct) is not ({ Declaration: { } declaration }, _))
 			return [];
 		
 		ProjectCheck[] projects;
@@ -312,9 +342,9 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		
 		var seen = new Dictionary<string, HashSet<TextRange>>(Protocol.PathComparer);
 		var usages = new List<SourceLocation>();
-		foreach (var model in projects.Select(static project => project.Model?.Value).OfType<SemanticModel>())
+		foreach (var file in projects.SelectMany(static project => project.Models))
 		{
-			foreach (var reference in model.GetUsages(declaration))
+			foreach (var reference in file.Model.GetUsages(declaration))
 			{
 				if (!includeDeclaration && IsSameLocation(reference.Location, declaration))
 					continue;
@@ -342,11 +372,8 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		.SelectMany(static project => project.Files)
 		.FirstOrDefault(file => Protocol.PathComparer.Equals(file.Symbol.FullPath, path));
 	
-	private static IEnumerable<SemanticModel> ModelsOf(string path, IEnumerable<ProjectCheck> projects) => projects
-		.Where(project => CelviProject.IsProjectFile(path) ||
-		                  project.Files.Any(file => Protocol.PathComparer.Equals(file.Symbol.FullPath, path)))
-		.Select(static project => project.Model?.Value)
-		.OfType<SemanticModel>();
+	private static IEnumerable<FileModel> ModelsOf(string path, IEnumerable<FileModel> files) =>
+		files.Where(file => Protocol.PathComparer.Equals(file.Path, path));
 	
 	public string UriOf(string path)
 	{
@@ -412,15 +439,20 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 			while (true)
 			{
 				await _changes.WaitAsync(ct);
-				while (debounce > TimeSpan.Zero && await _changes.WaitAsync(debounce, ct))
-				{
-				}
-				
 				while (_changes.Wait(0))
 				{
 				}
 				
-				await CheckAllAsync(ct);
+				using var stopping =
+					CancellationTokenSource.CreateLinkedTokenSource(ct, Volatile.Read(ref outdated).Token);
+				
+				try
+				{
+					await CheckAllAsync(stopping.Token);
+				}
+				catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+				{
+				}
 			}
 		}
 		catch (OperationCanceledException)
@@ -433,8 +465,10 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		string[] roots;
 		Dictionary<string, string> unsaved;
 		Dictionary<string, (string Uri, int? Version)> opened;
+		string? edited;
 		lock (_lock)
 		{
+			edited = editedPath;
 			roots = [.._roots];
 			unsaved = _documents.ToDictionary(static pair => pair.Key, static pair => pair.Value.Text,
 				Protocol.PathComparer);
@@ -449,10 +483,11 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 				FindOwningProjects(path).Select(project => (Root: FindRoot(roots, path), Project: project)))
 			.ToLookup(static entry => entry.Root, static entry => entry.Project);
 		
+		var editedFile = edited is null ? null : new EditedFile(edited, KeepResolved);
 		foreach (var root in roots)
 		{
-			if (await RunAsync(root, builder => builder.BuildAsync(root, unsaved, ct, openProjects[root]), ct) is not
-			    { } result)
+			if (await RunAsync(root, builder => builder.BuildAsync(root, unsaved, ct, openProjects[root], editedFile),
+				    ct) is not { } result)
 				continue;
 			
 			lock (_lock)
@@ -461,19 +496,34 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 			await PublishAsync(root, result, opened);
 		}
 		
-		TaskCompletionSource completed;
 		lock (_lock)
 		{
 			checkedTexts = unsaved;
 			hasChecked = true;
-			completed = checkCompleted;
-			checkCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			_resolvedFiles.Clear();
 		}
 		
-		completed.SetResult();
+		ReportProgress();
 		if (refreshesTokens)
 			await notify(Protocol.Request($"refresh-{++refreshCount}", "workspace/semanticTokens/refresh"));
+		
+		return;
+		
+		void KeepResolved(FileModel file)
+		{
+			if (!unsaved.TryGetValue(file.Path, out var text))
+				return;
+			
+			lock (_lock)
+				_resolvedFiles[file.Path] = (text, file);
+			
+			ReportProgress();
+		}
 	}
+	
+	private void ReportProgress() => Interlocked
+		.Exchange(ref progressed, new(TaskCreationOptions.RunContinuationsAsynchronously))
+		.SetResult();
 	
 	public async Task<CompletionProbe?> ProbeAsync(string path, string text, int offset, CancellationToken ct)
 	{
@@ -639,7 +689,8 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 					diagnostics.Add(unnecessary);
 			}
 			
-			foreach (var inactive in project.InactiveCode.Concat(project.Model?.Value.InactiveCalls ?? []))
+			foreach (var inactive in project.InactiveCode.Concat(
+				         project.Models.SelectMany(static file => file.Model.InactiveCalls)))
 				DiagnosticsAt(inactive.Source.FilePath).Add(Protocol.ToInactiveLsp(inactive));
 		}
 		

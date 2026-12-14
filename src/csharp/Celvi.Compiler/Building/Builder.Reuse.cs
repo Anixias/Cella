@@ -22,6 +22,7 @@ public sealed partial class Builder
 	);
 	
 	private readonly List<CachedProject> _cache = [];
+	private readonly Dictionary<string, (long Length, DateTime Written, string Hash)> _fileHashes = [];
 	private TypePool? typePool;
 	private StateSnapshot? initialState;
 	
@@ -104,22 +105,36 @@ public sealed partial class Builder
 		var fingerprint = new StringBuilder();
 		foreach (var path in CelviProject.FindSourceFiles(project.Directory).Prepend(project.FilePath))
 		{
-			fingerprint.Append(path).Append('|');
-			if (probe is not null && string.Equals(Path.GetFullPath(path), probe.Path,
-				    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-				fingerprint.Append("probe ").Append(probeRun).Append('|');
-			
-			if (openFiles.TryGetValue(Path.GetFullPath(path), out var text))
-				fingerprint.Append(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
-			else
-			{
-				var file = new FileInfo(path);
-				fingerprint.Append(file.Length).Append(':').Append(file.LastWriteTimeUtc.Ticks);
-			}
-			
-			fingerprint.Append('\n');
+			fingerprint.Append(path).Append('|').Append(GetStamp(path)).Append('\n');
 		}
 		
 		return fingerprint.ToString();
 	}
+	
+	private string HashFile(string path)
+	{
+		var file = new FileInfo(path);
+		if (_fileHashes.TryGetValue(path, out var known) && known.Length == file.Length &&
+		    known.Written == file.LastWriteTimeUtc)
+			return known.Hash;
+		
+		var bytes = File.ReadAllBytes(path);
+		var hash = Hash(bytes.AsSpan(bytes is [0xEF, 0xBB, 0xBF, ..] ? 3 : 0));
+		_fileHashes[path] = (file.Length, file.LastWriteTimeUtc, hash);
+		return hash;
+	}
+	
+	private static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+	
+	private string GetStamp(string path)
+	{
+		var content = openFiles.TryGetValue(Path.GetFullPath(path), out var text)
+			? Hash(Encoding.UTF8.GetBytes(text))
+			: HashFile(path);
+		
+		return probe is not null && IsEdited(path) ? $"probe {probeRun}|{content}" : content;
+	}
+	
+	private bool IsEdited(string path) =>
+		editedFile is not null && Path.GetFullPath(path).Equals(editedFile.Path, _pathComparison);
 }

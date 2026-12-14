@@ -24,8 +24,6 @@ public sealed partial class TypePool
 	
 	public void RegisterFoldedFunction(FunctionSymbol function, Constant? value) => _foldedFunctions[function] = value;
 	
-	public Constant? FindFoldedFunction(FunctionSymbol function) => _foldedFunctions.GetValueOrDefault(function);
-	
 	public static bool FoldsAsConstant(FunctionSymbol function) =>
 		function is { IsConstant: true, Kind: FunctionKind.Free, Parameters.IsEmpty: true, Trait: null } &&
 		function.TypeParameters.IsEmpty;

@@ -75,8 +75,8 @@ public sealed partial class TypePool
 	private readonly Dictionary<(Conformance Template, TypeSymbol Type), IReadOnlyList<Conformance>>
 		_conformanceInstances = [];
 	
-	private Dictionary<TypeSymbol, IReadOnlyList<Conformance>>? conformanceCache;
-	private Dictionary<TypeSymbol, IReadOnlyList<ImplSymbol>>? memberBlockCache;
+	private readonly Dictionary<TypeSymbol, IReadOnlyList<Conformance>> _conformanceCache = [];
+	private readonly Dictionary<TypeSymbol, IReadOnlyList<ImplSymbol>> _memberBlockCache = [];
 	private readonly Dictionary<TypeParameterSymbol, ImmutableArray<TraitType>> _bounds = [];
 	private readonly Dictionary<TypeParameterSymbol, ImmutableArray<TypeParameterSymbol>> _parameterBounds = [];
 	private readonly Dictionary<TypeParameterSymbol, ImmutableArray<FunctionInfo>> _constructorBounds = [];

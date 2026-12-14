@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using Celvi.Compiler;
 using Celvi.Compiler.Building;
 using Celvi.Core.Binding;
@@ -705,6 +706,79 @@ public sealed class BuilderTests : IDisposable
 			Assert.True(next.Succeeded, Describe(next));
 			Assert.Equal(poolSize, CountPoolEntries(builder));
 		}
+	}
+	
+	private Task<BuildResult> EditAsync(Builder builder, string path, string text, Action<FileModel>? resolved = null,
+		CancellationToken? ct = null) => CompilerThread.Run(() => builder.BuildAsync(_directory,
+		new Dictionary<string, string> { [Path.GetFullPath(path)] = text }, ct ?? Token,
+		edited: new(Path.GetFullPath(path), resolved)));
+	
+	[Fact]
+	public async Task RechecksOnlyProjectsAnEditAffects()
+	{
+		await WriteLibraryProjectsAsync();
+		var other = Path.Combine(_directory, "other", "other.ce");
+		Directory.CreateDirectory(Path.GetDirectoryName(other)!);
+		await File.WriteAllTextAsync(Path.ChangeExtension(other, ".celp"), OptedOut("StaticLibrary"), Token);
+		await File.WriteAllTextAsync(other, "mod other\n\nfive: pub fun -> i32 => 5\n", Token);
+		
+		var builder = CreateBuilder(new RecordingOutput());
+		await CheckAsync(builder);
+		var first = await EditAsync(builder, LibraryPath, LibrarySource + "\n");
+		var next = await EditAsync(builder, LibraryPath, LibrarySource + "\n\n");
+		Assert.Same(FindProject(first, "other"), FindProject(next, "other"));
+		Assert.NotSame(FindProject(first, "lib"), FindProject(next, "lib"));
+		Assert.NotSame(FindProject(first, "app"), FindProject(next, "app"));
+		Assert.True(next.Succeeded, Describe(next));
+	}
+	
+	[Fact]
+	public async Task ReusesProjectsWhoseFilesOpenUnchanged()
+	{
+		await WriteLibraryProjectsAsync();
+		await File.WriteAllTextAsync(LibraryPath, LibrarySource, new UTF8Encoding(true), Token);
+		var builder = CreateBuilder(new RecordingOutput());
+		var first = await CheckAsync(builder);
+		var opened = await CheckAsync(builder, new Dictionary<string, string>
+		{
+			[Path.GetFullPath(LibraryPath)] = LibrarySource,
+			[Path.GetFullPath(ProgramPath)] = ProgramSource
+		});
+		
+		Assert.Equal(first.Projects, opened.Projects);
+	}
+	
+	[Fact]
+	public async Task ResolvesTheEditedFileBeforeTheRest()
+	{
+		await WriteProgramAsync("mod test\n\nmain: fun -> i32 => last()\n");
+		var last = Path.Combine(_directory, "zeta.ce");
+		const string source = "mod test\n\nlast: fun -> i32 => 0\n";
+		await File.WriteAllTextAsync(last, source, Token);
+		var builder = CreateBuilder(new RecordingOutput());
+		var first = await EditAsync(builder, last, source);
+		
+		var stopping = CancellationTokenSource.CreateLinkedTokenSource(Token);
+		FileModel? resolved = null;
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => EditAsync(builder, last, source + "\n", file =>
+		{
+			resolved = file;
+			stopping.Cancel();
+		}, stopping.Token));
+		
+		Assert.Equal(last, resolved!.Path, StringComparer.OrdinalIgnoreCase);
+		Assert.Contains(resolved.Model.References, static reference => reference.Symbol.Name == "last");
+		
+		var next = await EditAsync(builder, last, source + "\n", file => resolved = file);
+		Assert.True(next.Succeeded, Describe(next));
+		var models = Assert.Single(next.Projects).Models;
+		Assert.Contains(resolved, models);
+		var previous = Assert.Single(first.Projects).Models;
+		Assert.Same(FindSyntax(previous, SourcePath), FindSyntax(models, SourcePath));
+		Assert.NotSame(FindSyntax(previous, last), FindSyntax(models, last));
+		
+		static object? FindSyntax(IEnumerable<FileModel> files, string path) =>
+			files.Single(file => string.Equals(file.Path, path, StringComparison.OrdinalIgnoreCase)).Syntax;
 	}
 	
 	[Fact]

@@ -293,18 +293,21 @@ public sealed partial class Resolver
 		if (IsInvalid(type) || IsInvalid(target))
 			return null;
 		
+		var outward = FindOutwardConversions(type, use, target, isExplicit);
+		var inward = use == ParameterMode.Mut ? [] : GetInwardConversions(target);
+		if (outward.Count == 0 && inward.Count == 0)
+			return null;
+		
 		List<(FunctionInfo Info, int Cost)> candidates =
 		[
-			..FindOutwardConversions(type, use, target, isExplicit).Select(static info => (Info: info, Cost: 0)),
-			..use == ParameterMode.Mut
-				? []
-				: GetInwardConversions(target)
-					.Where(static info => info.Signature.GetMode(0) != ParameterMode.Mut)
-					.Select(info => InferConversion(info, type, literal))
-					.OfType<FunctionInfo>()
-					.Select(info => (Info: info,
-						Cost: MatchConversionSource(type, literal, info)))
-					.Where(static candidate => candidate.Cost < int.MaxValue)
+			..outward.Select(static info => (Info: info, Cost: 0)),
+			..inward
+				.Where(static info => info.Signature.GetMode(0) != ParameterMode.Mut)
+				.Select(info => InferConversion(info, type, literal))
+				.OfType<FunctionInfo>()
+				.Select(info => (Info: info,
+					Cost: MatchConversionSource(type, literal, info)))
+				.Where(static candidate => candidate.Cost < int.MaxValue)
 		];
 		
 		if (candidates.Count == 0)
@@ -349,8 +352,14 @@ public sealed partial class Resolver
 		if (type is UntypedType)
 			return [];
 		
-		var matching = GetMethods(type, "as")
-			.Concat(isExplicit ? GetMethods(type, "new") : [])
+		IReadOnlyList<MethodSymbol> declared = isExplicit
+			? [..GetMethods(type, "as"), ..GetMethods(type, "new")]
+			: GetMethods(type, "as");
+		
+		if (declared.Count == 0)
+			return [];
+		
+		var matching = declared
 			.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Method } &&
 			                 CanAccess(type, method.Function))
 			.Select(method => GetFunctionInfo(method, type))
@@ -390,14 +399,21 @@ public sealed partial class Resolver
 		}
 	}
 	
-	private IEnumerable<FunctionInfo> GetInwardConversions(TypeSymbol target) =>
-		target is UntypedType or NamedTypeSymbol { IsGenericDefinition: true }
-			? []
-			: GetMethods(target, "as")
+	private IReadOnlyList<FunctionInfo> GetInwardConversions(TypeSymbol target)
+	{
+		if (target is UntypedType or NamedTypeSymbol { IsGenericDefinition: true } ||
+		    GetMethods(target, "as") is not { Count: > 0 } declared)
+			return [];
+		
+		return
+		[
+			..declared
 				.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Free } &&
 				                 CanAccess(target, method.Function))
 				.Select(method => GetFunctionInfo(method, target))
-				.Where(info => info.Signature.ParameterTypes.Length == 1 && info.Signature.ReturnType == target);
+				.Where(info => info.Signature.ParameterTypes.Length == 1 && info.Signature.ReturnType == target)
+		];
+	}
 	
 	private ResolutionSet ResolveConstruction(ICallable[] candidates, IResolvedExpressionNode[] args,
 		TypeSymbol? target)

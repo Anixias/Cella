@@ -9,21 +9,12 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class TypePool
 {
-	public void CacheConformances(bool isEnabled)
-	{
-		conformanceCache = isEnabled ? new() : null;
-		memberBlockCache = isEnabled ? new() : null;
-		ConformanceVersion++;
-	}
-	
-	public bool CachesConformances => conformanceCache is not null;
-	
 	public int ConformanceVersion { get; private set; }
 	
 	private void InvalidateConformanceCache()
 	{
-		conformanceCache?.Clear();
-		memberBlockCache?.Clear();
+		_conformanceCache.Clear();
+		_memberBlockCache.Clear();
 		_conformanceInstances.Clear();
 		ConformanceVersion++;
 	}
@@ -31,12 +22,9 @@ public sealed partial class TypePool
 	public bool IsSettled => _blanketBoundsInProgress.Count == 0 && _blanketLookupsInProgress.Count == 0 &&
 	                         _instancesInProgress.Count == 0;
 	
-	private IReadOnlyList<T> Memoize<T>(Dictionary<TypeSymbol, IReadOnlyList<T>>? cache, TypeSymbol type,
+	private IReadOnlyList<T> Memoize<T>(Dictionary<TypeSymbol, IReadOnlyList<T>> cache, TypeSymbol type,
 		Func<TypeSymbol, IEnumerable<T>> compute)
 	{
-		if (cache is null)
-			return [..compute(type)];
-		
 		if (cache.TryGetValue(type, out var cached))
 			return cached;
 		
@@ -157,7 +145,7 @@ public sealed partial class TypePool
 	
 	public IEnumerable<Conformance> FindConformances(TypeSymbol type) => type is TypeParameterSymbol
 		? []
-		: Memoize(conformanceCache, type, ComputeConformances);
+		: Memoize(_conformanceCache, type, ComputeConformances);
 	
 	private IEnumerable<Conformance> ComputeConformances(TypeSymbol type)
 	{
@@ -625,7 +613,7 @@ public sealed partial class TypePool
 	}
 	
 	public IEnumerable<ImplSymbol> FindMemberBlocks(TypeSymbol type) =>
-		Memoize(memberBlockCache, type, ComputeMemberBlocks);
+		Memoize(_memberBlockCache, type, ComputeMemberBlocks);
 	
 	private IEnumerable<ImplSymbol> ComputeMemberBlocks(TypeSymbol type) => _memberBlocks
 		.Where(block => block.Target is TypeParameterSymbol

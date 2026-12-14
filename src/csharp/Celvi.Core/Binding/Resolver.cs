@@ -113,7 +113,9 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	
 	public ResolvedFileNode Resolve(FileNode root) => (ResolvedFileNode)Visit(root);
 	
-	public IEnumerable<IResolvedExpressionNode> SignatureExpressions => _signatureExpressions.Values;
+	public IEnumerable<IResolvedExpressionNode> FindSignatureExpressions(string path) => _signatureExpressions
+		.Where(pair => pair.Key.SourceLocation.Source.FilePath == path)
+		.Select(static pair => pair.Value);
 	
 	private IResolvedExpressionNode KeepSignatureExpression(IExpressionNode syntax, IResolvedExpressionNode resolved)
 	{

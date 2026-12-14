@@ -28,7 +28,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		var serverInput = new AnonymousPipeClientStream(PipeDirection.In, _clientOutput.ClientSafePipeHandle);
 		var serverOutput = new AnonymousPipeClientStream(PipeDirection.Out, _clientInput.ClientSafePipeHandle);
 		_client = new MessageConnection(_clientInput, _clientOutput);
-		_server = Task.Run(() => new Server(serverInput, serverOutput, TimeSpan.Zero).RunAsync());
+		_server = Task.Run(() => new Server(serverInput, serverOutput).RunAsync());
 	}
 	
 	public async ValueTask DisposeAsync()
@@ -752,6 +752,70 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		var parameter = await DefinitionAsync(19, 1);
 		Assert.Equal(17, (int)parameter!["range"]!["start"]!["line"]!);
 		Assert.Equal(18, (int)parameter["range"]!["start"]!["character"]!);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task HoversBodiesOtherFilesCopy()
+	{
+		var copied = Path.Combine(_directory, "zeta.ce");
+		await File.WriteAllTextAsync(copied, """
+		                                     mod test
+		                                     
+		                                     Maybe[T: copy]: enum
+		                                     {
+		                                     	none
+		                                     	some(value: T)
+		                                     
+		                                     	?: op(own self) -> T => match self
+		                                     	{
+		                                     		some(val kept) => kept
+		                                     		none => panic "none"
+		                                     	}
+		                                     }
+		                                     
+		                                     panic: op(message: str, location: str) -> never
+		                                     {
+		                                     	loop
+		                                     	{
+		                                     	}
+		                                     }
+		                                     """, Token);
+		
+		await File.WriteAllTextAsync(SourcePath,
+			"mod test\n\nfind: fun -> Maybe[i32] => some(5)\nmain: fun -> i32 => find()?\n", Token);
+		
+		await InitializeAsync();
+		Assert.Equal(Code("val kept: T"), await HoverAtAsync(9, 12));
+		Assert.Equal(Code("panic: op(message: str, location: str) -> never"), await HoverAtAsync(14, 1));
+		Assert.Equal(0, await ShutDownAsync());
+		
+		async Task<string> HoverAtAsync(int line, int character)
+		{
+			var parameters = Position(line, character);
+			parameters["textDocument"]!["uri"] = UriOf(copied);
+			var hover = await ReadResponseAsync(await RequestAsync("textDocument/hover", parameters));
+			return (string)hover["result"]!["contents"]!["value"]!;
+		}
+	}
+	
+	[Fact]
+	public async Task AnswersForTheLatestTextWhileTyping()
+	{
+		await InitializeAsync();
+		var name = "";
+		for (var letter = 'a'; letter <= 'z'; letter++)
+		{
+			name += letter;
+			await SetTextAsync($"mod test\n\nmain: fun -> i32\n{{\n\tval {name} = {name.Length}\n\tret missing\n}}\n");
+		}
+		
+		await ReadUntilAsync(message => (string?)message["method"] == "textDocument/publishDiagnostics" &&
+		                                (string?)message["params"]!["uri"] == SourceUri &&
+		                                (int?)message["params"]!["version"] == documentVersion &&
+		                                message["params"]!["diagnostics"] is JsonArray { Count: > 0 });
+		
+		Assert.Equal(Code($"val {name}: i32"), await HoverAsync(4, 6));
 		Assert.Equal(0, await ShutDownAsync());
 	}
 	

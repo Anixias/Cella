@@ -14,6 +14,10 @@ namespace Celvi.Compiler.Building;
 
 public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 {
+	private static readonly StringComparison _pathComparison = OperatingSystem.IsWindows()
+		? StringComparison.OrdinalIgnoreCase
+		: StringComparison.Ordinal;
+	
 	public static string StandardLibraryDirectory => Path.Combine(AppContext.BaseDirectory, "lib", "std");
 	
 	internal string BundledDirectory { get; init; } = StandardLibraryDirectory;
@@ -47,6 +51,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	private string? programPath;
 	private IReadOnlyDictionary<string, string> openFiles = new Dictionary<string, string>();
 	private CompletionProbe? probe;
+	private EditedFile? editedFile;
 	private int probeRun;
 	private bool generatesCode;
 	private bool reportedStandardLibrary;
@@ -73,7 +78,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		probeRun++;
 		try
 		{
-			return await BuildAsync(sourcePath, unsavedFiles, ct);
+			return await BuildAsync(sourcePath, unsavedFiles, ct, edited: new(completion.Path));
 		}
 		finally
 		{
@@ -83,8 +88,9 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	
 	public async Task<BuildResult> BuildAsync(string sourcePath,
 		IReadOnlyDictionary<string, string>? unsavedFiles = null, CancellationToken ct = default,
-		IEnumerable<string>? openProjects = null)
+		IEnumerable<string>? openProjects = null, EditedFile? edited = null)
 	{
+		editedFile = edited;
 		_projects.Clear();
 		_problems.Clear();
 		_standardLibraryErrors.Clear();
@@ -128,9 +134,10 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		
 		var (ordered, blocked) = dependencyGraph.GetResolutionOrder();
 		ValidateReferences(dependencyGraph, blocked);
-		var projectDependencies = new OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>>(ordered
-			.Concat(blocked)
-			.Select(p => KeyValuePair.Create(p, dependencyGraph.GetDependencies(p).ToImmutableArray())));
+		var projectDependencies = new OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>>(
+			PutEditedLast(ordered, dependencyGraph)
+				.Concat(blocked)
+				.Select(p => KeyValuePair.Create(p, dependencyGraph.GetDependencies(p).ToImmutableArray())));
 		
 		AssignBundledOutputs(projectDependencies);
 		var builtInFlags = BuildFlags.Create(options.Target, options.OptimizeMode);
@@ -184,6 +191,22 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 			ProgramPath = programPath,
 			RequestedProjects = [..projectPaths]
 		};
+	}
+	
+	private IEnumerable<ProjectInfo> PutEditedLast(List<ProjectInfo> ordered, DependencyGraph<ProjectInfo> graph)
+	{
+		if (editedFile is null)
+			return ordered;
+		
+		var affected = new HashSet<ProjectInfo>();
+		foreach (var project in ordered)
+		{
+			if (editedFile.Path.StartsWith(project.Directory + Path.DirectorySeparatorChar, _pathComparison) ||
+			    graph.GetDependencies(project).Any(affected.Contains))
+				affected.Add(project);
+		}
+		
+		return ordered.OrderBy(affected.Contains);
 	}
 	
 	private void ValidateReferences(DependencyGraph<ProjectInfo> graph, List<ProjectInfo> blocked)
@@ -340,8 +363,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	
 	private bool IsBundled(ProjectInfo project) => IsBundled(project.FilePath);
 	
-	private bool IsBundled(string path) => path.StartsWith(BundledPrefix,
-		OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+	private bool IsBundled(string path) => path.StartsWith(BundledPrefix, _pathComparison);
 	
 	private string GetIdentity(ProjectInfo project) => IsBundled(project) ? $"std/{project.Name}" : project.Name;
 	

@@ -16,15 +16,11 @@ namespace Celvi.Compiler.Building;
 
 public sealed partial class Builder
 {
-	private static Lazy<SemanticModel> CreateModel(ImmutableArray<ResolvedFileNode> files,
-		List<(Token Name, Symbol Symbol)> names, TypePool typePool, SignatureCollector signatures, Resolver resolver)
-	{
-		var model = new SemanticModel(files, names, signatures.FindFunctionInfo,
-			signatures.GetGlobalInfo, signatures.DescribeTypeConstant, typePool.GetCaseValue, signatures.FindImports,
-			typePool.FindFoldedFunction, resolver.SignatureExpressions);
-		
-		return new(() => model);
-	}
+	private static SemanticModel CreateModel(string path, ResolvedFileNode? file,
+		Dictionary<string, List<(Token Name, Symbol Symbol)>> names, TypePool typePool, SignatureCollector signatures,
+		Resolver resolver) => new(path, file, names.GetValueOrDefault(path, []),
+		signatures.FindFunctionInfo, signatures.GetGlobalInfo, signatures.DescribeTypeConstant, typePool.GetCaseValue,
+		signatures.FindImports, signatures.Evaluator.FoldFunction, resolver.FindSignatureExpressions(path));
 	
 	private async Task<AssemblyInfo> BuildProject(ProjectInfo project, ImmutableArray<ProjectInfo> references,
 		TypePool typePool, IEnumerable<AssemblyInfo> dependencies, SystemLinkPreference linkPreference,
@@ -134,9 +130,9 @@ public sealed partial class Builder
 			.Where(symbol => !dependencySymbols.Contains(symbol))
 			.ToImmutableArray();
 		
-		var names = new List<(Token Name, Symbol Symbol)>();
+		var names = new Dictionary<string, List<(Token Name, Symbol Symbol)>>();
 		var recordName = options.ChecksOnly
-			? (name, symbol) => names.Add((name, symbol))
+			? (name, symbol) => names.GetOrAdd(name.SourceLocation.Source.FilePath).Add((name, symbol))
 			: (Action<Token, Symbol>?)null;
 		
 		var containment = new ErrorContainment(files);
@@ -204,18 +200,28 @@ public sealed partial class Builder
 		
 		// Phase 3: Symbol resolution
 		ImmutableArray<ResolvedFileNode> resolvedFiles;
+		var models = new Dictionary<FileNode, FileModel>();
 		IReadOnlyDictionary<string, FunctionInfo> panicAdapters;
 		{
-			typePool.CacheConformances(true);
-			try
+			var resolved = new Dictionary<FileNode, ResolvedFileNode>();
+			foreach (var file in files.OrderBy(file => !IsEdited(file.FullPath)))
 			{
-				(resolvedFiles, panicAdapters) = resolver.AddPanicAdapters([..files.Select(resolver.Resolve)]);
-			}
-			finally
-			{
-				typePool.CacheConformances(false);
+				ct.ThrowIfCancellationRequested();
+				resolved[file] = resolver.Resolve(file);
+				if (probe is not null && IsEdited(file.FullPath))
+					return errorResult with { Succeeded = true };
+				
+				if (!options.ChecksOnly)
+					continue;
+				
+				models[file] = new(file.FullPath, CreateModel(file.FullPath, resolved[file], names, typePool,
+					signatureCollector, resolver), file);
+				
+				if (IsEdited(file.FullPath))
+					editedFile!.Resolved?.Invoke(models[file]);
 			}
 			
+			(resolvedFiles, panicAdapters) = resolver.AddPanicAdapters([..files.Select(file => resolved[file])]);
 			resolver.ReportInfiniteInstantiations();
 			resolver.ReportAtomicInstances();
 			resolver.ReportTypeConstantInstances();
@@ -224,6 +230,8 @@ public sealed partial class Builder
 		containment.AddDeclarations(resolvedFiles);
 		diagnostics.Add(new(resolver.FindUnusedDeclarations(resolvedFiles, containment)));
 		diagnostics.Add(new(resolver.FindUnusedImports(resolvedFiles)));
+		
+		ct.ThrowIfCancellationRequested();
 		
 		// Phase 4: Type checking
 		IReadOnlySet<FunctionSymbol> functionValues;
@@ -248,6 +256,8 @@ public sealed partial class Builder
 				lowerer.Lower(resolvedAst);
 		}
 		
+		ct.ThrowIfCancellationRequested();
+		
 		// Phase 6: Control flow analysis
 		{
 			var cfgDiagnostics = new DiagnosticList();
@@ -268,6 +278,7 @@ public sealed partial class Builder
 					}
 				}
 				
+				ct.ThrowIfCancellationRequested();
 				foreach (var function in checkable.OrderBy(static function => function.Info.Symbol.Captures.IsEmpty))
 					memoryChecker.Check(function);
 				
@@ -293,9 +304,14 @@ public sealed partial class Builder
 				],
 				resolvedFiles)
 			{
-				Model = options.ChecksOnly
-					? CreateModel(resolvedFiles, names, typePool, signatureCollector, resolver)
-					: null,
+				Models = options.ChecksOnly
+					?
+					[
+						..files.Select(file => models[file]),
+						new(project.FilePath, CreateModel(project.FilePath, null, names, typePool, signatureCollector,
+							resolver))
+					]
+					: [],
 				InactiveCode = inactiveCode
 			});
 			

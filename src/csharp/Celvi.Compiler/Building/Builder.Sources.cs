@@ -11,6 +11,10 @@ namespace Celvi.Compiler.Building;
 
 public sealed partial class Builder
 {
+	private sealed record ParsedFile(string Stamp, FileNode? Ast, List<Diagnostic> Diagnostics);
+	
+	private readonly Dictionary<string, Dictionary<string, ParsedFile>> _parsedFiles = [];
+	
 	private async Task<(ImmutableArray<FileNode> Files, ImmutableArray<ImportExpression> Imports, DiagnosticList
 		Diagnostics, ImmutableArray<SourceLocation> InactiveCode)> ProcessProject(
 		ProjectInfo project, ImmutableArray<ProjectInfo> references, IReadOnlyDictionary<string, bool> flags,
@@ -26,15 +30,25 @@ public sealed partial class Builder
 		
 		projectImports.AddRange(await ParseImportList(project, nameof(CelviProject.Imports), flags, diagnostics, ct));
 		
+		var projectStamp = GetStamp(project.FilePath);
+		var known = _parsedFiles.GetValueOrDefault(project.FilePath, []);
+		var parsed = new Dictionary<string, ParsedFile>();
 		foreach (var path in CelviProject.FindSourceFiles(project.Directory))
 		{
-			var (ast, fileDiagnostics) = await ParseFile(project, flags, path, ct);
-			diagnostics.AddRange(fileDiagnostics);
+			var stamp = $"{projectStamp}|{GetStamp(path)}";
+			var file = known.GetValueOrDefault(path) is { } previous && previous.Stamp == stamp
+				? previous
+				: await ParseFile(project, flags, path, stamp, ct);
+			
+			parsed[path] = file;
+			var ast = file.Ast;
+			diagnostics.AddRange(file.Diagnostics);
 			inactiveCode.AddRange(ast?.InactiveCode ?? []);
 			if (ast is { IsExcluded: false })
 				files.Add(ast);
 		}
 		
+		_parsedFiles[project.FilePath] = parsed;
 		return ([..files], [..projectImports], diagnostics, [..inactiveCode]);
 	}
 	
@@ -92,8 +106,8 @@ public sealed partial class Builder
 		return tokens.ToImmutable();
 	}
 	
-	private async Task<(FileNode? Ast, List<Diagnostic> Diagnostics)> ParseFile(ProjectInfo project,
-		IReadOnlyDictionary<string, bool> flags, string sourcePath, CancellationToken ct)
+	private async Task<ParsedFile> ParseFile(ProjectInfo project, IReadOnlyDictionary<string, bool> flags,
+		string sourcePath, string stamp, CancellationToken ct)
 	{
 		// TODO Create some kind of StreamSource so the entire file doesn't have to be loaded into memory
 		var bytes = await ReadBytesAsync(sourcePath, ct);
@@ -117,7 +131,7 @@ public sealed partial class Builder
 		var parser = new FileParser(tokens, source.Name, sourcePath, flags) { Probe = probe };
 		var ast = parser.Parse();
 		diagnostics.AddRange(parser.Diagnostics);
-		return (ast, diagnostics);
+		return new(stamp, ast, diagnostics);
 	}
 	
 	private async Task<byte[]> ReadBytesAsync(string path, CancellationToken ct) =>

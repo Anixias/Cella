@@ -18,7 +18,8 @@ public static class TypeMoves
 	public static TypeMove? Find(ProjectCheck project, ResolvedFileNode file, TextRange requested,
 		Func<string, string> uriOf)
 	{
-		if (file.Syntax is not FileNode syntax || project.Model?.Value is not { } model)
+		if (file.Syntax is not FileNode syntax ||
+		    project.Models.FirstOrDefault(entry => entry.Syntax == syntax)?.Model is not { } model)
 			return null;
 		
 		var source = syntax.SourceLocation.Source;
@@ -45,7 +46,7 @@ public static class TypeMoves
 			if (targetFile is null ? File.Exists(target) : targetFile.ModuleName != syntax.ModuleName)
 				return null;
 			
-			var references = model.GetReferences(syntax.FullPath);
+			var references = model.References;
 			if (!CanMove(syntax, declaration, identifier, extent, visibility, references))
 				return null;
 			

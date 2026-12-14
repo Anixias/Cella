@@ -1,5 +1,7 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Immutable;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using Celvi.Compiler.Building;
 using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
 using Celvi.Core.Symbols;
@@ -87,7 +89,7 @@ public static class SemanticTokens
 			new Classified(new SourceLocation(source, range), Kind.Property, Modifiers.None, false)));
 	}
 	
-	public static JsonObject EncodeDescription(SymbolReference reference, SemanticModel model)
+	public static JsonObject EncodeDescription(SymbolReference reference, ImmutableArray<FileModel> models)
 	{
 		var text = reference.Description;
 		var tokens = new FilteredScanner(new StringSource(text, string.Empty)).ToList();
@@ -113,7 +115,9 @@ public static class SemanticTokens
 				: namesParameter && reference.Symbol is EnumCaseSymbol ? (Kind.Property, Modifiers.Readonly)
 				: namesParameter ? (Kind.Parameter, Modifiers.None)
 				: names.Contains(token.Text) && groups == 0 ? Classify(reference)
-				: model.FindType(token.Text) is { } type ? Classify(type)
+				: models.Select(file => file.Model.FindType(token.Text))
+						.FirstOrDefault(static type => type is not null) is
+					{ } type ? Classify(type)
 				: null;
 			
 			if (classified is not var (kind, modifiers))

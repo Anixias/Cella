@@ -367,11 +367,8 @@ public sealed partial class Resolver
 		return impl is not { Node.Traits.IsEmpty: true } || CanAccess(owner, visibility);
 	}
 	
-	private IEnumerable<MethodSymbol> GetMethods(TypeSymbol type, string name)
+	private IReadOnlyList<MethodSymbol> GetMethods(TypeSymbol type, string name)
 	{
-		if (!_typePool.CachesConformances)
-			return FindMethods(type, name);
-		
 		if (methodCacheVersion != _typePool.ConformanceVersion)
 		{
 			_methodCache.Clear();

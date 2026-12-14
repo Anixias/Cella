@@ -27,10 +27,10 @@ public sealed class Server
 	private bool resolvesActions;
 	private bool startsRenames;
 	
-	public Server(Stream input, Stream output, TimeSpan debounce)
+	public Server(Stream input, Stream output)
 	{
 		_connection = new MessageConnection(input, output);
-		_workspace = new Workspace(message => _connection.WriteAsync(message, CancellationToken.None), debounce);
+		_workspace = new Workspace(message => _connection.WriteAsync(message, CancellationToken.None));
 	}
 	
 	public async Task<int> RunAsync(CancellationToken ct = default)
@@ -223,9 +223,9 @@ public sealed class Server
 			: null;
 	
 	private async Task<JsonNode?> DescribeAsync(JsonObject? parameters, CancellationToken ct) =>
-		await _workspace.FindInModelAsync(GetUri(parameters), (int)parameters!["position"]!["line"]!,
-			(int)parameters["position"]!["character"]!, ct) is var (reference, model)
-			? SemanticTokens.EncodeDescription(reference, model)
+		await _workspace.FindInProjectAsync(GetUri(parameters), (int)parameters!["position"]!["line"]!,
+			(int)parameters["position"]!["character"]!, ct) is var (reference, models)
+			? SemanticTokens.EncodeDescription(reference, models)
 			: null;
 	
 	private async Task<JsonNode?> FindDefinitionAsync(JsonObject? parameters, CancellationToken ct) =>
