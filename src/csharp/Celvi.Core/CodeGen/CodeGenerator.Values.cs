@@ -30,13 +30,8 @@ public sealed unsafe partial class CodeGenerator
 			_context.GetConstStruct(
 				[LLVMValueRef.CreateConstInt(lengthType, (ulong)bytes.Length), GetOrCreateStringGlobal(bytes)], false));
 		
-		var array = LLVMValueRef.CreateConstArray(MapTypeSymbol(NativeSymbols.Str), [..elements]);
-		var global = current.Module.AddGlobal(array.TypeOf, "fstr.texts");
-		global.Initializer = array;
-		global.IsGlobalConstant = true;
-		global.Linkage = LLVMLinkage.LLVMPrivateLinkage;
-		global.HasUnnamedAddr = true;
-		return global;
+		return AddPrivateGlobal(LLVMValueRef.CreateConstArray(MapTypeSymbol(NativeSymbols.Str), [..elements]),
+			"fstr.texts");
 	}
 	
 	private LLVMValueRef EmitFStrPart(FStrPartValue v, LLVMBuilderRef builder)
@@ -78,21 +73,43 @@ public sealed unsafe partial class CodeGenerator
 		? EmitIntegerConstant(new IntegerConstant(v.Type, value.Value))
 		: throw new InvalidOperationException($"Value parameter '{v.Parameter.Name}' has no value");
 	
-	private LLVMValueRef EmitTypeConstant(TypeConstantValue v) =>
+	private LLVMValueRef EmitTypeConstant(TypeConstantValue v, LLVMBuilderRef builder) =>
 		_typePool.TypeConstantValue?.Invoke(_typePool.Substitute(v.Use, substitution)) is { } constant and
 			not InvalidConstant
-			? EmitStaticConstant(constant)
+			? EmitFolded(v.Type, constant, builder)
 			: throw new InvalidOperationException($"Trait constant '{v.Use.Constant.Name}' has no value");
 	
-	private LLVMValueRef EmitFolded(FoldedValue v, LLVMBuilderRef builder)
+	private LLVMValueRef EmitFolded(TypeSymbol type, Constant constant, LLVMBuilderRef builder)
 	{
-		var value = EmitStaticConstant(v.Constant);
-		if (!IsLarge(v.Type))
-			return value;
+		if (!IsLarge(type))
+			return EmitStaticConstant(constant);
 		
-		var slot = BuildEntryAlloca(builder, MapTypeSymbol(v.Type), "folded");
-		builder.BuildStore(value, slot);
-		return slot;
+		return constant is ZeroConstant
+			? EmitZeroed(builder, type, "folded")
+			: LoadValue(builder, type, GetConstantStorage(type, constant), "folded");
+	}
+	
+	private LLVMValueRef GetConstantStorage(TypeSymbol type, Constant constant)
+	{
+		if (current.ConstantStorage.TryGetValue(constant, out var existing))
+			return existing;
+		
+		var value = EmitStaticConstant(constant);
+		var storage = AddPrivateGlobal(value, "constant");
+		storage.IsGlobalConstant = constant is not ZeroConstant;
+		storage.Alignment = _targetData.ABIAlignmentOfType(MapTypeSymbol(type));
+		current.ConstantStorage[constant] = storage;
+		return storage;
+	}
+	
+	private LLVMValueRef AddPrivateGlobal(LLVMValueRef initializer, string name)
+	{
+		var global = current.Module.AddGlobal(initializer.TypeOf, name);
+		global.Initializer = initializer;
+		global.IsGlobalConstant = true;
+		global.Linkage = LLVMLinkage.LLVMPrivateLinkage;
+		global.HasUnnamedAddr = true;
+		return global;
 	}
 	
 	private LLVMValueRef EmitAlignOf(AlignOfValue v)
@@ -128,7 +145,9 @@ public sealed unsafe partial class CodeGenerator
 		for (var i = given; i < signature.FixedCount; i++)
 		{
 			var type = Substitute(signature.GetDeclaredType(i));
-			var slot = SpillValue(builder, type, EmitStaticConstant(signature.Defaults[i - firstDefault]), "default");
+			var slot = SpillValue(builder, type, EmitFolded(type, signature.Defaults[i - firstDefault], builder),
+				"default");
+			
 			args.Add(PassOmittedArgument(signature, i, slot, cleanups, builder));
 		}
 		
@@ -465,12 +484,7 @@ public sealed unsafe partial class CodeGenerator
 			if (!IsLarge(value.ArrayType))
 				return constant;
 			
-			var global = current.Module.AddGlobal(arrayType, "array");
-			global.Initializer = constant;
-			global.IsGlobalConstant = true;
-			global.Linkage = LLVMLinkage.LLVMPrivateLinkage;
-			global.HasUnnamedAddr = true;
-			return LoadValue(builder, value.ArrayType, global, "array");
+			return LoadValue(builder, value.ArrayType, AddPrivateGlobal(constant, "array"), "array");
 		}
 		
 		if (IsLarge(value.ArrayType))

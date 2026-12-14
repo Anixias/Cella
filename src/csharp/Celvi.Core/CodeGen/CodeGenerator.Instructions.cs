@@ -39,6 +39,9 @@ public sealed partial class CodeGenerator
 			{
 				var storage = current.Variables[new(i.Symbol, i.Symbol.Type)];
 				DeclareLocal(i, storage);
+				if (IsStoredConstant(i))
+					break;
+				
 				if (i.Initializer is ZeroValue or DefaultValue or ConstantValue { Value: null } &&
 				    IsLarge(i.Symbol.Type))
 					EmitZeroFill(builder, MapTypeSymbol(i.Symbol.Type), storage);
@@ -234,8 +237,8 @@ public sealed partial class CodeGenerator
 		NotRunValue => LLVMValueRef.CreateConstInt(_context.Int1Type, 0),
 		AlignOfValue v => EmitAlignOf(v),
 		ValueParameterValue v => EmitValueParameter(v),
-		TypeConstantValue v => EmitTypeConstant(v),
-		FoldedValue v => EmitFolded(v, builder),
+		TypeConstantValue v => EmitTypeConstant(v, builder),
+		FoldedValue v => EmitFolded(v.Type, v.Constant, builder),
 		NewValue v => EmitNew(v, builder),
 		FStrValue v => EmitFStr(v, builder),
 		FStrPartValue v => EmitFStrPart(v, builder),

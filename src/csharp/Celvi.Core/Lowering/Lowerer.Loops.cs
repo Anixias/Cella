@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
 using Celvi.Core.Symbols;
@@ -57,6 +58,9 @@ public sealed partial class Lowerer
 			BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
 			var value = node switch
 			{
+				{ Symbol: { IsConstant: true, ConstantValue: { } constant } } when HoldsOnlyData(constant) =>
+					LowerConstant(constant, node.Syntax.SourceLocation) ??
+					new FoldedValue(constant, node.Syntax.SourceLocation),
 				{ Initializer: { } initializer } => Consume(VisitNode(initializer)),
 				{ Symbol.IsDeferred: true } => new UndefValue(node.Symbol.Type),
 				_ => new DefaultValue(node.Symbol.Type)
@@ -67,6 +71,14 @@ public sealed partial class Lowerer
 			
 			EndCurrentScope();
 		}
+		
+		private static bool HoldsOnlyData(Constant constant) => constant switch
+		{
+			RecordConstant record => record.Fields.All(HoldsOnlyData),
+			ArrayConstant array => array.Elements.All(HoldsOnlyData),
+			EnumConstant enumValue => enumValue.Payload.All(HoldsOnlyData),
+			_ => constant is not (FunctionConstant or ParametricConstant or InvalidConstant)
+		};
 		
 		private void VisitInLoop(IResolvedStatementNode body, BasicBlock breakBlock, BasicBlock continueBlock,
 			LabelSymbol? label, int breakDepth, int continueDepth)

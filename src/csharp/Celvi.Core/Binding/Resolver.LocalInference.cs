@@ -99,7 +99,7 @@ public sealed partial class Resolver
 	
 	private bool IsUndecided(IExpressionNode syntax, IResolvedExpressionNode value) =>
 		survey is not null && (IsCaseNameSyntax(syntax) || syntax is LambdaExpressionNode ||
-		                       FindOpenPlace(value) is { IsCaseName: true } or { Lambda: not null });
+		                       FindOpenPlace(value) is not null);
 	
 	private void Link(OpenLocal local, OpenLocal other)
 	{
@@ -119,10 +119,12 @@ public sealed partial class Resolver
 		Journal(activeSurvey.RemoveLast);
 	}
 	
-	private static TypeSymbol GetLambdaSignature(TypeSymbol type) => type switch
+	private TypeSymbol GetLambdaSignature(TypeSymbol type) => type switch
 	{
 		FunctionType { Shared: { } shared } => shared,
 		ClosureType closure => closure.Signature,
+		ArrayType { LengthParameter: null } array =>
+			_typePool.GetArrayType(GetLambdaSignature(array.ElementType), array.Length),
 		_ => type
 	};
 	
@@ -173,16 +175,23 @@ public sealed partial class Resolver
 		return type;
 	}
 	
-	private OpenLocal? FindElement(IResolvedExpressionNode array)
+	private OpenLocal? FindElement(IResolvedExpressionNode array) => FindElement(FindStoredLocals(array));
+	
+	private OpenLocal? FindElement(IEnumerable<TrackedLocal> arrays)
 	{
-		foreach (var tracked in FindStoredLocals(array))
+		foreach (var tracked in arrays)
 		{
+			var depth = tracked.Lengths.Length;
+			if (tracked.Local.Elements.TryGetValue(depth, out var known))
+				return known;
+			
 			var syntax = tracked.Local.Initializer as ArrayExpressionNode;
-			for (var i = 0; i < tracked.Lengths.Length && syntax is not null; i++)
+			for (var i = 0; i < depth && syntax is not null; i++)
 				syntax = syntax.Values is [ArrayExpressionNode inner, ..] ? inner : null;
 			
 			if (syntax is { Values: [var element, ..] })
-				return ResolveIn(tracked.Local.Context, () => CreateElement(tracked, element, syntax.Values.Length));
+				return tracked.Local.Elements[depth] = ResolveIn(tracked.Local.Context,
+					() => CreateElement(tracked, element, syntax.Values.Length));
 		}
 		
 		return null;
@@ -227,8 +236,7 @@ public sealed partial class Resolver
 		MatchExpressionNode match => match.Arms.All(IsOpenArm) || HoldsOpenLambda(match),
 		LambdaExpressionNode lambda => HoldsOpenLambda(lambda),
 		UnaryOpExpressionNode { Op.Type: TokenType.OpMinus } unary => IsOpenSyntax(unary.Operand),
-		VarExpressionNode name when FindOpenLocal(name) is not null => true,
-		_ => IsCaseNameSyntax(node)
+		_ => FindOpenLocal(node) is not null || IsCaseNameSyntax(node)
 	};
 	
 	private bool HoldsOpenLambda(IExpressionNode node) => node switch
@@ -237,9 +245,27 @@ public sealed partial class Resolver
 		ArrayExpressionNode array => array.Values.Any(HoldsOpenLambda),
 		MatchExpressionNode match => match.Arms.Any(arm =>
 			arm.Value is { } value && InArm(arm, () => HoldsOpenLambda(value))),
-		VarExpressionNode name => FindOpenLocal(name)?.Lambda is not null,
+		_ => FindOpenLocal(node) is { } local ? local.Lambda is not null : IsOpenFunction(node)
+	};
+	
+	private static bool IsName(IExpressionNode node) => node switch
+	{
+		VarExpressionNode => true,
+		AccessExpressionNode access => IsName(access.Target),
 		_ => false
 	};
+	
+	private bool IsOpenFunction(IExpressionNode node)
+	{
+		if (!IsName(node))
+			return false;
+		
+		var checkpoint = OpenCheckpoint();
+		var value = VisitNode(node, null);
+		Rollback(checkpoint);
+		return value.Type is FunctionGroupType { Functions: [_, _, ..] } ||
+		       value.Type is FunctionGroupType { Functions: [var only] } && !GetOpenTypeParameters(only).IsEmpty;
+	}
 	
 	private bool IsOpenArm(MatchExpressionArmNode arm) =>
 		arm.Value is { } value && InArm(arm, () => IsOpenSyntax(value));
@@ -255,12 +281,31 @@ public sealed partial class Resolver
 		return ResolveIn(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) }, resolve);
 	}
 	
-	private OpenLocal? FindOpenLocal(VarExpressionNode name)
+	private OpenLocal? FindOpenLocal(IExpressionNode node)
 	{
-		var symbol = CurrentResolutionContext.Resolve(name.Identifier.Text);
-		var local = symbol is CapturedSymbol captured ? FindCapturedLocal(captured) : symbol as LocalVariableSymbol;
-		return local is null ? null : survey?.Find(local);
+		switch (node)
+		{
+			case VarExpressionNode name:
+				return FindLocal(name) is { } local ? survey?.Find(local) : null;
+			
+			case UnaryOpExpressionNode { Op.Type: TokenType.OpStar, Operand: VarExpressionNode name }:
+				return FindLocal(name) is { } pointer ? survey?.FindAddress(pointer)?.Local : null;
+			
+			case IndexerExpressionNode { Target: var target, Arguments.Length: 1 } when
+				FindOpenLocal(target) is { } array:
+				return FindElement([array.Tracked, ..array.Value is { } value ? survey!.GetTracked(value) : []]);
+			
+			default:
+				return null;
+		}
 	}
+	
+	private LocalVariableSymbol? FindLocal(VarExpressionNode name) =>
+		CurrentResolutionContext.Resolve(name.Identifier.Text) switch
+		{
+			CapturedSymbol captured => FindCapturedLocal(captured),
+			var symbol => symbol as LocalVariableSymbol
+		};
 	
 	private bool IsCaseNameSyntax(IExpressionNode node) => GetCaseToken(node) is { } name &&
 	                                                       CurrentResolutionContext.Resolve(name.Text) is null;

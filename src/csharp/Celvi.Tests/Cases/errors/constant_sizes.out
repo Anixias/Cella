@@ -1,0 +1,36 @@
+Error at constant_sizes.ce:9:1
+8 │ 
+9 │ sparse: const fun -> array[u8, 20000000]
+    ╘════╛ Constant exceeds 16 MiB
+
+Error at constant_sizes.ce:47:22
+46 │ const s4: str = "{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}"
+47 │ const joined: str = "{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s0}"
+                         ╘════════════════════════════════════════════════════════════════════╛ Constant exceeds 16 MiB
+
+Error at constant_sizes.ce:49:21
+48 │ const s5: str = "{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}"
+49 │ const added: str = s5 + s5 + s0
+                        ╘══════════╛ Constant exceeds 16 MiB
+
+Error at constant_sizes.ce:55:7
+54 │ {
+55 │     take(100000000000000000000 * 100000000000000000000 * 100000000000000000000)
+              ╘═══════════════════════════════════════════════════════════════════╛ '1000000000000000000000000000000000000000000000000000000000000' doesn't fit in 'i64'
+
+Error at constant_sizes.ce:56:7
+55 │ take(100000000000000000000 * 100000000000000000000 * 100000000000000000000)
+56 │ take((1 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127) / (1 << 127 << 127 << 127))
+          ╘═══════════════════════════════════════════════════════════════════════════════════════════╛ Integer literal too large to fit any type
+
+Error at constant_sizes.ce:73:14
+72 │ val open = 5
+73 │ const big = wide(7)
+                 ╘═════╛ Constant exceeds 16 MiB
+
+Error at constant_sizes.ce:74:15
+73 │ const big = wide(7)
+74 │ const item = first(7)
+                  ╘══════╛ Evaluating 'first' takes too many steps
+
+[compilation failed]

@@ -58,7 +58,7 @@ public sealed partial class ConstantEvaluator
 		foldsCalls = true;
 		try
 		{
-			return Settle(Fold(node));
+			return Settle(Fold(node), node.Syntax.SourceLocation);
 		}
 		finally
 		{
@@ -138,7 +138,7 @@ public sealed partial class ConstantEvaluator
 		foldsCalls = true;
 		try
 		{
-			return Settle(Fold(node));
+			return Settle(Fold(node), node.Syntax.SourceLocation);
 		}
 		finally
 		{
@@ -673,16 +673,15 @@ public sealed partial class ConstantEvaluator
 				? new IntegerConstant(NativeSymbols.UInt8, bytes[(int)position])
 				: null;
 		
-		if (target.Type is not ArrayType array || position >= array.Length)
-			return null;
-		
-		return target switch
-		{
-			ArrayConstant constant => constant.Elements[(int)position],
-			ZeroConstant => Zero(array.ElementType),
-			_ => null
-		};
+		return target.Type is ArrayType array && position < array.Length ? GetElement(target, position) : null;
 	}
+	
+	private static Constant? GetElement(Constant target, BigInteger index) => target switch
+	{
+		ArrayConstant array => array[index],
+		ZeroConstant { Type: ArrayType array } => Zero(array.ElementType),
+		_ => null
+	};
 	
 	public static byte[]? GetBytes(object text) => text switch
 	{
@@ -896,30 +895,37 @@ public sealed partial class ConstantEvaluator
 		: type is not IntegerStorageType integer || Fits(value, integer) ? new IntegerConstant(type, value)
 		: null;
 	
-	private UnionConstant? BuildUnion(TypeSymbol type, Constant value)
-	{
-		if (CountBytes(value.Type) is not { } size)
-			return null;
-		
-		var bytes = new byte[size];
-		return Write(value, bytes) ? new UnionConstant(type, bytes) : null;
-	}
+	private Constant? BuildUnion(TypeSymbol type, Constant value) => value is ZeroConstant
+		? new ZeroConstant(type)
+		: ToBytes(value) is { } bytes
+			? new UnionConstant(type, bytes)
+			: null;
 	
 	private Constant? ReadUnion(UnionConstant union, TypeSymbol type)
+	{
+		if (CreateBytes(type) is not { } bytes)
+			return null;
+		
+		union.Bytes.AsSpan(0, Math.Min(bytes.Length, union.Bytes.Length)).CopyTo(bytes);
+		return Read(type, bytes);
+	}
+	
+	private byte[]? ToBytes(Constant value) =>
+		CreateBytes(value.Type) is { } bytes && Write(value, bytes) ? bytes : null;
+	
+	private byte[]? CreateBytes(TypeSymbol type)
 	{
 		if (CountBytes(type) is not { } size)
 			return null;
 		
-		var bytes = new byte[size];
-		union.Bytes.AsSpan(0, Math.Min(size, union.Bytes.Length)).CopyTo(bytes);
-		return Read(type, bytes);
+		CountBytesAsSteps(size);
+		return size <= MaxBytes ? new byte[(int)size] : null;
 	}
 	
-	private int? CountBytes(TypeSymbol type) => type switch
+	private BigInteger? CountBytes(TypeSymbol type) => type switch
 	{
-		IntegerStorageType or FloatType or PrimitiveType { Kind: PrimitiveTypeKind.Bool } => (int)CountBits(type) / 8,
-		ArrayType { Length.Sign: >= 0 } array when CountBytes(array.ElementType) is { } element =>
-			element * (int)array.Length,
+		IntegerStorageType or FloatType or PrimitiveType { Kind: PrimitiveTypeKind.Bool } => CountBits(type) / 8,
+		ArrayType { Length.Sign: >= 0 } array => CountBytes(array.ElementType) * array.Length,
 		_ => null
 	};
 	
@@ -950,10 +956,11 @@ public sealed partial class ConstantEvaluator
 				
 				return true;
 			
-			case ArrayConstant array when CountBytes(array.ArrayType.ElementType) is { } element:
-				for (var i = 0; i < array.Elements.Length; i++)
+			case ArrayConstant { Elements: var items }:
+				for (var i = 0; i < items.Length; i++)
 				{
-					if (!Write(array.Elements[i], target.Slice(i * element, element)))
+					var element = target.Length / items.Length;
+					if (!Write(items[i], target.Slice(i * element, element)))
 						return false;
 				}
 				
@@ -994,10 +1001,11 @@ public sealed partial class ConstantEvaluator
 				var wide = BinaryPrimitives.ReadUInt64LittleEndian(bytes);
 				return new FloatConstant(type, BitConverter.UInt64BitsToDouble(wide)) { Bits = wide };
 			
-			case ArrayType array when CountBytes(array.ElementType) is { } element:
+			case ArrayType array:
 				var elements = new List<Constant>();
 				for (var i = 0; i < (int)array.Length; i++)
 				{
+					var element = bytes.Length / (int)array.Length;
 					if (Read(array.ElementType, bytes.Slice(i * element, element)) is not { } item)
 						return null;
 					

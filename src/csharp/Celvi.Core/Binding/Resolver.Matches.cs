@@ -166,9 +166,7 @@ public sealed partial class Resolver
 			ReportUncovered(node, value.Type, unguarded);
 		
 		var arms = values
-			.Select(value => value is ResolvedCaseNameExpressionNode caseName && HasCase(hint, caseName.Name.Text)
-				? MaterializeExpression(caseName, hint!)
-				: value!)
+			.Select(value => hint is not null && TakesHint(value!, hint) ? MaterializeExpression(value!, hint) : value!)
 			.ToList();
 		
 		var valued = arms.Where(static arm => arm.Type is not NeverType).ToList();
@@ -195,6 +193,13 @@ public sealed partial class Resolver
 		var bindsMut = isMut || patterns.Any(static armPatterns => armPatterns.Any(static p => p.HasMutBindings));
 		return new ResolvedMatchExpressionNode(value, resolved, bindsMut, ownsValue, type, node);
 	}
+	
+	private bool TakesHint(IResolvedExpressionNode arm, TypeSymbol hint) => arm switch
+	{
+		ResolvedCaseNameExpressionNode caseName => HasCase(hint, caseName.Name.Text),
+		{ Type: FunctionGroupType } => CouldBecome(arm, hint),
+		_ => false
+	};
 	
 	private readonly record struct MatchArmSummary
 	(

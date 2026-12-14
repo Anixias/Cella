@@ -64,12 +64,13 @@ public static class DiagnosticReporter
 		
 		return other.Type switch
 		{
-			FloatType { Kind: PrimitiveTypeKind.Float32 } type when new BigInteger((float)value) != value =>
-				(literal, type.Name),
-			FloatType type when new BigInteger((double)value) != value => (literal, type.Name),
-			UntypedFloatType when new BigInteger((double)value) != value => (literal, NativeSymbols.Float64.Name),
+			FloatType { Kind: PrimitiveTypeKind.Float32 } type when IsInexact((float)value) => (literal, type.Name),
+			FloatType type when IsInexact((double)value) => (literal, type.Name),
+			UntypedFloatType when IsInexact((double)value) => (literal, NativeSymbols.Float64.Name),
 			_ => null
 		};
+		
+		bool IsInexact(double converted) => !double.IsFinite(converted) || new BigInteger(converted) != value;
 	}
 	
 	public static Diagnostic ReportUndefinedSymbol(ISyntaxNode node, string missingName,

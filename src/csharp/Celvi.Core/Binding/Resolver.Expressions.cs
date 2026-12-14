@@ -105,6 +105,7 @@ public sealed partial class Resolver
 		var elementType = ExpectedType switch
 		{
 			ArrayType array => array.ElementType,
+			InvalidType invalid => invalid,
 			{ } expected => FindConvertedElementType(expected, node.Values.Length),
 			null => null
 		};
@@ -240,12 +241,12 @@ public sealed partial class Resolver
 			return endless;
 		
 		var syntax = node.Interpolation;
-		var text = new StringBuilder(syntax.Segments[0]);
+		var texts = new List<string> { syntax.Segments[0] };
 		var isValid = true;
 		for (var i = 0; i < node.Values.Length; i++)
 		{
 			if (FoldString(node.Values[i]) is { } value)
-				text.Append(value);
+				texts.Add(value);
 			else
 				isValid = false;
 			
@@ -257,11 +258,11 @@ public sealed partial class Resolver
 				isValid = false;
 			}
 			
-			text.Append(syntax.Segments[i + 1]);
+			texts.Add(syntax.Segments[i + 1]);
 		}
 		
-		folded = isValid
-			? new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, text.ToString(), syntax)
+		folded = isValid && JoinStrings(syntax, texts) is { } text
+			? new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, text, syntax)
 			{
 				Parts = node.Values
 			}
@@ -363,13 +364,22 @@ public sealed partial class Resolver
 		
 		var leftText = FoldString(left);
 		var rightText = FoldString(right);
-		if (leftText is null || rightText is null)
+		if (leftText is null || rightText is null || JoinStrings(node, [leftText, rightText]) is not { } text)
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
-		return new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, leftText + rightText, node)
+		return new ResolvedLiteralExpressionNode(NativeSymbols.UntypedString, text, node)
 		{
 			Parts = [left, right]
 		};
+	}
+	
+	private string? JoinStrings(IExpressionNode node, List<string> texts)
+	{
+		if (texts.Sum(static text => (long)Encoding.UTF8.GetByteCount(text)) <= ConstantEvaluator.MaxBytes)
+			return string.Concat(texts);
+		
+		Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, ConstantEvaluator.TooLarge));
+		return null;
 	}
 	
 	public IResolvedExpressionNode Visit(UndefExpressionNode node)

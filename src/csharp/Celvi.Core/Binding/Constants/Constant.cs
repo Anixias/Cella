@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Symbols;
@@ -70,10 +71,74 @@ public sealed class UnionConstant(TypeSymbol type, IEnumerable<byte> bytes) : Co
 	public ImmutableArray<byte> Bytes { get; } = bytes.ToImmutableArray();
 }
 
-public sealed class ArrayConstant(ArrayType type, IEnumerable<Constant> elements) : Constant(type)
+public sealed class ArrayConstant : Constant
 {
-	public ArrayType ArrayType { get; } = type;
-	public ImmutableArray<Constant> Elements { get; } = elements.ToImmutableArray();
+	private readonly ImmutableArray<Constant> _given;
+	private readonly Constant? _filler;
+	
+	private readonly ImmutableDictionary<BigInteger, Constant> _changes =
+		ImmutableDictionary<BigInteger, Constant>.Empty;
+	
+	private ImmutableArray<Constant> elements;
+	
+	public ArrayConstant(ArrayType type, IEnumerable<Constant> elements) : base(type)
+	{
+		ArrayType = type;
+		_given = [..elements];
+		this.elements = _given;
+	}
+	
+	public ArrayConstant(ArrayType type, Constant filler) : base(type)
+	{
+		ArrayType = type;
+		_given = [];
+		_filler = filler;
+	}
+	
+	private ArrayConstant(ArrayConstant previous, BigInteger index, Constant value) : base(previous.Type)
+	{
+		ArrayType = previous.ArrayType;
+		(_given, _filler, _changes) = previous.elements.IsDefault
+			? (previous._given, previous._filler, previous._changes)
+			: (previous.elements, null, _changes);
+		
+		_changes = _changes.SetItem(index, value);
+	}
+	
+	public ArrayType ArrayType { get; }
+	
+	public ImmutableArray<Constant> Elements
+	{
+		get
+		{
+			if (elements.IsDefault)
+				elements = BuildElements();
+			
+			return elements;
+		}
+	}
+	
+	public IEnumerable<(Constant Value, BigInteger Count)> Parts => _changes.Values
+		.Concat(_given.Where((_, index) => !_changes.ContainsKey(index)))
+		.Select(static value => (value, BigInteger.One))
+		.Concat(_filler is null ? [] : [(_filler, ArrayType.Length - _changes.Count)]);
+	
+	public Constant this[BigInteger index] =>
+		_changes.TryGetValue(index, out var changed) ? changed : _filler ?? _given[(int)index];
+	
+	public ArrayConstant With(BigInteger index, Constant value) => new(this, index, value);
+	
+	private ImmutableArray<Constant> BuildElements()
+	{
+		var built = _filler is null ? [.._given] : new Constant[(int)ArrayType.Length];
+		if (_filler is not null)
+			Array.Fill(built, _filler);
+		
+		foreach (var (index, value) in _changes)
+			built[(int)index] = value;
+		
+		return ImmutableCollectionsMarshal.AsImmutableArray(built);
+	}
 }
 
 public sealed class FunctionConstant(FunctionInfo function, TypeSymbol type) : Constant(type)

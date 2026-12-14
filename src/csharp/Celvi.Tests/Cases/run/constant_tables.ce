@@ -1,0 +1,155 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Cell: rec
+{
+	value: u32
+	marks: array[u8, 3]
+}
+
+Queue: rec
+{
+	items: array[u32, 2000]
+	count: usize
+
+	push: const fun(mut self, item: u32)
+	{
+		self.items[self.count] = item
+		self.count += 1
+	}
+}
+
+Bits: union
+{
+	bytes: array[u8, 8]
+	words: array[u32, 2]
+}
+
+table: const fun(step: u32) -> array[u32, 20000]
+{
+	var values: array[u32, 20000]
+	for i in 0..20000
+		values[i] = u32(i) * step
+
+	ret values
+}
+
+digest: const fun(values: array[u32, 20000]) -> u32
+{
+	var sum: u32 = 7
+	for value in values
+		sum = sum *% 31 +% value
+
+	ret sum
+}
+
+copies: const fun(seed: u32) -> u32
+{
+	var first = [seed, seed + 1, seed + 2, seed + 3]
+	var second = first
+	second[1] = 50
+	first[2] = 60
+	val third = second
+	second[1] = 70
+	var rows: array[array[u32, 4], 3]
+	rows[0] = first
+	rows[1] = second
+	rows[0][3] = 80
+	rows[2] = rows[0]
+	rows[2][0] = 90
+	first[0] = 5
+	var sum: u32 = 0
+	for row in rows
+		for value in row
+			sum = sum *% 13 +% value
+
+	for row in [first, second, third]
+		for value in row
+			sum = sum *% 13 +% value
+
+	ret sum
+}
+
+change: const fun(cells: ptr[array[Cell, 4]], at: usize, mark: u8)
+{
+	(*cells)[at].marks[at % 3] = mark
+	(*cells)[at].value += u32(mark)
+}
+
+cells: const fun(seed: u8) -> u32
+{
+	var board: array[Cell, 4]
+	change(@board, 1, seed)
+	val before = board
+	change(@board, 1, 9)
+	change(@board, 2, 4)
+	board[3] = board[1]
+	board[1].marks[0] = 8
+	var sum: u32 = 0
+	for cell in board
+		sum = sum * 100 + cell.value + u32(cell.marks[0]) + u32(cell.marks[1])
+
+	ret sum + before[1].value * 1000 + u32(before[2].marks[2])
+}
+
+fill: const fun(step: u32) -> u32
+{
+	var queue: Queue
+	for i in 0..2000
+		queue.push(u32(i) * step)
+
+	var sum: u32 = 0
+	for i in 0..queue.count
+		sum = sum *% 3 +% queue.items[i]
+
+	ret sum
+}
+
+bits: const fun(seed: u8) -> u32
+{
+	var value: Bits
+	for i in 0..8
+		value.bytes[i] = u8(i) + seed
+
+	value.words[1] = value.words[1] *% 3
+	ret value.words[0] +% value.words[1] +% u32(value.bytes[5])
+}
+
+marks: const fun(at: usize) -> array[u8, 100000]
+{
+	var found: array[u8, 100000]
+	found[at] = 5
+	found[at * 2] = 6
+	ret found
+}
+
+show: fun(name: cstr, folded: u32, computed: u32)
+{
+	printf("%s %u %d\n", name, folded, match folded == computed { true => 1, else => 0 })
+}
+
+main: fun -> i32
+{
+	var seed: u32 = 3
+	var small: u8 = 3
+	seed += 0
+	small += 0
+	const values = table(3)
+	const digested = digest(values)
+	const copied = copies(3)
+	const moved = cells(3)
+	const filled = fill(3)
+	const folded = bits(3)
+	const found = marks(40000)
+	show("table", digested, digest(table(seed)))
+	show("copies", copied, copies(seed))
+	show("cells", moved, cells(small))
+	show("queue", filled, fill(seed))
+	show("bits", folded, bits(small))
+	printf("%u %d %d %d\n", values[19999], i32(found[40000]), i32(found[80000]), i32(found[99999]))
+	ret 0
+}

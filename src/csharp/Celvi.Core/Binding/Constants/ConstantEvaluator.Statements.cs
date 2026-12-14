@@ -545,7 +545,7 @@ public sealed partial class ConstantEvaluator
 		    position.Sign < 0 || position >= length)
 			throw Fault(node);
 		
-		return target.Then(new ElementStep((int)position));
+		return target.Then(new ElementStep(position));
 	}
 	
 	private static TypeSymbol ArrayOf(TypeSymbol type) => type switch
@@ -562,7 +562,7 @@ public sealed partial class ConstantEvaluator
 			value = step switch
 			{
 				FieldStep { Field: var field } => GetField(value, field),
-				ElementStep { Position: var index } => Index(value, new IntegerConstant(NativeSymbols.UIntSize, index)),
+				ElementStep { Position: var index } => GetElement(value, index),
 				PayloadStep { Case: var enumCase, Position: var index } => GetPayload(value, enumCase, index),
 				_ => null
 			} ?? throw new AbortedEvaluation();
@@ -608,14 +608,11 @@ public sealed partial class ConstantEvaluator
 				var array = current switch
 				{
 					ArrayConstant constant => constant,
-					ZeroConstant { Type: ArrayType type } => new ArrayConstant(type,
-						Enumerable.Repeat(Zero(type.ElementType), (int)type.Length)),
+					ZeroConstant { Type: ArrayType type } => new ArrayConstant(type, Zero(type.ElementType)),
 					_ => throw new AbortedEvaluation()
 				};
 				
-				var elements = array.Elements.ToArray();
-				elements[index] = Replace(elements[index], path, depth + 1, value);
-				return new ArrayConstant(array.ArrayType, elements);
+				return array.With(index, Replace(array[index], path, depth + 1, value));
 			
 			case PayloadStep { Case: var enumCase, Position: var index }:
 				var payload = current is EnumConstant { Case: var stored } enumValue && stored == enumCase
@@ -632,13 +629,11 @@ public sealed partial class ConstantEvaluator
 	
 	private UnionConstant WriteUnion(Constant current, Constant member)
 	{
-		var size = CountBytes(member.Type) ?? throw new AbortedEvaluation();
-		var previous = current is UnionConstant union ? union.Bytes : ImmutableArray<byte>.Empty;
-		var bytes = new byte[Math.Max(size, previous.Length)];
-		previous.CopyTo(bytes);
-		if (!Write(member, bytes.AsSpan(0, size)))
-			throw new AbortedEvaluation();
+		var written = ToBytes(member) ?? throw new AbortedEvaluation();
+		if (current is not UnionConstant union || union.Bytes.Length <= written.Length)
+			return new UnionConstant(current.Type, written);
 		
-		return new UnionConstant(current.Type, bytes);
+		CountBytesAsSteps(union.Bytes.Length);
+		return new UnionConstant(current.Type, [..written, ..union.Bytes[written.Length..]]);
 	}
 }

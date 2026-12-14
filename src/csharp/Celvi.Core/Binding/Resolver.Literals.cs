@@ -124,7 +124,7 @@ public sealed partial class Resolver
 	private (TypeSymbol? Type, object? Value) ParseInteger(ReadOnlySpan<char> span)
 	{
 		if (Scanner.TryParseInteger(ConsumeNegation(span), out var untypedValue))
-			return (NativeSymbols.UntypedInteger, untypedValue);
+			return (NativeSymbols.UntypedInteger, BoundInteger(untypedValue));
 		
 		return (null, null);
 	}
@@ -199,7 +199,7 @@ public sealed partial class Resolver
 				var targetType = FindDefaultIntegerType(literal);
 				return targetType is not null
 					? MaterializeInteger(literal, targetType)
-					: Error(node.Syntax, "Integer literal too large to fit any type", targetType);
+					: Error(node.Syntax, IntegerTooLarge, targetType);
 			}
 			
 			case UntypedIntegerType { IsUnsigned: true }:

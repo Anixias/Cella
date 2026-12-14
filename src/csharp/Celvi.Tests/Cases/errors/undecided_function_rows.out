@@ -1,0 +1,61 @@
+Error at undecided_function_rows.ce:10:6
+ 9 │ {
+10 │     val fs = [fun(x) => x, fun(x) => x + 1]
+             ╘╛ Cannot infer the type of 'fs' from 'array[fun[u8 -> u8], 2]' and 'array[fun[i64 -> i64], 2]'
+
+Error at undecided_function_rows.ce:13:6
+12 │ wide(fs[1])
+13 │ val gs = [same, next]
+         ╘╛ Cannot infer the type of 'gs' from 'array[fun[u8 -> u8], 2]' and 'array[fun[i64 -> i64], 2]'
+
+Error at undecided_function_rows.ce:20:16
+19 │ {
+20 │     val fs = [fun(x) => x, fun(y) => y]
+                       ^ Cannot infer the type of 'x'
+
+Error at undecided_function_rows.ce:20:29
+19 │ {
+20 │     val fs = [fun(x) => x, fun(y) => y]
+                                    ^ Cannot infer the type of 'y'
+
+Error at undecided_function_rows.ce:22:12
+21 │ val f = fs[0]
+22 │ val gs = [same, next]
+               ╘══╛ Cannot infer 'T' for 'same'
+
+Error at undecided_function_rows.ce:22:18
+21 │ val f = fs[0]
+22 │ val gs = [same, next]
+                     ╘══╛ Cannot infer 'T' for 'next'
+
+Error at undecided_function_rows.ce:28:8
+27 │ {
+28 │     plain(match flag { true => same, else => 5 })
+               ╘═══╛ The arms of this match have incompatible types: 'fun[u8 -> u8]', 'i32'
+
+Error at undecided_function_rows.ce:29:43
+28 │ plain(match flag { true => same, else => 5 })
+29 │ plain(match flag { true => same, else => missing })
+                                              ╘═════╛ Symbol 'missing' not found in this scope
+
+Error at undecided_function_rows.ce:30:12
+29 │ plain(match flag { true => same, else => missing })
+30 │ val fs = [fun(x) => x + limit, fun(x) => x]
+               ╘═════════════════╛ Cannot convert a lambda with captures to 'fun[u8 -> u8]'
+
+Error at undecided_function_rows.ce:33:13
+32 │ val rows = [fun(x) => x, fun(x) => x]
+33 │ plain(rows[true])
+                ╘══╛ Cannot convert type 'bool' to 'usize'
+
+Error at undecided_function_rows.ce:34:31
+33 │ plain(rows[true])
+34 │ val g = match flag { true => same, else => next }
+                                  ╘══╛ Cannot infer 'T' for 'same'
+
+Error at undecided_function_rows.ce:34:45
+33 │ plain(rows[true])
+34 │ val g = match flag { true => same, else => next }
+                                                ╘══╛ Cannot infer 'T' for 'next'
+
+[compilation failed]

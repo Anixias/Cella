@@ -9,6 +9,12 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class Resolver
 {
+	private const string IntegerTooLarge = "Integer literal too large to fit any type";
+	private static readonly BigInteger _integerBound = BigInteger.One << 1024;
+	
+	private static BigInteger BoundInteger(BigInteger value) =>
+		BigInteger.Abs(value) < _integerBound ? value : _integerBound;
+	
 	private ResolvedLiteralExpressionNode? FoldLiteral(UnaryOpExpressionNode node, IResolvedExpressionNode operand)
 	{
 		if (AsNumberLiteral(operand) is not { } literal)
@@ -17,10 +23,10 @@ public sealed partial class Resolver
 		object? value = (node.Op.Type, literal.Value) switch
 		{
 			(TokenType.OpPlus, var number) => number,
-			(TokenType.OpMinus, BigInteger integer) => -integer,
+			(TokenType.OpMinus, BigInteger integer) => BoundInteger(-integer),
 			(TokenType.OpMinus, double number) => -number,
 			(TokenType.OpMinus, string text) => text.StartsWith('-') ? text[1..] : $"-{text}",
-			(TokenType.OpTilde, BigInteger integer) => ~integer,
+			(TokenType.OpTilde, BigInteger integer) => BoundInteger(~integer),
 			_ => null
 		};
 		
@@ -45,7 +51,9 @@ public sealed partial class Resolver
 					leftLiteral.Type is UntypedIntegerType { IsUnsigned: true } ||
 					rightLiteral.Type is UntypedIntegerType { IsUnsigned: true }
 						? NativeSymbols.UntypedUnsignedInteger
-						: NativeSymbols.UntypedInteger, value, [leftLiteral, rightLiteral])
+						: NativeSymbols.UntypedInteger,
+					leftInteger == _integerBound || rightInteger == _integerBound ? _integerBound : BoundInteger(value),
+					[leftLiteral, rightLiteral])
 				: null;
 		}
 		

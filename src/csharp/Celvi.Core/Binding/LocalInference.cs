@@ -30,6 +30,7 @@ public sealed class OpenLocal
 	public LambdaArgument? Lambda { get; init; }
 	public ImmutableArray<BigInteger> Lengths { get; init; } = [];
 	public Dictionary<Expectation, Resolution> Reads { get; } = [];
+	public Dictionary<int, OpenLocal> Elements { get; } = [];
 	public TrackedLocal Tracked => new(Owner ?? this, Lengths);
 }
 

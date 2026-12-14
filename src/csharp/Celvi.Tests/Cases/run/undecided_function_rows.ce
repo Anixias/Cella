@@ -1,0 +1,120 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Color: enum
+{
+	red
+	green
+	blue
+}
+
+Holder: rec
+{
+	value: i32
+
+	keep[T]: fun(x: T) -> T => x
+}
+
+Step: trait
+{
+	step: fun(self) -> Self
+}
+
+u8: impl Step
+{
+	step: fun(self) -> u8 => self + 1
+}
+
+plain: fun(f: fun[u8 -> u8]) -> i32 => i32(f(4))
+both: fun(fs: array[fun[u8 -> u8], 2]) -> i32 => i32(fs[0](1)) * 10 + i32(fs[1](1))
+apply[F: fun[u8 -> u8]]: fun(f: F) -> i32 => i32(f(2))
+map[T, R]: fun(x: T, f: fun[T -> R]) -> R => f(x)
+index: fun(color: Color) -> i32 => match color { red => 1, green => 2, blue => 3 }
+same[T]: fun(x: T) -> T => x
+next[T: Step]: fun(x: T) -> T => x.step()
+twice: fun(x: u8) -> u8 => x * 2
+over: fun(x: u8) -> u8 => x + 7
+over: fun(x: i64) -> i64 => x + 70
+
+lambdas: fun(flag: bool, at: usize)
+{
+	val fs = [fun(x) => x + 1, fun(x) => x * 3]
+	val one = plain(fs[at])
+	val typed = [fun(x) => x, fun(x: u8) => x + 2]
+	val two = plain(typed[at])
+	val nested = [[fun(x) => x + 3], [fun(x) => x + 4]]
+	val row = nested[at]
+	val three = plain(row[0]) * 10 + plain(nested[0][0])
+	val held = [fun(x) => x + 5, fun(x) => x + 6]
+	val f = held[0]
+	val four = apply(f)
+	val arms = [fun(x) => x, fun(x) => x + 9]
+	val five = plain(match flag { true => arms[1], else => arms[0] })
+	val mapped = [fun(x) => i32(x) * 100, fun(x) => i32(x) * 200]
+	val six = map(u8(at), mapped[1])
+	val outer = [fun(x) => x + 8, fun(x) => x]
+	val inner = fun -> i32 => plain(outer[0])
+	printf("%d %d %d %d %d %d %d\n", one, two, three, four, five, six, inner())
+}
+
+names: fun(flag: bool, at: usize)
+{
+	val one = plain(match flag { true => next, else => same })
+	val two = plain(match flag { true => twice, else => same })
+	val three = apply(match flag { true => next, else => same })
+	val four = plain(match flag { true => over, else => twice })
+	val f = match flag { true => Holder.keep, else => test.next }
+	val five = plain(f)
+	val fs = [same, next]
+	val six = both(fs)
+	val gs = [next, twice]
+	val seven = plain(gs[at]) * 10 + apply(gs[0])
+	val eight = plain(match flag { true => fun(x) => x + 20, else => same })
+	val steps = [next, same]
+	var sum = 0
+	for step in steps
+		sum = sum * 10 + plain(step)
+
+	printf("%d %d %d %d %d %d %d %d %d\n", one, two, three, four, five, six, seven, eight, sum)
+}
+
+pointers: fun
+{
+	val f = fun(x) => x + 30
+	val p = @f
+	val one = plain(*p)
+	val g = same
+	val q = @g
+	val two = apply(*q)
+	val fs = [fun(x) => x + 1, fun(x) => x + 2]
+	val row = @fs
+	val three = plain((*row)[1])
+	val last = @fs[1]
+	val four = apply(*last)
+	var sum = 0
+	for @item in fs
+		sum = sum * 10 + plain(*item)
+
+	printf("%d %d %d %d %d\n", one, two, three, four, sum)
+}
+
+cases: fun(flag: bool) -> i32
+{
+	val colors = [green, blue]
+	ret index(match flag { true => colors[0], else => colors[1] })
+}
+
+main: fun -> i32
+{
+	lambdas(true, 1)
+	lambdas(false, 0)
+	names(true, 1)
+	names(false, 0)
+	pointers()
+	printf("%d %d\n", cases(true), cases(false))
+	ret 0
+}

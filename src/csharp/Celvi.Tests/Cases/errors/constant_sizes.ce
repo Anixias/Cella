@@ -1,0 +1,80 @@
+mod test
+
+Bytes: union
+{
+	all: array[u8, 3000000000]
+	first: i32
+}
+
+sparse: const fun -> array[u8, 20000000]
+{
+	var bytes: array[u8, 20000000]
+	bytes[5] = 1
+	ret bytes
+}
+
+wide: const fun(at: usize) -> array[u64, 5000000000]
+{
+	var values: array[u64, 5000000000]
+	values[at] = 1
+	ret values
+}
+
+first: const fun(at: usize) -> i32
+{
+	var bytes: Bytes
+	bytes.first = 5
+	ret i32(bytes.all[at])
+}
+
+single: const fun(at: usize) -> u64
+{
+	var values: array[u64, 5000000000]
+	values[at] = 9
+	ret values[at]
+}
+
+take: fun(x: i64) { }
+takeF: fun(x: f64) { }
+
+texts: fun
+{
+	const s0 = "0123456789abcdef"
+	const s1: str = "{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}{s0}"
+	const s2: str = "{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}{s1}"
+	const s3: str = "{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}{s2}"
+	const s4: str = "{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}{s3}"
+	const joined: str = "{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s0}"
+	const s5: str = "{s4}{s4}{s4}{s4}{s4}{s4}{s4}{s4}"
+	const added: str = s5 + s5 + s0
+	const again: str = added + added
+}
+
+numbers: fun
+{
+	take(100000000000000000000 * 100000000000000000000 * 100000000000000000000)
+	take((1 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127) / (1 << 127 << 127 << 127))
+	takeF(1 << 100 << 100 << 100 << 100 << 100 << 100 << 100 << 100 << 100 << 100)
+	takeF(1 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127)
+	val sum = 1.5 + (1 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127 << 127)
+	val x0 = 3
+	val x1 = x0 * x0 * x0 * x0 * x0 * x0 * x0 * x0
+	val x2 = x1 * x1 * x1 * x1 * x1 * x1 * x1 * x1
+	val x3 = x2 * x2 * x2 * x2 * x2 * x2 * x2 * x2
+	val x4 = x3 * x3 * x3 * x3 * x3 * x3 * x3 * x3
+	val x5 = x4 * x4 * x4 * x4 * x4 * x4 * x4 * x4
+	val x6 = x5 * x5 * x5 * x5 * x5 * x5 * x5 * x5
+	take(x6)
+}
+
+main: fun
+{
+	val open = 5
+	const big = wide(7)
+	const item = first(7)
+	const kept = single(4000000000)
+	take(open)
+	take(i64(sparse()[5]) + i64(big[7]) + i64(item) + i64(kept))
+	texts()
+	numbers()
+}

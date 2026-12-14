@@ -48,7 +48,8 @@ public sealed partial class Resolver
 				: VisitDeferred(nodes[i], i, shapes,
 				[
 					..shapes.Select(shape =>
-						ExpectedAt(shape, values, i) ?? ExpectArrayLiteral(shape, values, i, nodes[i]))
+						ExpectedAt(shape, values, i) ?? ExpectArrayLiteral(shape, values, i, nodes[i]) ??
+						ExpectMatchedFunction(shape, values, i, nodes[i]))
 				]);
 		
 		var resolved = values.Select(static value => value!).ToArray();
@@ -144,17 +145,23 @@ public sealed partial class Resolver
 			: null;
 	}
 	
+	private FunctionType? ExpectMatchedFunction(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values,
+		int index, IExpressionNode node) =>
+		node is MatchExpressionNode && ExpectLambda(shape, values, index, new([], null)) is { } function &&
+		IsKnown(function, shape.Open)
+			? function
+			: null;
+	
 	private LambdaArgument? FindLambda(IExpressionNode node) => node switch
 	{
 		LambdaExpressionNode lambda => new(lambda, lambda, CurrentResolutionContext),
-		VarExpressionNode name when FindOpenLocal(name)?.Lambda is { } held => held with { Node = name },
 		MatchExpressionNode match => match.Arms
 			.Where(static arm => arm.Value is not null)
 			.Select(arm => InArm(arm, () => FindLambda(arm.Value!)))
 			.FirstOrDefault(static lambda => lambda is not null) is { } held
 			? held with { Node = match }
 			: null,
-		_ => null
+		_ => FindOpenLocal(node)?.Lambda is { } held ? held with { Node = node } : null
 	};
 	
 	private List<(int Shape, TypeSymbol?[] Hints, int Cost)> FindRetries(ImmutableArray<IExpressionNode> nodes,
@@ -469,11 +476,11 @@ public sealed partial class Resolver
 	private bool IsDeferred(IExpressionNode node) => node switch
 	{
 		CallExpressionNode or ArrayExpressionNode or LambdaExpressionNode => true,
-		MatchExpressionNode match => match.Arms.Any(arm => arm.Value is { } value && IsDeferred(value)),
+		MatchExpressionNode match => match.Arms.Any(arm =>
+			arm.Value is { } value && (IsDeferred(value) || IsOpenFunction(value))),
 		AccessExpressionNode => FindGenericCaseEnum(node) is not null,
-		VarExpressionNode name => CurrentResolutionContext.Resolve(name.Identifier.Text) is null ||
-		                          FindOpenLocal(name) is { NeedsTarget: true },
-		_ => false
+		VarExpressionNode name when CurrentResolutionContext.Resolve(name.Identifier.Text) is null => true,
+		_ => FindOpenLocal(node) is { NeedsTarget: true }
 	};
 	
 	private static IEnumerable<TypeSymbol> ParameterTypesAt(IEnumerable<CallShape> shapes, int index) => shapes

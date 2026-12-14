@@ -275,6 +275,12 @@ public sealed unsafe partial class CodeGenerator
 			: GetDebugType(local.Type);
 		
 		var location = local.Identifier.SourceLocation;
+		if (IsStoredConstant(instruction))
+		{
+			DescribeStorage(storage, currentSubprogram, local.Name, location, type);
+			return;
+		}
+		
 		var line = GetLine(location);
 		var scope = _lexicalBlocks.GetValueOrDefault(instruction.ScopeId, currentSubprogram);
 		using var name = new MarshaledString(local.Name);
@@ -285,17 +291,19 @@ public sealed unsafe partial class CodeGenerator
 		_declarations.Add(new(storage, variable, CreateDebugLocation(line, scope)));
 	}
 	
-	private void DescribeGlobal(GlobalInfo info, LLVMValueRef global)
+	private void DescribeGlobal(GlobalInfo info, LLVMValueRef global) => DescribeStorage(global,
+		GetNamespace(info.DebugScope), info.Symbol.Name, info.Symbol.Syntax.SourceLocation, GetDebugType(info.Type));
+	
+	private void DescribeStorage(LLVMValueRef global, LLVMMetadataRef scope, string symbol, SourceLocation location,
+		LLVMMetadataRef type)
 	{
-		var location = info.Symbol.Syntax.SourceLocation;
 		var file = (LLVMOpaqueMetadata*)GetDebugFile(location).Handle;
-		var scope = GetNamespace(info.DebugScope);
-		using var name = new MarshaledString(info.Symbol.Name);
+		using var name = new MarshaledString(symbol);
 		var isLocal = global.Linkage is LLVMLinkage.LLVMInternalLinkage or LLVMLinkage.LLVMPrivateLinkage ? 1 : 0;
 		var expression = LLVM.DIBuilderCreateGlobalVariableExpression(DiBuilder,
 			scope.Handle != nint.Zero ? (LLVMOpaqueMetadata*)scope.Handle : file, name, (nuint)name.Length,
-			null, 0, file, GetLine(location),
-			(LLVMOpaqueMetadata*)GetDebugType(info.Type).Handle, isLocal, CreateEmptyExpression(), null, 0);
+			null, 0, file, GetLine(location), (LLVMOpaqueMetadata*)type.Handle, isLocal, CreateEmptyExpression(), null,
+			0);
 		
 		using var kind = new MarshaledString("dbg");
 		LLVM.GlobalSetMetadata((LLVMOpaqueValue*)global.Handle,

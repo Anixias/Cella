@@ -67,7 +67,9 @@ public sealed partial class Resolver
 		
 		if (source is ResolvedLiteralExpressionNode { Type: UntypedIntegerType untyped, Value: BigInteger value } &&
 		    target is IntegerType { IsSigned: var isSigned } && !(untyped.IsUnsigned && isSigned))
-			return Retain(source, Error(source.Syntax, $"'{value}' doesn't fit in '{target.Name}'", target));
+			return Retain(source, Error(source.Syntax, value == _integerBound
+				? IntegerTooLarge
+				: $"'{value}' doesn't fit in '{target.Name}'", target));
 		
 		if (DescribeLiteralMismatch(source, target) is { } literalMismatch)
 			return Retain(source, Error(source.Syntax, literalMismatch, target));

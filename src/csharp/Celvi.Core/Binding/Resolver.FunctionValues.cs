@@ -80,8 +80,17 @@ public sealed partial class Resolver
 			: callee;
 	}
 	
-	public IResolvedExpressionNode Visit(IndexerExpressionNode node) =>
-		ResolveExplicitFunctionValue(node) ?? RejectTypeValue(node) ?? ResolveIndexing(node, VisitIndexed(node));
+	public IResolvedExpressionNode Visit(IndexerExpressionNode node)
+	{
+		if (node == placeTarget || node == storeTarget ||
+		    FindOpenLocal(node.Target) is not { Value: { } array } || !TypePool.ContainsInvalid(array.Type) ||
+		    FindOpenLocal(node) is not { } element)
+			return ResolveExplicitFunctionValue(node) ?? RejectTypeValue(node) ??
+				ResolveIndexing(node, VisitIndexed(node));
+		
+		VisitNode(node.Arguments[0], NativeSymbols.UIntSize);
+		return Substitute(element);
+	}
 	
 	private IResolvedExpressionNode VisitIndexed(IndexerExpressionNode node)
 	{

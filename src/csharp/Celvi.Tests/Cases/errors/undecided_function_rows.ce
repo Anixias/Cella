@@ -1,0 +1,42 @@
+mod test
+
+plain: fun(f: fun[u8 -> u8]) { }
+wide: fun(f: fun[i64 -> i64]) { }
+same[T]: fun(x: T) -> T => x
+next[T]: fun(x: T) -> T => x
+
+conflicts: fun
+{
+	val fs = [fun(x) => x, fun(x) => x + 1]
+	plain(fs[0])
+	wide(fs[1])
+	val gs = [same, next]
+	plain(gs[0])
+	wide(gs[1])
+}
+
+undecided: fun
+{
+	val fs = [fun(x) => x, fun(y) => y]
+	val f = fs[0]
+	val gs = [same, next]
+	val g = gs[0]
+}
+
+arms: fun(flag: bool, limit: u8)
+{
+	plain(match flag { true => same, else => 5 })
+	plain(match flag { true => same, else => missing })
+	val fs = [fun(x) => x + limit, fun(x) => x]
+	plain(fs[0])
+	val rows = [fun(x) => x, fun(x) => x]
+	plain(rows[true])
+	val g = match flag { true => same, else => next }
+}
+
+main: fun
+{
+	conflicts()
+	undecided()
+	arms(true, 4)
+}

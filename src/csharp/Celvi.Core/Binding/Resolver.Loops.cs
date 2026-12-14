@@ -425,8 +425,7 @@ public sealed partial class Resolver
 	private LocalVariableSymbol? CreateLoopBinding(Token token, TypeSymbol type, bool isPointer, bool isWritable) =>
 		token.Text == "_"
 			? null
-			: new(token, isPointer && type is not InvalidType ? _typePool.GetPointerType(type, !isWritable) : type,
-				false)
+			: new(token, isPointer ? _typePool.GetPointerType(type, !isWritable) : type, false)
 			{
 				IsLoopBinding = true,
 				IsPointerBinding = isPointer,

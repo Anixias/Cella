@@ -186,8 +186,9 @@ public sealed partial class CodeGenerator
 		using var builder = current.Module.Context.CreateBuilder();
 		builder.PositionAtEnd(allocaBlock);
 		foreach (var local in function.Blocks.SelectMany(static b => b.Instructions).OfType<LocalVarInstruction>())
-			current.Variables[new(local.Symbol, local.Symbol.Type)] =
-				BuildEntryAlloca(builder, MapTypeSymbol(local.Symbol.Type), local.Symbol.Name);
+			current.Variables[new(local.Symbol, local.Symbol.Type)] = IsStoredConstant(local)
+				? GetConstantStorage(local.Symbol.Type, ((FoldedValue)local.Initializer).Constant)
+				: BuildEntryAlloca(builder, MapTypeSymbol(local.Symbol.Type), local.Symbol.Name);
 		
 		for (var i = 0; i < function.Blocks.Count; i++)
 		{
@@ -252,6 +253,9 @@ public sealed partial class CodeGenerator
 		
 		return allocaBuilder.BuildAlloca(type, name);
 	}
+	
+	private bool IsStoredConstant(LocalVarInstruction local) =>
+		local is { Symbol.IsConstant: true, Initializer: FoldedValue } && IsLarge(local.Symbol.Type);
 	
 	private bool IsLarge(TypeSymbol type)
 	{

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Numerics;
 using System.Text;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
@@ -14,6 +15,10 @@ public sealed partial class ConstantEvaluator
 {
 	private const int StepLimit = 1_000_000;
 	private const int DepthLimit = 200;
+	private const int BytesPerStep = 16;
+	
+	public const int MaxBytes = 16 << 20;
+	public const string TooLarge = "Constant exceeds 16 MiB";
 	
 	private static readonly Constant _void = new ZeroConstant(NativeSymbols.Void);
 	
@@ -43,7 +48,7 @@ public sealed partial class ConstantEvaluator
 		foldsCalls = true;
 		try
 		{
-			return Settle(Fold(node));
+			return Settle(Fold(node), node.Syntax.SourceLocation);
 		}
 		finally
 		{
@@ -62,7 +67,7 @@ public sealed partial class ConstantEvaluator
 		try
 		{
 			var value = ResolveBody?.Invoke(function) is { } body
-				? Settle(InvokeBody(body.Node.FunctionInfo, [], function.Definition, true))
+				? Settle(InvokeBody(body.Node.FunctionInfo, [], function.Definition, true), function.Definition)
 				: null;
 			
 			typePool.RegisterFoldedFunction(function, value);
@@ -74,13 +79,39 @@ public sealed partial class ConstantEvaluator
 		}
 	}
 	
-	private static Constant? Settle(Constant? value) => value is not null && HoldsReference(value) ? null : value;
+	private Constant? Settle(Constant? value, SourceLocation location)
+	{
+		if (value is null)
+			return null;
+		
+		if (CountStoredBytes(value) <= MaxBytes)
+			return HoldsReference(value) ? null : value;
+		
+		if (_reportedFaults.Add((location, TooLarge)))
+			ReportFault?.Invoke(new Diagnostic(DiagnosticSeverity.Error, location, TooLarge));
+		
+		return InvalidConstant.Instance;
+	}
+	
+	private BigInteger CountStoredBytes(Constant value) => value switch
+	{
+		RecordConstant record => CountStoredBytes(record.Fields),
+		EnumConstant enumValue => CountStoredBytes(enumValue.Payload),
+		ArrayConstant array => array.Parts.Aggregate(BigInteger.Zero,
+			(total, part) => total + part.Count * CountStoredBytes(part.Value)),
+		UnionConstant union => union.Bytes.Length,
+		IntegerConstant or FloatConstant when value.Type is not UntypedType => CountBits(value.Type) / 8,
+		_ => BigInteger.One
+	};
+	
+	private BigInteger CountStoredBytes(ImmutableArray<Constant> values) =>
+		values.Aggregate(BigInteger.Zero, (total, value) => total + CountStoredBytes(value));
 	
 	private static bool HoldsReference(Constant value) => value switch
 	{
 		ReferenceConstant => true,
 		RecordConstant record => record.Fields.Any(HoldsReference),
-		ArrayConstant array => array.Elements.Any(HoldsReference),
+		ArrayConstant array => array.Parts.Any(static part => HoldsReference(part.Value)),
 		EnumConstant enumValue => enumValue.Payload.Any(HoldsReference),
 		_ => false
 	};
@@ -492,10 +523,17 @@ public sealed partial class ConstantEvaluator
 			_ => "constant overflow"
 		};
 	
-	private void Step()
+	private void Step(int count = 1)
 	{
-		if (++steps > StepLimit)
+		steps += count;
+		if (steps > StepLimit)
 			throw new EvaluationFault(FaultKind.Steps, "", SourceLocation.None);
+	}
+	
+	private void CountBytesAsSteps(BigInteger size)
+	{
+		if (IsInterpreting)
+			Step((int)BigInteger.Min(size / BytesPerStep, StepLimit));
 	}
 	
 	private SavedState Enter(CallFrame frame, bool resetsSteps)
@@ -561,7 +599,7 @@ public sealed partial class ConstantEvaluator
 	
 	private sealed record FieldStep(FieldSymbol Field) : PlaceStep;
 	
-	private sealed record ElementStep(int Position) : PlaceStep;
+	private sealed record ElementStep(BigInteger Position) : PlaceStep;
 	
 	private sealed record PayloadStep(EnumCaseSymbol Case, int Position) : PlaceStep;
 	

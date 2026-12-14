@@ -1,0 +1,152 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Entry: rec
+{
+	name: str
+	weights: array[u16, 6]
+	scale: f64
+}
+
+Shape: enum
+{
+	empty
+	path(points: array[i32, 8], closed: bool)
+}
+
+Bits: union
+{
+	bytes: array[u8, 24]
+	words: array[u32, 6]
+}
+
+Table: trait
+{
+	values: const array[u32, 12]
+}
+
+u8: impl Table
+{
+	values: const array[u32, 12] = steps(9)
+}
+
+i64: impl Table
+{
+	values: const array[u32, 12] = steps(2)
+}
+
+Row: rec
+{
+	items: array[u32, 12]
+
+	new: op(items: array[u32, 12] = steps(5))
+	{
+		self.items = items
+	}
+}
+
+steps: const fun(size: u32) -> array[u32, 12]
+{
+	var values: array[u32, 12]
+	for i in 0..12
+		values[i] = u32(i) * size
+
+	ret values
+}
+
+entries: const fun(scale: f64) -> array[Entry, 3]
+{
+	var list: array[Entry, 3]
+	for i in 0..3
+		list[i].weights[i * 2] = u16(i) + 1
+
+	list[0].name = "first"
+	list[1].name = "second"
+	list[2].scale = scale
+	ret list
+}
+
+path: const fun(step: i32) -> Shape
+{
+	var points: array[i32, 8]
+	for i in 0..8
+		points[i] = i32(i) * step
+
+	ret Shape.path(points, true)
+}
+
+bits: const fun(seed: u32) -> Bits
+{
+	var value: Bits
+	for i in 0..6
+		value.words[i] = seed * u32(i + 1)
+
+	ret value
+}
+
+wide: const fun(at: usize) -> array[u8, 2000000]
+{
+	var values: array[u8, 2000000]
+	values[at] = 77
+	ret values
+}
+
+zeros: const fun -> array[u8, 3000000]
+{
+	var values: array[u8, 3000000]
+	ret values
+}
+
+scratch: const fun(at: usize) -> i32
+{
+	var values: array[u64, 100000000]
+	values[at] = 9
+	ret i32(values[at]) + i32(values[at + 1])
+}
+
+pick[T: Table]: fun(x: T, at: usize) -> u32 => T.values[at]
+made[T: new]: fun -> T => T()
+
+show: fun(list: array[Entry, 3], at: usize) => printf("%d %d %.1f\n", i32(list[at].name.byteLength),
+	i32(list[at].weights[at * 2]), list[at].scale)
+
+describe: fun(shape: Shape, at: usize) -> i32 => match shape
+{
+	empty => -1
+	path(val points, val closed) => points[at] + match closed { true => 1000, else => 0 }
+}
+
+main: fun -> i32
+{
+	var at: usize = 1
+	at += 1
+	const table = steps(7)
+	const list = entries(2.5)
+	const shape = path(3)
+	const union = bits(5)
+	const big = wide(1234567)
+	const blank = zeros()
+	const copy = table
+	printf("%u %u %u\n", table[at], copy[at + 1], steps(7)[at])
+	printf("%u %u\n", pick(u8(1), at), pick(i64(1), at))
+	printf("%u\n", made[Row]().items[at])
+	show(list, at)
+	show(list, at - 1)
+	printf("%d %d\n", describe(shape, at), describe(Shape.empty, at))
+	printf("%u %d\n", union.words[at], i32(union.bytes[at * 2]))
+	printf("%d %d %d\n", i32(big[at * 617283 + 1]), i32(big[at]), i32(blank[at * 1000000]))
+	var changed = table
+	changed[at] = 1
+	printf("%u %u\n", changed[at], table[at])
+	var sum: u32 = 0
+	for value in table
+		sum += value
+
+	const kept = scratch(40000000)
+	printf("%u %d\n", sum, kept)
+	ret 0
+}
