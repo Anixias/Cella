@@ -2,9 +2,10 @@
 using Celvi.Compiler.Linking;
 using Celvi.Compiler.Projects;
 using Celvi.Core.Analysis;
-using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding;
+using Celvi.Core.Binding.Nodes;
 using Celvi.Core.CodeGen;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
@@ -130,7 +131,7 @@ public sealed partial class Builder
 		// TODO Allow configuring entry point name?
 		var indirectSymbols = allDependencies
 			.Select(static d => d.AssemblySymbol)
-			.Except(dependencySymbols)
+			.Where(symbol => !dependencySymbols.Contains(symbol))
 			.ToImmutableArray();
 		
 		var names = new List<(Token Name, Symbol Symbol)>();
@@ -351,13 +352,16 @@ public sealed partial class Builder
 					.Select(static d => d.Name)
 					.Concat(providers.Keys)
 					.ToHashSet(),
-				HostedRegistries = contained
-					.Where(static library => library.Exports.Any(static symbol => symbol is GlobalSymbol
-					{
-						ContainingType: NamedTypeSymbol { IsGenericDefinition: true }
-					}))
-					.Select(static library => library.Name)
-					.ToHashSet(),
+				HostedRegistries =
+				[
+					..contained
+						.Where(static library => library.Exports.Any(static symbol => symbol is GlobalSymbol
+						{
+							ContainingType: NamedTypeSymbol { IsGenericDefinition: true }
+						}))
+						.Select(static library => library.Name)
+						.ToOrderedSet()
+				],
 				ContainedAssemblies =
 				[
 					..dropOrder.Where(d => contained.Contains(d) && d.HasStaticDrops)
@@ -374,9 +378,9 @@ public sealed partial class Builder
 			using var codeGenerator = new CodeGenerator(assemblySymbol, typePool, codeGenConfig,
 				signatureCollector.Modules, inputs);
 			
-			var externalLibraries = new HashSet<string>();
-			var importedFunctions = new HashSet<string>();
-			var importedGlobals = new HashSet<string>();
+			var externalLibraries = new OrderedSet<string>();
+			var importedFunctions = new OrderedSet<string>();
+			var importedGlobals = new OrderedSet<string>();
 			var objectFiles = new List<string>();
 			var codeGenFailed = false;
 			foreach (var result in codeGenerator.Generate(lowerer.Modules))
@@ -415,7 +419,7 @@ public sealed partial class Builder
 				Directory.CreateDirectory(outputDir);
 			
 			string? moduleDefinition = null;
-			var reexports = contained.SelectMany(static library => library.ExportNames).Distinct().ToList();
+			var reexports = contained.SelectMany(static library => library.ExportNames).ToOrderedSet();
 			if (reexports.Count > 0 && !targetTriple.IsElf)
 			{
 				moduleDefinition = Path.Combine(objDir, $"{project.Name}.def");
@@ -428,7 +432,9 @@ public sealed partial class Builder
 			ownGlobalImports = [..importedGlobals];
 			ownLibraries =
 			[
-				..externalLibraries.Select(origin => ResolveLibrary(origin, project.Directory, targetTriple)).Distinct()
+				..externalLibraries
+					.Select(origin => ResolveLibrary(origin, project.Directory, targetTriple))
+					.ToOrderedSet()
 			];
 			
 			var libFiles = outputType == ProjectOutputType.StaticLibrary
@@ -440,8 +446,7 @@ public sealed partial class Builder
 						            !providers.ContainsKey(d.Name) && d.Bitcode is null)
 						.Select(d => targetTriple.IsElf ? d.OutputPath : Path.ChangeExtension(d.OutputPath, ".lib")))
 					.WhereNot(string.IsNullOrEmpty)
-					.Distinct()
-					.ToList();
+					.ToOrderedSet();
 			
 			var linkedType = isReferenceable ? ProjectOutputType.SharedLibrary : outputType;
 			var linkedPath = isReferenceable
@@ -467,7 +472,7 @@ public sealed partial class Builder
 							importedGlobals.Concat(contained.SelectMany(static library => library.ImportedGlobals)),
 							libFiles,
 							targetTriple))
-						.Distinct()
+						.ToOrderedSet()
 				]
 			};
 			

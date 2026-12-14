@@ -1,5 +1,6 @@
-﻿using Celvi.Core.Binding;
-using System.Collections.Immutable;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Binding;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -401,7 +402,7 @@ public sealed partial class FileParser
 			ContextualKeywords =
 			[
 				..ContextualKeywords
-					.DistinctBy(static keyword => keyword.SourceLocation.Range.Start)
+					.FirstOfEach(static keyword => keyword.SourceLocation.Range.Start)
 					.OrderBy(static keyword => keyword.SourceLocation.Range.Start)
 			],
 			IsExcluded = !isIncluded

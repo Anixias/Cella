@@ -1,5 +1,6 @@
 ﻿using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -29,7 +30,7 @@ public sealed partial class Resolver
 			.Where(candidate => candidate.ReturnType == left.Type && candidate.ParameterTypes[0] == left.Type)
 			.ToList();
 		
-		var rightTypes = candidates.Select(static candidate => candidate.ParameterTypes[1]).Distinct().ToList();
+		var rightTypes = candidates.Select(static candidate => candidate.ParameterTypes[1]).ToOrderedSet();
 		var right = VisitNode(node.Right, rightTypes.Count == 1 ? rightTypes[0] : null);
 		
 		if (AnyInvalid(left, right))

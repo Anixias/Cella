@@ -16,7 +16,7 @@ public sealed class LoopFollower
 	private readonly Dictionary<BasicBlock, int> _order = [];
 	private readonly Dictionary<BasicBlock, Loop> _followedHeads = [];
 	private readonly Dictionary<(Context? Parent, Loop Loop, KnownValues Known), Context> _contexts = [];
-	private readonly Dictionary<(BasicBlock Block, Context Context), Node> _nodes = [];
+	private readonly OrderedDictionary<(BasicBlock Block, Context Context), Node> _nodes = [];
 	private readonly PriorityQueue<(BasicBlock Block, Context Context), (int Sequence, int Order)> _queue = new();
 	private readonly HashSet<(BasicBlock Block, Context Context)> _queued = [];
 	private readonly PassSkipper _skipper;

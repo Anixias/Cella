@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 using Celvi.Diagnostics;
@@ -8,7 +9,7 @@ namespace Celvi.Core.Binding;
 
 public sealed class KeptAddresses
 {
-	private readonly Dictionary<FunctionSymbol, Body> _bodies = [];
+	private readonly OrderedDictionary<FunctionSymbol, Body> _bodies = [];
 	private readonly HashSet<FunctionSymbol> _pending = [];
 	
 	public void RecordBody(FunctionSymbol function, IResolvedStatementNode statement)
@@ -97,7 +98,7 @@ public sealed class KeptAddresses
 			..body.FinalStores
 				.Where(store => statements.Contains(store.Node))
 				.SelectMany(store => FindParameters(function, store.Node.Right))
-				.Distinct()
+				.ToOrderedSet()
 		];
 	}
 	

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Celvi.Core.Collections;
 
 namespace Celvi.Compiler.Projects;
 
@@ -34,15 +35,13 @@ public sealed partial class CelpDocument
 	public IReadOnlyList<string> Conditions => _reader.Items
 		.Where(static item => item.Path is [{ Name: nameof(CelviProject.When), Index: null }, { Index: null }, ..])
 		.Select(static item => item.Path[1].Name)
-		.Distinct()
-		.ToList();
+		.ToOrderedSet();
 	
 	public IReadOnlyList<string> GetKeys(ImmutableArray<CelpKey> table) => _reader.Items
 		.Where(item => item.Kind == CelpItemKind.Value && item.Path.Length == table.Length + 1 &&
 		               StartsWith(item.Path, table))
 		.Select(static item => item.Path[^1].Name)
-		.Distinct()
-		.ToList();
+		.ToOrderedSet();
 	
 	public IReadOnlyList<CelpReference> GetReferences(ImmutableArray<CelpKey> table)
 	{
@@ -50,7 +49,7 @@ public sealed partial class CelpDocument
 			.Where(item => item.Path.Length > table.Length && StartsWith(item.Path, table) &&
 			               item.Path[table.Length] is { Name: nameof(CelviProject.ProjectReferences), Index: not null })
 			.Select(item => item.Path[..(table.Length + 1)])
-			.DistinctBy(static path => path[^1].Index)
+			.FirstOfEach(static path => path[^1].Index)
 			.OrderBy(static path => path[^1].Index);
 		
 		var references = new List<CelpReference>();

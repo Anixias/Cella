@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
@@ -116,7 +117,7 @@ public sealed partial class CodeGenerator
 		var done = _context.AppendBasicBlock(glue, "done");
 		var droppedCases = enumType.Cases
 			.Where(enumCase => enumCase.Fields.Any(field => _typePool.NeedsDrop(_typePool.GetTypeOfMember(field))))
-			.DistinctBy(enumCase => _typePool.GetCaseValue(enumType, enumCase))
+			.FirstOfEach(enumCase => _typePool.GetCaseValue(enumType, enumCase))
 			.ToList();
 		
 		var tagAddress = builder.BuildStructGEP2(type, address, 0, "tag.addr");

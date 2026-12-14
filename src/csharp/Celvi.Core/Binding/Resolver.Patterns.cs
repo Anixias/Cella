@@ -3,6 +3,7 @@ using System.Numerics;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -575,7 +576,7 @@ public sealed partial class Resolver
 				var typeNames = context.GetAllSymbols()
 					.OfType<TypeSymbol>()
 					.Select(static t => t.Name)
-					.Distinct();
+					.ToOrderedSet();
 				
 				Diagnostics.Add(context.ReportHidden(typeName.Text, typeName.SourceLocation) ??
 				                context.WithImportFixes(DiagnosticReporter.ReportUndefinedType(typeName.SourceLocation,

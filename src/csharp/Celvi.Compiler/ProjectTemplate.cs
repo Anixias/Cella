@@ -41,7 +41,7 @@ internal static class ProjectTemplate
 		}
 		
 		if (Directory.Exists(directory) &&
-		    Directory.EnumerateFiles(directory, "*.celp").FirstOrDefault() is { } project)
+		    Directory.EnumerateFiles(directory, "*.celp").Min(StringComparer.Ordinal) is { } project)
 		{
 			Console.WriteLine($"'{Path.GetFileName(project)}' already exists");
 			return 1;

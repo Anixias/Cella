@@ -1,4 +1,4 @@
-﻿using System.Collections.Immutable;
+﻿using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 
 namespace Celvi.Core.Binding;
@@ -7,43 +7,43 @@ public readonly record struct SignatureTable
 {
 	public readonly record struct Builder()
 	{
-		public Dictionary<FileSymbol, ImportEnvironment> ImportEnvironments { get; } = [];
-		public Dictionary<FunctionSymbol, FunctionInfo> Functions { get; } = [];
-		public Dictionary<VariableSymbol, TypeSymbol> VariableTypes { get; } = [];
-		public Dictionary<GlobalSymbol, GlobalInfo> Globals { get; } = [];
-		public Dictionary<TypeSymbol, ISize> TypeSizes { get; } = [];
-		public Dictionary<FunctionSymbol, InlineDeclaration> InlineContexts { get; } = [];
-		public Dictionary<string, FunctionSymbol> PanicTargets { get; } = [];
+		public OrderedDictionary<FileSymbol, ImportEnvironment> ImportEnvironments { get; } = [];
+		public OrderedDictionary<FunctionSymbol, FunctionInfo> Functions { get; } = [];
+		public OrderedDictionary<VariableSymbol, TypeSymbol> VariableTypes { get; } = [];
+		public OrderedDictionary<GlobalSymbol, GlobalInfo> Globals { get; } = [];
+		public OrderedDictionary<TypeSymbol, ISize> TypeSizes { get; } = [];
+		public OrderedDictionary<FunctionSymbol, InlineDeclaration> InlineContexts { get; } = [];
+		public OrderedDictionary<string, FunctionSymbol> PanicTargets { get; } = [];
 		
 		public SignatureTable Build() => new()
 		{
-			ImportEnvironments = ImportEnvironments.ToImmutableDictionary(),
-			Functions = Functions.ToImmutableDictionary(),
-			VariableTypes = VariableTypes.ToImmutableDictionary(),
-			Globals = Globals.ToImmutableDictionary(),
-			TypeSizes = TypeSizes.ToImmutableDictionary(),
-			InlineContexts = InlineContexts.ToImmutableDictionary(),
+			ImportEnvironments = ImportEnvironments.ToOrderedTable(),
+			Functions = Functions.ToOrderedTable(),
+			VariableTypes = VariableTypes.ToOrderedTable(),
+			Globals = Globals.ToOrderedTable(),
+			TypeSizes = TypeSizes.ToOrderedTable(),
+			InlineContexts = InlineContexts.ToOrderedTable(),
 			PanicTargets = PanicTargets
 		};
 	}
 	
-	public ImmutableDictionary<FileSymbol, ImportEnvironment> ImportEnvironments { get; init; }
-	public ImmutableDictionary<FunctionSymbol, FunctionInfo> Functions { get; init; }
-	public ImmutableDictionary<VariableSymbol, TypeSymbol> VariableTypes { get; init; }
-	public ImmutableDictionary<GlobalSymbol, GlobalInfo> Globals { get; init; }
-	public ImmutableDictionary<TypeSymbol, ISize> TypeSizes { get; init; }
-	public ImmutableDictionary<FunctionSymbol, InlineDeclaration> InlineContexts { get; init; }
-	public IReadOnlyDictionary<string, FunctionSymbol> PanicTargets { get; init; }
+	public OrderedTable<FileSymbol, ImportEnvironment> ImportEnvironments { get; init; }
+	public OrderedTable<FunctionSymbol, FunctionInfo> Functions { get; init; }
+	public OrderedTable<VariableSymbol, TypeSymbol> VariableTypes { get; init; }
+	public OrderedTable<GlobalSymbol, GlobalInfo> Globals { get; init; }
+	public OrderedTable<TypeSymbol, ISize> TypeSizes { get; init; }
+	public OrderedTable<FunctionSymbol, InlineDeclaration> InlineContexts { get; init; }
+	public OrderedDictionary<string, FunctionSymbol> PanicTargets { get; init; }
 	
 	public static readonly SignatureTable Empty = new()
 	{
-		ImportEnvironments = [],
-		Functions = [],
-		VariableTypes = [],
-		Globals = [],
-		TypeSizes = [],
-		InlineContexts = [],
-		PanicTargets = new Dictionary<string, FunctionSymbol>()
+		ImportEnvironments = OrderedTable<FileSymbol, ImportEnvironment>.Empty,
+		Functions = OrderedTable<FunctionSymbol, FunctionInfo>.Empty,
+		VariableTypes = OrderedTable<VariableSymbol, TypeSymbol>.Empty,
+		Globals = OrderedTable<GlobalSymbol, GlobalInfo>.Empty,
+		TypeSizes = OrderedTable<TypeSymbol, ISize>.Empty,
+		InlineContexts = OrderedTable<FunctionSymbol, InlineDeclaration>.Empty,
+		PanicTargets = []
 	};
 	
 	public static SignatureTable Combine(params IEnumerable<SignatureTable> tables)

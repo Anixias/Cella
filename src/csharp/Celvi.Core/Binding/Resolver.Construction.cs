@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -156,7 +157,7 @@ public sealed partial class Resolver
 							$"'{record.Name}' takes no arguments, or one value of a field's type: " +
 							string.Join(", ",
 								fields.Select(field => DiagnosticReporter.DescribeType(GetMemberType(field)))
-									.Distinct())
+									.ToOrderedSet())
 						]
 				}, record)
 			};
@@ -315,7 +316,7 @@ public sealed partial class Resolver
 	}
 	
 	private static ImmutableArray<TypeParameterSymbol> GetOwnerParameters(TypeSymbol owner) =>
-		[..TypePool.FindTypeParameters(owner).Distinct()];
+		[..TypePool.FindTypeParameters(owner).ToOrderedSet()];
 	
 	private NamedTypeSymbol? InstantiateInferred(InferenceResult result, NamedTypeSymbol definition, string name,
 		SourceLocation location, List<Diagnostic>? failures = null)

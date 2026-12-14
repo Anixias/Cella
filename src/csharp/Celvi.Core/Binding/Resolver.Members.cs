@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -213,7 +214,7 @@ public sealed partial class Resolver
 		
 		return traits
 			.SelectMany(trait => trait.Trait.Constants.Select(constant => new TypeConstantUse(type, trait, constant)))
-			.Distinct()
+			.ToOrderedSet()
 			.Concat(GetExtensionConstants(type)
 				.Where(constant => IsVisibleExtensionMember(constant.Impl!, constant.Visibility))
 				.Select(constant => new TypeConstantUse(type, null, constant)));
@@ -532,7 +533,7 @@ public sealed partial class Resolver
 		.Select(static conformance => conformance.Impl)
 		.OfType<ImplSymbol>()
 		.Concat(GetActiveMemberBlocks(type))
-		.Distinct();
+		.ToOrderedSet();
 	
 	private PropertySymbol? GetPropertyMember(TypeSymbol type, string name) =>
 		FindPropertyCandidates(type, name).FirstOrDefault();
@@ -711,7 +712,7 @@ public sealed partial class Resolver
 			: [])
 		.Concat(_typePool.GetMemberBlocks(type.OriginalDefinition).SelectMany(GetBlockMemberNames))
 		.Concat(GetTraitMemberNames(type))
-		.Distinct();
+		.ToOrderedSet();
 	
 	private IEnumerable<string> GetTraitMemberNames(TypeSymbol type)
 	{

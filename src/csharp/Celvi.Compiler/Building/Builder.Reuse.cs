@@ -28,8 +28,8 @@ public sealed partial class Builder
 	internal TypePool? TypePool => typePool;
 	
 	private async Task<BuildResult> BuildProjectsAsync(
-		Dictionary<ProjectInfo, ImmutableArray<ProjectInfo>> projectDependencies,
-		Dictionary<ProjectInfo, SystemLinkPreference> linkPreferences, CancellationToken ct)
+		OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>> projectDependencies,
+		OrderedDictionary<ProjectInfo, SystemLinkPreference> linkPreferences, CancellationToken ct)
 	{
 		if (typePool is null)
 		{
@@ -102,8 +102,7 @@ public sealed partial class Builder
 	private string GetFingerprint(ProjectInfo project)
 	{
 		var fingerprint = new StringBuilder();
-		foreach (var path in CelviProject.FindSourceFiles(project.Directory).Prepend(project.FilePath)
-			         .Order(StringComparer.Ordinal))
+		foreach (var path in CelviProject.FindSourceFiles(project.Directory).Prepend(project.FilePath))
 		{
 			fingerprint.Append(path).Append('|');
 			if (probe is not null && string.Equals(Path.GetFullPath(path), probe.Path,

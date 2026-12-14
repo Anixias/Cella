@@ -238,6 +238,7 @@ public sealed class NamingChecker(IReadOnlyDictionary<NamingCategory, NamingPatt
 		if (!_children.TryGetValue(type, out var properties))
 			_children[type] = properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
 				.Where(static property => property.GetIndexParameters().Length == 0)
+				.OrderBy(static property => property.Name, StringComparer.Ordinal)
 				.ToArray();
 		
 		return properties;

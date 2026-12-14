@@ -26,7 +26,7 @@ public sealed partial class Builder
 		
 		projectImports.AddRange(await ParseImportList(project, nameof(CelviProject.Imports), flags, diagnostics, ct));
 		
-		foreach (var path in CelviProject.FindSourceFiles(project.Directory).Order(StringComparer.Ordinal))
+		foreach (var path in CelviProject.FindSourceFiles(project.Directory))
 		{
 			var (ast, fileDiagnostics) = await ParseFile(project, flags, path, ct);
 			diagnostics.AddRange(fileDiagnostics);

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -46,7 +47,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 			..CreateTypeParameters(declared, owner, true),
 			..TypeParameterNode.CollectBareNames(nodes)
 				.Where(name => !known.Contains(name.Text))
-				.DistinctBy(static name => name.Text)
+				.FirstOfEach(static name => name.Text)
 				.Select(name => new TypeParameterSymbol(name.Text, [])
 				{
 					IsDerived = true,
@@ -422,7 +423,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 		[
 			..TypeParameterNode.CollectBareNames(node.TypeParameters)
 				.Where(name => declared.All(parameter => parameter.Identifier.Text != name.Text))
-				.DistinctBy(static name => name.Text)
+				.FirstOfEach(static name => name.Text)
 				.Select(name => new TypeParameterSymbol(name.Text, []) { Owner = owner, Definition = name })
 		];
 		

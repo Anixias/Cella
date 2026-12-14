@@ -1,4 +1,6 @@
-﻿namespace Celvi.Compiler.Projects;
+﻿using Celvi.Core.Collections;
+
+namespace Celvi.Compiler.Projects;
 
 /// <summary>
 /// Represents a directed graph of nodes.
@@ -6,8 +8,8 @@
 /// <typeparam name="T">The type of nodes in the graph.</typeparam>
 public class DependencyGraph<T> where T : notnull
 {
-	private readonly Dictionary<T, HashSet<T>> _dependencies = [];
-	private readonly HashSet<T> _nodes = [];
+	private readonly OrderedDictionary<T, OrderedSet<T>> _dependencies = [];
+	private readonly OrderedSet<T> _nodes = [];
 	
 	/// <summary>
 	/// Adds a node to the graph if it doesn't already exist.
@@ -35,7 +37,7 @@ public class DependencyGraph<T> where T : notnull
 	{
 		var ordered = new List<T>(_nodes.Count);
 		var unresolvedDependencies = new Dictionary<T, int>();
-		var reverse = new Dictionary<T, HashSet<T>>();
+		var reverse = new Dictionary<T, List<T>>();
 		
 		foreach (var node in _nodes)
 		{
@@ -43,7 +45,7 @@ public class DependencyGraph<T> where T : notnull
 				? dependencies.Count
 				: 0;
 			
-			reverse[node] = new HashSet<T>();
+			reverse[node] = [];
 		}
 		
 		foreach (var (dependent, value) in _dependencies)

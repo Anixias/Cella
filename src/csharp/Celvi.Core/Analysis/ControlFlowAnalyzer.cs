@@ -25,7 +25,7 @@ public sealed class ControlFlowAnalyzer(DiagnosticList diagnostics)
 		
 		var recurses = false;
 		var visited = new HashSet<BasicBlock> { function.Blocks[0] };
-		var pending = new Stack<BasicBlock>(visited);
+		var pending = new Stack<BasicBlock>([function.Blocks[0]]);
 		while (pending.TryPop(out var block))
 		{
 			if (GetValues(block).Any(value => CallsFunction(value, self)))
@@ -154,7 +154,7 @@ public sealed class ControlFlowAnalyzer(DiagnosticList diagnostics)
 			return [];
 		
 		var visited = new HashSet<BasicBlock> { function.Blocks[0] };
-		var pending = new Stack<BasicBlock>(visited);
+		var pending = new Stack<BasicBlock>([function.Blocks[0]]);
 		while (pending.TryPop(out var block))
 		{
 			foreach (var target in GetTargets(block.Terminator))

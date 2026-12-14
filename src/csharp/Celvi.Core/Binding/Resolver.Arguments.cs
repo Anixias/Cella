@@ -1,5 +1,6 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -123,8 +124,7 @@ public sealed partial class Resolver
 			                      TypePool.FindTypeParameters(enumType).Any(shape.Open.Contains)
 				? (EnumSymbol)enumType.OriginalDefinition
 				: null)
-			.Distinct()
-			.ToList();
+			.ToOrderedSet();
 		
 		return definitions is [{ } definition] ? definition : null;
 	}
@@ -339,7 +339,7 @@ public sealed partial class Resolver
 			.Where(static entry => entry.Type is not null)
 			.GroupBy(static entry => entry.Type!)
 			.Select(static group => new LambdaTarget(group.Key,
-				[..group.SelectMany(static entry => entry.Shape.Open).Distinct()]))
+				[..group.SelectMany(static entry => entry.Shape.Open).ToOrderedSet()]))
 			.ToList();
 		
 		if (expected.Count == 0 && shapes.Any(shape => index < shape.Parameters.Count &&
@@ -457,7 +457,9 @@ public sealed partial class Resolver
 				? null
 				: CreateInferenceInput(_typePool.Substitute(shape.Parameters[i], shape.Written), shape.Modes[i], value))
 			.OfType<InferenceInput>()
-			.Concat(shape.Written.Select(static pair => new InferenceInput(pair.Key, pair.Value) { IsExact = true }))
+			.Concat(shape.Open
+				.Where(shape.Written.ContainsKey)
+				.Select(parameter => new InferenceInput(parameter, shape.Written[parameter]) { IsExact = true }))
 			.ToList();
 		
 		inputs.AddRange(FindBoundFunctions(shape, values, inputs));
@@ -585,8 +587,7 @@ public sealed partial class Resolver
 		
 		return FindGenericCaseEnum(node) is { } definition && expected.OfType<EnumSymbol>()
 			.Where(type => type.OriginalDefinition == definition)
-			.Distinct()
-			.ToList() is [var target]
+			.ToOrderedSet() is [var target]
 			? VisitNode(node, target)
 			: VisitNode(node, null);
 	}

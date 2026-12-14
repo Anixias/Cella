@@ -220,6 +220,58 @@ public sealed class BuilderTests : IDisposable
 	}
 	
 	[Fact]
+	public async Task LinksLibrariesInDeclarationOrder()
+	{
+		string[] libraries = ["winmm", "user32", "ole32", "gdi32", "advapi32", "ws2_32", "shell32", "imm32"];
+		string[] functions =
+		[
+			"timeGetTime: fun -> u32", "GetDesktopWindow: fun -> ptr", "CoUninitialize: fun", "GdiFlush: fun -> i32",
+			"RevertToSelf: fun -> i32", "WSAGetLastError: fun -> i32", "InitNetworkAddressControl: fun -> i32",
+			"ImmDisableIME: fun(thread: u32) -> i32"
+		];
+		
+		var declarations = libraries.Zip(functions,
+			static (library, function) => $"ext(\"{library}\") {{ {function} }}\n");
+		
+		await File.WriteAllTextAsync(Path.Combine(_directory, "test.celp"), OptedOut("Executable"), Token);
+		await File.WriteAllTextAsync(SourcePath, $$"""
+		                                           mod test
+		                                           
+		                                           {{string.Concat(declarations)}}
+		                                           main: fun -> i32
+		                                           {
+		                                           	timeGetTime()
+		                                           	GetDesktopWindow()
+		                                           	CoUninitialize()
+		                                           	GdiFlush()
+		                                           	RevertToSelf()
+		                                           	WSAGetLastError()
+		                                           	InitNetworkAddressControl()
+		                                           	ImmDisableIME(0)
+		                                           	ret 0
+		                                           }
+		                                           
+		                                           """, Token);
+		
+		var output = new RecordingOutput();
+		var builder = new Builder(new BuildOptions
+		{
+			Target = TargetTriple.Parse("windows-x64-gnu")!.Value.WithDefaultAbi(),
+			Verbose = true
+		}, output);
+		
+		var result = await CompilerThread.Run(() => builder.BuildAsync(_directory, null, Token));
+		Assert.True(result.Succeeded,
+			string.Join('\n', output.Lines.Concat(output.Diagnostics.Select(static d => d.Message))));
+		
+		var arguments = Assert.Single(output.Lines, static line => line.StartsWith("Linker starting")).Split(' ');
+		Assert.Equal(libraries, arguments
+			.Select(static argument => argument.TrimStart('-').TrimStart('l'))
+			.Where(libraries.Contains)
+			.Take(libraries.Length));
+	}
+	
+	[Fact]
 	public async Task ReportsNothingFromTheStandardLibrary()
 	{
 		Directory.CreateDirectory(Path.Combine(_directory, "app"));

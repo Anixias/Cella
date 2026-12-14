@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Celvi.Core.Collections;
 
 namespace Celvi.Compiler.Projects;
 
@@ -33,8 +34,8 @@ public sealed partial class CelpReader
 	
 	private readonly string _text;
 	private readonly List<int> _lineStarts = [0];
-	private readonly Dictionary<string, List<(int Line, string Name)>> _keys = [];
-	private readonly Dictionary<string, List<(int Line, string Name)>> _tables = [];
+	private readonly OrderedDictionary<string, List<(int Line, string Name)>> _keys = [];
+	private readonly OrderedDictionary<string, List<(int Line, string Name)>> _tables = [];
 	private readonly Dictionary<string, int> _arrays = [];
 	private int position;
 	private int lastKeyStart;
@@ -52,6 +53,11 @@ public sealed partial class CelpReader
 	public List<(int Line, string Message)> Errors { get; } = [];
 	public List<CelpEntry> ListEntries { get; } = [];
 	public List<CelpItem> Items { get; } = [];
+	
+	public OrderedSet<string> FindNames(ImmutableArray<CelpKey> table) => Items
+		.Where(item => item.Path.Length > table.Length && item.Path[..table.Length].SequenceEqual(table))
+		.Select(item => item.Path[table.Length].Name)
+		.ToOrderedSet();
 	
 	public static CelpReader Read(string text)
 	{
@@ -548,11 +554,11 @@ public sealed partial class CelpReader
 	{
 		var duplicates = new List<(int Line, string Message)>();
 		foreach (var occurrences in _tables.Values.Where(static list => list.Count > 1))
-			duplicates.AddRange(occurrences.DistinctBy(static occurrence => occurrence.Line)
+			duplicates.AddRange(occurrences.FirstOfEach(static occurrence => occurrence.Line)
 				.Select(static occurrence => (occurrence.Line, $"'{occurrence.Name}' appears more than once")));
 		
 		foreach (var occurrences in _keys.Values.Where(static list => list.Count > 1))
-			duplicates.AddRange(occurrences.DistinctBy(static occurrence => occurrence.Line)
+			duplicates.AddRange(occurrences.FirstOfEach(static occurrence => occurrence.Line)
 				.Select(static occurrence => (occurrence.Line, $"'{occurrence.Name}' is set more than once")));
 		
 		Errors.AddRange(duplicates.OrderBy(static duplicate => duplicate.Line));

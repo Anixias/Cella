@@ -2,6 +2,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -186,15 +187,15 @@ public sealed class LocalSurvey
 		return new(types, conflicts);
 	}
 	
-	private static List<TypeSymbol> FindTypes(IEnumerable<LocalUse> uses, LocalUseKind kind, bool isCounter) => uses
+	private static OrderedSet<TypeSymbol> FindTypes(IEnumerable<LocalUse> uses, LocalUseKind kind,
+		bool isCounter) => uses
 		.Where(use => use.Kind == kind)
 		.Select(static use => use.Type!)
 		.Where(static type => type is not DynType)
 		.Where(type => !isCounter || type is IntegerType)
-		.Distinct()
-		.ToList();
+		.ToOrderedSet();
 	
-	private static TypeSymbol? Choose(List<TypeSymbol> reads, List<TypeSymbol> writes,
+	private static TypeSymbol? Choose(OrderedSet<TypeSymbol> reads, OrderedSet<TypeSymbol> writes,
 		Func<TypeSymbol, List<TypeSymbol>> findUncastable, Func<TypeSymbol, TypeSymbol, bool> converts,
 		out ImmutableArray<TypeSymbol> conflicting)
 	{

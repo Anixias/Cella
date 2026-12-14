@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 
@@ -36,7 +37,7 @@ public sealed partial class TypePool
 	{
 		var bounds = GetDeclaredBounds(slot).Select(bound => SubstituteTrait(bound, map)).ToList();
 		if (bounds.Count > 0)
-			SetBounds(derived, [..GetDeclaredBounds(derived).Concat(bounds).Distinct()]);
+			SetBounds(derived, [..GetDeclaredBounds(derived).Concat(bounds).ToOrderedSet()]);
 		
 		if (_constantBounds.TryGetValue(slot, out var constants))
 			foreach (var constant in constants.Select(bound => SubstituteTrait(bound, map)))
@@ -45,19 +46,19 @@ public sealed partial class TypePool
 		
 		var functions = GetFunctionBounds(slot).Select(function => SubstituteFunctionType(function, map)).ToList();
 		if (functions.Count > 0)
-			SetFunctionBounds(derived, [..GetFunctionBounds(derived).Concat(functions).Distinct()]);
+			SetFunctionBounds(derived, [..GetFunctionBounds(derived).Concat(functions).ToOrderedSet()]);
 		
 		if (GetEnumTag(derived) is null && GetEnumTag(slot) is { } tag)
 			SetEnumTag(derived, Substitute(tag, map));
 		
 		ImmutableArray<TokenType> keywords =
-			[..slot.DeclaredConstraints.Concat(GetSlotKeywords(slot)).Except(derived.DeclaredConstraints)];
+			[..slot.DeclaredConstraints.Concat(GetSlotKeywords(slot)).Without(derived.DeclaredConstraints)];
 		
 		if (keywords.IsEmpty)
 			return;
 		
-		_slotKeywords[derived] = [..GetSlotKeywords(derived).Concat(keywords).Distinct()];
-		derived.InheritedConstraints = [..derived.InheritedConstraints.Concat(keywords).Distinct()];
+		_slotKeywords[derived] = [..GetSlotKeywords(derived).Concat(keywords).ToOrderedSet()];
+		derived.InheritedConstraints = [..derived.InheritedConstraints.Concat(keywords).ToOrderedSet()];
 	}
 	
 	private ImmutableArray<TokenType> GetSlotKeywords(TypeParameterSymbol parameter) =>

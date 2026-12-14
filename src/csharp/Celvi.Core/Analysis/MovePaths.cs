@@ -1,4 +1,5 @@
 ﻿using Celvi.Core.Binding;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 
@@ -48,9 +49,9 @@ public sealed class MovePath(Projection? projection, TypeSymbol type, int partCo
 public sealed class MovePaths
 {
 	private readonly TypePool _typePool;
-	private readonly Dictionary<VariableSymbol, MovePath> _roots = [];
+	private readonly OrderedDictionary<VariableSymbol, MovePath> _roots = [];
 	private readonly List<MovePath> _paths = [];
-	private readonly HashSet<MovePath> _elementArrays = [];
+	private readonly OrderedSet<MovePath> _elementArrays = [];
 	
 	public int Count => _paths.Count;
 	

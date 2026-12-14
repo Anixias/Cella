@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -157,7 +158,7 @@ public sealed partial class Resolver
 		journal ??= [];
 		openCheckpoints++;
 		var redirects = new[] { Diagnostics, CurrentResolutionContext.Diagnostics }
-			.Distinct()
+			.ToOrderedSet()
 			.Select(static list =>
 			{
 				var captured = new List<Diagnostic>();
@@ -223,7 +224,7 @@ public sealed partial class Resolver
 			.Where(instantiation => instantiation.IsExpansive &&
 			                        components.GetValueOrDefault(instantiation.From, -1) ==
 			                        components.GetValueOrDefault(instantiation.To, -2))
-			.DistinctBy(static instantiation => instantiation.Location);
+			.FirstOfEach(static instantiation => instantiation.Location);
 		
 		foreach (var instantiation in locations)
 		{

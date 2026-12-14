@@ -60,13 +60,16 @@ public static class NativeSymbols
 	public static StringType Str { get; } = new("str", PrimitiveTypeKind.Str);
 	public static StringType CStr { get; } = new("cstr", PrimitiveTypeKind.CStr);
 	
-	private static readonly ImmutableDictionary<string, TypeSymbol> _primitiveTypes = new TypeSymbol[]
-	{
+	public static ImmutableArray<TypeSymbol> PrimitiveTypes { get; } =
+	[
 		Int8, Int16, Int32, Int64, Int128, IntSize,
 		UInt8, UInt16, UInt32, UInt64, UInt128, UIntSize,
 		Float32, Float64,
 		Char, Bool, Str, CStr, VoidPtr
-	}.ToImmutableDictionary(static s => s.Name);
+	];
+	
+	private static readonly ImmutableDictionary<string, TypeSymbol> _primitiveTypes =
+		PrimitiveTypes.ToImmutableDictionary(static s => s.Name);
 	
 	public static ImmutableArray<IntegerType> PureIntegerTypes { get; } =
 	[
@@ -102,21 +105,22 @@ public static class NativeSymbols
 	public static BuiltinGenericSymbol GenericFStr { get; } = new("fstr", BuiltinGenericKind.FStr,
 		[new("K", [new Token(TokenType.KeywordTrait, SourceLocation.None)])]);
 	
+	private static readonly ImmutableArray<BuiltinGenericSymbol> _genericTypes =
+		[GenericArray, GenericPointer, GenericFStr];
+	
 	private static readonly ImmutableDictionary<string, BuiltinGenericSymbol> _generics =
-		new[] { GenericArray, GenericPointer, GenericFStr }.ToImmutableDictionary(static s => s.Name);
+		_genericTypes.ToImmutableDictionary(static s => s.Name);
 	
 	public static Symbol? Resolve(string name) => _primitiveTypes.GetValueOrDefault(name);
 	
 	public static BuiltinGenericSymbol? FindGeneric(string name) => _generics.GetValueOrDefault(name);
 	
-	public static IEnumerable<string> GenericNames => _generics.Keys;
+	public static IEnumerable<string> GenericNames => _genericTypes.Select(static s => s.Name);
 	
 	public static bool IsBuiltInName(string name) => IsBuiltInTypeName(name) || name == "Self";
 	
 	public static bool IsBuiltInTypeName(string name) =>
 		_primitiveTypes.ContainsKey(name) || _generics.ContainsKey(name);
-	
-	public static IEnumerable<TypeSymbol> PrimitiveTypes => _primitiveTypes.Values;
 }
 
 public enum BuiltinGenericKind

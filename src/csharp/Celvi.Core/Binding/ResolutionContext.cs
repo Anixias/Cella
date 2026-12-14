@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -256,7 +257,7 @@ public readonly struct ResolutionContext
 	}
 	
 	private IEnumerable<Symbol> GetModuleSymbols(string name) =>
-		File.Module.Files.SelectMany(file => file.Symbols.GetValueOrDefault(name) ?? []);
+		File.Module.Files.SelectMany(file => file.Symbols.GetValueOrDefault(name, []));
 	
 	public bool IsVisible(Symbol symbol) => Modules?.IsVisible(symbol, File) ?? true;
 	
@@ -604,7 +605,7 @@ public readonly struct ResolutionContext
 			return ResolveMembers(symbol, parts, 1, keepsOverloads);
 		
 		Diagnostics.Add(DiagnosticReporter.ReportUndefinedModule(first.SourceLocation, first.Text,
-			GetAllSymbols().OfType<ModulePathSymbol>().Select(static m => m.Name).Distinct()));
+			GetAllSymbols().OfType<ModulePathSymbol>().Select(static m => m.Name).ToOrderedSet()));
 		
 		return null;
 	}
@@ -841,7 +842,7 @@ public readonly struct ResolutionContext
 	private void ProbeType(Token name)
 	{
 		if (Probe?.Covers(name) == true)
-			Probe.Capture(CompletionPlace.Type, GetAllSymbols().Distinct()
+			Probe.Capture(CompletionPlace.Type, GetAllSymbols().ToOrderedSet()
 					.Where(static symbol => symbol is TypeSymbol and not TypeParameterSymbol { IsValue: true }
 						or TraitSymbol
 						or ModulePathSymbol)
@@ -854,7 +855,7 @@ public readonly struct ResolutionContext
 	private void ProbeTrait(Token name)
 	{
 		if (Probe?.Covers(name) == true)
-			Probe.Capture(TraitPlace ?? CompletionPlace.Trait, GetAllSymbols().Distinct()
+			Probe.Capture(TraitPlace ?? CompletionPlace.Trait, GetAllSymbols().ToOrderedSet()
 					.Where(static symbol =>
 						symbol is TraitSymbol or TypeParameterSymbol { IsTrait: true } or ModulePathSymbol)
 					.Select(static symbol => new CompletionCandidate(symbol)), null, File.Syntax,
@@ -1077,7 +1078,7 @@ public readonly struct ResolutionContext
 			    .Select(bound => bound.Trait.GetConstant(projected.Member.Text) is { } constant
 				    ? new TypeConstantUse(owner, bound, constant)
 				    : null)
-			    .OfType<TypeConstantUse>().Distinct().ToList() is [var use])
+			    .OfType<TypeConstantUse>().ToOrderedSet() is [var use])
 		{
 			RecordName?.Invoke(projected.Member, use.Constant);
 			return TypePool.GetConstantProjection(use);

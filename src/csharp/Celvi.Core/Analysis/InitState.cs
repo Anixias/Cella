@@ -16,6 +16,15 @@ public enum PathState : byte
 public readonly record struct MoveSite(MovePath Path, SourceLocation Location, int Depth = 0, int CrossedLoop = 0)
 {
 	public SourceLocation? CopyWrite { get; init; }
+	
+	public static IEnumerable<MoveSite> Sort(IEnumerable<MoveSite> sites) => sites
+		.OrderBy(static site => site.Location.Source.FilePath, StringComparer.Ordinal)
+		.ThenBy(static site => site.Location.Range.Start)
+		.ThenBy(static site => site.Location.Range.End)
+		.ThenBy(static site => site.Path.Index)
+		.ThenBy(static site => site.Depth)
+		.ThenBy(static site => site.CrossedLoop)
+		.ThenBy(static site => site.CopyWrite?.Range.Start);
 }
 
 public readonly record struct WriteSite(SourceLocation Location, int CrossedLoop = 0);
@@ -169,14 +178,20 @@ public sealed class InitState
 	
 	public PathState GetOwnState(MovePath path) => GetState(path.Index);
 	
-	public IEnumerable<MoveSite> GetOwnMoves(MovePath path) => GetChunk(path.Index).GetMoves(path.Index % ChunkSize);
+	public IEnumerable<MoveSite> GetOwnMoves(MovePath path) =>
+		MoveSite.Sort(GetChunk(path.Index).GetMoves(path.Index % ChunkSize));
 	
 	public IEnumerable<WriteSite> GetOwnWrites(MovePath path) =>
-		GetChunk(path.Index).GetWrites(path.Index % ChunkSize);
+		GetChunk(path.Index).GetWrites(path.Index % ChunkSize)
+			.OrderBy(static site => site.Location.Source.FilePath, StringComparer.Ordinal)
+			.ThenBy(static site => site.Location.Range.Start)
+			.ThenBy(static site => site.Location.Range.End)
+			.ThenBy(static site => site.CrossedLoop);
 	
-	public IEnumerable<MoveSite> GetMoves(MovePath path) => Enumerable.Range(path.Index, path.End - path.Index)
+	public IEnumerable<MoveSite> GetMoves(MovePath path) => MoveSite.Sort(Enumerable
+		.Range(path.Index, path.End - path.Index)
 		.SelectMany(index => GetChunk(index).GetMoves(index % ChunkSize))
-		.Distinct();
+		.ToHashSet());
 	
 	public bool HasInitializedPart(MovePath path) =>
 		!path.IsComplete && (GetState(path.Index) == PathState.Initialized ||

@@ -3,6 +3,7 @@ using System.Numerics;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Syntax;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -75,9 +76,9 @@ public sealed class ModulePathSymbol(string name, string path, ModulePathSymbol?
 {
 	public string Path { get; } = path;
 	public ModulePathSymbol? Parent { get; } = parent;
-	public Dictionary<string, List<Symbol>> Members { get; } = [];
-	public Dictionary<string, List<Symbol>> PrivateMembers { get; } = [];
-	public Dictionary<string, ModulePathSymbol> Children { get; } = [];
+	public OrderedDictionary<string, List<Symbol>> Members { get; } = [];
+	public OrderedDictionary<string, List<Symbol>> PrivateMembers { get; } = [];
+	public OrderedDictionary<string, ModulePathSymbol> Children { get; } = [];
 }
 
 public sealed class FileSymbol(FileNode syntax, ModuleSymbol module, IEnumerable<Symbol> symbols)
@@ -87,9 +88,11 @@ public sealed class FileSymbol(FileNode syntax, ModuleSymbol module, IEnumerable
 	public string FullPath { get; } = syntax.FullPath;
 	public ModuleSymbol Module { get; } = module;
 	
-	public ImmutableDictionary<string, HashSet<Symbol>> Symbols { get; } = symbols
+	public OrderedTable<string, ImmutableArray<Symbol>> Symbols { get; } = symbols
+		.ToOrderedSet()
 		.GroupBy(static s => s.Name)
-		.ToImmutableDictionary(static g => g.Key, static g => g.ToHashSet());
+		.Select(static g => KeyValuePair.Create(g.Key, g.ToImmutableArray()))
+		.ToOrderedTable();
 }
 
 public enum FunctionKind
@@ -159,8 +162,8 @@ public abstract class TypeSymbol(string name, TypeSymbol? containingType = null,
 {
 	public TypeSymbol? ContainingType { get; } = containingType;
 	
-	public ImmutableDictionary<string, Symbol> Children { get; private protected set; } =
-		children.ToImmutableDictionary(static s => s.Name);
+	public OrderedTable<string, Symbol> Children { get; private protected set; } =
+		children.Select(static s => KeyValuePair.Create(s.Name, s)).ToOrderedTable();
 	
 	public virtual ImmutableArray<TypeSymbol> TypeArguments => [];
 	public virtual TypeSymbol OriginalDefinition => this;
@@ -738,7 +741,7 @@ public abstract class NamedTypeSymbol : TypeSymbol, IExportable
 	public override PropertySymbol? GetProperty(string name) => Properties.FirstOrDefault(p => p.Name == name);
 	
 	protected NamedTypeSymbol(string name, Token? visibility, ImmutableArray<TypeParameterSymbol> typeParameters)
-		: base(name, null, typeParameters.DistinctBy(static p => p.Name))
+		: base(name, null, typeParameters.FirstOfEach(static p => p.Name))
 	{
 		TypeParameters = typeParameters;
 		Definition = this;
@@ -750,9 +753,9 @@ public abstract class NamedTypeSymbol : TypeSymbol, IExportable
 	{
 		TypeParameters = [..TypeParameters.Where(parameter => !removed.Contains(parameter))];
 		typeArguments = [..TypeParameters];
-		Children = Children.RemoveRange(removed.Where(parameter => Children.GetValueOrDefault(parameter.Name) ==
-		                                                           parameter)
-			.Select(static parameter => parameter.Name));
+		Children = Children
+			.Where(child => child.Value is not TypeParameterSymbol parameter || !removed.Contains(parameter))
+			.ToOrderedTable();
 	}
 	
 	protected NamedTypeSymbol(NamedTypeSymbol definition, ImmutableArray<TypeSymbol> typeArguments, int shownArguments)

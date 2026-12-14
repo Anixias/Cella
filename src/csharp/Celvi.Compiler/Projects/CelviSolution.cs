@@ -26,9 +26,7 @@ public static class CelviSolution
 			return [];
 		}
 		
-		errors.AddRange(reader.Items
-			.Select(static item => item.Path[0].Name)
-			.Distinct()
+		errors.AddRange(reader.FindNames([])
 			.Where(static name => name != Projects)
 			.Select(name => ProjectDiagnostic.In(path, $"Unknown setting '{name}'")));
 		

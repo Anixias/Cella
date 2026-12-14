@@ -22,7 +22,8 @@ public static class ProjectSearch
 		var pending = new Queue<string>([directory]);
 		while (pending.TryDequeue(out var next))
 		{
-			foreach (var project in Directory.EnumerateFiles(next, ProjectSearchPattern))
+			foreach (var project in Directory.EnumerateFiles(next, ProjectSearchPattern)
+				         .Order(StringComparer.Ordinal))
 				yield return project;
 			
 			foreach (var subdirectory in EnumerateSubdirectories(next))
@@ -34,5 +35,7 @@ public static class ProjectSearch
 		.EnumerateDirectories()
 		.Where(static subdirectory => !subdirectory.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
 		                              subdirectory.LinkTarget is null)
-		.Select(subdirectory => Path.Join(directory, subdirectory.Name));
+		.Select(static subdirectory => subdirectory.Name)
+		.Order(StringComparer.Ordinal)
+		.Select(name => Path.Join(directory, name));
 }

@@ -144,7 +144,7 @@ public sealed partial class TypePool
 			.Select(binding => impl.FreeParameters.Select(parameter => binding.GetValueOrDefault(parameter)).ToList())
 			.Where(values => values.All(static value => value is not null))
 			.Select(static values => values.Select(static value => value!).ToImmutableArray())
-			.DistinctBy(static values => string.Join(",", values.Select(static value => value.Name)))
+			.FirstOfEach(static values => string.Join(",", values.Select(static value => value.Name)))
 			.Select(values => new Conformance(template.Trait, template.Arguments, template.Target,
 				[..template.Parameters, ..impl.FreeParameters], impl, template.Location)
 			{
@@ -259,7 +259,8 @@ public sealed partial class TypePool
 		_bounds.GetValueOrDefault(parameter, []);
 	
 	public ImmutableArray<TraitType> GetBounds(TypeParameterSymbol parameter) =>
-		AddRequiredTraits([..GetDeclaredBounds(parameter).Concat(GetBlanketTraits(parameter)).Distinct()], parameter);
+		AddRequiredTraits([..GetDeclaredBounds(parameter).Concat(GetBlanketTraits(parameter)).ToOrderedSet()],
+			parameter);
 	
 	public void SetParameterBounds(TypeParameterSymbol parameter, ImmutableArray<TypeParameterSymbol> traits)
 	{

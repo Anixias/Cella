@@ -54,7 +54,7 @@ public sealed class TypeInference(TypePool typePool)
 						..bounds.Literals[i]
 							.Select(static literal =>
 								literal.Literal is UntypedNullType ? literal.Literal : literal.Default)
-							.Distinct()
+							.ToOrderedSet()
 					]
 				};
 			
@@ -266,8 +266,8 @@ public sealed class TypeInference(TypePool typePool)
 	private TypeSymbol? Fix(List<TypeSymbol> exact, List<TypeSymbol> lower, out ImmutableArray<TypeSymbol> conflict)
 	{
 		conflict = [];
-		var exactTypes = ShareLambdas(exact.Distinct().ToList());
-		var lowerTypes = lower.Distinct().ToList();
+		var exactTypes = ShareLambdas(exact.ToOrderedSet());
+		var lowerTypes = lower.ToOrderedSet();
 		if (lowerTypes.Count > 1 || exactTypes.Count > 0)
 			lowerTypes = ShareLambdas(lowerTypes);
 		
@@ -296,9 +296,9 @@ public sealed class TypeInference(TypePool typePool)
 		return null;
 	}
 	
-	private static List<TypeSymbol> ShareLambdas(List<TypeSymbol> types) =>
+	private static OrderedSet<TypeSymbol> ShareLambdas(OrderedSet<TypeSymbol> types) =>
 		types.Count > 1 && types.Any(static type => type is FunctionType { Shared: not null })
-			? [..types.Select(static type => type is FunctionType { Shared: { } shared } ? shared : type).Distinct()]
+			? types.Select(static type => type is FunctionType { Shared: { } shared } ? shared : type).ToOrderedSet()
 			: types;
 	
 	private TypeSymbol? FixLiterals(List<(TypeSymbol Default, UntypedType Literal)> literals,
@@ -311,7 +311,7 @@ public sealed class TypeInference(TypePool typePool)
 		if (literals.All(static literal => literal.Literal is UntypedIntegerType or UntypedFloatType))
 			return NativeSymbols.Float64;
 		
-		var defaults = literals.Select(static literal => literal.Default).Distinct().ToList();
+		var defaults = literals.Select(static literal => literal.Default).ToOrderedSet();
 		if (defaults is [var only])
 			return only;
 		

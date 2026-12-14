@@ -5,6 +5,7 @@ using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -53,12 +54,12 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private readonly BigInteger _isizeMaxValue;
 	private readonly BigInteger _usizeMinValue;
 	private readonly BigInteger _usizeMaxValue;
-	private readonly Dictionary<FunctionSymbol, FunctionInfo> _importedFunctions = [];
+	private readonly OrderedDictionary<FunctionSymbol, FunctionInfo> _importedFunctions = [];
 	private readonly Stack<UnaryOpJob> _unaryOpJobs = [];
 	private readonly Stack<Expectation> _expectations = [];
 	private readonly Stack<ResolutionContext> _resolutionContexts = [];
 	
-	private readonly Dictionary<IExpressionNode, IResolvedExpressionNode> _signatureExpressions =
+	private readonly OrderedDictionary<IExpressionNode, IResolvedExpressionNode> _signatureExpressions =
 		new(ReferenceEqualityComparer.Instance);
 	
 	private readonly List<IResolvedExpressionNode[]?> _callArguments = [];
@@ -299,7 +300,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		_typePool.TryGetTypeOfMember(member, out var type) ? type : NativeSymbols.Invalid;
 	
 	private IEnumerable<string> GetVisibleSymbolNames() =>
-		CurrentResolutionContext.GetAllSymbols().Select(static s => s.Name).Distinct();
+		CurrentResolutionContext.GetAllSymbols().Select(static s => s.Name).ToOrderedSet();
 	
 	private static ResolvedInvalidExpressionNode Retain(IResolvedExpressionNode discarded,
 		ResolvedInvalidExpressionNode error) => error.With([discarded]);

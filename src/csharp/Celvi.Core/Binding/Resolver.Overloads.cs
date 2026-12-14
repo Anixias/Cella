@@ -1,6 +1,7 @@
 ﻿using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 
@@ -347,8 +348,7 @@ public sealed partial class Resolver
 			.OfType<ArrayType>()
 			.Where(source => source.LengthParameter is not null || source.Length == value.Length)
 			.Select(source => _typePool.GetArrayType(source.ElementType, value.Length))
-			.Distinct()
-			.ToList();
+			.ToOrderedSet();
 		
 		return arrays is [var only] ? only : null;
 	}

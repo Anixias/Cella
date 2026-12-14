@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Numerics;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -58,7 +59,7 @@ public sealed partial class Resolver
 			.SelectMany(value => activeSurvey.GetTracked(value))
 			.Where(static tracked => tracked.IsWhole)
 			.Select(static tracked => tracked.Local)
-			.Distinct();
+			.ToOrderedSet();
 		
 		foreach (var other in linked)
 			Link(local, other);

@@ -1,5 +1,6 @@
 ﻿using Celvi.Compiler.Projects;
 using Celvi.Core.CodeGen;
+using Celvi.Core.Collections;
 
 namespace Celvi.Compiler.Linking;
 
@@ -69,7 +70,7 @@ public sealed class WindowsMsvcToolchain(string root, MsvcLibraries? libraries, 
 			args.Add(_builtinsPath);
 		}
 		
-		args.AddRange(request.LibFiles.Distinct());
+		args.AddRange(request.LibFiles.ToOrderedSet());
 		
 		return args;
 	}

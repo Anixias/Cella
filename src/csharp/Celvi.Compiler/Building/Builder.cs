@@ -4,6 +4,7 @@ using Celvi.Compiler.Linking;
 using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
 using Celvi.Core.CodeGen;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
@@ -98,7 +99,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		}
 		
 		// Phase 0a: Project collection
-		var projectPaths = new HashSet<string>();
+		var projectPaths = new OrderedSet<string>();
 		
 		if (ProjectSearch.FindSolution(sourcePath) is { } solution)
 			projectPaths.UnionWith(await ReadSolutionAsync(solution, ct));
@@ -127,8 +128,9 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		
 		var (ordered, blocked) = dependencyGraph.GetResolutionOrder();
 		ValidateReferences(dependencyGraph, blocked);
-		var projectDependencies = ordered.Concat(blocked).ToDictionary(static p => p,
-			p => dependencyGraph.GetDependencies(p).ToImmutableArray());
+		var projectDependencies = new OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>>(ordered
+			.Concat(blocked)
+			.Select(p => KeyValuePair.Create(p, dependencyGraph.GetDependencies(p).ToImmutableArray())));
 		
 		AssignBundledOutputs(projectDependencies);
 		var builtInFlags = BuildFlags.Create(options.Target, options.OptimizeMode);
@@ -202,7 +204,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		}
 	}
 	
-	private static List<ProjectInfo> FindRoots(Dictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
+	private static List<ProjectInfo> FindRoots(OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
 	{
 		var used = dependencies.Values.SelectMany(static items => items).ToHashSet();
 		return
@@ -300,7 +302,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	
 	private BuildResult Fail() => new(false, [.._projects], [..ShownProblems]);
 	
-	private void AssignBundledOutputs(Dictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
+	private void AssignBundledOutputs(OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
 	{
 		_outputDirectories.Clear();
 		var used = dependencies.Values.SelectMany(static items => items).ToHashSet();
@@ -343,11 +345,13 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	
 	private string GetIdentity(ProjectInfo project) => IsBundled(project) ? $"std/{project.Name}" : project.Name;
 	
-	private Dictionary<ProjectInfo, SystemLinkPreference> FindLinkPreferences(
-		Dictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
+	private OrderedDictionary<ProjectInfo, SystemLinkPreference> FindLinkPreferences(
+		OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
 	{
 		var used = dependencies.Values.SelectMany(static items => items).ToHashSet();
-		var programs = dependencies.Keys.ToDictionary(static project => project, static _ => new List<ProjectInfo>());
+		var programs = new OrderedDictionary<ProjectInfo, List<ProjectInfo>>(dependencies.Keys
+			.Select(static project => KeyValuePair.Create(project, new List<ProjectInfo>())));
+		
 		foreach (var root in dependencies.Keys.Where(project => !used.Contains(project)))
 		{
 			var reached = new HashSet<ProjectInfo>();
@@ -376,10 +380,10 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 			}
 		}
 		
-		var preferences = new Dictionary<ProjectInfo, SystemLinkPreference>();
+		var preferences = new OrderedDictionary<ProjectInfo, SystemLinkPreference>();
 		foreach (var (project, roots) in programs)
 		{
-			var chosen = roots.Select(static root => root.Project.SystemLinkPreference).Distinct().ToList();
+			var chosen = roots.Select(static root => root.Project.SystemLinkPreference).ToOrderedSet();
 			if (chosen.Count > 1)
 			{
 				var names = roots.Select(static root => $"'{root.FilePath}'").Order(StringComparer.Ordinal).ToList();
@@ -395,7 +399,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		return preferences;
 	}
 	
-	private void ValidateOutputNames(Dictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
+	private void ValidateOutputNames(OrderedDictionary<ProjectInfo, ImmutableArray<ProjectInfo>> dependencies)
 	{
 		var reported = new HashSet<string>();
 		foreach (var project in dependencies.Keys)
@@ -461,7 +465,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		var declared = new HashSet<string>();
 		foreach (var project in projects)
 		{
-			foreach (var name in project.Project.Flags?.Keys ?? Enumerable.Empty<string>())
+			foreach (var name in project.Project.FlagNames)
 			{
 				var problem = builtIn.ContainsKey(name) ? $"Flag '{name}' is built in"
 					: BuildFlags.IsValidName(name) ? null
@@ -477,7 +481,8 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 			}
 		}
 		
-		foreach (var name in overrides.Keys.Where(name => builtIn.ContainsKey(name) || !declared.Contains(name)))
+		foreach (var name in overrides.Keys.Where(name => builtIn.ContainsKey(name) || !declared.Contains(name))
+			         .Order(StringComparer.Ordinal))
 		{
 			_problems.Add(ProjectDiagnostic.About(builtIn.ContainsKey(name)
 				? $"Cannot set built-in flag '{name}'"
@@ -511,7 +516,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 			         .Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
 		{
 			var match = Directory.Exists(canonical)
-				? Directory.EnumerateFileSystemEntries(canonical, part).FirstOrDefault()
+				? Directory.EnumerateFileSystemEntries(canonical, part).Min(StringComparer.Ordinal)
 				: null;
 			
 			canonical = match ?? Path.Combine(canonical, part);
@@ -537,7 +542,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		var parentPath = Canonicalize(parent);
 		var name = Path.GetFileName(full);
 		var match = Directory.Exists(parentPath)
-			? Directory.EnumerateFileSystemEntries(parentPath, name).FirstOrDefault()
+			? Directory.EnumerateFileSystemEntries(parentPath, name).Min(StringComparer.Ordinal)
 			: null;
 		
 		if (match is null)
@@ -590,11 +595,11 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		return names;
 	}
 	
-	private async Task<DependencyGraph<ProjectInfo>> MapDependenciesAsync(HashSet<string> projectPaths,
+	private async Task<DependencyGraph<ProjectInfo>> MapDependenciesAsync(OrderedSet<string> projectPaths,
 		CancellationToken ct)
 	{
 		var projectLookup = new Dictionary<string, ProjectInfo>();
-		var projectDependencies = new Dictionary<ProjectInfo, HashSet<string>>();
+		var projectDependencies = new OrderedDictionary<ProjectInfo, OrderedSet<string>>();
 		var projectQueue = new Queue<string>(projectPaths.Select(FindCanonicalPath));
 		var processedPaths = new HashSet<string>();
 		var graph = new DependencyGraph<ProjectInfo>();
@@ -755,14 +760,15 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		public string Name => AssemblySymbol.Name;
 	}
 	
-	private static Dictionary<string, List<AssemblyInfo>> FindProviders(ImmutableArray<AssemblyInfo> dependencies) =>
-		dependencies
-			.Where(static dependency => dependency.OutputType != ProjectOutputType.StaticLibrary)
-			.SelectMany(static dependency => dependency.ContainedLibraries
-				.Select(library => (Library: library, Provider: dependency)))
-			.GroupBy(static pair => pair.Library)
-			.ToDictionary(static group => group.Key,
-				static group => group.Select(static pair => pair.Provider).DistinctBy(static p => p.Name).ToList());
+	private static OrderedTable<string, List<AssemblyInfo>> FindProviders(
+		ImmutableArray<AssemblyInfo> dependencies) => dependencies
+		.Where(static dependency => dependency.OutputType != ProjectOutputType.StaticLibrary)
+		.SelectMany(static dependency => dependency.ContainedLibraries
+			.Select(library => (Library: library, Provider: dependency)))
+		.GroupBy(static pair => pair.Library)
+		.Select(static group => KeyValuePair.Create(group.Key,
+			group.Select(static pair => pair.Provider).FirstOfEach(static p => p.Name).ToList()))
+		.ToOrderedTable();
 	
 	private static string DescribeProjects(IReadOnlyList<string> names) => names.Count == 2
 		? $"both '{names[0]}' and '{names[1]}'"
@@ -778,7 +784,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 				_ => null
 			})
 			.OfType<string>()
-			.Distinct()
+			.ToOrderedSet()
 	];
 	
 	private static ImmutableArray<AssemblyInfo> CollectDependencies(ImmutableArray<AssemblyInfo> dependencies)

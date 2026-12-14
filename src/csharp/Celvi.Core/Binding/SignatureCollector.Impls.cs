@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -567,7 +568,7 @@ public sealed partial class SignatureCollector
 	private void CheckImplBlocks()
 	{
 		var blocks = _impls.Where(impl => ((ImplNode)_declarations[impl].Node).Traits.IsEmpty).ToList();
-		var conformances = _impls.Except(blocks).ToList();
+		var conformances = _impls.Where(impl => !blocks.Contains(impl)).ToList();
 		foreach (var impl in conformances)
 		{
 			using var frame = Own(impl);
@@ -665,7 +666,7 @@ public sealed partial class SignatureCollector
 			         })
 			         .OfType<Token>()
 			         .Where(static keyword => keyword.Type == TokenType.KeywordPub)
-			         .DistinctBy(static keyword => keyword.SourceLocation))
+			         .FirstOfEach(static keyword => keyword.SourceLocation))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, "Cannot declare 'pub' members"));
 		
 		if (!IsLocal(target))

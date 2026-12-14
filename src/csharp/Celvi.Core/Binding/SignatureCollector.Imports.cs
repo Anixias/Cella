@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -74,7 +75,7 @@ public sealed partial class SignatureCollector
 			         .Where(entry => prelude.Contains(entry.Symbol) ||
 			                         projectImported.Contains(entry.Symbol) && !projectNames.Contains(entry.Name))
 			         .Select(static entry => entry.Name)
-			         .Distinct()
+			         .ToOrderedSet()
 			         .Where(name => isFirstFile || !projectNames.Contains(name)))
 		{
 			_redundantImports.Add(name);
@@ -98,7 +99,7 @@ public sealed partial class SignatureCollector
 		List<ModuleSymbol> modules, List<(Symbol Symbol, ImportUse Use)> sources,
 		List<(ModuleSymbol Module, ImportUse Use)> moduleSources)
 	{
-		var uses = new Dictionary<Token, ImportUse>();
+		var uses = new OrderedDictionary<Token, ImportUse>();
 		var whole = new ImportUse(import, null);
 		foreach (var (symbol, name) in named)
 		{
@@ -259,13 +260,13 @@ public sealed partial class SignatureCollector
 	}
 	
 	private static void CollectImportConflicts(List<(Symbol Symbol, Token Name, string Module)> explicitImports,
-		ResolutionContext context, Dictionary<Token, (Symbol Symbol, SortedSet<string> Modules)> ambiguous,
-		Dictionary<Symbol, HashSet<string>> importers)
+		ResolutionContext context, OrderedDictionary<Token, (Symbol Symbol, SortedSet<string> Modules)> ambiguous,
+		OrderedDictionary<Symbol, HashSet<string>> importers)
 	{
 		foreach (var (symbol, name, module) in explicitImports)
 		{
 			var declared = context.File.Module.Files
-				.SelectMany(f => f.Symbols.GetValueOrDefault(symbol.Name) ?? [])
+				.SelectMany(f => f.Symbols.GetValueOrDefault(symbol.Name, []))
 				.Where(member => member != symbol && context.IsVisible(member))
 				.ToList();
 			
@@ -282,7 +283,7 @@ public sealed partial class SignatureCollector
 		}
 	}
 	
-	private void ReportImportConflicts(Dictionary<Token, (Symbol Symbol, SortedSet<string> Modules)> ambiguous)
+	private void ReportImportConflicts(OrderedDictionary<Token, (Symbol Symbol, SortedSet<string> Modules)> ambiguous)
 	{
 		foreach (var (name, (symbol, modules)) in ambiguous)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, name.SourceLocation, $"'{symbol.Name}' is ambiguous")
@@ -291,7 +292,7 @@ public sealed partial class SignatureCollector
 			});
 	}
 	
-	private void ReportImportedDeclarations(Dictionary<Symbol, HashSet<string>> importers)
+	private void ReportImportedDeclarations(OrderedDictionary<Symbol, HashSet<string>> importers)
 	{
 		foreach (var (member, modules) in importers)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, GetIdentifier(_declarations[member].Node).SourceLocation,

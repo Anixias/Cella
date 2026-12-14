@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 using Celvi.Diagnostics;
@@ -78,7 +79,7 @@ public sealed partial class Resolver
 	
 	public void ReportTypeConstantInstances()
 	{
-		var concrete = new HashSet<TypeConstantUse>();
+		var concrete = new OrderedSet<TypeConstantUse>();
 		bool changed;
 		do
 		{

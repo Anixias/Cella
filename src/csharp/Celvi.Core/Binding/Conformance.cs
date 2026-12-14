@@ -16,8 +16,8 @@ public sealed class Conformance
 	SourceLocation location
 )
 {
-	private readonly Dictionary<FunctionSymbol, Witness> _witnesses = [];
-	private readonly Dictionary<GlobalSymbol, GlobalSymbol> _constantWitnesses = [];
+	private readonly OrderedDictionary<FunctionSymbol, Witness> _witnesses = [];
+	private readonly OrderedDictionary<GlobalSymbol, GlobalSymbol> _constantWitnesses = [];
 	
 	public TraitSymbol Trait { get; } = trait;
 	public ImmutableArray<TypeSymbol> Arguments { get; } = arguments;
@@ -30,9 +30,9 @@ public sealed class Conformance
 	public Conformance? Template { get; init; }
 	public ImmutableArray<TypeSymbol> FreeArguments { get; init; } = [];
 	public bool IsTemplate => Template is null && Impl is { FreeParameters.IsEmpty: false };
-	public Dictionary<FunctionSymbol, Witness> Witnesses => Template?._witnesses ?? _witnesses;
+	public OrderedDictionary<FunctionSymbol, Witness> Witnesses => Template?._witnesses ?? _witnesses;
 	
-	public Dictionary<GlobalSymbol, GlobalSymbol> ConstantWitnesses =>
+	public OrderedDictionary<GlobalSymbol, GlobalSymbol> ConstantWitnesses =>
 		Template?._constantWitnesses ?? _constantWitnesses;
 	
 	public ErrorContainment.Owner Owner { get; set; }

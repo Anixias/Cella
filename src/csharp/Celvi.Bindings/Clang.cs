@@ -56,10 +56,12 @@ internal static unsafe partial class Clang
 		new DirectoryInfo("/usr/lib").EnumerateDirectories("llvm-*")
 			.OrderByDescending(static folder =>
 				int.TryParse(folder.Name["llvm-".Length..], out var version) ? version : 0)
+			.ThenBy(static folder => folder.Name, StringComparer.Ordinal)
 			.Select(static folder => new DirectoryInfo(Path.Combine(folder.FullName, "lib")))
 			.Where(static folder => folder.Exists)
-			.SelectMany(static folder => folder.EnumerateFiles("libclang-*.so.1"))
-			.Select(static file => file.FullName);
+			.SelectMany(static folder => folder.EnumerateFiles("libclang-*.so.1")
+				.Select(static file => file.FullName)
+				.Order(StringComparer.Ordinal));
 	
 	public static string? FindResources()
 	{

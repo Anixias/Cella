@@ -167,10 +167,10 @@ public sealed partial class Resolver
 			shape.ReturnType is { } returnType ? _typePool.Substitute(returnType, shape.Written) : null, ExpectedType,
 			shape.Outer);
 	
-	private Dictionary<TypeParameterSymbol, TypeSymbol> ChooseFreeLiteralTypes(FunctionInfo info,
+	private OrderedDictionary<TypeParameterSymbol, TypeSymbol> ChooseFreeLiteralTypes(FunctionInfo info,
 		ICallable candidate, IReadOnlyList<IResolvedExpressionNode> args, ImmutableArray<TypeParameterSymbol> open)
 	{
-		var chosen = new Dictionary<TypeParameterSymbol, TypeSymbol>();
+		var chosen = new OrderedDictionary<TypeParameterSymbol, TypeSymbol>();
 		if (info.Symbol.Impl is not { FreeParameters.IsEmpty: false } impl || info.TypeArguments.IsDefaultOrEmpty)
 			return chosen;
 		
@@ -190,8 +190,7 @@ public sealed partial class Resolver
 				.Select(binding => binding.GetValueOrDefault(free))
 				.OfType<TypeSymbol>()
 				.Where(type => type != free)
-				.Distinct()
-				.ToList();
+				.ToOrderedSet();
 			
 			var fitting = shown.Count == 1
 				? shown
@@ -370,8 +369,7 @@ public sealed partial class Resolver
 		
 		var results = FindInwardResults(parameter, type, isMut, open)
 			.Concat(isMut ? [] : FindOutwardResults(parameter, type, open))
-			.Distinct()
-			.ToList();
+			.ToOrderedSet();
 		
 		return results is [var only] ? new InferenceInput(parameter, only) : null;
 	}
@@ -480,11 +478,11 @@ public sealed partial class Resolver
 	}
 	
 	private static string JoinTypeNames(IEnumerable<IResolvedExpressionNode> values) =>
-		string.Join(", ", values.Select(static v => $"'{v.Type.Name}'").Distinct());
+		string.Join(", ", values.Select(static v => $"'{v.Type.Name}'").ToOrderedSet());
 	
 	private static bool HoldsDistinctClosures(IEnumerable<TypeSymbol> types)
 	{
-		var distinct = types.Distinct().ToList();
+		var distinct = types.ToOrderedSet();
 		return distinct.Count > 1 && distinct.Any(ContainsClosure) &&
 		       distinct.Select(static type => type.Name).Distinct().Count() < distinct.Count;
 	}

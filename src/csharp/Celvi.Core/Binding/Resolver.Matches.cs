@@ -2,6 +2,7 @@
 using System.Numerics;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -267,7 +268,7 @@ public sealed partial class Resolver
 		
 		foreach (var sameValue in repeatedValues)
 		{
-			List<string> texts = [..sameValue.Select(static arm => arm.Location.GetText().ToString()).Distinct()];
+			List<string> texts = [..sameValue.Select(static arm => arm.Location.GetText().ToString()).ToOrderedSet()];
 			var message = texts is [var text]
 				? $"'{text}' is matched more than once"
 				: $"{DiagnosticReporter.JoinNames(texts)} are the same value";
@@ -283,7 +284,7 @@ public sealed partial class Resolver
 		
 		foreach (var sameCase in repeated)
 		{
-			List<string> names = [..sameCase.Select(static arm => arm.Case!.Name).Distinct()];
+			List<string> names = [..sameCase.Select(static arm => arm.Case!.Name).ToOrderedSet()];
 			var message = names is [var name]
 				? $"'{name}' is matched more than once"
 				: $"{DiagnosticReporter.JoinNames(names)} are the same case";

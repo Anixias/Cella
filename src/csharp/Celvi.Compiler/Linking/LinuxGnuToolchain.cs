@@ -1,4 +1,5 @@
 ﻿using Celvi.Compiler.Projects;
+using Celvi.Core.Collections;
 
 namespace Celvi.Compiler.Linking;
 
@@ -53,7 +54,7 @@ public sealed class LinuxGnuToolchain(string root) : Toolchain
 		args.Add(Path.Combine(libraries, "crti.o"));
 		args.Add(Path.Combine(_compilerRt, "clang_rt.crtbegin.o"));
 		args.AddRange(request.InputFiles);
-		args.AddRange(request.LibFiles.Distinct());
+		args.AddRange(request.LibFiles.ToOrderedSet());
 		args.AddRange(["-L", libraries, "-L", Path.Combine(_sysroot, "lib64"), "-lc", "-lm"]);
 		args.Add(Path.Combine(_compilerRt, "libclang_rt.builtins.a"));
 		args.Add(Path.Combine(_compilerRt, "clang_rt.crtend.o"));

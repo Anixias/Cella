@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.CodeGen.Extensions;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
@@ -299,7 +300,7 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 			
 			BuildInstantiations();
 			BuildStaticDropGlue(states);
-			var hasRegistry = states.Count > 0 && _config.ExportsSymbols && (_inputs.HostedRegistries.Count > 0 ||
+			var hasRegistry = states.Count > 0 && _config.ExportsSymbols && (_inputs.HostedRegistries.Length > 0 ||
 			                                                                 _inputs.Exports.Any(static symbol =>
 				                                                                 symbol is GlobalSymbol
 				                                                                 {
@@ -565,12 +566,12 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 				BitcodePath = bitcodePath,
 				ImportedFunctions =
 				[
-					..states.SelectMany(static state => state.ExternalFunctions).Distinct()
+					..states.SelectMany(static state => state.ExternalFunctions).ToOrderedSet()
 						.Where(function => IsReferenced(llvmModule.GetNamedFunction(function)))
 				],
 				ImportedGlobals =
 				[
-					..states.SelectMany(static state => state.ExternalGlobals).Distinct()
+					..states.SelectMany(static state => state.ExternalGlobals).ToOrderedSet()
 						.Where(global => IsReferenced(llvmModule.GetNamedGlobal(global)))
 				]
 			};
@@ -806,7 +807,7 @@ public readonly struct CodeGenResult
 	[MemberNotNullWhen(false, nameof(IsSuccess))]
 	public string? ErrorMessage { get; init; }
 	
-	public ImmutableHashSet<string> ExternalLibraries { get; }
+	public ImmutableArray<string> ExternalLibraries { get; }
 	public string? BitcodePath { get; init; }
 	public ImmutableArray<string> ImportedFunctions { get; init; } = [];
 	public ImmutableArray<string> ImportedGlobals { get; init; } = [];
@@ -817,7 +818,7 @@ public readonly struct CodeGenResult
 		IsSuccess = isSuccess;
 		OutputPath = outputPath;
 		ErrorMessage = errorMessage;
-		ExternalLibraries = externalLibraries.ToImmutableHashSet();
+		ExternalLibraries = [..externalLibraries.ToOrderedSet()];
 	}
 }
 
@@ -828,7 +829,7 @@ public sealed record CodeGenInputs
 	public IReadOnlySet<GlobalSymbol> LibraryStatics { get; init; } = ImmutableHashSet<GlobalSymbol>.Empty;
 	public IReadOnlySet<Symbol> StaticLibrarySymbols { get; init; } = ImmutableHashSet<Symbol>.Empty;
 	public IReadOnlySet<string> DynamicAssemblies { get; init; } = ImmutableHashSet<string>.Empty;
-	public IReadOnlySet<string> HostedRegistries { get; init; } = ImmutableHashSet<string>.Empty;
+	public ImmutableArray<string> HostedRegistries { get; init; } = [];
 	public ImmutableArray<string> ContainedAssemblies { get; init; } = [];
 	public ImmutableArray<string> LoadedAssemblies { get; init; } = [];
 	public ImmutableArray<string> ContainedBitcode { get; init; } = [];

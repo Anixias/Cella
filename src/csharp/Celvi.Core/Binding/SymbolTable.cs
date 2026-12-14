@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax;
 using Celvi.Core.Syntax.Nodes;
@@ -10,35 +11,31 @@ public readonly record struct SymbolTable
 {
 	public readonly record struct Builder()
 	{
-		public Dictionary<ModuleName, ModuleSymbol> ModuleSymbols { get; } = [];
-		public Dictionary<ModuleSymbol, HashSet<Symbol>> SymbolsByModule { get; } = [];
-		public Dictionary<IDeclarationNode, Symbol> DeclarationSymbols { get; } = [];
+		public OrderedDictionary<ModuleName, ModuleSymbol> ModuleSymbols { get; } = [];
+		public OrderedDictionary<ModuleSymbol, OrderedSet<Symbol>> SymbolsByModule { get; } = [];
+		public OrderedDictionary<IDeclarationNode, Symbol> DeclarationSymbols { get; } = [];
 		
 		public SymbolTable Build() => new()
 		{
-			ModuleSymbols = ModuleSymbols.ToImmutableDictionary(),
-			SymbolsByModule = SymbolsByModule.ToImmutableDictionary(static kvp => kvp.Key,
-				static kvp => kvp.Value
+			ModuleSymbols = ModuleSymbols.ToOrderedTable(),
+			SymbolsByModule = SymbolsByModule
+				.Select(static kvp => KeyValuePair.Create(kvp.Key, kvp.Value
 					.GroupBy(static s => s.Name)
-					.ToImmutableDictionary(static g => g.Key, static g => g.ToHashSet())),
-			DeclarationSymbols = DeclarationSymbols.ToImmutableDictionary()
+					.Select(static g => KeyValuePair.Create(g.Key, g.ToImmutableArray()))
+					.ToOrderedTable()))
+				.ToOrderedTable(),
+			DeclarationSymbols = DeclarationSymbols.ToOrderedTable()
 		};
 	}
 	
-	public ImmutableDictionary<ModuleName, ModuleSymbol> ModuleSymbols { get; init; }
-	
-	public ImmutableDictionary<ModuleSymbol, ImmutableDictionary<string, HashSet<Symbol>>> SymbolsByModule
-	{
-		get;
-		init;
-	}
-	
-	public ImmutableDictionary<IDeclarationNode, Symbol> DeclarationSymbols { get; init; }
+	public OrderedTable<ModuleName, ModuleSymbol> ModuleSymbols { get; init; }
+	public OrderedTable<ModuleSymbol, OrderedTable<string, ImmutableArray<Symbol>>> SymbolsByModule { get; init; }
+	public OrderedTable<IDeclarationNode, Symbol> DeclarationSymbols { get; init; }
 	
 	public static readonly SymbolTable Empty = new()
 	{
-		ModuleSymbols = [],
-		SymbolsByModule = [],
-		DeclarationSymbols = []
+		ModuleSymbols = OrderedTable<ModuleName, ModuleSymbol>.Empty,
+		SymbolsByModule = OrderedTable<ModuleSymbol, OrderedTable<string, ImmutableArray<Symbol>>>.Empty,
+		DeclarationSymbols = OrderedTable<IDeclarationNode, Symbol>.Empty
 	};
 }

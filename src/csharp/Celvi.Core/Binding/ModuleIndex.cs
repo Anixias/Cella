@@ -24,7 +24,7 @@ public sealed class ModuleIndex
 		Add(symbolTable, assemblyName, true, Root, _paths);
 		_localPaths = [.._paths.Values];
 		var aliasRoots = new HashSet<ModulePathSymbol>();
-		var providers = new Dictionary<ModulePathSymbol, List<(string Project, ModulePathSymbol Module)>>();
+		var providers = new OrderedDictionary<ModulePathSymbol, List<(string Project, ModulePathSymbol Module)>>();
 		var roots = new List<(AssemblySymbol Dependency, string? Alias, ModulePathSymbol Root)>();
 		foreach (var dependency in dependencies)
 		{
@@ -90,7 +90,7 @@ public sealed class ModuleIndex
 	private static string Join(string parent, string name) => parent.Length == 0 ? name : $"{parent}.{name}";
 	
 	private void Collect(ModulePathSymbol target, ModulePathSymbol source, string project,
-		Dictionary<ModulePathSymbol, List<(string Project, ModulePathSymbol Module)>> providers,
+		OrderedDictionary<ModulePathSymbol, List<(string Project, ModulePathSymbol Module)>> providers,
 		HashSet<ModulePathSymbol> aliasRoots)
 	{
 		foreach (var (name, child) in source.Children)
@@ -121,7 +121,7 @@ public sealed class ModuleIndex
 		}
 	}
 	
-	private static void Copy(Dictionary<string, List<Symbol>> from, Dictionary<string, List<Symbol>> to,
+	private static void Copy(OrderedDictionary<string, List<Symbol>> from, OrderedDictionary<string, List<Symbol>> to,
 		HashSet<string> own)
 	{
 		foreach (var (name, members) in from)

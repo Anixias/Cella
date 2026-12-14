@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using System.Collections.Immutable;
 using Celvi.Core.Collections;
 
 namespace Celvi.Core.Lowering;
@@ -9,10 +8,9 @@ public sealed class ControlFlowGraph : IReadOnlyList<BasicBlock>
 	public int Count => _blocks.Count;
 	public BasicBlock this[int index] => _blocks[index];
 	
-	private static readonly ImmutableHashSet<BasicBlock> _emptyBlockSet = ImmutableHashSet<BasicBlock>.Empty;
 	private readonly OrderedSet<BasicBlock> _blocks = [];
 	private readonly Dictionary<BasicBlock, HashSet<BasicBlock>> _successors = [];
-	private readonly Dictionary<BasicBlock, HashSet<BasicBlock>> _predecessors = [];
+	private readonly Dictionary<BasicBlock, OrderedSet<BasicBlock>> _predecessors = [];
 	
 	public BasicBlock Add(BasicBlock block)
 	{
@@ -138,8 +136,8 @@ public sealed class ControlFlowGraph : IReadOnlyList<BasicBlock>
 	public bool HasPredecessor(BasicBlock block) =>
 		_predecessors.TryGetValue(block, out var predecessors) && predecessors.Count > 0;
 	
-	public IReadOnlySet<BasicBlock> GetPredecessors(BasicBlock block) =>
-		_predecessors.TryGetValue(block, out var predecessors) ? predecessors : _emptyBlockSet;
+	public IReadOnlyList<BasicBlock> GetPredecessors(BasicBlock block) =>
+		_predecessors.TryGetValue(block, out var predecessors) ? predecessors : [];
 	
 	public IEnumerator<BasicBlock> GetEnumerator() => _blocks.GetEnumerator();
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

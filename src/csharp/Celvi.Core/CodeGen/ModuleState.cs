@@ -1,4 +1,5 @@
 ﻿using Celvi.Core.Binding;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using LLVMSharp.Interop;
@@ -19,9 +20,9 @@ internal sealed class ModuleState(LoweredModule lowered, LLVMModuleRef module, L
 	public Dictionary<GlobalSymbol, LLVMValueRef> StaticAccessors { get; } = [];
 	public List<(LLVMValueRef Global, TypeSymbol Type)> DroppedStatics { get; } = [];
 	public Dictionary<byte[], LLVMValueRef> Strings { get; } = new(ByteArrayComparer.Instance);
-	public HashSet<string> ExternalLibraries { get; } = [];
-	public HashSet<string> ExternalFunctions { get; } = [];
-	public HashSet<string> ExternalGlobals { get; } = [];
+	public OrderedSet<string> ExternalLibraries { get; } = [];
+	public OrderedSet<string> ExternalFunctions { get; } = [];
+	public OrderedSet<string> ExternalGlobals { get; } = [];
 	public LLVMFunctionInfo? EntryPoint { get; set; }
 	public LLVMMetadataRef DebugFile { get; set; }
 	public Dictionary<string, LLVMMetadataRef> DebugFiles { get; } = [];

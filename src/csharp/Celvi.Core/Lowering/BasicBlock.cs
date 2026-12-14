@@ -4,9 +4,10 @@ using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
-using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
+using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
 
 namespace Celvi.Core.Lowering;
@@ -31,7 +32,7 @@ public sealed class BasicBlock(string label, ControlFlowGraph owner)
 	}
 	
 	public bool HasPredecessor() => Owner.HasPredecessor(this);
-	public IReadOnlySet<BasicBlock> GetPredecessors() => Owner.GetPredecessors(this);
+	public IReadOnlyList<BasicBlock> GetPredecessors() => Owner.GetPredecessors(this);
 }
 
 public abstract class Value(TypeSymbol type, SourceLocation sourceLocation)
@@ -393,7 +394,7 @@ public sealed class SwitchTerminator
 	public ImmutableArray<(BigInteger Value, BasicBlock Target)> Cases { get; } = cases;
 	public SourceLocation SourceLocation { get; } = sourceLocation;
 	
-	public BasicBlock[] Targets => [..Cases.Select(static c => c.Target).Prepend(DefaultTarget).Distinct()];
+	public BasicBlock[] Targets => [..Cases.Select(static c => c.Target).Prepend(DefaultTarget).ToOrderedSet()];
 }
 
 public sealed class ConditionalBranchTerminator

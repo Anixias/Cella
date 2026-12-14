@@ -3,6 +3,7 @@ using System.Text;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -222,8 +223,7 @@ public sealed partial class Resolver
 				               .Any())
 			.Select(static info => ((ArrayType)info.Signature.GetDeclaredType(0)).ElementType)
 			.Concat(FindConvertibleArrays(target, length).Select(static array => array.ElementType))
-			.Distinct()
-			.ToList();
+			.ToOrderedSet();
 		
 		return elementTypes is [var only] ? only : null;
 	}

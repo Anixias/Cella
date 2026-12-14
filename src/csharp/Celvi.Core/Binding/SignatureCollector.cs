@@ -48,9 +48,9 @@ public sealed partial class SignatureCollector
 	private readonly TypePool _typePool;
 	private readonly SignatureTable _dependencyTable;
 	private readonly SignatureTable.Builder _builder = new();
-	private readonly Dictionary<Symbol, Declaration> _declarations = [];
+	private readonly OrderedDictionary<Symbol, Declaration> _declarations = [];
 	private readonly Dictionary<FileNode, ResolutionContext> _fileContexts = [];
-	private readonly Dictionary<SourceLocation, Diagnostic> _projectImportFailures = [];
+	private readonly OrderedDictionary<SourceLocation, Diagnostic> _projectImportFailures = [];
 	private readonly HashSet<Token> _repeatedProjectImports = [];
 	private List<ModulePathSymbol?>? projectModules;
 	
@@ -227,8 +227,8 @@ public sealed partial class SignatureCollector
 	{
 		ReportDuplicateDeclarations();
 		Diagnostics.AddRange(_projectImportFailures.Values);
-		var importers = new Dictionary<Symbol, HashSet<string>>();
-		var ambiguous = new Dictionary<Token, (Symbol Symbol, SortedSet<string> Modules)>();
+		var importers = new OrderedDictionary<Symbol, HashSet<string>>();
+		var ambiguous = new OrderedDictionary<Token, (Symbol Symbol, SortedSet<string> Modules)>();
 		foreach (var (imports, context) in _explicitImports)
 			CollectImportConflicts(imports, context, ambiguous, importers);
 		

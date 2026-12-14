@@ -27,6 +27,7 @@ internal static class Installer
 			throw new LauncherException($"Celvi {version} isn't available for {Home.HostName}");
 		
 		var components = release.Toolchains
+			.OrderBy(static toolchain => toolchain.Key, StringComparer.Ordinal)
 			.Select(static toolchain => (Label: toolchain.Key, Component: toolchain.Value,
 				Directory: ComponentVersions.GetToolchainDirectory(Home.Directory, toolchain.Key,
 					toolchain.Value.Version)))

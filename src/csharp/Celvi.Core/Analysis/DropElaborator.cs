@@ -16,16 +16,16 @@ public enum ElementDrop
 
 public sealed class DropElaborator(TypePool typePool, Action<InitState, MemoryEvent> transfer, MovePaths paths)
 {
-	private readonly Dictionary<MovePath, LocalVariableSymbol> _flags = [];
+	private readonly OrderedDictionary<MovePath, LocalVariableSymbol> _flags = [];
 	private readonly List<(int Index, MovePath Path)> _flaggedIndices = [];
 	private readonly Dictionary<MovePath, int> _flagOrder = [];
-	private readonly Dictionary<MovePath, LocalVariableSymbol> _zeroFlags = [];
-	private readonly Dictionary<MovePath, LocalVariableSymbol> _elementFlags = [];
+	private readonly OrderedDictionary<MovePath, LocalVariableSymbol> _zeroFlags = [];
+	private readonly OrderedDictionary<MovePath, LocalVariableSymbol> _elementFlags = [];
 	
 	public void Elaborate(LoweredFunction function, InitState initialState,
-		IReadOnlyDictionary<BasicBlock, InitState> entryStates,
-		IReadOnlyDictionary<DropInstruction, (MovePath Path, InitState State)> drops,
-		IReadOnlyDictionary<DropInstruction, ElementDrop> elementDrops)
+		OrderedDictionary<BasicBlock, InitState> entryStates,
+		OrderedDictionary<DropInstruction, (MovePath Path, InitState State)> drops,
+		OrderedDictionary<DropInstruction, ElementDrop> elementDrops)
 	{
 		if (drops.Count == 0 && elementDrops.Count == 0)
 			return;

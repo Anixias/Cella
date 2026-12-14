@@ -54,7 +54,7 @@ public sealed partial class Resolver
 		var scope = Scope.Empty.With(self);
 		if (!info.TypeArguments.IsDefaultOrEmpty)
 		{
-			foreach (var (parameter, argument) in TypePool.CreateMap(function.TypeParameters, info.TypeArguments))
+			foreach (var (parameter, argument) in function.TypeParameters.Zip(info.TypeArguments))
 				scope = scope.With(parameter.Name, argument);
 		}
 		

@@ -2,6 +2,7 @@
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
@@ -24,7 +25,7 @@ public sealed class PassSkipper(LoopFollower follower, MovePaths paths, ShapeLay
 		var changing = entry.Entries
 			.Where(e => next.Get(e.Symbol) is not { } after || !KnownValues.Same(after, e.Value))
 			.Select(static e => e.Symbol)
-			.ToHashSet();
+			.ToOrderedSet();
 		
 		if (changing.Count == 0 || new Scan(this, loop, depth, pass, entry, changing).Run() is not { } scan)
 			return null;
@@ -177,7 +178,7 @@ public sealed class PassSkipper(LoopFollower follower, MovePaths paths, ShapeLay
 		int crossedLoop,
 		List<BasicBlock> pass,
 		KnownValues entry,
-		HashSet<LocalVariableSymbol> changing
+		OrderedSet<LocalVariableSymbol> changing
 	)
 	{
 		private readonly HashSet<LocalVariableSymbol> _varying = [..changing];

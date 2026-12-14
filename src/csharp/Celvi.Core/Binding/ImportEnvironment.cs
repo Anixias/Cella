@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -17,8 +18,8 @@ public sealed class ImportEnvironment
 	IEnumerable<Symbol> explicitSymbols,
 	IEnumerable<Symbol> hiddenSymbols,
 	IEnumerable<ModuleSymbol> activatedModules,
-	IEnumerable<(Symbol Symbol, ImportUse Use)> sources,
-	IEnumerable<(ModuleSymbol Module, ImportUse Use)> moduleSources
+	IReadOnlyCollection<(Symbol Symbol, ImportUse Use)> sources,
+	IReadOnlyCollection<(ModuleSymbol Module, ImportUse Use)> moduleSources
 )
 {
 	private readonly ImmutableHashSet<ModuleSymbol> _activatedModules = activatedModules.ToImmutableHashSet();
@@ -26,6 +27,10 @@ public sealed class ImportEnvironment
 	
 	private readonly ILookup<ModuleSymbol, ImportUse> _moduleSources =
 		moduleSources.ToLookup(static s => s.Module, static s => s.Use);
+	
+	private readonly OrderedSet<ImportUse> _uses = sources.Select(static s => s.Use)
+		.Concat(moduleSources.Select(static s => s.Use))
+		.ToOrderedSet();
 	
 	private readonly HashSet<ImportUse> _used = [];
 	
@@ -38,12 +43,13 @@ public sealed class ImportEnvironment
 		return true;
 	}
 	
-	public IEnumerable<Symbol> ImportedSymbols => _importedSymbols.SelectMany(static kvp => kvp.Value);
+	public IEnumerable<Symbol> ImportedSymbols => _importedSymbols.Values.SelectMany(static symbols => symbols);
 	
-	private readonly ImmutableDictionary<string, ImmutableArray<Symbol>> _importedSymbols = importedSymbols
-		.Distinct()
+	private readonly OrderedTable<string, ImmutableArray<Symbol>> _importedSymbols = importedSymbols
+		.ToOrderedSet()
 		.GroupBy(static s => s.Name)
-		.ToImmutableDictionary(static g => g.Key, static g => g.ToImmutableArray());
+		.Select(static g => KeyValuePair.Create(g.Key, g.ToImmutableArray()))
+		.ToOrderedTable();
 	
 	private readonly ImmutableHashSet<Symbol> _explicitSymbols = explicitSymbols.ToImmutableHashSet();
 	private readonly ILookup<string, Symbol> _hiddenSymbols = hiddenSymbols.ToLookup(static s => s.Name);
@@ -68,11 +74,7 @@ public sealed class ImportEnvironment
 	public IEnumerable<ImportUse> FindUnused()
 	{
 		lock (_used)
-			return _sources.SelectMany(static group => group)
-				.Concat(_moduleSources.SelectMany(static group => group))
-				.Distinct()
-				.Where(use => !_used.Contains(use))
-				.ToList();
+			return _uses.Where(use => !_used.Contains(use)).ToList();
 	}
 	
 	private void MarkUsed(IEnumerable<ImportUse> uses)

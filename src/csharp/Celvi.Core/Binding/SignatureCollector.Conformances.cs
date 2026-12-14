@@ -465,8 +465,8 @@ public sealed partial class SignatureCollector
 		{
 			var (conformance, self) = (block.First().Conformance, block.First().Self);
 			if (block.Count() < 2 || ImplementMembers(conformance, self,
-				    block.SelectMany(static memberFix => memberFix.Requirements).Distinct(),
-				    block.SelectMany(static memberFix => memberFix.Constants).Distinct()) is not { } combined)
+				    block.SelectMany(static memberFix => memberFix.Requirements).ToOrderedSet(),
+				    block.SelectMany(static memberFix => memberFix.Constants).ToOrderedSet()) is not { } combined)
 				continue;
 			
 			foreach (var memberFix in block)
@@ -738,7 +738,7 @@ public sealed partial class SignatureCollector
 	private static string? ChooseImportModule(IGrouping<string, string> modules, string? traitModule) =>
 		traitModule is not null && modules.Contains(traitModule)
 			? traitModule
-			: modules.Distinct().ToList() is [var only]
+			: modules.ToOrderedSet() is [var only]
 				? only
 				: null;
 	
@@ -1234,8 +1234,7 @@ public sealed partial class SignatureCollector
 						                 _typePool.GetConformanceTrait(other, self).Arguments)
 					                 .SequenceEqual(arguments))
 				.Select(method => (other.Trait, method.Function)))
-			.Distinct()
-			.ToList();
+			.ToOrderedSet();
 		
 		return
 		[

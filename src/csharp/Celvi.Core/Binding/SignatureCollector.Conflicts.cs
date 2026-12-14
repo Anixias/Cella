@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Symbols;
+﻿using Celvi.Core.Collections;
+using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
 using Celvi.Diagnostics;
@@ -15,7 +16,7 @@ public sealed partial class SignatureCollector
 				.SelectMany(static file => file.Syntax.Declarations.Select(declaration => (file, declaration)))
 				.Where(d => _symbolTable.DeclarationSymbols.ContainsKey(d.declaration) && d.declaration is not ImplNode)
 				.Select(d => (d.file, d.declaration, symbol: _symbolTable.DeclarationSymbols[d.declaration]))
-				.ToLookup(static d => d.symbol.Name);
+				.GroupBy(static d => d.symbol.Name);
 			
 			foreach (var sameName in declarationsByName)
 			{
@@ -75,7 +76,7 @@ public sealed partial class SignatureCollector
 	private void ReportPlainNameConflicts()
 	{
 		var definitions = _symbolTable.DeclarationSymbols.Values
-			.Distinct()
+			.ToOrderedSet()
 			.SelectMany(FindExternalDefinitions)
 			.GroupBy(static definition => definition.Name)
 			.Where(static sameName => sameName.Count() > 1);

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -167,7 +168,7 @@ public sealed partial class SignatureCollector
 		
 		var written = impl.TargetArguments.Length;
 		var bound = completed.Skip(written).OfType<TypeParameterSymbol>().Where(impl.FreeParameters.Contains)
-			.ToHashSet();
+			.ToOrderedSet();
 		
 		impl.TargetArguments = completed;
 		impl.TypeParameters = impl.TypeParameters.InsertRange(written, completed.Skip(written).Select((argument, i) =>
@@ -188,7 +189,7 @@ public sealed partial class SignatureCollector
 		UpdateBlockParameters(impl, [..bound]);
 	}
 	
-	private static void UpdateBlockParameters(ImplSymbol impl, HashSet<TypeParameterSymbol> bound)
+	private static void UpdateBlockParameters(ImplSymbol impl, OrderedSet<TypeParameterSymbol> bound)
 	{
 		foreach (var constructor in impl.Constructors)
 			constructor.TypeParameters = impl.TypeParameters;

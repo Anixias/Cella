@@ -94,7 +94,7 @@ public sealed partial class TypePool
 	{
 		var fields = instance.Members
 			.OfType<FieldSymbol>()
-			.DistinctBy(static field => field.Name)
+			.FirstOfEach(static field => field.Name)
 			.ToDictionary(static field => field.Name);
 		
 		foreach (var field in GetMembers(definition).OfType<FieldSymbol>())
@@ -279,13 +279,13 @@ public sealed partial class TypePool
 		FunctionType { Lambda: { } lambda } function => function.ParameterTypes.Append(function.ReturnType)
 			.Concat(GetLambdaArguments(lambda))
 			.SelectMany(FindTypeParameters)
-			.Distinct(),
+			.ToOrderedSet(),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType).SelectMany(FindTypeParameters),
 		ClosureType closure => closure.CaptureTypes
 			.SelectMany(FindTypeParameters)
 			.Concat(FindTypeParameters(closure.Signature))
 			.Concat(GetLambdaArguments(closure.Function).SelectMany(FindTypeParameters))
-			.Distinct(),
+			.ToOrderedSet(),
 		_ => []
 	};
 	

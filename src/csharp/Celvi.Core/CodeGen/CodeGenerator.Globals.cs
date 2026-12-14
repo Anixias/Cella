@@ -1,6 +1,7 @@
 ﻿using System.Text;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 using LLVMSharp.Interop;
@@ -537,7 +538,7 @@ public sealed unsafe partial class CodeGenerator
 		.Select(_moduleStates.GetValueOrDefault)
 		.OfType<ModuleState>()
 		.Where(dependency => dependency != state)
-		.Distinct();
+		.ToOrderedSet();
 	
 	private void EmitRegistryDrops(LLVMValueRef drops, LLVMBuilderRef builder)
 	{

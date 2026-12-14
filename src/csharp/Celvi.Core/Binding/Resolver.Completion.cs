@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Symbols;
+﻿using Celvi.Core.Collections;
+using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
 
@@ -26,12 +27,12 @@ public sealed partial class Resolver
 	
 	private static IEnumerable<CompletionCandidate> GetTargetCaseCandidates(IEnumerable<TypeSymbol> types) => types
 		.OfType<EnumSymbol>()
-		.Distinct()
+		.ToOrderedSet()
 		.SelectMany(static enumType =>
 			enumType.Cases.Select(enumCase => new CompletionCandidate(enumCase, Type: enumType)));
 	
 	private IEnumerable<CompletionCandidate> GetNameCandidates() =>
-		CurrentResolutionContext.GetAllSymbols().Distinct().Select(ToCandidate);
+		CurrentResolutionContext.GetAllSymbols().ToOrderedSet().Select(ToCandidate);
 	
 	private IEnumerable<CompletionCandidate> GetImportableCandidates() => CurrentResolutionContext
 		.GetImportableSymbols()
@@ -137,7 +138,7 @@ public sealed partial class Resolver
 		}
 		
 		foreach (var use in GetTypeConstants(type).Where(use => type.GetStaticField(use.Constant.Name) is null)
-			         .DistinctBy(static use => use.Constant.Name))
+			         .FirstOfEach(static use => use.Constant.Name))
 			yield return ToCandidate(use.Constant);
 		
 		foreach (var name in GetMemberNames(type))

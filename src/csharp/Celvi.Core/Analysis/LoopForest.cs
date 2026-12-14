@@ -86,7 +86,7 @@ public static class LoopForest
 		}
 		
 		var dominators = FindDominators(order, index, predecessors);
-		var bodies = new Dictionary<BasicBlock, HashSet<BasicBlock>>();
+		var bodies = new OrderedDictionary<BasicBlock, HashSet<BasicBlock>>();
 		foreach (var block in order)
 		{
 			foreach (var head in CfgUtils.GetSuccessors(block).Where(head => Dominates(head, block, dominators, index)))

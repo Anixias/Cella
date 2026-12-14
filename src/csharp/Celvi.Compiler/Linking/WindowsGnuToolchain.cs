@@ -1,5 +1,6 @@
 ﻿using Celvi.Compiler.Projects;
 using Celvi.Core.CodeGen;
+using Celvi.Core.Collections;
 
 namespace Celvi.Compiler.Linking;
 
@@ -60,7 +61,7 @@ public sealed class WindowsGnuToolchain(string root) : Toolchain
 		if (request.ModuleDefinition is { } definition)
 			args.Add(definition);
 		
-		args.AddRange(request.LibFiles.Distinct().Select(ToLinkerInput));
+		args.AddRange(request.LibFiles.ToOrderedSet().Select(ToLinkerInput));
 		args.AddRange([
 			"-L", _mingw,
 			"--start-group",

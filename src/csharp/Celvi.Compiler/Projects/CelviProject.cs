@@ -1,9 +1,9 @@
 ﻿using System.Collections.Immutable;
 using System.Text;
 using Celvi.Compiler.Linking;
+using Celvi.Core.Analysis;
 using Celvi.Core.Syntax;
 using Celvi.Core.Text;
-using Celvi.Core.Analysis;
 using Celvi.Diagnostics;
 using CsToml;
 using CsToml.Error;
@@ -88,7 +88,7 @@ public sealed partial class CelviProject
 	[TomlValueOnSerialized]
 	public List<string>? Prelude { get; init; }
 	
-	public Dictionary<string, ProjectSettings> When { get; } = [];
+	public OrderedDictionary<string, ProjectSettings> When { get; } = [];
 	
 	public IReadOnlyDictionary<string, LintLevel> LintLevels => (Lints ?? [])
 		.Where(static entry => Diagnostics.Lints.Find(entry.Key) is not null &&
@@ -96,6 +96,7 @@ public sealed partial class CelviProject
 		.ToDictionary(static entry => entry.Key, static entry => Enum.Parse<LintLevel>(entry.Value));
 	
 	public ImmutableArray<CelpEntry> ImportEntries { get; private set; } = [];
+	public ImmutableArray<string> FlagNames { get; private set; } = [];
 	
 	public static IEnumerable<string> FindSiblingProjects(string path) => Directory
 		.EnumerateFiles(Path.GetDirectoryName(path) ?? ".", ProjectSearchPattern)
@@ -105,7 +106,8 @@ public sealed partial class CelviProject
 		.Order(StringComparer.Ordinal);
 	
 	// All celvi files in or under the project directory belong to that project
-	public static IEnumerable<string> FindSourceFiles(string directory) => FindSourceFiles(directory, true);
+	public static IEnumerable<string> FindSourceFiles(string directory) =>
+		FindSourceFiles(directory, true).Order(StringComparer.Ordinal);
 	
 	public static bool IsProjectFile(string path) =>
 		Path.GetExtension(path).Equals(ProjectFileExtension, StringComparison.OrdinalIgnoreCase);
@@ -137,9 +139,9 @@ public sealed partial class CelviProject
 		}
 		
 		var root = document.RootNode;
-		ReportUnknownSettings(root, _settingNames, null, path, errors);
+		ReportUnknownSettings(root, reader, _settingNames, null, path, errors);
 		var reported = errors.Count;
-		CheckTypes(root, null, path, errors);
+		CheckTypes(root, reader, null, path, errors);
 		if (!root["OutputType"u8].HasValue)
 			errors.Add(ProjectDiagnostic.In(path, $"Missing '{nameof(OutputType)}'"));
 		
@@ -148,12 +150,12 @@ public sealed partial class CelviProject
 		
 		var project = root.GetValue<CelviProject>();
 		project.ImportEntries = [..reader.ListEntries];
+		project.FlagNames = [..reader.FindNames(CelpDocument.PathOf(nameof(Flags)))];
 		project.ProjectReferences?.RemoveAll(static r => r.Path is null);
 		
-		foreach (var (key, node) in root["When"u8])
+		foreach (var (condition, node) in GetEntries(root["When"u8], reader, null, new CelpKey(nameof(When))))
 		{
-			var condition = key.ToString()!;
-			ReportUnknownSettings(node, _whenSettingNames, condition, path, errors);
+			ReportUnknownSettings(node, reader, _whenSettingNames, condition, path, errors);
 			var settings = node.GetValue<ProjectSettings>();
 			settings.ProjectReferences?.RemoveAll(static r => r.Path is null);
 			project.When[condition] = settings;
@@ -162,13 +164,26 @@ public sealed partial class CelviProject
 		return project;
 	}
 	
-	private static void CheckTypes(TomlDocumentNode node, string? condition, string path,
+	private static IEnumerable<(string Name, TomlDocumentNode Value)> GetEntries(TomlDocumentNode table,
+		CelpReader reader, string? condition, params ImmutableArray<CelpKey> path)
+	{
+		var names = reader.FindNames(condition is null
+			? path
+			: [new(nameof(When)), new(condition), ..path]);
+		
+		var entries = new List<(string Name, TomlDocumentNode Value)>();
+		foreach (var (key, value) in table)
+			entries.Add((key.ToString()!, value));
+		
+		return entries.OrderBy(entry => names.IndexOf(entry.Name));
+	}
+	
+	private static void CheckTypes(TomlDocumentNode node, CelpReader reader, string? condition, string path,
 		List<ProjectDiagnostic> errors)
 	{
 		var place = condition is null ? "" : $" in {DescribeTable(condition)}";
-		foreach (var (key, value) in node)
+		foreach (var (name, value) in GetEntries(node, reader, condition))
 		{
-			var name = key.ToString()!;
 			switch (name)
 			{
 				case nameof(OutputType):
@@ -209,15 +224,15 @@ public sealed partial class CelviProject
 					break;
 				
 				case nameof(Flags):
-					CheckFlags(value, condition, path, errors);
+					CheckFlags(value, reader, condition, path, errors);
 					break;
 				
 				case nameof(Lints):
-					CheckLints(value, condition, path, errors);
+					CheckLints(value, reader, condition, path, errors);
 					break;
 				
 				case nameof(Naming):
-					CheckNaming(value, path, errors);
+					CheckNaming(value, reader, path, errors);
 					break;
 				
 				case nameof(Imports) or nameof(Prelude) when !IsStringList(value):
@@ -225,7 +240,7 @@ public sealed partial class CelviProject
 					break;
 				
 				case nameof(When) when condition is null:
-					CheckConditions(value, path, errors);
+					CheckConditions(value, reader, path, errors);
 					break;
 			}
 		}
@@ -277,7 +292,7 @@ public sealed partial class CelviProject
 		}
 	}
 	
-	private static void CheckFlags(TomlDocumentNode value, string? condition, string path,
+	private static void CheckFlags(TomlDocumentNode value, CelpReader reader, string? condition, string path,
 		List<ProjectDiagnostic> errors)
 	{
 		var table = condition is null ? "[Flags]" : $"[When.\"{condition}\".Flags]";
@@ -287,14 +302,14 @@ public sealed partial class CelviProject
 			return;
 		}
 		
-		foreach (var (flag, setting) in value)
+		foreach (var (flag, setting) in GetEntries(value, reader, condition, new CelpKey(nameof(Flags))))
 		{
 			if (setting.ValueType != TomlValueType.Boolean)
 				errors.Add(ProjectDiagnostic.In(path, $"'{flag}' in {table} must be true or false"));
 		}
 	}
 	
-	private static void CheckLints(TomlDocumentNode value, string? condition, string path,
+	private static void CheckLints(TomlDocumentNode value, CelpReader reader, string? condition, string path,
 		List<ProjectDiagnostic> errors)
 	{
 		var table = condition is null ? "[Lints]" : $"[When.\"{condition}\".Lints]";
@@ -304,9 +319,8 @@ public sealed partial class CelviProject
 			return;
 		}
 		
-		foreach (var (key, setting) in value)
+		foreach (var (lint, setting) in GetEntries(value, reader, condition, new CelpKey(nameof(Lints))))
 		{
-			var lint = key.ToString()!;
 			if (Diagnostics.Lints.Find(lint) is null)
 				errors.Add(ProjectDiagnostic.In(path, $"Unknown lint '{lint}' in {table}"));
 			else if (setting.ValueType != TomlValueType.String)
@@ -316,7 +330,8 @@ public sealed partial class CelviProject
 		}
 	}
 	
-	private static void CheckNaming(TomlDocumentNode value, string path, List<ProjectDiagnostic> errors)
+	private static void CheckNaming(TomlDocumentNode value, CelpReader reader, string path,
+		List<ProjectDiagnostic> errors)
 	{
 		if (!value.HasNodeOnly)
 		{
@@ -324,9 +339,8 @@ public sealed partial class CelviProject
 			return;
 		}
 		
-		foreach (var (key, setting) in value)
+		foreach (var (category, setting) in GetEntries(value, reader, null, new CelpKey(nameof(Naming))))
 		{
-			var category = key.ToString()!;
 			if (!Enum.GetNames<NamingCategory>().Contains(category))
 				errors.Add(ProjectDiagnostic.In(path, $"Unknown setting '{category}' in [Naming]"));
 			else if (setting.ValueType != TomlValueType.String)
@@ -337,7 +351,8 @@ public sealed partial class CelviProject
 		}
 	}
 	
-	private static void CheckConditions(TomlDocumentNode value, string path, List<ProjectDiagnostic> errors)
+	private static void CheckConditions(TomlDocumentNode value, CelpReader reader, string path,
+		List<ProjectDiagnostic> errors)
 	{
 		if (!value.HasNodeOnly)
 		{
@@ -345,11 +360,10 @@ public sealed partial class CelviProject
 			return;
 		}
 		
-		foreach (var (key, settings) in value)
+		foreach (var (condition, settings) in GetEntries(value, reader, null, new CelpKey(nameof(When))))
 		{
-			var condition = key.ToString()!;
 			if (settings.HasNodeOnly)
-				CheckTypes(settings, condition, path, errors);
+				CheckTypes(settings, reader, condition, path, errors);
 			else
 				errors.Add(ProjectDiagnostic.In(path, $"{DescribeTable(condition)} must be a table"));
 		}
@@ -358,13 +372,13 @@ public sealed partial class CelviProject
 	private static string DescribeReferences(string? condition) =>
 		condition is null ? "[[ProjectReferences]]" : $"[[When.\"{condition}\".ProjectReferences]]";
 	
-	private static void ReportUnknownSettings(TomlDocumentNode node, HashSet<string> names, string? condition,
-		string path, List<ProjectDiagnostic> errors)
+	private static void ReportUnknownSettings(TomlDocumentNode node, CelpReader reader, HashSet<string> names,
+		string? condition, string path, List<ProjectDiagnostic> errors)
 	{
 		var place = condition is null ? "" : $" in {DescribeTable(condition)}";
-		foreach (var (key, _) in node)
+		foreach (var (key, _) in GetEntries(node, reader, condition))
 		{
-			if (!names.Contains(key.ToString()!))
+			if (!names.Contains(key))
 				errors.Add(ProjectDiagnostic.In(path, $"Unknown setting '{key}'{place}"));
 		}
 		
@@ -376,11 +390,12 @@ public sealed partial class CelviProject
 		for (var i = 0; i < entries.Count; i++)
 		{
 			var hasPath = false;
-			foreach (var (key, _) in references[i])
+			foreach (var (key, _) in GetEntries(references[i], reader, condition,
+				         new CelpKey(nameof(ProjectReferences), i)))
 			{
-				if (key.ToString() == nameof(ProjectReference.Path))
+				if (key == nameof(ProjectReference.Path))
 					hasPath = true;
-				else if (key.ToString() != nameof(ProjectReference.Alias))
+				else if (key != nameof(ProjectReference.Alias))
 					errors.Add(ProjectDiagnostic.In(path, $"Unknown setting '{key}' in {table}"));
 			}
 			
@@ -442,7 +457,8 @@ public sealed partial class CelviProject
 			Naming = Naming,
 			Imports = Imports,
 			Prelude = Prelude,
-			ImportEntries = ImportEntries
+			ImportEntries = ImportEntries,
+			FlagNames = FlagNames
 		};
 	}
 	
@@ -450,8 +466,7 @@ public sealed partial class CelviProject
 		List<(string Condition, ProjectSettings Settings)> matching, List<ProjectDiagnostic> errors)
 	{
 		var merged = new Dictionary<string, string>(Lints ?? []);
-		foreach (var lint in matching.SelectMany(static entry => entry.Settings.Lints?.Keys.AsEnumerable() ?? [])
-			         .Distinct())
+		foreach (var lint in Diagnostics.Lints.All.Select(static lint => lint.Name))
 		{
 			if (Override(path, matching, settings => settings.Lints?.GetValueOrDefault(lint),
 				    $"{nameof(Lints)}.{lint}", errors) is { } level)

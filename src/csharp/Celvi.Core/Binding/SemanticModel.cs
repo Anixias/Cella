@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -26,7 +27,7 @@ public sealed class SemanticModel
 	private static readonly StringComparer _pathComparer =
 		OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 	
-	private readonly Dictionary<string, List<SymbolReference>> _references = new(_pathComparer);
+	private readonly OrderedDictionary<string, List<SymbolReference>> _references = new(_pathComparer);
 	private readonly Dictionary<Type, PropertyInfo[]> _children = [];
 	private readonly Func<FunctionSymbol, FunctionInfo?>? _functions;
 	private readonly Func<GlobalSymbol, GlobalInfo?>? _globals;
@@ -63,7 +64,7 @@ public sealed class SemanticModel
 		
 		WalkSignatureExpressions(signatureExpressions ?? []);
 		
-		var named = new Dictionary<SourceLocation, List<Symbol>>();
+		var named = new OrderedDictionary<SourceLocation, List<Symbol>>();
 		foreach (var (name, symbol) in names)
 		{
 			if (symbol is FunctionSymbol && named.TryGetValue(name.SourceLocation, out var overloads) &&
@@ -244,7 +245,7 @@ public sealed class SemanticModel
 			var start = counts.GetValueOrDefault(path);
 			var added = references.Skip(start)
 				.Where(reference => !known.Contains(reference.Location))
-				.DistinctBy(static reference => reference.Location)
+				.FirstOfEach(static reference => reference.Location)
 				.ToList();
 			
 			references.RemoveRange(start, references.Count - start);
@@ -299,6 +300,7 @@ public sealed class SemanticModel
 		if (!_children.TryGetValue(type, out var properties))
 			_children[type] = properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
 				.Where(static property => property.GetIndexParameters().Length == 0 && property.Name != "Syntax")
+				.OrderBy(static property => property.Name, StringComparer.Ordinal)
 				.ToArray();
 		
 		return properties;

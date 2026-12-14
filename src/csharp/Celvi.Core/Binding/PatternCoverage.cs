@@ -2,6 +2,7 @@
 using System.Numerics;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 
 namespace Celvi.Core.Binding;
@@ -16,7 +17,7 @@ public sealed class PatternCoverage(TypePool typePool, ConstantEvaluator evaluat
 		var rows = CreateRows(patterns);
 		return type.Cases
 			.Where(enumCase => !CoversCase(rows, type, enumCase, []))
-			.DistinctBy(enumCase => typePool.GetCaseValue(type, enumCase));
+			.FirstOfEach(enumCase => typePool.GetCaseValue(type, enumCase));
 	}
 	
 	private static List<ImmutableList<ResolvedPattern?>> CreateRows(IEnumerable<ResolvedPattern> patterns) =>

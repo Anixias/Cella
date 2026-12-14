@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Celvi.Compiler.Building;
 using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 using Celvi.Diagnostics;
@@ -518,13 +519,15 @@ public sealed class Server
 	{
 		var installation = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
 		IEnumerable<string> versions = installation is not null && Directory.Exists(installation)
-			? Directory.EnumerateDirectories(installation).Select(static version => Path.Combine(version, "lib", "std"))
+			? Directory.EnumerateDirectories(installation)
+				.Order(StringComparer.Ordinal)
+				.Select(static version => Path.Combine(version, "lib", "std"))
 			: [];
 		
 		return new JsonArray([
 			..versions.Prepend(Builder.StandardLibraryDirectory)
 				.Where(Directory.Exists)
-				.Distinct(Protocol.PathComparer)
+				.FirstOfEach(static root => root, Protocol.PathComparer)
 				.Select(static root => JsonValue.Create(root))
 		]);
 	}

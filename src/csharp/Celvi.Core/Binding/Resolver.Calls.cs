@@ -3,6 +3,7 @@ using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -167,7 +168,7 @@ public sealed partial class Resolver
 		if (RecordName is not { } record || FindCallName(target) is not { } name)
 			return;
 		
-		foreach (var function in functions.Distinct())
+		foreach (var function in functions.ToOrderedSet())
 			record(name, function);
 	}
 	
@@ -344,7 +345,7 @@ public sealed partial class Resolver
 			return ReportAmbiguity(node, functionName, succeeded.Count > 1 ? succeeded : GetCallables(tied));
 		
 		var shared = failures[0]
-			.DistinctBy(static diagnostic => (diagnostic.SourceLocation, diagnostic.Message))
+			.FirstOfEach(static diagnostic => (diagnostic.SourceLocation, diagnostic.Message))
 			.Where(diagnostic => failures.All(errors => errors.Any(other =>
 				other.SourceLocation == diagnostic.SourceLocation && other.Message == diagnostic.Message)))
 			.OrderBy(static diagnostic => diagnostic.SourceLocation.Range.Start)
@@ -655,7 +656,7 @@ public sealed partial class Resolver
 	{
 		var types = expected.ToList();
 		if (node is VarExpressionNode name)
-			ProbeName(name.Identifier, expectation.Type ?? (types.Distinct().ToList() is [var only] ? only : null),
+			ProbeName(name.Identifier, expectation.Type ?? (types.ToOrderedSet() is [var only] ? only : null),
 				types);
 		
 		return VisitCaseName(node, types) ?? ReportMisspelledCase(node, types) ?? VisitExpected(node, expectation);

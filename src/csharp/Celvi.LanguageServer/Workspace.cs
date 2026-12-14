@@ -46,7 +46,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	private readonly Dictionary<string, Checker> _probers = new(Protocol.PathComparer);
 	private readonly Dictionary<string, HashSet<string>> _published = new(Protocol.PathComparer);
 	private readonly Dictionary<string, string> _publishedDiagnostics = new(Protocol.PathComparer);
-	private readonly Dictionary<string, BuildResult> _results = new(Protocol.PathComparer);
+	private readonly OrderedDictionary<string, BuildResult> _results = new(Protocol.PathComparer);
 	private readonly SemaphoreSlim _changes = new(0);
 	private readonly SemaphoreSlim _building = new(1, 1);
 	private readonly SemaphoreSlim _probing = new(1, 1);
@@ -444,6 +444,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		}
 		
 		var openProjects = opened.Keys
+			.Order(StringComparer.Ordinal)
 			.SelectMany(path =>
 				FindOwningProjects(path).Select(project => (Root: FindRoot(roots, path), Project: project)))
 			.ToLookup(static entry => entry.Root, static entry => entry.Project);
@@ -533,7 +534,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	private static string? FindOwningProject(string path) => FindOwningProjects(path) is [var project] ? project : null;
 	
 	private static List<string> FindOwningProjects(string path) => FindProjectDirectory(path) is { } directory
-		? [..Directory.EnumerateFiles(directory, "*.celp")]
+		? [..Directory.EnumerateFiles(directory, "*.celp").Order(StringComparer.Ordinal)]
 		: [];
 	
 	private async Task<BuildResult?> RunAsync(string root, Func<Builder, Task<BuildResult>> build,
@@ -598,7 +599,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		lock (_lock)
 		{
 			roots = [.._roots];
-			opened = [.._documents.Keys];
+			opened = [.._documents.Keys.Order(StringComparer.Ordinal)];
 		}
 		
 		return ProjectRequests.List(roots, opened.SelectMany(FindOwningProjects), TextAt);
@@ -618,7 +619,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 	private async Task PublishAsync(string root, BuildResult result,
 		IReadOnlyDictionary<string, (string Uri, int? Version)> opened)
 	{
-		var byFile = new Dictionary<string, JsonArray>(Protocol.PathComparer);
+		var byFile = new OrderedDictionary<string, JsonArray>(Protocol.PathComparer);
 		foreach (var problem in result.ProjectDiagnostics)
 		{
 			foreach (var path in problem.Projects)
@@ -642,16 +643,17 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 				DiagnosticsAt(inactive.Source.FilePath).Add(Protocol.ToInactiveLsp(inactive));
 		}
 		
-		foreach (var path in opened.Keys.Where(path => Covers(root, result, path)))
+		foreach (var path in opened.Keys.Where(path => Covers(root, result, path)).Order(StringComparer.Ordinal))
 			DiagnosticsAt(path);
 		
 		var current = new HashSet<string>(
 			byFile.Keys.Where(path => Covers(root, result, path) || opened.ContainsKey(path)), Protocol.PathComparer);
 		
-		foreach (var path in current)
-			await PublishAsync(path, byFile[path], opened);
+		foreach (var (path, diagnostics) in byFile.Where(entry => current.Contains(entry.Key)))
+			await PublishAsync(path, diagnostics, opened);
 		
-		foreach (var path in _published.GetValueOrDefault(root, []).Where(path => !current.Contains(path)))
+		foreach (var path in _published.GetValueOrDefault(root, []).Where(path => !current.Contains(path))
+			         .Order(StringComparer.Ordinal))
 			await PublishAsync(path, [], opened);
 		
 		_published[root] = current;

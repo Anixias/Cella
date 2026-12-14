@@ -8,7 +8,7 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class SignatureCollector
 {
-	private readonly Dictionary<TypeParameterSymbol, PendingDefault> _pendingDefaults = [];
+	private readonly OrderedDictionary<TypeParameterSymbol, PendingDefault> _pendingDefaults = [];
 	private readonly HashSet<TypeParameterSymbol> _resolvingDefaults = [];
 	
 	private readonly List<(TypeParameterSymbol Parameter, PendingDefault Pending, SourceLocation Location)>

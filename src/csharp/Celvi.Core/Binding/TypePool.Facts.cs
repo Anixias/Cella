@@ -2,6 +2,7 @@
 using System.Numerics;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Diagnostics;
@@ -242,7 +243,7 @@ public sealed partial class TypePool
 					? element
 					: null)
 				.OfType<TypeSymbol>()
-				.Distinct()
+				.ToOrderedSet()
 				.Where(element => FindRunWitness(type, element) is not null)
 		];
 	}

@@ -25,10 +25,10 @@ public sealed class EventLinearizer
 		}
 	}
 	
-	public static Dictionary<BasicBlock, List<MemoryEvent>> Linearize(LoweredFunction function)
+	public static OrderedDictionary<BasicBlock, List<MemoryEvent>> Linearize(LoweredFunction function)
 	{
 		var linearizer = new EventLinearizer(function);
-		return function.Blocks.ToDictionary(static b => b, linearizer.Linearize);
+		return new(function.Blocks.Select(block => KeyValuePair.Create(block, linearizer.Linearize(block))));
 	}
 	
 	public List<MemoryEvent> Linearize(BasicBlock block) =>

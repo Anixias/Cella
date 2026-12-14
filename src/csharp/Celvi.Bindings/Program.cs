@@ -1,4 +1,6 @@
-﻿namespace Celvi.Bindings;
+﻿using Celvi.Core.Collections;
+
+namespace Celvi.Bindings;
 
 internal static class Program
 {
@@ -79,7 +81,7 @@ internal static class Program
 		if (testFolder is not null)
 			LayoutTest.Write(testFolder, config, bindings);
 		
-		foreach (var skipped in bindings.SelectMany(static entry => entry.Skipped).Distinct())
+		foreach (var skipped in bindings.SelectMany(static entry => entry.Skipped).ToOrderedSet())
 		{
 			var targets = bindings.Where(entry => entry.Skipped.Contains(skipped)).ToArray();
 			var place = targets.Length == bindings.Count
@@ -89,11 +91,11 @@ internal static class Program
 			Console.WriteLine($"Skipped {skipped.Name}{place}: {skipped.Reason}");
 		}
 		
-		var macros = bindings.SelectMany(static entry => entry.FunctionMacros).Distinct().ToArray();
+		var macros = bindings.SelectMany(static entry => entry.FunctionMacros).ToOrderedSet();
 		if (listsMacros)
 			Console.WriteLine($"Macros without signatures: {string.Join(", ", macros)}");
-		else if (macros.Length > 0)
-			Console.WriteLine($"{macros.Length} function-like macros have no signature (--list-macros shows them)");
+		else if (macros.Count > 0)
+			Console.WriteLine($"{macros.Count} function-like macros have no signature (--list-macros shows them)");
 		
 		Console.WriteLine($"{config.Module} -> {path} ({Count<FunctionDeclaration>()} functions, " +
 		                  $"{Count<RecordDeclaration>() + Count<EnumDeclaration>()} types, " +
@@ -103,7 +105,7 @@ internal static class Program
 		
 		int Count<T>() => bindings.SelectMany(static entry => entry.Declarations)
 			.Where(static declaration => declaration is T)
-			.DistinctBy(static declaration => declaration.Source)
+			.FirstOfEach(static declaration => declaration.Source)
 			.Count();
 	}
 }

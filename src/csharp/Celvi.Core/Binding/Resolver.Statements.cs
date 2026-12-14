@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -87,7 +88,7 @@ public sealed partial class Resolver
 		var name = varExpr.Identifier.Text;
 		if (Probe?.Covers(varExpr.Identifier) == true)
 			Probe.Capture(CompletionPlace.Label, CurrentScope.Labels
-				.DistinctBy(static label => label.Name)
+				.FirstOfEach(static label => label.Name)
 				.Select(static label => new CompletionCandidate(label)), null);
 		
 		if (CurrentScope.ResolveLabel(name) is { } label)
@@ -96,7 +97,7 @@ public sealed partial class Resolver
 		if (CurrentResolutionContext.Resolve(name) is not null)
 			return (null, Error(node, $"'{name}' is not a label", null, varExpr));
 		
-		var labels = CurrentScope.Labels.Select(static label => label.Name).Distinct();
+		var labels = CurrentScope.Labels.Select(static label => label.Name).ToOrderedSet();
 		return (null, Error(node, DiagnosticReporter.ReportUndefinedSymbol(labelNode, name, [labels]), null));
 	}
 	

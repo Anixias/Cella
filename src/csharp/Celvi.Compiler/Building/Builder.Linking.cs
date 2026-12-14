@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Compiler.Linking;
 using Celvi.Compiler.Projects;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -19,7 +20,7 @@ public sealed partial class Builder
 		
 		foreach (var (assembly, directory) in assemblies)
 		{
-			foreach (var symbol in assembly.SymbolTable.DeclarationSymbols.Values.Distinct())
+			foreach (var symbol in assembly.SymbolTable.DeclarationSymbols.Values.ToOrderedSet())
 			{
 				var (name, identifier, origin, originLocation) = symbol switch
 				{
@@ -57,7 +58,7 @@ public sealed partial class Builder
 			    is var symbol && declarations.TryGetValue(symbol, out var declared))
 			{
 				if (reported.Add(symbol))
-					foreach (var declaration in declared.Distinct())
+					foreach (var declaration in declared.ToOrderedSet())
 						diagnostics.Add(new(DiagnosticSeverity.Error, declaration,
 							$"Cannot find '{symbol}' in the linked libraries"));
 				
@@ -67,7 +68,7 @@ public sealed partial class Builder
 			if (FindMissingLibrary(line) is { } missing && origins.TryGetValue(missing, out var libraries))
 			{
 				if (reported.Add(missing))
-					foreach (var (origin, location) in libraries.Distinct())
+					foreach (var (origin, location) in libraries.ToOrderedSet())
 						diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot find the library '{origin}'"));
 				
 				continue;

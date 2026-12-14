@@ -1,6 +1,7 @@
 ﻿using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Conversions;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 
@@ -12,7 +13,7 @@ public sealed class ExportSurface
 {
 	private readonly AssemblySymbol _assembly;
 	private readonly TypePool _typePool;
-	private readonly HashSet<Symbol> _declared;
+	private readonly OrderedSet<Symbol> _declared;
 	private readonly Dictionary<FunctionSymbol, LoweredFunction> _bodies;
 	private readonly HashSet<Symbol> _reached = [];
 	private readonly HashSet<TypeSymbol> _visitedTypes = [];

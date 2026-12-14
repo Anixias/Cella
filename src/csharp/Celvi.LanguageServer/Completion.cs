@@ -1,5 +1,6 @@
 ﻿using System.Text.Json.Nodes;
 using Celvi.Core.Binding;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 
@@ -189,7 +190,7 @@ public static class Completion
 		IEnumerable<string> keywords = (probe?.Place, probe?.Site) switch
 		{
 			(CompletionPlace.Name, CompletionSite.Statement) => _statementKeywords.Concat(_expressionKeywords)
-				.Distinct(),
+				.ToOrderedSet(),
 			(CompletionPlace.Name, _) => _expressionKeywords,
 			(CompletionPlace.Type, _) => _typeKeywords,
 			(CompletionPlace.Constraint, _) => _constraintKeywords,
@@ -346,8 +347,7 @@ public static class Completion
 		}
 		
 		var counts = functions.Select(static function => SemanticModel.GetCallParameters(function).Count())
-			.Distinct()
-			.ToList();
+			.ToOrderedSet();
 		
 		item["insertText"] = counts switch
 		{

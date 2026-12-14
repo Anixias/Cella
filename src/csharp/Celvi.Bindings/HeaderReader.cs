@@ -29,7 +29,7 @@ internal sealed class HeaderReader
 	private readonly List<Skipped> _skipped = [];
 	private readonly List<string> _constantMacros = [];
 	private readonly List<string> _functionMacros = [];
-	private readonly Dictionary<string, string> _wrapperHeaders = [];
+	private readonly OrderedDictionary<string, string> _wrapperHeaders = [];
 	private readonly List<TranslationUnit> _units = [];
 	
 	private HeaderReader(LibraryConfig config, IReadOnlyList<string> includes, BindingTarget target)

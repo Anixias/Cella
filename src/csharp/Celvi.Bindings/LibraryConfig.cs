@@ -14,8 +14,8 @@ internal sealed record LibraryConfig
 	IReadOnlyList<string> Defines,
 	IReadOnlyList<string> Prefixes,
 	IReadOnlySet<string> Skip,
-	IReadOnlyDictionary<string, string> Rename,
-	IReadOnlyDictionary<string, string> Macros
+	SortedDictionary<string, string> Rename,
+	SortedDictionary<string, string> Macros
 )
 {
 	private static readonly HashSet<string> _settings =
@@ -39,11 +39,8 @@ internal sealed record LibraryConfig
 			throw new BindingException($"'{path}' isn't valid TOML");
 		}
 		
-		foreach (var (key, _) in root)
-		{
-			if (!_settings.Contains(key.ToString()!))
-				throw new BindingException($"Unknown setting '{key}'");
-		}
+		if (GetEntries(root).Keys.FirstOrDefault(static key => !_settings.Contains(key)) is { } unknown)
+			throw new BindingException($"Unknown setting '{unknown}'");
 		
 		var headers = ReadList(root, nameof(Headers));
 		if (headers.Count == 0)
@@ -111,17 +108,26 @@ internal sealed record LibraryConfig
 		return result;
 	}
 	
-	private static Dictionary<string, string> ReadTable(TomlDocumentNode root, string name)
+	private static SortedDictionary<string, string> ReadTable(TomlDocumentNode root, string name)
 	{
-		var result = new Dictionary<string, string>();
-		foreach (var (key, value) in root[name])
+		var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
+		foreach (var (key, value) in GetEntries(root[name]))
 		{
 			if (value.ValueType != TomlValueType.String)
 				throw new BindingException($"'{key}' in [{name}] must be a string");
 			
-			result.Add(key.ToString()!, value.GetString());
+			result.Add(key, value.GetString());
 		}
 		
 		return result;
+	}
+	
+	private static SortedDictionary<string, TomlDocumentNode> GetEntries(TomlDocumentNode table)
+	{
+		var entries = new SortedDictionary<string, TomlDocumentNode>(StringComparer.Ordinal);
+		foreach (var (key, value) in table)
+			entries.Add(key.ToString()!, value);
+		
+		return entries;
 	}
 }

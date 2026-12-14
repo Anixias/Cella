@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -129,8 +130,8 @@ public sealed partial class SignatureCollector
 		
 		_boundLists.Add((node, bounds, parameter, CurrentOwner));
 		_constrainedParameters.Add((node, parameter, bounds, CurrentOwner));
-		ImmutableArray<TypeParameterSymbol> traitParameters = [..bounds.OfType<TypeParameterSymbol>().Distinct()];
-		ImmutableArray<FunctionType> functions = [..bounds.OfType<FunctionType>().Distinct()];
+		ImmutableArray<TypeParameterSymbol> traitParameters = [..bounds.OfType<TypeParameterSymbol>().ToOrderedSet()];
+		ImmutableArray<FunctionType> functions = [..bounds.OfType<FunctionType>().ToOrderedSet()];
 		if (functions.Length > 1)
 			foreach (var functionNode in node.Traits.Where((_, j) => bounds[j] is FunctionType))
 				Diagnostics.Add(new(DiagnosticSeverity.Error, functionNode.SourceLocation,
@@ -144,7 +145,7 @@ public sealed partial class SignatureCollector
 		if (!node.Constructors.IsEmpty)
 			_pendingConstructorBounds.Add((node, parameter, context, owner, CurrentOwner));
 		
-		return [..bounds.OfType<TraitType>().Distinct()];
+		return [..bounds.OfType<TraitType>().ToOrderedSet()];
 	}
 	
 	private void ResolveIncompleteHeaders(FileNode node)
@@ -464,7 +465,7 @@ public sealed partial class SignatureCollector
 			TypeParameters =
 			[
 				parameter,
-				..types.SelectMany(TypePool.FindTypeParameters).Where(found => found != parameter).Distinct()
+				..types.SelectMany(TypePool.FindTypeParameters).Where(found => found != parameter).ToOrderedSet()
 			]
 		};
 		

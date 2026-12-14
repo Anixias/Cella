@@ -1,5 +1,6 @@
 ﻿using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
+using Celvi.Core.Collections;
 using Celvi.Core.Lowering;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
@@ -10,7 +11,7 @@ namespace Celvi.Core.Analysis;
 
 public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator, DiagnosticList diagnostics)
 {
-	private readonly record struct Uninitialized(string Condition, IEnumerable<MoveSite> Moves);
+	private readonly record struct Uninitialized(string Condition, List<MoveSite> Moves);
 	
 	private readonly record struct Visit(BasicBlock Block, InitState State, List<MemoryEvent> Events);
 	
@@ -18,9 +19,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	(
 		MovePaths Paths,
 		InitState EntryState,
-		Dictionary<BasicBlock, InitState> EntryStates,
-		Dictionary<DropInstruction, (MovePath Path, InitState State)> Drops,
-		Dictionary<DropInstruction, ElementDrop> ElementDrops,
+		OrderedDictionary<BasicBlock, InitState> EntryStates,
+		OrderedDictionary<DropInstruction, (MovePath Path, InitState State)> Drops,
+		OrderedDictionary<DropInstruction, ElementDrop> ElementDrops,
 		List<Diagnostic> Diagnostics,
 		HashSet<VariableSymbol> ErrorRoots
 	);
@@ -74,7 +75,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 			diagnostics.Add(diagnostic);
 	}
 	
-	private Analysis Follow(LoweredFunction function, Dictionary<BasicBlock, List<MemoryEvent>> events,
+	private Analysis Follow(LoweredFunction function, OrderedDictionary<BasicBlock, List<MemoryEvent>> events,
 		List<MemoryEvent> allEvents, List<Place> requiredFields, Analysis fallback, LoopEdges edges)
 	{
 		var tracked = FindTrackedLocals(function);
@@ -154,7 +155,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		target == local;
 	
 	private static HashSet<Loop> SelectLoops(IReadOnlyCollection<Loop> loops,
-		Dictionary<BasicBlock, List<MemoryEvent>> events,
+		OrderedDictionary<BasicBlock, List<MemoryEvent>> events,
 		HashSet<VariableSymbol> roots, HashSet<LocalVariableSymbol> tracked)
 	{
 		var candidates = loops.Where(static loop => loop.HasExit).ToList();
@@ -182,7 +183,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 	}
 	
 	private static IEnumerable<MemoryEvent>
-		GetBodyEvents(Loop loop, Dictionary<BasicBlock, List<MemoryEvent>> events) =>
+		GetBodyEvents(Loop loop, OrderedDictionary<BasicBlock, List<MemoryEvent>> events) =>
 		loop.Body.SelectMany(block => events[block]);
 	
 	private static VariableSymbol? GetRoot(MemoryEvent memoryEvent) => memoryEvent switch
@@ -201,10 +202,10 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		pendingKeys = [];
 		errorRoots = [];
 		var reportedMoves = new HashSet<SourceLocation>();
-		var drops = new Dictionary<DropInstruction, (MovePath Path, InitState State)>();
-		var elementDrops = new Dictionary<DropInstruction, ElementDrop>();
-		var entryStates = new Dictionary<BasicBlock, InitState>();
-		var flagged = new HashSet<MovePath>();
+		var drops = new OrderedDictionary<DropInstruction, (MovePath Path, InitState State)>();
+		var elementDrops = new OrderedDictionary<DropInstruction, ElementDrop>();
+		var entryStates = new OrderedDictionary<BasicBlock, InitState>();
+		var flagged = new OrderedSet<MovePath>();
 		var partWrites = new Dictionary<MovePath, SourceLocation>();
 		var mixedArrays = new Dictionary<DropInstruction, MovePath?>();
 		InitState? returnState = null;
@@ -320,7 +321,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 			: ElementDrop.Mixed;
 	}
 	
-	private void CollectFlaggedArrays(MovePath path, InitState state, MovePaths paths, HashSet<MovePath> flagged,
+	private void CollectFlaggedArrays(MovePath path, InitState state, MovePaths paths, OrderedSet<MovePath> flagged,
 		DropInstruction drop)
 	{
 		if (paths.TracksElements(path) && typePool.NeedsDrop(path.Type) && HasMaybeLeaf(state.GetElements(path)))
@@ -434,11 +435,10 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 				access.Place.Root);
 	}
 	
-	private void ReportUninitialized(SourceLocation location, string message, IEnumerable<MoveSite> moves,
+	private void ReportUninitialized(SourceLocation location, string message, List<MoveSite> moves,
 		VariableSymbol root)
 	{
-		var sites = moves.ToLookup(static move => move.CopyWrite);
-		foreach (var group in sites)
+		foreach (var group in moves.GroupBy(static move => move.CopyWrite))
 		{
 			if (group.Key is { } write)
 				ReportCopyWrite(write, $"'{root.Name}' is used on line {location.GetLineColumn().Line}" +
@@ -446,8 +446,9 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 					root);
 		}
 		
-		if (sites.Count == 0 || sites.Contains(null))
-			Report(location, message, DescribeMoves(location, sites[null]), root);
+		var own = moves.Where(static move => move.CopyWrite is null).ToList();
+		if (moves.Count == 0 || own.Count > 0)
+			Report(location, message, DescribeMoves(location, own), root);
 	}
 	
 	private void ReportCopyWrite(SourceLocation write, string hint, VariableSymbol root) =>
@@ -510,7 +511,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		if (!uninitialized.HasFlag(PathState.Moved))
 			return new(isPartial ? "partly initialized" : "uninitialized", []);
 		
-		var moves = Shape.GetMoves(shape).ToList();
+		var moves = MoveSite.Sort(Shape.GetMoves(shape)).ToList();
 		isPartial |= moves.Count > 0 && moves.All(move => move.Depth > reached);
 		return new(isPartial ? "partly moved" : "moved", moves);
 	}
@@ -637,11 +638,11 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		(site == use ? $"{action} here" : $"{action} on line {site.GetLineColumn().Line}") +
 		(isEarlier ? " in an earlier iteration" : "");
 	
-	private Dictionary<BasicBlock, InitState> SolveInitialization(LoweredFunction function,
-		Dictionary<BasicBlock, List<MemoryEvent>> events, MovePaths paths, InitState entryState, LoopEdges edges)
+	private OrderedDictionary<BasicBlock, InitState> SolveInitialization(LoweredFunction function,
+		OrderedDictionary<BasicBlock, List<MemoryEvent>> events, MovePaths paths, InitState entryState, LoopEdges edges)
 	{
 		var order = CfgUtils.GetReversePostorder(function);
-		var entryStates = new Dictionary<BasicBlock, InitState>();
+		var entryStates = new OrderedDictionary<BasicBlock, InitState>();
 		var exitStates = new Dictionary<BasicBlock, InitState>();
 		var changed = true;
 		while (changed)

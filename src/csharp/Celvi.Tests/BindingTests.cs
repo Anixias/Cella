@@ -141,8 +141,7 @@ public sealed class BindingTests : IDisposable
 			bindings[1].Skipped, true);
 		
 		Assert.Equal(["SHP_MAX", "SHP_UNUSED"], bindings[0].FunctionMacros);
-		var withoutWrappers = Read(config with { Wrappers = null, Macros = new Dictionary<string, string>() },
-			_caseDirectory);
+		var withoutWrappers = Read(config with { Wrappers = null, Macros = [] }, _caseDirectory);
 		
 		Assert.Contains(new Skipped("SHP_Twice", "defined in the header"), withoutWrappers[0].Skipped);
 		Assert.Contains("SHP_PACK", withoutWrappers[0].FunctionMacros);

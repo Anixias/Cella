@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Symbols;
+﻿using Celvi.Core.Collections;
+using Celvi.Core.Symbols;
 using Celvi.Core.Text;
 
 namespace Celvi.Core.Binding;
@@ -20,30 +21,27 @@ public sealed partial class TypePool
 		[
 			..GetSelfConstraints(traits)
 				.Concat(GetSlotKeywords(parameter))
-				.Except(parameter.DeclaredConstraints)
-				.Distinct()
+				.Without(parameter.DeclaredConstraints)
 		];
 		
 		var declaredFunctions = GetFunctionBounds(parameter);
 		var functions = traits
 			.SelectMany(trait => GetFunctionBounds(trait.Trait.Self)
 				.Select(function => SubstituteFunctionType(function, CreateTraitMap(trait, parameter))))
-			.Except(declaredFunctions)
-			.ToList();
+			.Without(declaredFunctions);
 		
 		if (functions.Count > 0)
-			SetFunctionBounds(parameter, [..declaredFunctions, ..functions.Distinct()]);
+			SetFunctionBounds(parameter, [..declaredFunctions, ..functions]);
 		
 		var declaredParameters = GetParameterBounds(parameter);
 		var parameters = traits
 			.SelectMany(trait => GetParameterBounds(trait.Trait.Self)
 				.Select(bound => CreateTraitMap(trait, parameter).GetValueOrDefault(bound, bound)))
 			.OfType<TypeParameterSymbol>()
-			.Except(declaredParameters)
-			.ToList();
+			.Without(declaredParameters);
 		
 		if (parameters.Count > 0)
-			SetParameterBounds(parameter, [..declaredParameters, ..parameters.Distinct()]);
+			SetParameterBounds(parameter, [..declaredParameters, ..parameters]);
 		
 		foreach (var trait in traits)
 		{
@@ -77,7 +75,7 @@ public sealed partial class TypePool
 					[
 						parameter,
 						..signature.ParameterTypes.SelectMany(FindTypeParameters).Where(found => found != parameter)
-							.Distinct()
+							.ToOrderedSet()
 					]
 				};
 				
@@ -90,7 +88,7 @@ public sealed partial class TypePool
 	}
 	
 	public IEnumerable<TokenType> GetSelfConstraints(TraitType trait, TypeParameterSymbol parameter) =>
-		GetSelfConstraints(AddRequiredTraits([trait], parameter)).Distinct();
+		GetSelfConstraints(AddRequiredTraits([trait], parameter)).ToOrderedSet();
 	
 	private static IEnumerable<TokenType> GetSelfConstraints(IEnumerable<TraitType> traits) =>
 		traits.SelectMany(static trait => trait.Trait.Self.DeclaredConstraints);

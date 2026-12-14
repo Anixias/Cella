@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Collections;
 using Celvi.Diagnostics;
 
 namespace Celvi.Compiler.Projects;
@@ -22,5 +23,5 @@ public sealed record ProjectDiagnostic(DiagnosticSeverity Severity, string Messa
 		new(DiagnosticSeverity.Error, message, [path]) { IsInProject = true, Line = line };
 	
 	public static ProjectDiagnostic About(string message, params IEnumerable<string> paths) =>
-		new(DiagnosticSeverity.Error, message, [..paths.Distinct()]);
+		new(DiagnosticSeverity.Error, message, [..paths.ToOrderedSet()]);
 }

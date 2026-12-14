@@ -19,7 +19,7 @@ public sealed partial class Lowerer
 {
 	public IReadOnlyCollection<LoweredModule> Modules => _modules.Values;
 	
-	private readonly Dictionary<ModuleSymbol, LoweredModule> _modules = [];
+	private readonly OrderedDictionary<ModuleSymbol, LoweredModule> _modules = [];
 	
 	private readonly Lazy<HashSet<FunctionSymbol>> _witnesses = new(() => typePool.Conformances
 		.SelectMany(static conformance => conformance.Witnesses.Values.OfType<FunctionWitness>())
