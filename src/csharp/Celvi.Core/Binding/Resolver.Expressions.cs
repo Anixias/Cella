@@ -111,7 +111,7 @@ public sealed partial class Resolver
 		var visited = new IResolvedExpressionNode?[node.Values.Length];
 		for (var i = 0; i < node.Values.Length; i++)
 		{
-			if (elementType is not null || !IsCaseNameSyntax(node.Values[i]) && !IsCaseRow(node.Values[i]))
+			if (elementType is not null || !IsBareCase(node.Values[i]))
 				visited[i] = VisitNode(node.Values[i], elementType);
 		}
 		
@@ -126,7 +126,7 @@ public sealed partial class Resolver
 		
 		var values = node.Values
 			.Select((expression, i) => visited[i] ?? VisitCaseName(expression, peers) ??
-				VisitNode(expression, FindRowPeer(expression, peers)))
+				VisitNode(expression, FindPeer(expression, peers)))
 			.ToList();
 		
 		if (values.Count == 0)
@@ -168,14 +168,20 @@ public sealed partial class Resolver
 		return new ResolvedArrayExpressionNode(type, values, node);
 	}
 	
-	private bool IsCaseRow(IExpressionNode node) => node is ArrayExpressionNode { Values: [_, ..] } row &&
-	                                                row.Values.All(value => IsCaseNameSyntax(value) ||
-	                                                                        IsCaseRow(value));
+	private bool IsBareCase(IExpressionNode node) => node switch
+	{
+		ArrayExpressionNode { Values: [_, ..] values } => values.All(IsBareCase),
+		MatchExpressionNode { Arms: [_, ..] arms } => arms.All(IsBareArm),
+		_ => IsCaseNameSyntax(node)
+	};
 	
-	private static ArrayType? FindRowPeer(IExpressionNode node, List<TypeSymbol> peers) =>
-		node is ArrayExpressionNode { Values.Length: var length }
-			? peers.OfType<ArrayType>().FirstOrDefault(peer => peer.LengthParameter is null && peer.Length == length)
-			: null;
+	private static TypeSymbol? FindPeer(IExpressionNode node, List<TypeSymbol> peers) => node switch
+	{
+		ArrayExpressionNode { Values.Length: var length } => peers.OfType<ArrayType>()
+			.FirstOrDefault(peer => peer.LengthParameter is null && peer.Length == length),
+		MatchExpressionNode { Arms: [{ Value: { } value }, ..] } => FindPeer(value, peers),
+		_ => GetCaseToken(node) is { } name ? peers.FirstOrDefault(peer => HasCase(peer, name.Text)) : null
+	};
 	
 	private TypeSymbol? UnifyRows(ArrayExpressionNode node, List<IResolvedExpressionNode> values)
 	{

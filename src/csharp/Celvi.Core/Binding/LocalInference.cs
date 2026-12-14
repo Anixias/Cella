@@ -26,14 +26,23 @@ public sealed class OpenLocal
 	public bool NeedsTarget { get; init; }
 	public bool IsCounter { get; init; }
 	public OpenLocal? Owner { get; init; }
-	public OpenLocal? Source { get; init; }
-	public OpenLocal? Lambda => Initializer is LambdaExpressionNode ? this : Source?.Lambda;
+	public LambdaArgument? Lambda { get; init; }
 	public ImmutableArray<BigInteger> Lengths { get; init; } = [];
 	public Dictionary<Expectation, Resolution> Reads { get; } = [];
 	public TrackedLocal Tracked => new(Owner ?? this, Lengths);
 }
 
-public readonly record struct Expectation(TypeSymbol? Type, bool IsHint);
+public readonly record struct Expectation(TypeSymbol? Type, bool IsHint)
+{
+	public ImmutableArray<TypeParameterSymbol> Open { get; init; } = [];
+}
+
+public readonly record struct LambdaArgument
+(
+	IExpressionNode Node,
+	LambdaExpressionNode Syntax,
+	ResolutionContext Context
+);
 
 public readonly record struct Resolution(IResolvedExpressionNode Value, Diagnostic? Error);
 
@@ -62,6 +71,7 @@ public readonly record struct LocalSettlement
 
 public sealed class LocalSurvey
 {
+	private readonly List<OpenLocal> _declared = [];
 	private readonly Dictionary<ISyntaxNode, OpenLocal> _locals = [];
 	private readonly Dictionary<LocalVariableSymbol, OpenLocal> _symbols = [];
 	private readonly Dictionary<IResolvedExpressionNode, OpenLocal> _places = [];
@@ -71,7 +81,12 @@ public sealed class LocalSurvey
 	private readonly List<LocalUse> _uses = [];
 	private readonly HashSet<ArrayExpressionNode> _openRows = [];
 	
-	public Dictionary<(ResolvedMatchExpressionNode Match, TypeSymbol? Type), Resolution> Matches { get; } = [];
+	public Dictionary<(ResolvedMatchExpressionNode Match, TypeSymbol? Type, bool IsCoerced), Resolution> Matches
+	{
+		get;
+	} =
+		[];
+	
 	public bool IsSettled => _locals.Count == 0 && _openRows.Count == 0;
 	
 	public bool MarkRow(ArrayExpressionNode row, bool isOpen) => isOpen ? _openRows.Add(row) : _openRows.Remove(row);
@@ -81,13 +96,14 @@ public sealed class LocalSurvey
 		if (_locals.TryGetValue(local.Declaration, out var existing))
 			return existing;
 		
+		_declared.Add(local);
 		_locals[local.Declaration] = local;
 		return local;
 	}
 	
 	public void Bind(LocalVariableSymbol symbol, OpenLocal local) => _symbols[symbol] = local;
 	
-	public OpenLocal? Find(Token name) => _locals.Values.FirstOrDefault(local => local.Identifier == name);
+	public OpenLocal? Find(Token name) => _declared.Find(local => local.Identifier == name);
 	
 	public void Bind(IResolvedExpressionNode place, OpenLocal local) => _places[place] = local;
 	
@@ -135,7 +151,7 @@ public sealed class LocalSurvey
 	
 	public LocalSettlement Settle(Func<TypeSymbol, TypeSymbol, bool> converts, Func<TypeSymbol, TypeSymbol, bool> casts)
 	{
-		var parents = _locals.Values.ToDictionary(static local => local, static local => local);
+		var parents = _declared.ToDictionary(static local => local, static local => local);
 		foreach (var use in _uses.Where(static use => use.Kind == LocalUseKind.Link))
 			parents[FindRoot(parents, use.Local)] = FindRoot(parents, use.Other!);
 		
@@ -145,7 +161,7 @@ public sealed class LocalSurvey
 			.Where(use => parents.ContainsKey(use.Local))
 			.ToLookup(use => FindRoot(parents, use.Local));
 		
-		foreach (var group in _locals.Values.GroupBy(local => FindRoot(parents, local)))
+		foreach (var group in _declared.GroupBy(local => FindRoot(parents, local)))
 		{
 			var groupUses = uses[group.Key].ToList();
 			var isCounter = group.Any(static local => local.IsCounter);
@@ -158,11 +174,10 @@ public sealed class LocalSurvey
 			if (choice is null && conflicting.IsDefault)
 				continue;
 			
+			var isExact = writes.Count > 0 || choice is FunctionType { IsExternal: true };
 			foreach (var member in group)
 			{
-				types[member.Declaration] = new(choice ?? NativeSymbols.Invalid,
-					member.Lambda is not null && writes.Count == 0);
-				
+				types[member.Declaration] = new(choice ?? NativeSymbols.Invalid, member.Lambda is not null && !isExact);
 				if (!conflicting.IsDefault)
 					conflicts.Add((member, conflicting));
 			}

@@ -453,6 +453,11 @@ public sealed partial class Resolver
 	{
 		UntypedIntegerType when node is ResolvedLiteralExpressionNode literal =>
 			FindDefaultIntegerType(literal) ?? NativeSymbols.Int32,
+		UntypedIntegerType when node is ResolvedMatchExpressionNode match => FindResults(match)
+			.OfType<ResolvedLiteralExpressionNode>()
+			.Select(GetDefaultType)
+			.DefaultIfEmpty(NativeSymbols.Int32)
+			.Aggregate((first, second) => FindCommonType(first, second) ?? first),
 		UntypedIntegerType { IsUnsigned: true } => NativeSymbols.UInt32,
 		UntypedIntegerType => NativeSymbols.Int32,
 		UntypedFloatType => NativeSymbols.Float64,

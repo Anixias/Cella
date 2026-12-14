@@ -651,14 +651,14 @@ public sealed partial class Resolver
 	};
 	
 	private IResolvedExpressionNode VisitArgument(IExpressionNode node, IEnumerable<TypeSymbol> expected,
-		TypeSymbol? hint = null)
+		Expectation expectation = default)
 	{
 		var types = expected.ToList();
 		if (node is VarExpressionNode name)
-			ProbeName(name.Identifier, hint ?? (types.Distinct().ToList() is [var only] ? only : null), types);
+			ProbeName(name.Identifier, expectation.Type ?? (types.Distinct().ToList() is [var only] ? only : null),
+				types);
 		
-		return VisitCaseName(node, types) ?? ReportMisspelledCase(node, types) ??
-			(hint is null ? VisitArgument(node) : VisitHinted(node, hint));
+		return VisitCaseName(node, types) ?? ReportMisspelledCase(node, types) ?? VisitExpected(node, expectation);
 	}
 	
 	private IResolvedExpressionNode? ReportMisspelledCase(IExpressionNode node, IEnumerable<TypeSymbol> expected)
@@ -672,6 +672,6 @@ public sealed partial class Resolver
 		
 		return DiagnosticReporter.FindSuggestion(name, cases) is null
 			? null
-			: Error(node, DiagnosticReporter.ReportUndefinedSymbol(node, name, cases), null);
+			: Error(node, DiagnosticReporter.ReportUndefinedSymbol(node, name, [cases]), null);
 	}
 }

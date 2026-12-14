@@ -152,7 +152,7 @@ public sealed partial class Resolver
 				parts.Add(VisitNode(argument));
 		}
 		
-		return new(error.Syntax, error.Type) { Parts = [..parts], NeedsTargetType = error.NeedsTargetType };
+		return error.With([..parts]);
 	}
 	
 	private IResolvedExpressionNode ResolveBuiltInIndexing(IndexerExpressionNode node, IResolvedExpressionNode target,

@@ -1,0 +1,24 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+call: fun(f: imm[fun[u8 -> u8]]) -> i32 => i32((*f)(5))
+callAny[F: fun[u8 -> u8]]: fun(f: imm[F]) -> i32 => i32((*f)(6))
+outside: fun(f: ext fun[i32 -> i32]) -> i32 => f(7)
+twice: fun(x: u8) -> u8 => x * 2
+
+main: fun -> i32
+{
+	val f = fun(x: u8) -> u8 => x + 1
+	val g = twice
+	val p = @f
+	val q: imm[fun[u8 -> u8]] = @g
+	printf("%d %d %d %d\n", call(@f), call(@g), call(p), call(q))
+	printf("%d %d %d\n", call(@twice), callAny(@f), call(@fun(x: u8) -> u8 => x + 3))
+	val h = fun(x) => x + 1
+	printf("%d\n", outside(h))
+	ret 0
+}

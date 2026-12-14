@@ -1,0 +1,31 @@
+Error at match_argument_arms.ce:10:28
+ 9 │ {
+10 │     take(match flag { true => 300, else => 1 })
+                                   ╘═╛ '300' doesn't fit in 'u8'
+
+Error at match_argument_arms.ce:11:39
+10 │ take(match flag { true => 300, else => 1 })
+11 │ text(match flag { true => 1, else => match flag { true => 2, else => "a" } })
+                                          ╘═══╛ The arms of this match have incompatible types: 'i32', 'str'
+
+Error at match_argument_arms.ce:12:28
+11 │ text(match flag { true => 1, else => match flag { true => 2, else => "a" } })
+12 │ take(match flag { true => null, else => null })
+                               ╘══╛ Cannot convert type 'null' to 'u8'
+
+Error at match_argument_arms.ce:12:42
+11 │ text(match flag { true => 1, else => match flag { true => 2, else => "a" } })
+12 │ take(match flag { true => null, else => null })
+                                             ╘══╛ Cannot convert type 'null' to 'u8'
+
+Error at match_argument_arms.ce:13:2
+12 │ take(match flag { true => null, else => null })
+13 │ pick(match flag { true => 1000, else => 1 })
+     ╘══╛ No overload of 'pick' accepts these arguments
+
+Error at match_argument_arms.ce:14:14
+13 │ pick(match flag { true => 1000, else => 1 })
+14 │ val mixed = match flag { true => [1, 2], else => match flag { true => 1, else => 2 } }
+                 ╘═══╛ The arms of this match have incompatible types: 'array[i32, 2]', 'i32'
+
+[compilation failed]

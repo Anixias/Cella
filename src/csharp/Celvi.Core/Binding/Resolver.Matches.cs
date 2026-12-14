@@ -21,9 +21,10 @@ public sealed partial class Resolver
 		if (ResolveTopPattern(node.Pattern, value.Type, isMut, ownsValue) is { } pattern)
 			return new ResolvedIsExpressionNode(value, pattern, isMut || pattern.HasMutBindings, ownsValue, node);
 		
-		var invalid = new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
-		_failedPatterns[invalid] = [..CreateBindings(node.Pattern, isMut, ownsValue)];
-		return invalid;
+		return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool)
+		{
+			Bindings = [..CreateBindings(node.Pattern, isMut, ownsValue).OfType<LocalVariableSymbol>()]
+		};
 	}
 	
 	private IResolvedExpressionNode HoldForBindings(IResolvedExpressionNode value, IEnumerable<PatternNode> patterns)
@@ -80,7 +81,7 @@ public sealed partial class Resolver
 					"Cannot move values in arms with 'if'"));
 		}
 		
-		return VisitInScope(guard, bindings, NativeSymbols.Bool);
+		return VisitInScope(guard, bindings, new(NativeSymbols.Bool, false));
 	}
 	
 	public IResolvedStatementNode Visit(MatchStatementNode node)
@@ -113,6 +114,7 @@ public sealed partial class Resolver
 	
 	public IResolvedExpressionNode Visit(MatchExpressionNode node)
 	{
+		var expectation = CurrentExpectation;
 		var target = CurrentTargetType;
 		var hint = target is null ? ExpectedType : null;
 		var (value, enumType) = ResolveMatchedValue(node.Value);
@@ -136,11 +138,10 @@ public sealed partial class Resolver
 			guards.Add(guard);
 			if (arm.Value is not { } armValue)
 				values[i] = new ResolvedInvalidExpressionNode(node);
-			else if (target is null && IsCaseNameSyntax(armValue) &&
-			         !bindings.Any(binding => binding?.Name == GetCaseToken(armValue)?.Text))
+			else if (target is null && IsBareArm(arm))
 				bare.Add((i, armValue, bindings));
 			else
-				values[i] = VisitInScope(armValue, bindings, target, hint);
+				values[i] = VisitInScope(armValue, bindings, expectation);
 			
 			summaries.AddRange(SummarizeArm(arm.Patterns, armPatterns, guard, enumType, arm.SourceLocation));
 		}
@@ -152,7 +153,8 @@ public sealed partial class Resolver
 		];
 		
 		foreach (var (i, armValue, bindings) in bare)
-			values[i] = VisitCaseName(armValue, peers) ?? VisitInScope(armValue, bindings);
+			values[i] = VisitCaseName(armValue, peers) ??
+			            VisitInScope(armValue, bindings, new(FindPeer(armValue, peers), false));
 		
 		ReportArmConflicts(summaries);
 		var unguarded = patterns.Where((_, i) => guards[i] is null).SelectMany(static armPatterns => armPatterns)
@@ -170,7 +172,7 @@ public sealed partial class Resolver
 		
 		var valued = arms.Where(static arm => arm.Type is not NeverType).ToList();
 		var type = target ??
-		           (valued is [{ Type: UntypedType and not (UntypedNullType or UntypedUndefType) } first, ..] &&
+		           (valued is [{ Type: UntypedType and not UntypedUndefType } first, ..] &&
 		            valued.All(arm => arm.Type == first.Type)
 			           ? first.Type
 			           : UnifyTypes(arms));

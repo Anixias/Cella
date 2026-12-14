@@ -63,7 +63,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	
 	private readonly List<IResolvedExpressionNode[]?> _callArguments = [];
 	private readonly HashSet<LocalVariableSymbol> _repeatedBindings = [];
-	private readonly Dictionary<IResolvedExpressionNode, ImmutableArray<LocalVariableSymbol?>> _failedPatterns = [];
 	private readonly Dictionary<ResolvedCaseNameExpressionNode, IResolvedExpressionNode> _caseNameFallbacks = [];
 	private readonly Dictionary<ResolvedInterpolatedStringExpressionNode, IResolvedExpressionNode> _foldedStrings = [];
 	private readonly Dictionary<(IResolvedExpressionNode, FStrType), IResolvedExpressionNode> _templates = [];
@@ -86,8 +85,9 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private Scope CurrentScope => CurrentResolutionContext.LocalScope ?? Scope.Empty;
 	private bool reportedNesting;
 	
-	private TypeSymbol? CurrentTargetType => _expectations.TryPeek(out var top) && !top.IsHint ? top.Type : null;
-	private TypeSymbol? ExpectedType => _expectations.TryPeek(out var top) ? top.Type : null;
+	private Expectation CurrentExpectation => _expectations.TryPeek(out var top) ? top : new(null, false);
+	private TypeSymbol? CurrentTargetType => CurrentExpectation is { IsHint: false, Type: var type } ? type : null;
+	private TypeSymbol? ExpectedType => CurrentExpectation is { Open.IsEmpty: true, Type: var type } ? type : null;
 	
 	public Resolver(SymbolTable symbolTable, SignatureCollector signatures, TypePool typePool, uint pointerBitSize)
 	{
@@ -252,11 +252,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 			return result;
 		
 		if (result is ResolvedInvalidExpressionNode { Parts.IsEmpty: true } invalid && _visited.Count > visited)
-			result = new ResolvedInvalidExpressionNode(invalid.Syntax, invalid.Type)
-			{
-				Parts = [.._visited.Skip(visited)],
-				NeedsTargetType = invalid.NeedsTargetType
-			};
+			result = invalid.With([.._visited.Skip(visited)]);
 		
 		_visited.RemoveRange(visited, _visited.Count - visited);
 		_visited.Add(result);
@@ -306,11 +302,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		CurrentResolutionContext.GetAllSymbols().Select(static s => s.Name).Distinct();
 	
 	private static ResolvedInvalidExpressionNode Retain(IResolvedExpressionNode discarded,
-		ResolvedInvalidExpressionNode error) => new(error.Syntax, error.Type)
-	{
-		Parts = [discarded],
-		NeedsTargetType = error.NeedsTargetType
-	};
+		ResolvedInvalidExpressionNode error) => error.With([discarded]);
 	
 	private ResolvedInvalidExpressionNode Error(IExpressionNode node, Diagnostic diagnostic, TypeSymbol? type)
 	{
@@ -455,13 +447,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> Written { get; init; } =
 			new Dictionary<TypeParameterSymbol, TypeSymbol>();
 	}
-	
-	private readonly record struct LambdaArgument
-	(
-		LambdaExpressionNode Syntax,
-		ResolutionContext Context,
-		VarExpressionNode? Name
-	);
 	
 	private sealed record LambdaAnnotations
 	(

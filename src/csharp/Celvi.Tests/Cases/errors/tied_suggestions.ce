@@ -1,0 +1,13 @@
+mod test
+
+conf: fun { }
+cony: fun { }
+
+main: fun
+{
+	val a = size(1)
+	con()
+	val cons = 3
+	val b = con
+	val c: i33 = 1
+}

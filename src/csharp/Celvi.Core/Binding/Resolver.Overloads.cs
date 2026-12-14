@@ -461,7 +461,7 @@ public sealed partial class Resolver
 		if (arg.Type is UntypedType u)
 		{
 			// Special case for literals: If target type cannot store the value, conversion is impossible
-			if (arg is ResolvedLiteralExpressionNode literal && !LiteralFits(literal, target))
+			if (FindResults(arg).OfType<ResolvedLiteralExpressionNode>().Any(literal => !LiteralFits(literal, target)))
 				return (int.MaxValue, null);
 			
 			var cost = u.MaterializationCost(target, mode);

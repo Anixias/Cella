@@ -615,8 +615,7 @@ public sealed partial class Resolver
 		condition switch
 		{
 			ResolvedIsExpressionNode node => node.Pattern.AllBindings,
-			ResolvedInvalidExpressionNode node when _failedPatterns.TryGetValue(node, out var bindings) =>
-				bindings.OfType<LocalVariableSymbol>(),
+			ResolvedInvalidExpressionNode node => node.Bindings,
 			ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpAmpersandAmpersand } } node =>
 				GetTrueBindings(node.Left).Concat(GetTrueBindings(node.Right)),
 			_ => []
@@ -641,10 +640,10 @@ public sealed partial class Resolver
 	}
 	
 	private IResolvedExpressionNode VisitInScope(IExpressionNode node, IEnumerable<LocalVariableSymbol?> bindings,
-		TypeSymbol? target = null, TypeSymbol? hint = null)
+		Expectation expectation = default)
 	{
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) });
-		var result = target is null && hint is not null ? VisitHinted(node, hint) : VisitNode(node, target);
+		var result = VisitExpected(node, expectation);
 		_resolutionContexts.Pop();
 		return result;
 	}

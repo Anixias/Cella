@@ -9,7 +9,8 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class Resolver
 {
-	public IResolvedExpressionNode Visit(LambdaExpressionNode node) => ResolveLambda(node, ExpectedType);
+	public IResolvedExpressionNode Visit(LambdaExpressionNode node) =>
+		ResolveLambda(node, CurrentExpectation.Type, open: CurrentExpectation.Open);
 	
 	private IResolvedExpressionNode ResolveLambda(LambdaExpressionNode node, TypeSymbol? expected,
 		bool resolveBody = true, bool infersResult = false,

@@ -444,7 +444,8 @@ public sealed class Workspace(Func<JsonObject, Task> notify, TimeSpan debounce)
 		}
 		
 		var openProjects = opened.Keys
-			.SelectMany(path => FindOwningProjects(path).Select(project => (Root: FindRoot(roots, path), Project: project)))
+			.SelectMany(path =>
+				FindOwningProjects(path).Select(project => (Root: FindRoot(roots, path), Project: project)))
 			.ToLookup(static entry => entry.Root, static entry => entry.Project);
 		
 		foreach (var root in roots)

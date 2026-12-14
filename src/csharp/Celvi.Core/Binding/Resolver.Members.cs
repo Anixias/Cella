@@ -633,7 +633,10 @@ public sealed partial class Resolver
 	
 	private Diagnostic ReportMissingSymbol(ISyntaxNode node, string name, SourceLocation? nameLocation) =>
 		CurrentResolutionContext.WithImportFixes(DiagnosticReporter.ReportUndefinedSymbol(node, name,
-				GetVisibleSymbolNames().Concat(_literalKeywords), nameLocation), name,
+			[
+				CurrentScope.Symbols.Select(static symbol => symbol.Name),
+				GetVisibleSymbolNames().Concat(_literalKeywords)
+			], nameLocation), name,
 			static symbol => symbol is FunctionSymbol or GlobalSymbol or NamedTypeSymbol);
 	
 	private Diagnostic? ReportMisplacedName(SourceLocation location, string name)

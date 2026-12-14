@@ -119,6 +119,8 @@ public sealed partial class TypePool
 			var writable = GetPointerType(baseType);
 			ConversionTable.Add(new FreeConversion(writable, ptrType, ConversionKind.Implicit));
 			ConversionTable.Add(new FreeConversion(ptrType, writable, ConversionKind.Explicit));
+			if (baseType is FunctionType { Shared: { } shared })
+				ConversionTable.Add(new FreeConversion(ptrType, GetPointerType(shared, true), ConversionKind.Implicit));
 		}
 		
 		if (baseType is DynType)

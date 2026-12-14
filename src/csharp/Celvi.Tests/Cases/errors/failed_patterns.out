@@ -1,0 +1,27 @@
+Error at failed_patterns.ce:13:5
+12 │ {
+13 │     if unknown is some(val a)
+            ╘═════╛ Symbol 'unknown' not found in this scope
+
+Error at failed_patterns.ce:15:5
+14 │     take(a)
+15 │ if missing is some(val b) && b > 1
+        ╘═════╛ Symbol 'missing' not found in this scope
+
+Error at failed_patterns.ce:17:29
+16 │     take(b)
+17 │ if maybe is some(val c) && absent
+                                ╘════╛ Symbol 'absent' not found in this scope
+
+Error at failed_patterns.ce:19:14
+18 │     take(c)
+19 │ if maybe is sme(val d)
+                 ╘═╛ 'Maybe' has no case 'sme'
+                   | Did you mean 'some'?
+
+Error at failed_patterns.ce:21:17
+20 │     take(d)
+21 │ while maybe is some(val e, val f)
+                    ╘════════════════╛ 'Maybe.some' holds 1 value: value
+
+[compilation failed]

@@ -189,7 +189,7 @@ public sealed partial class Resolver
 			return GetFallback(caseName);
 		
 		if (node is ResolvedMatchExpressionNode { Type: UntypedType } match)
-			return MaterializeMatch(match, null, () => MaterializeExpression(match,
+			return ResolveMatchOnce(match, null, false, () => CoerceToType(match,
 				UnifyTypes([..match.Arms.Select(static arm => arm.Value)]) ?? GetDefaultType(match)));
 		
 		switch (node.Type)
@@ -308,10 +308,7 @@ public sealed partial class Resolver
 			return new ResolvedUndefExpressionNode(target, node.Syntax);
 		
 		if (node is ResolvedMatchExpressionNode { Type: UntypedType } match)
-			return MaterializeMatch(match, target, () => new ResolvedMatchExpressionNode(match.Value,
-				match.Arms.Select(arm => new ResolvedMatchExpressionArm(arm.Patterns, arm.Guard,
-					MaterializeExpression(arm.Value, target))),
-				match.IsMut, match.OwnsValue, target, match.Syntax));
+			return ResolveMatchOnce(match, target, false, () => MaterializeMatch(match, target));
 		
 		if (node is ResolvedInterpolatedStringExpressionNode interpolation)
 			return target switch
@@ -344,10 +341,42 @@ public sealed partial class Resolver
 		};
 	}
 	
-	private IResolvedExpressionNode MaterializeMatch(ResolvedMatchExpressionNode match, TypeSymbol? target,
-		Func<IResolvedExpressionNode> materialize) => survey is { } activeSurvey
-		? ResolveOnce(activeSurvey.Matches, (match, target), materialize)
-		: materialize();
+	private ResolvedMatchExpressionNode MaterializeMatch(ResolvedMatchExpressionNode match, TypeSymbol target)
+	{
+		var typed = ConvertArms(match, target, MaterializeExpression);
+		return typed.Arms.All(arm => arm.Value.Type == target) ? typed : match;
+	}
+	
+	private IResolvedExpressionNode CoerceMatch(ResolvedMatchExpressionNode match, TypeSymbol target)
+	{
+		var typed = ConvertArms(match, target, CoerceToType);
+		return typed.Arms.Any(static arm => arm.Value is ResolvedInvalidExpressionNode)
+			? new ResolvedInvalidExpressionNode(match.Syntax, target) { Parts = [typed] }
+			: typed;
+	}
+	
+	private static ResolvedMatchExpressionNode ConvertArms(ResolvedMatchExpressionNode match, TypeSymbol target,
+		Func<IResolvedExpressionNode, TypeSymbol, IResolvedExpressionNode> convert) => new(match.Value,
+		match.Arms.Select(arm => new ResolvedMatchExpressionArm(arm.Patterns, arm.Guard, convert(arm.Value, target))),
+		match.IsMut, match.OwnsValue, target, match.Syntax);
+	
+	private IResolvedExpressionNode ResolveMatchOnce(ResolvedMatchExpressionNode match, TypeSymbol? target,
+		bool isCoerced, Func<IResolvedExpressionNode> resolve) => survey is { } activeSurvey
+		? ResolveOnce(activeSurvey.Matches, (match, target, isCoerced), resolve)
+		: resolve();
+	
+	private static List<IResolvedExpressionNode> FindResults(IResolvedExpressionNode value)
+	{
+		var results = new List<IResolvedExpressionNode> { value };
+		var seen = new HashSet<IResolvedExpressionNode>(ReferenceEqualityComparer.Instance);
+		for (var i = 0; i < results.Count; i++)
+		{
+			if (results[i] is ResolvedMatchExpressionNode { Type: UntypedType } match)
+				results.AddRange(match.Arms.Select(static arm => arm.Value).Where(seen.Add));
+		}
+		
+		return results;
+	}
 	
 	private ResolvedLiteralExpressionNode MaterializeInteger(ResolvedLiteralExpressionNode node, IntegerType target)
 	{

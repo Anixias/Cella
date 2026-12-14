@@ -168,7 +168,9 @@ public sealed class CommandLineTests : IDisposable
 	{
 		await WriteProjectAsync("app", Settings("Executable"), "true");
 		var solution = Path.Combine(_directory, "All.cels");
-		await WriteSolutionAsync("Name = \"all\"\nProjects = [\n\t'missing.celp',\n\t'app',\n\t'app/main.ce',\n\t'app/app.celp',\n]\n");
+		await WriteSolutionAsync(
+			"Name = \"all\"\nProjects = [\n\t'missing.celp',\n\t'app',\n\t'app/main.ce',\n\t'app/app.celp',\n]\n");
+		
 		var (exitCode, output) = await CelviAsync(_directory, "build");
 		Assert.Equal(1, exitCode);
 		Assert.StartsWith($"{solution}: Unknown setting 'Name'\n" +

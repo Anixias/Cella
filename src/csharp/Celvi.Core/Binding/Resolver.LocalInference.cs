@@ -78,7 +78,7 @@ public sealed partial class Resolver
 			Value = isCaseName ? CreateCaseName(GetCaseToken(initializer)!.Value, initializer) : value,
 			IsCaseName = isCaseName,
 			NeedsTarget = NeedsTarget(value),
-			Source = initializer is VarExpressionNode source ? FindOpenLocal(source) : null
+			Lambda = FindLambda(initializer)
 		}, [value]);
 	}
 	
@@ -198,7 +198,8 @@ public sealed partial class Resolver
 			Value = value,
 			Lengths = [..tracked.Lengths, length],
 			IsCaseName = IsCaseNameSyntax(element),
-			NeedsTarget = NeedsTarget(value)
+			NeedsTarget = NeedsTarget(value),
+			Lambda = FindLambda(element)
 		};
 	}
 	
@@ -221,25 +222,36 @@ public sealed partial class Resolver
 		LiteralExpressionNode { Token: { Suffix: null, Type: var type } } => type is TokenType.IntegerLiteral
 			or TokenType.FloatLiteral or TokenType.StringLiteral or TokenType.KeywordNull,
 		InterpolatedStringExpressionNode or UndefExpressionNode { Type: null } => true,
-		ArrayExpressionNode array => !array.Values.IsEmpty && array.Values.All(IsOpenSyntax),
-		MatchExpressionNode match => match.Arms.All(IsOpenArm),
-		LambdaExpressionNode lambda => lambda.Parameters.Any(static parameter => parameter.Type is null),
+		ArrayExpressionNode array => !array.Values.IsEmpty && array.Values.All(IsOpenSyntax) || HoldsOpenLambda(array),
+		MatchExpressionNode match => match.Arms.All(IsOpenArm) || HoldsOpenLambda(match),
+		LambdaExpressionNode lambda => HoldsOpenLambda(lambda),
 		UnaryOpExpressionNode { Op.Type: TokenType.OpMinus } unary => IsOpenSyntax(unary.Operand),
 		VarExpressionNode name when FindOpenLocal(name) is not null => true,
 		_ => IsCaseNameSyntax(node)
 	};
 	
-	private bool IsOpenArm(MatchExpressionArmNode arm)
+	private bool HoldsOpenLambda(IExpressionNode node) => node switch
 	{
-		if (arm.Value is not { } value)
-			return false;
-		
+		LambdaExpressionNode lambda => lambda.Parameters.Any(static parameter => parameter.Type is null),
+		ArrayExpressionNode array => array.Values.Any(HoldsOpenLambda),
+		MatchExpressionNode match => match.Arms.Any(arm =>
+			arm.Value is { } value && InArm(arm, () => HoldsOpenLambda(value))),
+		VarExpressionNode name => FindOpenLocal(name)?.Lambda is not null,
+		_ => false
+	};
+	
+	private bool IsOpenArm(MatchExpressionArmNode arm) =>
+		arm.Value is { } value && InArm(arm, () => IsOpenSyntax(value));
+	
+	private bool IsBareArm(MatchExpressionArmNode arm) => arm.Value is { } value && InArm(arm, () => IsBareCase(value));
+	
+	private T InArm<T>(MatchExpressionArmNode arm, Func<T> resolve)
+	{
 		var bindings = arm.Patterns
 			.SelectMany(static pattern => pattern.BoundNames)
 			.Select(static name => new LocalVariableSymbol(name, NativeSymbols.Invalid, false));
 		
-		return ResolveIn(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) },
-			() => IsOpenSyntax(value));
+		return ResolveIn(CurrentResolutionContext with { LocalScope = CurrentScope.With(bindings) }, resolve);
 	}
 	
 	private OpenLocal? FindOpenLocal(VarExpressionNode name)
@@ -330,8 +342,7 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode Substitute(OpenLocal local)
 	{
-		var expectation = _expectations.TryPeek(out var top) ? top : default;
-		return survey!.Copy(ResolveOnce(local.Reads, expectation, () => ResolveRead(local, expectation.Type)));
+		return survey!.Copy(ResolveOnce(local.Reads, CurrentExpectation, () => ResolveRead(local, CurrentExpectation)));
 	}
 	
 	private IResolvedExpressionNode ResolveOnce<TKey>(Dictionary<TKey, Resolution> resolutions, TKey key,
@@ -353,18 +364,21 @@ public sealed partial class Resolver
 		return value;
 	}
 	
-	private IResolvedExpressionNode ResolveRead(OpenLocal local, TypeSymbol? expected)
+	private IResolvedExpressionNode ResolveRead(OpenLocal local, Expectation expectation)
 	{
+		var (expected, _) = expectation;
 		var value = ResolveIn(local.Context, () => local switch
 		{
 			{ IsCaseName: true } => CreateCaseName(GetCaseToken(local.Initializer)!.Value, local.Initializer),
-			{ Initializer: LambdaExpressionNode lambda } => ResolveLambda(lambda, expected as FunctionType),
+			{ Initializer: LambdaExpressionNode lambda } => ResolveLambda(lambda, expected as FunctionType,
+				open: expectation.Open),
 			_ => ((IExpressionNodeVisitor<IResolvedExpressionNode>)this).Visit(local.Initializer)
 		});
 		
 		var tracked = local.Tracked;
 		if (local.Initializer is LambdaExpressionNode && expected is FunctionType && !IsInvalid(value))
-			RecordUse(tracked.Local, Wrap(expected, tracked.Lengths), LocalUseKind.Read);
+			RecordUse(tracked.Local, Wrap(expectation.Open.IsEmpty ? expected : FindSignature(value), tracked.Lengths),
+				LocalUseKind.Read);
 		else if (expected is not null && !IsInvalid(value) && value.Type is not UntypedType &&
 		         GuidesType(local.Initializer, expected))
 			RecordUse(tracked.Local, Wrap(value.Type, tracked.Lengths), LocalUseKind.Read);
@@ -372,6 +386,11 @@ public sealed partial class Resolver
 		survey!.Track(value, [tracked]);
 		return value;
 	}
+	
+	private TypeSymbol FindSignature(IResolvedExpressionNode lambda) =>
+		lambda is ResolvedFunctionGroupExpressionNode { Group.Functions: [var function] }
+			? GetNaturalType(function)
+			: GetLambdaSignature(lambda.Type);
 	
 	private bool GuidesType(IExpressionNode initializer, TypeSymbol expected) =>
 		initializer is not ArrayExpressionNode array || expected is ArrayType ||

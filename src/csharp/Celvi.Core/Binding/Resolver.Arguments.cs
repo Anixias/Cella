@@ -106,7 +106,7 @@ public sealed partial class Resolver
 			? expected[0]
 			: null;
 		
-		return VisitArgument(node, types, hint);
+		return VisitArgument(node, types, new(hint, true));
 	}
 	
 	private EnumSymbol? FindOpenCaseEnum(IExpressionNode node, int index, IReadOnlyList<CallShape> shapes,
@@ -146,9 +146,14 @@ public sealed partial class Resolver
 	
 	private LambdaArgument? FindLambda(IExpressionNode node) => node switch
 	{
-		LambdaExpressionNode lambda => new(lambda, CurrentResolutionContext, null),
-		VarExpressionNode name when FindOpenLocal(name)?.Lambda is
-			{ Initializer: LambdaExpressionNode lambda, Context: var context } => new(lambda, context, name),
+		LambdaExpressionNode lambda => new(lambda, lambda, CurrentResolutionContext),
+		VarExpressionNode name when FindOpenLocal(name)?.Lambda is { } held => held with { Node = name },
+		MatchExpressionNode match => match.Arms
+			.Where(static arm => arm.Value is not null)
+			.Select(arm => InArm(arm, () => FindLambda(arm.Value!)))
+			.FirstOrDefault(static lambda => lambda is not null) is { } held
+			? held with { Node = match }
+			: null,
 		_ => null
 	};
 	
@@ -323,7 +328,7 @@ public sealed partial class Resolver
 		var annotations = ResolveAnnotations(lambda);
 		if (annotations.Types.Any(static type => type is InvalidType) || annotations.ReturnType is InvalidType)
 		{
-			if (!isTrial && lambda.Name is null)
+			if (!isTrial && lambda.Node == node)
 				ReportAnnotations(node);
 			
 			return new ResolvedInvalidExpressionNode(node);
@@ -348,21 +353,12 @@ public sealed partial class Resolver
 			: ResolveFor(target?.Type, target?.Open ?? []);
 		
 		IResolvedExpressionNode ResolveFor(TypeSymbol? type, ImmutableArray<TypeParameterSymbol> open) =>
-			lambda.Name is { } name && (!isTrial || checksBody)
-				? VisitLambdaName(name, lambda, type, open, ParameterTypesAt(shapes, index))
-				: ResolveIn(lambda.Context, () => ResolveLambda(node, type, !isTrial || checksBody, open: open));
-	}
-	
-	private IResolvedExpressionNode VisitLambdaName(VarExpressionNode name, LambdaArgument lambda, TypeSymbol? type,
-		ImmutableArray<TypeParameterSymbol> open, IEnumerable<TypeSymbol> parameterTypes)
-	{
-		if (type is null || IsKnown(type, open))
-			return VisitArgument(name, parameterTypes, type);
-		
-		var inferred = ResolveIn(lambda.Context, () => ResolveLambda(lambda.Syntax, type, false, open: open));
-		return inferred is ResolvedFunctionGroupExpressionNode { Group.Functions: [var function] }
-			? VisitArgument(name, parameterTypes, GetNaturalType(function))
-			: inferred;
+			lambda.Node == node || isTrial && !checksBody
+				? ResolveIn(lambda.Context, () => ResolveLambda(node, type, !isTrial || checksBody, open: open))
+				: VisitArgument(lambda.Node, ParameterTypesAt(shapes, index), new(type, true)
+				{
+					Open = type is null || IsKnown(type, open) ? [] : open
+				});
 	}
 	
 	private FunctionType? ExpectLambda(CallShape shape, IReadOnlyList<IResolvedExpressionNode?> values, int index,
@@ -559,11 +555,16 @@ public sealed partial class Resolver
 	}
 	
 	private IResolvedExpressionNode VisitExpected(IExpressionNode node, Expectation expectation) =>
-		expectation is { IsHint: true, Type: { } hint } ? VisitHinted(node, hint) : VisitNode(node, expectation.Type);
+		expectation is { IsHint: true, Type: not null }
+			? VisitHinted(node, expectation)
+			: VisitNode(node, expectation.Type);
 	
-	private IResolvedExpressionNode VisitHinted(IExpressionNode node, TypeSymbol hint)
+	private IResolvedExpressionNode VisitHinted(IExpressionNode node, TypeSymbol hint) =>
+		VisitHinted(node, new Expectation(hint, true));
+	
+	private IResolvedExpressionNode VisitHinted(IExpressionNode node, Expectation expectation)
 	{
-		_expectations.Push(new(hint, true));
+		_expectations.Push(expectation);
 		try
 		{
 			var result = ((IExpressionNodeVisitor<IResolvedExpressionNode>)this).Visit(node);

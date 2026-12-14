@@ -699,6 +699,7 @@ public sealed partial class SignatureCollector
 			Diagnostics.Add(violation.At(i < node.TypeParameters.Length
 				? node.TypeParameters[i].SourceLocation
 				: node.Target.SourceLocation));
+			
 			isValid = false;
 		}
 		

@@ -1,0 +1,28 @@
+mod test
+
+Maybe: enum
+{
+	nothing
+	some(value: u8)
+}
+
+take: fun(x: u8) { }
+
+check: fun(maybe: Maybe)
+{
+	if unknown is some(val a)
+		take(a)
+	if missing is some(val b) && b > 1
+		take(b)
+	if maybe is some(val c) && absent
+		take(c)
+	if maybe is sme(val d)
+		take(d)
+	while maybe is some(val e, val f)
+	{
+		take(e)
+		take(f)
+	}
+}
+
+main: fun => check(nothing)

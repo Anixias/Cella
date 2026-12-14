@@ -195,7 +195,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 			reported.UnionWith(cycle);
 			var names = cycle.Append(cycle[0]).Select(static member => Path.GetFileName(member.FilePath));
 			_problems.Add(ProjectDiagnostic.About($"Project references form a cycle: {string.Join(" -> ", names)}",
-				cycle.Select(static member => member.FilePath)) with
+					cycle.Select(static member => member.FilePath)) with
 				{
 					StopsChecking = true
 				});
@@ -230,7 +230,10 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 				return null;
 			
 			case var programs:
-				var folder = Directory.Exists(sourcePath) ? sourcePath : Path.GetDirectoryName(Path.GetFullPath(sourcePath))!;
+				var folder = Directory.Exists(sourcePath)
+					? sourcePath
+					: Path.GetDirectoryName(Path.GetFullPath(sourcePath))!;
+				
 				var names = programs.Select(project => $"'{Path.GetRelativePath(folder, project.FilePath)}'");
 				output.WriteLine($"'{sourcePath}' has several programs: {string.Join(", ", names)}");
 				return null;

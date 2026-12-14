@@ -97,7 +97,7 @@ public sealed partial class Resolver
 			return (null, Error(node, $"'{name}' is not a label", null, varExpr));
 		
 		var labels = CurrentScope.Labels.Select(static label => label.Name).Distinct();
-		return (null, Error(node, DiagnosticReporter.ReportUndefinedSymbol(labelNode, name, labels), null));
+		return (null, Error(node, DiagnosticReporter.ReportUndefinedSymbol(labelNode, name, [labels]), null));
 	}
 	
 	public IResolvedStatementNode Visit(ExpressionStatementNode node) =>
@@ -126,13 +126,7 @@ public sealed partial class Resolver
 			return result;
 		
 		var parts = ResolveAbandonedParts(node, arguments);
-		return parts.Length > 0
-			? new ResolvedInvalidExpressionNode(invalid.Syntax, invalid.Type)
-			{
-				Parts = parts,
-				NeedsTargetType = invalid.NeedsTargetType
-			}
-			: result;
+		return parts.Length > 0 ? invalid.With(parts) : result;
 	}
 	
 	private ImmutableArray<IResolvedExpressionNode> ResolveAbandonedParts(CallExpressionNode node,

@@ -22,5 +22,14 @@ public sealed class ResolvedInvalidExpressionNode(IExpressionNode syntax, TypeSy
 	public TypeSymbol Type { get; } = type ?? NativeSymbols.Invalid;
 	public IExpressionNode Syntax { get; } = syntax;
 	public ImmutableArray<IResolvedExpressionNode> Parts { get; init; } = [];
+	public ImmutableArray<LocalVariableSymbol> Bindings { get; init; } = [];
 	public bool NeedsTargetType { get; init; }
+	
+	public ResolvedInvalidExpressionNode With(ImmutableArray<IResolvedExpressionNode>? parts = null,
+		ImmutableArray<LocalVariableSymbol>? bindings = null) => new(Syntax, Type)
+	{
+		Parts = parts ?? Parts,
+		Bindings = bindings ?? Bindings,
+		NeedsTargetType = NeedsTargetType
+	};
 }

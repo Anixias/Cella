@@ -49,6 +49,9 @@ public sealed partial class Resolver
 		if (IsDynTarget(target) && ConvertToDyn(source, target) is { } erased)
 			return erased;
 		
+		if (source is ResolvedMatchExpressionNode { Type: UntypedType } match)
+			return ResolveMatchOnce(match, target, true, () => CoerceMatch(match, target));
+		
 		if (source is ResolvedFunctionGroupExpressionNode group)
 			return ReportFunctionMismatch(group, target);
 		

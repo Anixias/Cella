@@ -1,0 +1,90 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Choice: enum
+{
+	one
+	two
+}
+
+Maybe: enum
+{
+	nothing
+	some(value: u8)
+}
+
+index: fun(choice: Choice) -> i32 => match choice
+{
+	one => 1
+	two => 2
+}
+
+both: fun(row: array[Choice, 2]) -> i32 => index(row[0]) * 10 + index(row[1])
+apply[F: fun[u8 -> u8]]: fun(f: F) -> i32 => i32(f(1))
+map[T, R, F: fun[T -> R]]: fun(x: T, f: F) -> R => f(x)
+pick[F: fun[u8 -> u8]]: fun(f: F) -> i32 => i32(f(2))
+pick[F: fun[u8, u8 -> u8]]: fun(f: F) -> i32 => i32(f(3, 4))
+twice: fun(x: u8) -> u8 => x * 2
+isNull: fun(p: ptr[u8]) -> i32 => match p == null { true => 1, else => 0 }
+width: fun(x: u8) -> i32 => 8
+width: fun(x: u16) -> i32 => 16
+same[T]: fun(x: T) -> T => x
+
+rows: fun(flag: bool, n: i32) -> i32
+{
+	val m = 1
+	val row = match flag { true => [one, two], else => [Choice.two, one] }
+	val nested = match flag { true => match n { 1 => one, else => two }, else => Choice.one }
+	val list = [match flag { true => two, else => one }, Choice.one]
+	ret both(row) * 1000 + index(nested) * 100 + both(list) + m
+}
+
+lambdas: fun(flag: bool, k: u8) -> i32
+{
+	val f = match flag { true => fun(x) => x + 1, else => twice }
+	val a = apply(f)
+	val b = apply(match flag { true => fun(x) => x + 5, else => fun(x) => x + 6 })
+	val c = map(k, match flag { true => fun(x) => i32(x) * 100, else => fun(x) => i32(x) })
+	val d = pick(match flag { true => fun(x, y) => x * y, else => fun(x, y) => x + y })
+	ret a * 1000000 + b * 100000 + c * 10 + d
+}
+
+captured: fun(flag: bool, k: u8) -> i32
+{
+	val f = fun(x) => x + k
+	ret apply(match flag { true => f, else => f })
+}
+
+boundNames: fun(maybe: Maybe) -> i32 => apply(match maybe
+{
+	some(val one) => fun(x) => x + 1
+	nothing => fun(x) => x + 2
+})
+
+nulls: fun(flag: bool) -> i32
+{
+	val p = match flag { true => null, else => null }
+	ret isNull(p) + isNull(match flag { true => null, else => null })
+}
+
+numbers: fun(flag: bool, k: u8) -> i32
+{
+	val sum = k + match flag { true => 300, else => 1 }
+	val wide = same(match flag { true => 5000000000, else => 1 })
+	printf("%lld %d\n", wide, i32(sizeOf(wide)))
+	ret i32(sum) * 100 + width(match flag { true => 300, else => 1 })
+}
+
+main: fun -> i32
+{
+	printf("%d %d\n", rows(true, 1), rows(false, 1))
+	printf("%d %d\n", lambdas(true, 3), lambdas(false, 3))
+	printf("%d %d %d\n", captured(true, 4), boundNames(some(1)), boundNames(nothing))
+	printf("%d\n", nulls(true))
+	printf("%d %d\n", numbers(true, 3), numbers(false, 3))
+	ret 0
+}

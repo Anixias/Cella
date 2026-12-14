@@ -7,7 +7,9 @@ public static class ProjectSearch
 	
 	public static string? FindSolution(string path) => Directory.Exists(path)
 		? FindSolutions(path).FirstOrDefault()
-		: IsSolutionFile(path) && File.Exists(path) ? path : null;
+		: IsSolutionFile(path) && File.Exists(path)
+			? path
+			: null;
 	
 	public static bool IsSolutionFile(string path) =>
 		path.EndsWith(SolutionFileExtension, StringComparison.OrdinalIgnoreCase);

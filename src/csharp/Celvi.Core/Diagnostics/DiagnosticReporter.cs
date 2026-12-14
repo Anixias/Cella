@@ -73,17 +73,17 @@ public static class DiagnosticReporter
 	}
 	
 	public static Diagnostic ReportUndefinedSymbol(ISyntaxNode node, string missingName,
-		IEnumerable<string> availableNames, SourceLocation? nameLocation = null) =>
-		ReportUndefined(node.SourceLocation, $"Symbol '{missingName}' not found in this scope", missingName,
-			availableNames, nameLocation);
+		IEnumerable<IEnumerable<string>> scopes, SourceLocation? nameLocation = null) =>
+		ReportUndefined(node.SourceLocation, $"Symbol '{missingName}' not found in this scope", missingName, scopes,
+			nameLocation);
 	
 	public static Diagnostic ReportUndefinedType(SourceLocation location, string missingName,
 		IEnumerable<string> availableNames) =>
-		ReportUndefined(location, $"Type '{missingName}' not found in this scope", missingName, availableNames);
+		ReportUndefined(location, $"Type '{missingName}' not found in this scope", missingName, [availableNames]);
 	
 	public static Diagnostic ReportUndefinedModule(SourceLocation location, string missingName,
 		IEnumerable<string> availableNames) =>
-		ReportUndefined(location, $"Module '{missingName}' not found", missingName, availableNames);
+		ReportUndefined(location, $"Module '{missingName}' not found", missingName, [availableNames]);
 	
 	public static Diagnostic ReportUndefinedMember(SourceLocation location, ModulePathSymbol module, string missingName,
 		IEnumerable<string> memberNames)
@@ -95,7 +95,7 @@ public static class DiagnosticReporter
 			return ReportHidden(location, $"{module.Path}.{missingName}", hidden.Max(ModuleIndex.GetVisibility), false);
 		
 		return ReportUndefined(location, $"Module '{module.Path}' has no member '{missingName}'", missingName,
-			memberNames.Concat(module.Children.Keys));
+			[memberNames.Concat(module.Children.Keys)]);
 	}
 	
 	public static Diagnostic ReportHidden(SourceLocation location, string name, Visibility visibility, bool isMember) =>
@@ -122,7 +122,7 @@ public static class DiagnosticReporter
 	
 	public static Diagnostic ReportUndefinedCase(SourceLocation location, string enumName, string missingName,
 		IEnumerable<string> caseNames) =>
-		ReportUndefined(location, $"'{enumName}' has no case '{missingName}'", missingName, caseNames);
+		ReportUndefined(location, $"'{enumName}' has no case '{missingName}'", missingName, [caseNames]);
 	
 	public static string DescribeReceiver(ParameterMode mode) => mode switch
 	{
@@ -153,8 +153,8 @@ public static class DiagnosticReporter
 			new Diagnostic(DiagnosticSeverity.Error, identifier.SourceLocation, describe(sameName.Key))));
 	
 	private static Diagnostic ReportUndefined(SourceLocation location, string message, string missingName,
-		IEnumerable<string> availableNames, SourceLocation? nameLocation = null) =>
-		WithSuggestion(new(DiagnosticSeverity.Error, location, message), FindBestMatch(missingName, availableNames),
+		IEnumerable<IEnumerable<string>> scopes, SourceLocation? nameLocation = null) =>
+		WithSuggestion(new(DiagnosticSeverity.Error, location, message), FindBestMatch(missingName, scopes),
 			nameLocation);
 	
 	public static Diagnostic
@@ -175,39 +175,30 @@ public static class DiagnosticReporter
 	public static string? FindSuggestion(string missingName, IEnumerable<string> availableNames) =>
 		FindBestMatch(missingName, availableNames) is { } match ? DescribeSuggestion(match) : null;
 	
-	public static string? FindBestMatch(string missingName, IEnumerable<string> availableNames)
+	public static string? FindBestMatch(string missingName, params IEnumerable<IEnumerable<string>> scopes)
 	{
-		string? bestMatch = null;
-		var bestDistance = int.MaxValue;
-		
-		if (missingName.Length > 1)
+		var threshold = missingName.Length switch
 		{
-			foreach (var name in availableNames)
-			{
-				if (Math.Abs(name.Length - missingName.Length) > 3 || name == missingName)
-					continue;
-				
-				var distance = string.Equals(name, missingName, StringComparison.OrdinalIgnoreCase)
-					? 0
-					: EditDistance(missingName, name);
-				
-				var threshold = missingName.Length switch
-				{
-					> 5 => 3,
-					> 4 => 2,
-					_ => 1
-				};
-				
-				if (distance > threshold || distance >= bestDistance)
-					continue;
-				
-				bestDistance = distance;
-				bestMatch = name;
-			}
-		}
+			> 5 => 3,
+			> 4 => 2,
+			> 1 => 1,
+			_ => -1
+		};
 		
-		return bestMatch;
+		return scopes
+			.SelectMany(static (names, scope) => names.Select(name => (Name: name, Scope: scope)))
+			.Where(entry => entry.Name != missingName && Math.Abs(entry.Name.Length - missingName.Length) <= threshold)
+			.Select(entry => (entry.Name, entry.Scope, Distance: MeasureDistance(missingName, entry.Name)))
+			.Where(entry => entry.Distance <= threshold)
+			.OrderBy(static entry => entry.Distance)
+			.ThenBy(static entry => entry.Scope)
+			.ThenBy(static entry => entry.Name, StringComparer.Ordinal)
+			.Select(static entry => entry.Name)
+			.FirstOrDefault();
 	}
+	
+	private static int MeasureDistance(string missingName, string name) =>
+		string.Equals(name, missingName, StringComparison.OrdinalIgnoreCase) ? 0 : EditDistance(missingName, name);
 	
 	private static bool HasExactBinary(OperatorRegistry registry, TypeSymbol left, TokenType op,
 		TypeSymbol right)

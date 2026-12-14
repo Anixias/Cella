@@ -301,7 +301,10 @@ public sealed partial class Resolver
 			if (isConjunction)
 				ReportRepeatedBindings(GetTrueBindings(left).Concat(GetTrueBindings(right)));
 			
-			return ResolveBinaryOperation(node, op, left, right);
+			var result = ResolveBinaryOperation(node, op, left, right);
+			return isConjunction && result is ResolvedInvalidExpressionNode invalid
+				? invalid.With(bindings: [..GetTrueBindings(left), ..GetTrueBindings(right)])
+				: result;
 		}
 	}
 	

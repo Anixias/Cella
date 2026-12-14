@@ -1,0 +1,17 @@
+mod test
+
+take: fun(x: u8) { }
+text: fun(x: str) { }
+pick: fun(x: u8) { }
+pick: fun(x: i8) { }
+
+check: fun(flag: bool)
+{
+	take(match flag { true => 300, else => 1 })
+	text(match flag { true => 1, else => match flag { true => 2, else => "a" } })
+	take(match flag { true => null, else => null })
+	pick(match flag { true => 1000, else => 1 })
+	val mixed = match flag { true => [1, 2], else => match flag { true => 1, else => 2 } }
+}
+
+main: fun => check(true)

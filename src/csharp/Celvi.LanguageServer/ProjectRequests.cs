@@ -159,7 +159,8 @@ public static class ProjectRequests
 		
 		if ((string?)edit["removeProject"] is { } listed)
 			return document.RemoveItem(CelviSolution.Projects, entry =>
-				Protocol.PathComparer.Equals(Path.GetFullPath(Path.Combine(directory, entry)), Protocol.ToPath(listed)));
+				Protocol.PathComparer.Equals(Path.GetFullPath(Path.Combine(directory, entry)),
+					Protocol.ToPath(listed)));
 		
 		if ((string?)edit["addReference"] is { } uri)
 		{
