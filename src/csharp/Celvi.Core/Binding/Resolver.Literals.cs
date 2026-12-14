@@ -188,9 +188,9 @@ public sealed partial class Resolver
 		if (node is ResolvedCaseNameExpressionNode caseName)
 			return GetFallback(caseName);
 		
-		if (node is ResolvedMatchExpressionNode { Type: UntypedType } match &&
-		    UnifyTypes([..match.Arms.Select(static arm => arm.Value)]) is { } common)
-			return MaterializeExpression(match, common);
+		if (node is ResolvedMatchExpressionNode { Type: UntypedType } match)
+			return MaterializeMatch(match, null, () => MaterializeExpression(match,
+				UnifyTypes([..match.Arms.Select(static arm => arm.Value)]) ?? GetDefaultType(match)));
 		
 		switch (node.Type)
 		{
@@ -308,10 +308,10 @@ public sealed partial class Resolver
 			return new ResolvedUndefExpressionNode(target, node.Syntax);
 		
 		if (node is ResolvedMatchExpressionNode { Type: UntypedType } match)
-			return new ResolvedMatchExpressionNode(match.Value,
+			return MaterializeMatch(match, target, () => new ResolvedMatchExpressionNode(match.Value,
 				match.Arms.Select(arm => new ResolvedMatchExpressionArm(arm.Patterns, arm.Guard,
 					MaterializeExpression(arm.Value, target))),
-				match.IsMut, match.OwnsValue, target, match.Syntax);
+				match.IsMut, match.OwnsValue, target, match.Syntax));
 		
 		if (node is ResolvedInterpolatedStringExpressionNode interpolation)
 			return target switch
@@ -343,6 +343,11 @@ public sealed partial class Resolver
 			_ => literal
 		};
 	}
+	
+	private IResolvedExpressionNode MaterializeMatch(ResolvedMatchExpressionNode match, TypeSymbol? target,
+		Func<IResolvedExpressionNode> materialize) => survey is { } activeSurvey
+		? ResolveOnce(activeSurvey.Matches, (match, target), materialize)
+		: materialize();
 	
 	private ResolvedLiteralExpressionNode MaterializeInteger(ResolvedLiteralExpressionNode node, IntegerType target)
 	{

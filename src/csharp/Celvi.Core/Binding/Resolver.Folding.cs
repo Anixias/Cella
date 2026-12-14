@@ -58,9 +58,10 @@ public sealed partial class Resolver
 	private ResolvedLiteralExpressionNode CreateFold(IExpressionNode node, TokenType op, TypeSymbol type, object value,
 		ImmutableArray<ResolvedLiteralExpressionNode> operands)
 	{
-		var folded = new ResolvedLiteralExpressionNode(type, value, node);
-		if (type is UntypedIntegerType)
-			_literalFolds[folded] = new(op, operands);
+		var folded = new ResolvedLiteralExpressionNode(type, value, node)
+		{
+			Fold = type is UntypedIntegerType ? new(op, operands) : null
+		};
 		
 		survey?.Track(folded, operands.SelectMany(operand => survey.GetTracked(operand)));
 		return folded;
@@ -112,9 +113,17 @@ public sealed partial class Resolver
 	
 	private BigInteger? EvaluateIn(ResolvedLiteralExpressionNode literal, IntegerType type)
 	{
-		if (!_literalFolds.TryGetValue(literal, out var fold))
+		if (literal.Fold is not { } fold)
 			return literal.Value is BigInteger value && FitsInType(value, type) ? value : null;
 		
+		if (!fold.Values.TryGetValue(type, out var folded))
+			fold.Values[type] = folded = EvaluateIn(fold, type);
+		
+		return folded;
+	}
+	
+	private BigInteger? EvaluateIn(LiteralFold fold, IntegerType type)
+	{
 		if (EvaluateIn(fold.Operands[0], type) is not { } left)
 			return null;
 		

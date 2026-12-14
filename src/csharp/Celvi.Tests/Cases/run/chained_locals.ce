@@ -1,0 +1,124 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+byte: fun(x: u8) -> i32 => i32(x)
+same[T]: fun(x: T) -> T => x
+total: fun(x: u8) -> i32 => i32(x)
+total: fun(row: array[u16, 2]) -> i32 => i32(row[0]) + i32(row[1])
+
+sums: fun -> i64
+{
+	val x0 = 1
+	val x1 = x0 + x0
+	val x2 = x1 + x1
+	val x3 = x2 + x2
+	val x4 = x3 + x3
+	val x5 = x4 + x4
+	val x6 = x5 + x5
+	val x7 = x6 + x6
+	val x8 = x7 + x7
+	val x9 = x8 + x8
+	val x10 = x9 + x9
+	val x11 = x10 + x10
+	val x12 = x11 + x11
+	val x13 = x12 + x12
+	val x14 = x13 + x13
+	val x15 = x14 + x14
+	val x16 = x15 + x15
+	val x17 = x16 + x16
+	val x18 = x17 + x17
+	val x19 = x18 + x18
+	val x20 = x19 + x19
+	val x21 = x20 + x20
+	val x22 = x21 + x21
+	val x23 = x22 + x22
+	val x24 = x23 + x23
+	val x25 = x24 + x24
+	val x26 = x25 + x25
+	val x27 = x26 + x26
+	val x28 = x27 + x27
+	val x29 = x28 + x28
+	val x30 = x29 + x29
+	val x31 = x30 + x30
+	val x32 = x31 + x31
+	val x33 = x32 + x32
+	val x34 = x33 + x33
+	val x35 = x34 + x34
+	val x36 = x35 + x35
+	val x37 = x36 + x36
+	val x38 = x37 + x37
+	val x39 = x38 + x38
+	val x40 = x39 + x39
+	ret x40
+}
+
+texts: fun(flag: bool) -> cstr
+{
+	val x0 = match flag { true => "yes", else => "no" }
+	val x1 = match flag { true => x0, else => x0 }
+	val x2 = match flag { true => x1, else => x1 }
+	val x3 = match flag { true => x2, else => x2 }
+	val x4 = match flag { true => x3, else => x3 }
+	val x5 = match flag { true => x4, else => x4 }
+	val x6 = match flag { true => x5, else => x5 }
+	val x7 = match flag { true => x6, else => x6 }
+	val x8 = match flag { true => x7, else => x7 }
+	val x9 = match flag { true => x8, else => x8 }
+	val x10 = match flag { true => x9, else => x9 }
+	val x11 = match flag { true => x10, else => x10 }
+	val x12 = match flag { true => x11, else => x11 }
+	val x13 = match flag { true => x12, else => x12 }
+	val x14 = match flag { true => x13, else => x13 }
+	val x15 = match flag { true => x14, else => x14 }
+	val x16 = match flag { true => x15, else => x15 }
+	val x17 = match flag { true => x16, else => x16 }
+	val x18 = match flag { true => x17, else => x17 }
+	val x19 = match flag { true => x18, else => x18 }
+	val x20 = match flag { true => x19, else => x19 }
+	val x21 = match flag { true => x20, else => x20 }
+	val x22 = match flag { true => x21, else => x21 }
+	val x23 = match flag { true => x22, else => x22 }
+	val x24 = match flag { true => x23, else => x23 }
+	val x25 = match flag { true => x24, else => x24 }
+	val x26 = match flag { true => x25, else => x25 }
+	val x27 = match flag { true => x26, else => x26 }
+	val x28 = match flag { true => x27, else => x27 }
+	val x29 = match flag { true => x28, else => x28 }
+	val x30 = match flag { true => x29, else => x29 }
+	val x31 = match flag { true => x30, else => x30 }
+	val x32 = match flag { true => x31, else => x31 }
+	val x33 = match flag { true => x32, else => x32 }
+	val x34 = match flag { true => x33, else => x33 }
+	val x35 = match flag { true => x34, else => x34 }
+	val x36 = match flag { true => x35, else => x35 }
+	val x37 = match flag { true => x36, else => x36 }
+	val x38 = match flag { true => x37, else => x37 }
+	val x39 = match flag { true => x38, else => x38 }
+	val x40 = match flag { true => x39, else => x39 }
+	ret x40
+}
+
+castThenRead: fun -> i32
+{
+	val a = 3
+	val b = f64(a)
+	val c = same(a)
+	ret byte(a) + i32(c) + i32(b)
+}
+
+overloadThenRead: fun -> i32
+{
+	val row = [300, 1]
+	ret total(row) + i32(row[0])
+}
+
+main: fun -> i32
+{
+	printf("%lld %s %s\n", sums(), texts(true), texts(false))
+	printf("%d %d\n", castThenRead(), overloadThenRead())
+	ret 0
+}

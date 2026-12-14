@@ -1,0 +1,6 @@
+Error at repeated_local_reads.ce:9:6
+8 │ {
+9 │     val row = [300, 1]
+            ╘═╛ Cannot infer the type of 'row' from 'array[u8, 2]' and 'array[u16, 2]'
+
+[compilation failed]

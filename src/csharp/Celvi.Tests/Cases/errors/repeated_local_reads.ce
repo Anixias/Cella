@@ -1,0 +1,13 @@
+mod test
+
+take: fun(row: array[u8, 2]) { }
+pick: fun(row: array[u8, 2]) { }
+pick: fun(row: array[u16, 2]) { }
+
+main: fun -> i32
+{
+	val row = [300, 1]
+	take(row)
+	pick(row)
+	ret 0
+}

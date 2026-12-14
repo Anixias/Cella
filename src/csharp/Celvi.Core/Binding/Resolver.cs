@@ -66,7 +66,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private readonly Dictionary<IResolvedExpressionNode, ImmutableArray<LocalVariableSymbol?>> _failedPatterns = [];
 	private readonly Dictionary<ResolvedCaseNameExpressionNode, IResolvedExpressionNode> _caseNameFallbacks = [];
 	private readonly Dictionary<ResolvedInterpolatedStringExpressionNode, IResolvedExpressionNode> _foldedStrings = [];
-	private readonly Dictionary<ResolvedLiteralExpressionNode, LiteralFold> _literalFolds = [];
 	private readonly Dictionary<(IResolvedExpressionNode, FStrType), IResolvedExpressionNode> _templates = [];
 	private readonly ExtSignatureTypes _extSignatureTypes;
 	private readonly List<IResolvedExpressionNode> _visited = [];
@@ -443,10 +442,6 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		}
 	}
 	
-	private readonly record struct Expectation(TypeSymbol? Type, bool IsHint);
-	
-	private readonly record struct LiteralFold(TokenType Op, ImmutableArray<ResolvedLiteralExpressionNode> Operands);
-	
 	private sealed record CallShape
 	(
 		IReadOnlyList<TypeSymbol> Parameters,
@@ -488,8 +483,11 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public int JournalLength { get; } = journalLength;
 		public List<Redirection> Redirections { get; } = redirections;
 		
-		public bool HasErrors => Redirections.Any(static redirection =>
-			redirection.Captured.Any(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+		public bool HasErrors => FindError() is not null;
+		
+		public Diagnostic? FindError() => Redirections
+			.SelectMany(static redirection => redirection.Captured)
+			.FirstOrDefault(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
 	}
 	
 	private readonly record struct TypeArgumentList

@@ -1,9 +1,11 @@
 ﻿using System.Collections.Immutable;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
+using Celvi.Diagnostics;
 
 namespace Celvi.Core.Binding;
 
@@ -25,8 +27,13 @@ public sealed class OpenLocal
 	public bool IsCounter { get; init; }
 	public OpenLocal? Owner { get; init; }
 	public ImmutableArray<BigInteger> Lengths { get; init; } = [];
+	public Dictionary<Expectation, Resolution> Reads { get; } = [];
 	public TrackedLocal Tracked => new(Owner ?? this, Lengths);
 }
+
+public readonly record struct Expectation(TypeSymbol? Type, bool IsHint);
+
+public readonly record struct Resolution(IResolvedExpressionNode Value, Diagnostic? Error);
 
 public readonly record struct TrackedLocal(OpenLocal Local, ImmutableArray<BigInteger> Lengths)
 {
@@ -62,6 +69,7 @@ public sealed class LocalSurvey
 	private readonly List<LocalUse> _uses = [];
 	private readonly HashSet<ArrayExpressionNode> _openRows = [];
 	
+	public Dictionary<(ResolvedMatchExpressionNode Match, TypeSymbol? Type), Resolution> Matches { get; } = [];
 	public bool IsSettled => _locals.Count == 0 && _openRows.Count == 0;
 	
 	public bool MarkRow(ArrayExpressionNode row, bool isOpen) => isOpen ? _openRows.Add(row) : _openRows.Remove(row);
@@ -104,6 +112,16 @@ public sealed class LocalSurvey
 	
 	public ImmutableArray<TrackedLocal> GetTracked(IResolvedExpressionNode node) =>
 		_tracked.GetValueOrDefault(node, []);
+	
+	public IResolvedExpressionNode Copy(IResolvedExpressionNode node)
+	{
+		var copy = (IResolvedExpressionNode)MemberwiseClone(node);
+		Track(copy, GetTracked(node));
+		return copy;
+	}
+	
+	[UnsafeAccessor(UnsafeAccessorKind.Method, Name = nameof(MemberwiseClone))]
+	private static extern object MemberwiseClone(object node);
 	
 	public void MarkDefaulted(IResolvedExpressionNode node) => _defaulted.Add(node);
 	

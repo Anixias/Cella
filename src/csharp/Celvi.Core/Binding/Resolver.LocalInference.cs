@@ -320,7 +320,31 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode Substitute(OpenLocal local)
 	{
-		var expected = ExpectedType;
+		var expectation = _expectations.TryPeek(out var top) ? top : default;
+		return survey!.Copy(ResolveOnce(local.Reads, expectation, () => ResolveRead(local, expectation.Type)));
+	}
+	
+	private IResolvedExpressionNode ResolveOnce<TKey>(Dictionary<TKey, Resolution> resolutions, TKey key,
+		Func<IResolvedExpressionNode> resolve) where TKey : notnull
+	{
+		if (resolutions.TryGetValue(key, out var known))
+		{
+			if (known.Error is { } error)
+				Diagnostics.Add(error);
+			
+			return known.Value;
+		}
+		
+		var checkpoint = OpenCheckpoint();
+		var value = resolve();
+		Commit(checkpoint);
+		resolutions[key] = new(value, checkpoint.FindError());
+		Journal(() => resolutions.Remove(key));
+		return value;
+	}
+	
+	private IResolvedExpressionNode ResolveRead(OpenLocal local, TypeSymbol? expected)
+	{
 		var value = ResolveIn(local.Context, () => local switch
 		{
 			{ IsCaseName: true } => CreateCaseName(GetCaseToken(local.Initializer)!.Value, local.Initializer),
