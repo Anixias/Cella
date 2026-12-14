@@ -367,7 +367,19 @@ public sealed partial class Resolver
 		return impl is not { Node.Traits.IsEmpty: true } || CanAccess(owner, visibility);
 	}
 	
-	private IReadOnlyList<MethodSymbol> GetMethods(TypeSymbol type, string name)
+	private readonly record struct MethodQuery(string? Name, TokenType? Operator)
+	{
+		public bool Finds(MethodSymbol method) =>
+			Operator is { } op ? method.Function.Operator == op : method.Name == Name;
+	}
+	
+	private IReadOnlyList<MethodSymbol> GetMethods(TypeSymbol type, string writtenName) =>
+		GetMethods(type, new MethodQuery(writtenName, null));
+	
+	private IReadOnlyList<MethodSymbol> GetOperators(TypeSymbol type, TokenType op) =>
+		GetMethods(type, new MethodQuery(null, op));
+	
+	private IReadOnlyList<MethodSymbol> GetMethods(TypeSymbol type, MethodQuery query)
 	{
 		if (methodCacheVersion != _typePool.ConformanceVersion)
 		{
@@ -375,22 +387,22 @@ public sealed partial class Resolver
 			methodCacheVersion = _typePool.ConformanceVersion;
 		}
 		
-		var key = (CurrentResolutionContext.File, type, name);
+		var key = (CurrentResolutionContext.File, type, query);
 		if (_methodCache.TryGetValue(key, out var cached))
 			return cached;
 		
 		var isSettled = _typePool.IsSettled;
-		List<MethodSymbol> found = [..FindMethods(type, name)];
+		List<MethodSymbol> found = [..FindMethods(type, query)];
 		if (isSettled && _typePool.IsSettled && methodCacheVersion == _typePool.ConformanceVersion)
 			_methodCache[key] = found;
 		
 		return found;
 	}
 	
-	private IEnumerable<MethodSymbol> FindMethods(TypeSymbol type, string name)
+	private IEnumerable<MethodSymbol> FindMethods(TypeSymbol type, MethodQuery query)
 	{
-		var own = type.GetFunctions(name).ToList();
-		return own.Concat(GetTraitMethods(type, name).Where(method =>
+		var own = type.Methods.Where(query.Finds).ToList();
+		return own.Concat(GetTraitMethods(type, query).Where(method =>
 			method.Function.Impl is not { IsExtension: true } impl ||
 			!own.Any(member => HidesExtension(member.Function, method.Function, impl))));
 	}
@@ -436,31 +448,34 @@ public sealed partial class Resolver
 	private IEnumerable<ImplSymbol> GetActiveMemberBlocks(TypeSymbol type) =>
 		_typePool.FindMemberBlocks(type).Where(IsActive);
 	
-	private IEnumerable<MethodSymbol> GetTraitMethods(TypeSymbol type, string name)
+	private IEnumerable<MethodSymbol> GetTraitMethods(TypeSymbol type, MethodQuery query)
 	{
 		if (type is DynType dyn)
 			return GetDynTraits(dyn)
-				.SelectMany(trait => GetInstanceMethods(trait, name))
+				.SelectMany(trait => GetInstanceMethods(trait, query))
 				.Where(method => IsDynMember(method.Function));
 		
 		if (type is TypeParameterSymbol parameter)
-			return _typePool.GetBounds(parameter).SelectMany(trait => GetInstanceMethods(trait, name))
+			return _typePool.GetBounds(parameter).SelectMany(trait => GetInstanceMethods(trait, query))
 				.Concat(GetActiveMemberBlocks(parameter).SelectMany(impl => impl.Functions.Where(method =>
-					method.Name == name && IsVisibleExtensionMember(impl, method.Function.Visibility))));
+					query.Finds(method) && IsVisibleExtensionMember(impl, method.Function.Visibility))));
 		
 		var conformances = GetVisibleConformances(type).ToList();
 		return GetImpls(conformances, type)
 			.SelectMany(impl => impl.Functions.Where(method =>
-				method.Name == name && IsVisibleExtensionMember(impl, method.Function.Visibility)))
+				query.Finds(method) && IsVisibleExtensionMember(impl, method.Function.Visibility)))
 			.Concat(conformances.SelectMany(conformance =>
-				GetInstanceMethods(_typePool.GetConformanceTrait(conformance, type), name)
+				GetInstanceMethods(_typePool.GetConformanceTrait(conformance, type), query)
 					.Where(method => method.Function.Visibility == Visibility.Private ||
 					                 IsDefaultWitness(conformance, method.Function))));
 	}
 	
-	private static IEnumerable<MethodSymbol> GetInstanceMethods(TraitType trait, string name)
+	private static IEnumerable<MethodSymbol> GetInstanceMethods(TraitType trait, string writtenName) =>
+		GetInstanceMethods(trait, new MethodQuery(writtenName, null));
+	
+	private static IEnumerable<MethodSymbol> GetInstanceMethods(TraitType trait, MethodQuery query)
 	{
-		var methods = trait.Trait.GetFunctions(name).Where(static method => method.Function.Refines is null);
+		var methods = trait.Trait.Functions.Where(method => query.Finds(method) && method.Function.Refines is null);
 		return trait.Arguments.IsEmpty
 			? methods
 			: methods.Select(method => new MethodSymbol(method.Name, method.Function)
@@ -618,9 +633,9 @@ public sealed partial class Resolver
 		_ => DiagnosticReporter.ReportHidden(location, name, visibility, true)
 	};
 	
-	private Diagnostic ReportUndefinedSymbol(ISyntaxNode node, string name, SourceLocation? nameLocation = null) =>
-		ReportHiddenSymbol(node, name) ?? ReportMisplacedName(node.SourceLocation, name) ??
-		ReportMissingSymbol(node, name, nameLocation);
+	private Diagnostic ReportUndefinedSymbol(ISyntaxNode node, Token written, SourceLocation? nameLocation = null) =>
+		ReportHiddenSymbol(node, written.Text) ?? ReportMisplacedName(node.SourceLocation, written) ??
+		ReportMissingSymbol(node, written.Text, nameLocation);
 	
 	private Diagnostic ReportUndefinedName(ISyntaxNode node, string name) =>
 		ReportHiddenSymbol(node, name) ?? ReportMissingSymbol(node, name, null);
@@ -637,12 +652,14 @@ public sealed partial class Resolver
 			], nameLocation), name,
 			static symbol => symbol is FunctionSymbol or GlobalSymbol or NamedTypeSymbol);
 	
-	private Diagnostic? ReportMisplacedName(SourceLocation location, string name)
+	private Diagnostic? ReportMisplacedName(SourceLocation location, Token written)
 	{
-		var message = name switch
+		var name = written.Text;
+		var message = written.Type switch
 		{
-			"never" => "'never' can only be a return type",
-			"self" when CurrentResolutionContext.ContainingType is not null => "Cannot use 'self' in static functions",
+			_ when name == NativeSymbols.Never.Name => "'never' can only be a return type",
+			TokenType.KeywordSelf when CurrentResolutionContext.ContainingType is not null =>
+				"Cannot use 'self' in static functions",
 			_ when CurrentResolutionContext.ContainingType is { } type &&
 			       GetMethods(type, name).Any(static method => method.HasReceiver) =>
 				"Cannot call methods without a receiver",

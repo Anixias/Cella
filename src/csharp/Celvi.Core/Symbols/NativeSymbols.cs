@@ -117,7 +117,9 @@ public static class NativeSymbols
 	
 	public static IEnumerable<string> GenericNames => _genericTypes.Select(static s => s.Name);
 	
-	public static bool IsBuiltInName(string name) => IsBuiltInTypeName(name) || name == "Self";
+	public const string SelfName = "Self";
+	
+	public static bool IsBuiltInName(string name) => IsBuiltInTypeName(name) || name == SelfName;
 	
 	public static bool IsBuiltInTypeName(string name) =>
 		_primitiveTypes.ContainsKey(name) || _generics.ContainsKey(name);

@@ -33,7 +33,7 @@ public sealed partial class Builder
 		var isEntry = options.Entry is not null && project.FilePath == entryProjectPath;
 		var outputType = isEntry ? ProjectOutputType.Executable : project.Project.OutputType;
 		var isReferenceable = !isEntry && project.Project.Referenceable == true && outputType.IsExecutable();
-		var entryPointName = isEntry ? options.Entry : outputType.IsExecutable() ? "main" : null;
+		var entryPointName = isEntry ? options.Entry : outputType.IsExecutable() ? SignatureCollector.MainName : null;
 		var flags = CreateFlags(project.Project);
 		var (files, projectImports, parseDiagnostics, inactiveCode) =
 			await ProcessProject(project, references, flags, ct);

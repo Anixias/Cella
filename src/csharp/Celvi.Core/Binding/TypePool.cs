@@ -169,7 +169,7 @@ public sealed partial class TypePool
 		
 		ParameterSymbol[] parameters =
 		[
-			new("self", SourceLocation.None) { Mode = ParameterMode.Mut },
+			new("self", SourceLocation.None) { Mode = ParameterMode.Mut, IsReceiver = true },
 			new("data", SourceLocation.None),
 			new("byteLength", SourceLocation.None)
 		];

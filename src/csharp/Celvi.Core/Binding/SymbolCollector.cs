@@ -102,7 +102,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 	{
 		var parameters = new List<ParameterSymbol>(node.Parameters.Length + 1)
 		{
-			new("self", node.SourceLocation) { Mode = ParameterMode.Mut }
+			new("self", node.SourceLocation) { Mode = ParameterMode.Mut, IsReceiver = true }
 		};
 		
 		foreach (var param in node.Parameters)
@@ -129,7 +129,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 	public Symbol Visit(DestructorNode node)
 	{
 		var self = new ParameterSymbol("self", node.SourceLocation)
-			{ Mode = ParameterMode.Mut, IsDestructorSelf = true };
+			{ Mode = ParameterMode.Mut, IsReceiver = true, IsDestructorSelf = true };
 		
 		var name = $"{_typeStack.Peek()}.drop";
 		
@@ -376,7 +376,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 	
 	public Symbol Visit(TraitNode node)
 	{
-		var self = new TypeParameterSymbol("Self", GetConstraintKeywords(node.Requirements)
+		var self = new TypeParameterSymbol(NativeSymbols.SelfName, GetConstraintKeywords(node.Requirements)
 			.Where(static keyword => keyword.Type != TokenType.KeywordTrait)) { IsSelf = true };
 		
 		var typeParameters = CreateAllTypeParameters(node.TypeParameters, node.Identifier.Text, [self.Name]);

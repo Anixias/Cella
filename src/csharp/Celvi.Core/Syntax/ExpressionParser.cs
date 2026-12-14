@@ -493,7 +493,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	{
 		var probe = index;
 		if (Match(ref probe, _bindingModes) ||
-		    Match(ref probe, out var name, TokenType.Identifier) && name.Text == "_" && EndsElement(probe))
+		    Match(ref probe, out var name, TokenType.Identifier) && name.IsDiscard && EndsElement(probe))
 			return ParseBinding(ref index);
 		
 		var pattern = ParseUnboundPattern(ref index);

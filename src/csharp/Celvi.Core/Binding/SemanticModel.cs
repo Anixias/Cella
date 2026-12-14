@@ -275,7 +275,8 @@ public sealed class SemanticModel
 	{
 		if (!_children.TryGetValue(type, out var properties))
 			_children[type] = properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
-				.Where(static property => property.GetIndexParameters().Length == 0 && property.Name != "Syntax")
+				.Where(static property => property.GetIndexParameters().Length == 0 &&
+				                          property.Name != nameof(IResolvedExpressionNode.Syntax))
 				.OrderBy(static property => property.Name, StringComparer.Ordinal)
 				.ToArray();
 		
@@ -646,7 +647,7 @@ public sealed class SemanticModel
 		for (var i = 0; i < parameters.Length && i < info.Signature.ParameterTypes.Length; i++)
 		{
 			if (parameters[i].IsWritten)
-				Add(parameters[i].Definition, parameters[i], DescribeParameter(parameters[i].Name, info.Signature, i));
+				Add(parameters[i].Definition, parameters[i], DescribeParameter(parameters[i], info.Signature, i));
 		}
 	}
 	
@@ -668,14 +669,14 @@ public sealed class SemanticModel
 	};
 	
 	private Token? FindDereferenceDot(ResolvedFunctionCallExpressionNode call) =>
-		IsOperator(call.Function.Symbol) && call.Function.Symbol.DeclaredName == "*" &&
+		call.Function.Symbol.Operator == TokenType.OpStar &&
 		_accesses.TryGetValue(call.Syntax, out var access)
 			? access.Dot
 			: null;
 	
 	private static bool IsOperator(FunctionSymbol function) =>
-		function.Syntax is FunctionNode node && (TokenTypeInfo.GetOperator(node.Identifier.Text) is not null ||
-		                                         node.Identifier.Type is TokenType.KeywordIn or TokenType.KeywordFor);
+		function.Operator is { IsOperator: true } and not TokenType.OpOpenBracket or TokenType.KeywordIn
+			or TokenType.KeywordFor;
 	
 	private static Token? FindName(IExpressionNode syntax) => syntax switch
 	{
@@ -826,7 +827,7 @@ public sealed class SemanticModel
 	
 	public static IEnumerable<int> GetCallParameters(FunctionInfo info) =>
 		Enumerable.Range(0, info.Signature.ParameterTypes.Length).Where(i =>
-			i >= info.Symbol.Parameters.Length || info.Symbol.Parameters[i].Name != "self");
+			i >= info.Symbol.Parameters.Length || !info.Symbol.Parameters[i].IsReceiver);
 	
 	public static (string Label, ImmutableArray<(int Start, int End)> Parameters) DescribeSignature(FunctionInfo info,
 		bool isCall)
@@ -866,8 +867,7 @@ public sealed class SemanticModel
 					label.Append(", ");
 				
 				var start = label.Length;
-				label.Append(DescribeParameter(i < parameters.Length ? parameters[i].WrittenName ?? "_" : "_",
-					signature, i));
+				label.Append(DescribeParameter(parameters.ElementAtOrDefault(i), signature, i));
 				
 				ranges.Add((start, label.Length));
 			}
@@ -881,10 +881,10 @@ public sealed class SemanticModel
 		return (label.ToString(), ranges.ToImmutable());
 	}
 	
-	private static string DescribeParameter(string name, FunctionSignature signature, int index) =>
-		name == "self"
+	private static string DescribeParameter(ParameterSymbol? parameter, FunctionSignature signature, int index) =>
+		parameter is { IsReceiver: true }
 			? DiagnosticReporter.DescribeReceiver(signature.GetMode(index))
-			: $"{name}: {TypeName(signature.GetDeclaredType(index))}";
+			: $"{parameter?.WrittenName ?? "_"}: {TypeName(signature.GetDeclaredType(index))}";
 	
 	private static string TypeName(TypeSymbol type) => DiagnosticReporter.DescribeType(type);
 	

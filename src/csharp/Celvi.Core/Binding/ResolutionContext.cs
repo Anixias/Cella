@@ -158,20 +158,8 @@ public readonly struct ResolutionContext
 		if (ResolveScoped(name, findMember) is { } scoped)
 			return IsExcluded(scoped) ? null : scoped;
 		
-		List<Symbol> module = [..GetModuleSymbols(name).Where(IsVisible)];
-		if (Imports is { } environment && environment.Resolve(name) is { Length: > 0 } imports)
-		{
-			List<Symbol> kept =
-				[..imports.Where(import => !module.Contains(import) && IsKeptBeside(environment, import, module))];
-			
-			foreach (var import in kept)
-				environment.MarkResolved(import);
-			
-			return ResolveFrom(name, [..module, ..kept]);
-		}
-		
-		if (module.Count > 0)
-			return ResolveFrom(name, module);
+		if (ResolveDeclared(name, GetModuleSymbols(name), Imports?.Resolve(name) ?? []) is { } declared)
+			return declared;
 		
 		if (name == RootModuleName)
 			return Modules?.Root;
@@ -179,6 +167,27 @@ public readonly struct ResolutionContext
 		return NativeSymbols.Resolve(name) ??
 		       Modules?.Find(File.Module.ModuleName.Text)?.Children.GetValueOrDefault(name) ??
 		       Modules?.Root.Children.GetValueOrDefault(name);
+	}
+	
+	public Symbol? ResolvePanic() => ResolveDeclared(TokenType.KeywordPanic.Representation,
+		File.Module.Files.SelectMany(static file => file.Symbols.Values).SelectMany(static symbols => symbols)
+			.Where(IsPanic), [..Imports?.ImportedSymbols.Where(IsPanic) ?? []]);
+	
+	public static bool IsPanic(Symbol symbol) => symbol is FunctionSymbol { Operator: TokenType.KeywordPanic };
+	
+	private Symbol? ResolveDeclared(string name, IEnumerable<Symbol> declared, ImmutableArray<Symbol> imports)
+	{
+		List<Symbol> module = [..declared.Where(IsVisible)];
+		if (imports.IsEmpty || Imports is not { } environment)
+			return ResolveFrom(name, module);
+		
+		List<Symbol> kept =
+			[..imports.Where(import => !module.Contains(import) && IsKeptBeside(environment, import, module))];
+		
+		foreach (var import in kept)
+			environment.MarkResolved(import);
+		
+		return ResolveFrom(name, [..module, ..kept]);
 	}
 	
 	private bool IsExcluded(Symbol symbol) =>
@@ -702,7 +711,8 @@ public readonly struct ResolutionContext
 	
 	public TypeSymbol ResolveReturnType(ITypeNode node)
 	{
-		if (node is not IdentifierTypeNode { Token: { Text: "never" } name } || Resolve(name.Text) is not null)
+		if (node is not IdentifierTypeNode { Token: var name } || name.Text != NativeSymbols.Never.Name ||
+		    Resolve(name.Text) is not null)
 			return ResolveType(node);
 		
 		Record(name, NativeSymbols.Never);
@@ -924,7 +934,7 @@ public readonly struct ResolutionContext
 				ReportArgumentCount(name.SourceLocation, builtin);
 				break;
 			
-			case null when name.Text == "never":
+			case null when name.Text == NativeSymbols.Never.Name:
 				Diagnostics.Add(new(DiagnosticSeverity.Error, name.SourceLocation,
 					"'never' can only be a return type"));
 				
@@ -1186,7 +1196,8 @@ public readonly struct ResolutionContext
 	}
 	
 	private bool IsUndeclaredNever(IExpressionNode expression) =>
-		expression is VarExpressionNode { Identifier.Text: "never" } && FindNamed(expression) is null;
+		expression is VarExpressionNode { Identifier.Text: var name } && name == NativeSymbols.Never.Name &&
+		FindNamed(expression) is null;
 	
 	private TypeSymbol? TryResolveGenericType(IndexerExpressionNode node)
 	{

@@ -54,7 +54,7 @@ public sealed partial class Resolver
 		                                                                    Symbol: ParameterSymbol
 		                                                                    {
 			                                                                    Mode: ParameterMode.Value,
-			                                                                    Name: "self"
+			                                                                    IsReceiver: true
 		                                                                    }
 	                                                                    };
 	

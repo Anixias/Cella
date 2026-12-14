@@ -431,10 +431,9 @@ public sealed partial class Resolver
 		if (type is UntypedType)
 			yield break;
 		
-		foreach (var method in GetMethods(type, "as"))
+		foreach (var method in GetOperators(type, TokenType.KeywordAs))
 		{
-			if (method.Function is not { IsConversion: true, Kind: FunctionKind.Method } ||
-			    !CanAccess(type, method.Function))
+			if (method.Function.Kind != FunctionKind.Method || !CanAccess(type, method.Function))
 				continue;
 			
 			var info = GetFunctionInfo(method, type);

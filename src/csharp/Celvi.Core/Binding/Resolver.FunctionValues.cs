@@ -191,7 +191,7 @@ public sealed partial class Resolver
 	public IResolvedExpressionNode Visit(VarExpressionNode node)
 	{
 		ProbeName(node.Identifier);
-		if (node.Identifier.Text == "_")
+		if (node.Identifier.IsDiscard)
 			return Error(node, "Cannot use '_' as a value", CurrentTargetType);
 		
 		if (ResolveTargetCase(node.Identifier, node) is { } targetCase)
@@ -202,7 +202,7 @@ public sealed partial class Resolver
 		var symbol = resolutionContext.Resolve(varName);
 		
 		return symbol is null
-			? Error(node, ReportUndefinedSymbol(node, varName), CurrentTargetType)
+			? Error(node, ReportUndefinedSymbol(node, node.Identifier), CurrentTargetType)
 			: ResolveSymbolValue(node, symbol);
 	}
 	

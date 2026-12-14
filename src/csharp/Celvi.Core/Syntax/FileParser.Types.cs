@@ -557,7 +557,7 @@ public sealed partial class FileParser
 	
 	private EnumCaseNode? ParseEnumCase(ref int index, ITypeNode? matchedType)
 	{
-		if (Tokens[index] is { Type: TokenType.Identifier, Text: "_" } ||
+		if (Tokens[index].IsDiscard ||
 		    !Match(ref index, out var name, TokenType.Identifier))
 		{
 			ReportExpected(index, "a case name");

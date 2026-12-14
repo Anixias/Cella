@@ -82,7 +82,7 @@ public static class TypeMoves
 		var fileOnly = syntax.Declarations
 			.Where(other => other != declaration)
 			.Select(NameOf)
-			.Where(static name => name?.Visibility?.Text == "pvt")
+			.Where(static name => name?.Visibility?.Type == TokenType.KeywordPvt)
 			.Select(static name => name!.Value.Identifier.SourceLocation.Range)
 			.ToHashSet();
 		
@@ -96,7 +96,8 @@ public static class TypeMoves
 			if (isInside && fileOnly.Contains(declared.Range))
 				return false;
 			
-			if (!isInside && visibility?.Text == "pvt" && declared.Range == identifier.SourceLocation.Range)
+			if (!isInside && visibility?.Type == TokenType.KeywordPvt &&
+			    declared.Range == identifier.SourceLocation.Range)
 				return false;
 		}
 		

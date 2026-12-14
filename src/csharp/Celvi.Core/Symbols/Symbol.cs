@@ -132,8 +132,10 @@ public sealed class FunctionSymbol
 		_ => null
 	};
 	
-	public bool IsConversion =>
-		Syntax is FunctionNode { Identifier.Type: TokenType.KeywordAs or TokenType.KeywordNew };
+	public TokenType? Operator { get; } =
+		syntax is FunctionNode { Identifier.Type: not TokenType.Identifier and var type } ? type : null;
+	
+	public bool IsConversion => Operator is TokenType.KeywordAs or TokenType.KeywordNew;
 	
 	public bool IsConstant => Syntax switch
 	{
@@ -168,7 +170,9 @@ public abstract class TypeSymbol(string name, TypeSymbol? containingType = null,
 	public virtual ImmutableArray<TypeSymbol> TypeArguments => [];
 	public virtual TypeSymbol OriginalDefinition => this;
 	
-	public virtual IEnumerable<MethodSymbol> GetFunctions(string name) => [];
+	public virtual IEnumerable<MethodSymbol> Methods => [];
+	
+	public IEnumerable<MethodSymbol> GetFunctions(string name) => Methods.Where(method => method.Name == name);
 	public virtual GlobalSymbol? GetStaticField(string name) => null;
 	public virtual PropertySymbol? GetProperty(string name) => null;
 }
@@ -604,7 +608,7 @@ public sealed class FStrType(DynType value) : TypeSymbol($"fstr[{value.TraitName
 	public DynType Value { get; } = value;
 	public ImmutableArray<MethodSymbol> Parts { get; internal set; } = [];
 	
-	public override IEnumerable<MethodSymbol> GetFunctions(string name) => Parts.Where(part => part.Name == name);
+	public override IEnumerable<MethodSymbol> Methods => Parts;
 }
 
 public sealed class ArrayType(TypeSymbol elementType, BigInteger length, TypeParameterSymbol? lengthParameter = null)
@@ -623,10 +627,13 @@ public sealed class ValueArgumentType(BigInteger value) : TypeSymbol(value.ToStr
 	public BigInteger Value { get; } = value;
 }
 
-public abstract class VariableSymbol(string name) : Symbol(name);
+public abstract class VariableSymbol(string name, bool isNamed = true) : Symbol(name)
+{
+	public bool IsNamed { get; init; } = isNamed;
+}
 
 public sealed class LocalVariableSymbol(Token identifier, TypeSymbol type, bool isMutable)
-	: VariableSymbol(identifier.Text)
+	: VariableSymbol(identifier.Text, !identifier.IsDiscard)
 {
 	public Token Identifier { get; } = identifier;
 	public TypeSymbol Type { get; } = type;
@@ -700,14 +707,14 @@ public sealed class ParameterSymbol : VariableSymbol
 	public SourceLocation Definition { get; }
 	public ParameterMode Mode { get; init; }
 	public bool IsDestructorSelf { get; init; }
-	public bool IsNamed { get; init; } = true;
+	public bool IsReceiver { get; init; }
 	public bool IsWritten { get; }
 	public string? WrittenName => IsNamed ? Name : null;
 	
-	public ParameterSymbol(Token identifier) : base(identifier.Text)
+	public ParameterSymbol(Token identifier) : base(identifier.Text, !identifier.IsDiscard)
 	{
 		Definition = identifier.SourceLocation;
-		IsNamed = identifier.Text != "_";
+		IsReceiver = identifier.Type == TokenType.KeywordSelf;
 		IsWritten = true;
 	}
 	
@@ -782,9 +789,9 @@ public sealed class RecordSymbol : NamedTypeSymbol
 	public bool IsUnion => Node.IsUnion;
 	public override bool IsOwn => Node.IsOwn;
 	
-	public override IEnumerable<MethodSymbol> GetFunctions(string name) => Members
+	public override IEnumerable<MethodSymbol> Methods => Members
 		.OfType<MethodSymbol>()
-		.Where(m => m.Name == name && m.Function.Kind is FunctionKind.Method or FunctionKind.Free);
+		.Where(static method => method.Function.Kind is FunctionKind.Method or FunctionKind.Free);
 	
 	public RecordSymbol(string name, RecordNode node, IEnumerable<MemberSymbol> members,
 		ImmutableArray<TypeParameterSymbol> typeParameters)
@@ -831,7 +838,7 @@ public sealed class EnumSymbol : NamedTypeSymbol
 		Functions = definition.Functions;
 	}
 	
-	public override IEnumerable<MethodSymbol> GetFunctions(string name) => Functions.Where(f => f.Name == name);
+	public override IEnumerable<MethodSymbol> Methods => Functions;
 }
 
 public sealed class EnumCaseSymbol(EnumCaseNode node, int index, IEnumerable<FieldSymbol> fields)

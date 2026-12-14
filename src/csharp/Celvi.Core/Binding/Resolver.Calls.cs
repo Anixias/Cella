@@ -26,7 +26,7 @@ public sealed partial class Resolver
 					break;
 				
 				return Error(node,
-					ReportUndefinedSymbol(node, varExpr.Identifier.Text, varExpr.Identifier.SourceLocation),
+					ReportUndefinedSymbol(node, varExpr.Identifier, varExpr.Identifier.SourceLocation),
 					CurrentTargetType);
 			
 			case AccessExpressionNode access when context.ResolveModule(access.Target) is { } module:
@@ -642,7 +642,7 @@ public sealed partial class Resolver
 			_typePool.GetPointerType(receiver.Type), receiver.Syntax)
 		{
 			OnlyMutOperator = place is { } op &&
-			                  FindPlaceOperator(receiver.Type, op.GetName(), ParameterMode.Value) is null
+			                  FindPlaceOperator(receiver.Type, op.GetOperator(), ParameterMode.Value) is null
 				? op.GetName()
 				: null
 		},

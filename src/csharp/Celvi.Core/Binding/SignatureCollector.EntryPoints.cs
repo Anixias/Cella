@@ -77,7 +77,9 @@ public sealed partial class SignatureCollector
 			: $"'{_entryPointName}' must take no parameters";
 	}
 	
-	public bool IsEntryPoint(FunctionSymbol function) => function.Name == "main" &&
+	public const string MainName = "main";
+	
+	public bool IsEntryPoint(FunctionSymbol function) => function.Name == MainName &&
 	                                                     (_entryPointName is null || QualifiesEntryPoint ||
 	                                                      _entryPoints.Count == 0 ||
 	                                                      _entryPoints.Any(entry => entry.Symbol == function));

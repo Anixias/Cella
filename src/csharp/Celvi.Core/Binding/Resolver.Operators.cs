@@ -102,7 +102,7 @@ public sealed partial class Resolver
 			{ } dereference => IsAmbiguousOperator(type, dereference)
 				? Error(node, DescribeAmbiguousOperator("*", type), CurrentTargetType)
 				: AsPlace(CallOperator(operand, dereference, node, PlaceOperator.Dereference)),
-		var type when GetMethods(type, "*").Where(static method => method.HasReceiver).ToList() is
+		var type when GetOperators(type, TokenType.OpStar).Where(static method => method.HasReceiver).ToList() is
 			{ Count: > 0 } hidden => Error(node, ReportHiddenMember(node.SourceLocation, "*",
 			hidden.Select(static method => method.Function)), CurrentTargetType),
 		_ => Error(node, $"Cannot dereference type '{operand.Type.Name}'", CurrentTargetType)
@@ -213,7 +213,7 @@ public sealed partial class Resolver
 		} => IsAddressable(erased),
 		ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar } => true,
 		ResolvedFunctionCallExpressionNode call when FindReader(call) is { } reader =>
-			FindPlaceOperator(call.Arguments[0].Type, reader.GetName(), ParameterMode.Mut) is not null &&
+			FindPlaceOperator(call.Arguments[0].Type, reader.GetOperator(), ParameterMode.Mut) is not null &&
 			IsAddressableReceiver(call),
 		ResolvedAssignmentExpressionNode e => IsAddressable(e.Left),
 		ResolvedConversionExpressionNode { Source.Type: FunctionType { Shared: { } shared } } e when
@@ -230,7 +230,7 @@ public sealed partial class Resolver
 	};
 	
 	private bool CanWriteThrough(ResolvedFunctionCallExpressionNode call, PlaceOperator reader) =>
-		FindPlaceOperator(call.Arguments[0].Type, reader.GetName(), ParameterMode.Mut) is not null &&
+		FindPlaceOperator(call.Arguments[0].Type, reader.GetOperator(), ParameterMode.Mut) is not null &&
 		IsWritablePlace(call.Arguments[0]);
 	
 	private static bool IsAssignment(TokenType op) => op is TokenType.OpEqual or TokenType.OpPlusEqual
@@ -321,7 +321,7 @@ public sealed partial class Resolver
 		var leftType = left.Type;
 		var operators = _operatorRegistry.GetBinaryCandidates(op.Type);
 		return AsPlace(VisitPeerOperand(syntax,
-			() => VisitOperand(syntax, [..operators, ..FindOperatorCallables(leftType, op.Text)], 1, leftType),
+			() => VisitOperand(syntax, [..operators, ..FindOperatorCallables(leftType, op.Type)], 1, leftType),
 			leftType));
 	}
 	
@@ -445,12 +445,12 @@ public sealed partial class Resolver
 		return ApplyResultResolution(result, resolution);
 	}
 	
-	private IEnumerable<(TypeSymbol Owner, MethodSymbol Method)> FindOperators(TypeSymbol type, string name) =>
-		GetMethods(type, name)
+	private IEnumerable<(TypeSymbol Owner, MethodSymbol Method)> FindOperators(TypeSymbol type, TokenType op) =>
+		GetOperators(type, op)
 			.Where(static method => !method.HasReceiver)
 			.Select(method => (type, method));
 	
-	private IEnumerable<ICallable> FindOperatorCallables(TypeSymbol type, string name) => FindOperators(type, name)
+	private IEnumerable<ICallable> FindOperatorCallables(TypeSymbol type, TokenType op) => FindOperators(type, op)
 		.Where(entry => CanAccess(entry.Owner, entry.Method.Function))
 		.Select(entry => new FunctionCallable(GetFunctionInfo(entry.Method, entry.Owner)));
 	
@@ -458,9 +458,9 @@ public sealed partial class Resolver
 		IResolvedExpressionNode left, IResolvedExpressionNode right)
 	{
 		var name = op.Text;
-		var declared = FindOperators(left.Type, name).ToList();
+		var declared = FindOperators(left.Type, op.Type).ToList();
 		if (right.Type != left.Type)
-			declared.AddRange(FindOperators(right.Type, name));
+			declared.AddRange(FindOperators(right.Type, op.Type));
 		
 		if (declared.Count == 0)
 			return null;
@@ -503,7 +503,7 @@ public sealed partial class Resolver
 	private IResolvedExpressionNode? ResolveDeclaredUnary(UnaryOpExpressionNode node, IResolvedExpressionNode operand)
 	{
 		var name = node.Op.Text;
-		var declared = GetMethods(operand.Type, name).Where(static method => method.HasReceiver).ToList();
+		var declared = GetOperators(operand.Type, node.Op.Type).Where(static method => method.HasReceiver).ToList();
 		if (declared.Count == 0)
 			return null;
 		
@@ -519,7 +519,7 @@ public sealed partial class Resolver
 	private IResolvedExpressionNode? ResolveDeclaredCompound(BinaryOpExpressionNode node, IResolvedExpressionNode left)
 	{
 		var name = node.Op.Text;
-		var declared = GetMethods(left.Type, name).Where(static method => method.HasReceiver).ToList();
+		var declared = GetOperators(left.Type, node.Op.Type).Where(static method => method.HasReceiver).ToList();
 		if (declared.Count == 0)
 			return null;
 		
@@ -609,9 +609,9 @@ public sealed partial class Resolver
 				continue;
 			}
 			
-			var declared = FindOperators(args[0].Type, op.Text).ToList();
+			var declared = FindOperators(args[0].Type, op.Type).ToList();
 			if (args[1].Type != args[0].Type)
-				declared.AddRange(FindOperators(args[1].Type, op.Text));
+				declared.AddRange(FindOperators(args[1].Type, op.Type));
 			
 			ICallable[] visible =
 			[

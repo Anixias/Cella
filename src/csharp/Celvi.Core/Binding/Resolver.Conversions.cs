@@ -353,15 +353,14 @@ public sealed partial class Resolver
 			return [];
 		
 		IReadOnlyList<MethodSymbol> declared = isExplicit
-			? [..GetMethods(type, "as"), ..GetMethods(type, "new")]
-			: GetMethods(type, "as");
+			? [..GetOperators(type, TokenType.KeywordAs), ..GetOperators(type, TokenType.KeywordNew)]
+			: GetOperators(type, TokenType.KeywordAs);
 		
 		if (declared.Count == 0)
 			return [];
 		
 		var matching = declared
-			.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Method } &&
-			                 CanAccess(type, method.Function))
+			.Where(method => method.Function.Kind == FunctionKind.Method && CanAccess(type, method.Function))
 			.Select(method => GetFunctionInfo(method, type))
 			.Where(info => info.Signature.ParameterTypes.Length == 1 && produces(info.Signature.ReturnType))
 			.ToList();
@@ -380,8 +379,8 @@ public sealed partial class Resolver
 		var conversions = _typePool.MemberBlocks
 			.Where(block => block.Target is ArrayType && IsActive(block.Impl))
 			.SelectMany(static block => block.Impl.Functions.Select(method => (block.Impl, Method: method)))
-			.Where(static entry => entry.Method is
-				{ Name: "as", Function: { IsConversion: true, Kind: FunctionKind.Method } });
+			.Where(static entry => entry.Method.Function is
+				{ Operator: TokenType.KeywordAs, Kind: FunctionKind.Method });
 		
 		foreach (var (impl, method) in conversions)
 		{
@@ -402,14 +401,13 @@ public sealed partial class Resolver
 	private IReadOnlyList<FunctionInfo> GetInwardConversions(TypeSymbol target)
 	{
 		if (target is UntypedType or NamedTypeSymbol { IsGenericDefinition: true } ||
-		    GetMethods(target, "as") is not { Count: > 0 } declared)
+		    GetOperators(target, TokenType.KeywordAs) is not { Count: > 0 } declared)
 			return [];
 		
 		return
 		[
 			..declared
-				.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Free } &&
-				                 CanAccess(target, method.Function))
+				.Where(method => method.Function.Kind == FunctionKind.Free && CanAccess(target, method.Function))
 				.Select(method => GetFunctionInfo(method, target))
 				.Where(info => info.Signature.ParameterTypes.Length == 1 && info.Signature.ReturnType == target)
 		];

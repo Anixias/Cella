@@ -12,6 +12,7 @@ public readonly record struct Token
 	public string? Error { get; init; }
 	public InterpolatedString? Interpolation { get; init; }
 	public string? Suffix { get; init; }
+	public bool IsDiscard => Type == TokenType.Identifier && Text == "_";
 	public ReadOnlySpan<char> AsSpan() => Text.AsSpan();
 	
 	public Token(TokenType type, ISource source, TextRange textRange, string? text = null)

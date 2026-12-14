@@ -606,7 +606,7 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedVarStatementNode node)
 	{
-		if (node.Symbol is { IsSynthesized: false, Name: not "_" })
+		if (node.Symbol is { IsSynthesized: false, IsNamed: true })
 			_locals.Add(node.Symbol);
 		
 		if (node.Initializer is { } initializer)

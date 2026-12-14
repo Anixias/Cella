@@ -23,7 +23,7 @@ public sealed class Scope
 	public Scope With(string name, Symbol symbol) => new(this, name, symbol);
 	
 	public Scope With(Symbol? symbol) =>
-		symbol is null || symbol is not LabelSymbol && symbol.Name == "_" ? this : With(symbol.Name, symbol);
+		symbol is null or VariableSymbol { IsNamed: false } ? this : With(symbol.Name, symbol);
 	
 	public Scope With(IEnumerable<Symbol?> symbols) =>
 		symbols.Aggregate(this, static (scope, symbol) => scope.With(symbol));

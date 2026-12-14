@@ -216,7 +216,7 @@ public sealed partial class TypePool
 	{
 		ParameterSymbol[] parameters =
 		[
-			new("self", SourceLocation.None) { Mode = ParameterMode.Imm },
+			new("self", SourceLocation.None) { Mode = ParameterMode.Imm, IsReceiver = true },
 			new("index", SourceLocation.None)
 		];
 		

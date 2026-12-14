@@ -128,7 +128,7 @@ public sealed partial class FileParser
 	
 	private void RejectDiscardName(Token identifier)
 	{
-		if (identifier.Text == "_")
+		if (identifier.IsDiscard)
 			Report(identifier, "Cannot use '_' as a name");
 	}
 	

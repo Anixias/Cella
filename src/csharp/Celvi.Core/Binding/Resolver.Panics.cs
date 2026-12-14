@@ -22,13 +22,14 @@ public sealed partial class Resolver
 			if (context.ResolveModule(qualifier) is not { } module)
 				return Error(qualifier, $"'{qualifier.SourceLocation.GetText()}' is not a module", CurrentTargetType);
 			
-			symbol = context.ResolveMember(module, PanicName);
+			symbol = context.ResolveMember(module, node.Keyword.Text);
 			if (symbol is null)
-				return Error(node, context.ReportUndefinedMember(node.Keyword.SourceLocation, module, PanicName),
+				return Error(node,
+					context.ReportUndefinedMember(node.Keyword.SourceLocation, module, node.Keyword.Text),
 					CurrentTargetType);
 		}
 		else
-			symbol = context.Resolve(PanicName);
+			symbol = context.ResolvePanic();
 		
 		var functions = GetFunctions(symbol);
 		if (symbol is not null && functions.Length == 0)
@@ -157,7 +158,7 @@ public sealed partial class Resolver
 	
 	private void RecordPanicTarget(FileSymbol file, FileNode node)
 	{
-		var symbol = CurrentResolutionContext.Resolve(PanicName);
+		var symbol = CurrentResolutionContext.ResolvePanic();
 		var functions = GetFunctions(symbol);
 		if (symbol is not null && functions.Length == 0)
 		{
@@ -188,9 +189,10 @@ public sealed partial class Resolver
 		bool ImportsPanic(ImportExpression import) => import.Import is FullImport &&
 		                                              context.ResolveMembers(_signatures.Modules.Root,
 			                                              import.ModuleName.Parts, 0) is ModulePathSymbol module &&
-		                                              module.Members.GetValueOrDefault(PanicName)
-			                                              ?.Any(context.IsVisible) ==
-		                                              true;
+		                                              module.Members.Values
+			                                              .SelectMany(static symbols => symbols)
+			                                              .Any(symbol => ResolutionContext.IsPanic(symbol) &&
+			                                                             context.IsVisible(symbol));
 		
 		var imports = ProjectImports.Where(ImportsPanic)
 			.Where(_ambiguousPanicImports.Add)

@@ -438,7 +438,7 @@ public sealed partial class Resolver
 	
 	private FieldSymbol? ResolveField(PatternNode element, TypeSymbol type)
 	{
-		if (GetFieldName(element) is not { Text: not "_" } name)
+		if (GetFieldName(element) is not { IsDiscard: false } name)
 		{
 			Diagnostics.Add(new(DiagnosticSeverity.Error, element.SourceLocation, "Expected a field name"));
 			return null;
@@ -495,7 +495,7 @@ public sealed partial class Resolver
 		if (trailing?.CaseName is { } named)
 			RejectBuiltInName(named);
 		
-		var binding = trailing?.CaseName is { Text: not "_" } token
+		var binding = trailing?.CaseName is { IsDiscard: false } token
 			? trailing.Mode?.Type == TokenType.OpAt
 				? new LocalVariableSymbol(token, _typePool.GetPointerType(type, !isMut), false)
 				{
@@ -527,7 +527,7 @@ public sealed partial class Resolver
 	
 	private LocalVariableSymbol? CreateBinding(Token token, Token? mode, TypeSymbol type, bool isMut, bool ownsValue)
 	{
-		if (token.Text == "_")
+		if (token.IsDiscard)
 		{
 			if (mode is { } discarded)
 				Diagnostics.Add(DiagnosticFix.Redundant(discarded.SourceLocation));

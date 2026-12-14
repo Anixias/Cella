@@ -219,7 +219,7 @@ public sealed class NamingChecker(IReadOnlyDictionary<NamingCategory, NamingPatt
 	
 	private void CheckName(Token name, NamingCategory category)
 	{
-		if (name.Type != TokenType.Identifier || name.Text == "_" || !rules.TryGetValue(category, out var pattern) ||
+		if (name.Type != TokenType.Identifier || name.IsDiscard || !rules.TryGetValue(category, out var pattern) ||
 		    pattern.Matches(name.Text))
 			return;
 		

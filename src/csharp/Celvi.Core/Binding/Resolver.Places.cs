@@ -14,21 +14,23 @@ public sealed partial class Resolver
 		.Select(static result => result is PointerType pointer ? pointer.BaseType : result)
 		.FirstOrDefault();
 	
-	private IEnumerable<MethodSymbol> FindDereferences(TypeSymbol type) => FindPlaceOperators(type, "*");
+	private IEnumerable<MethodSymbol> FindDereferences(TypeSymbol type) => FindPlaceOperators(type, TokenType.OpStar);
 	
-	private IEnumerable<MethodSymbol> FindPlaceOperators(TypeSymbol type, string name) => GetMethods(type, name)
+	private IEnumerable<MethodSymbol> FindPlaceOperators(TypeSymbol type, TokenType op) => GetOperators(type, op)
 		.Where(method => method.HasReceiver && CanAccess(type, method.Function));
 	
-	private MethodSymbol? FindDereference(TypeSymbol type, ParameterMode mode) => FindPlaceOperator(type, "*", mode);
+	private MethodSymbol? FindDereference(TypeSymbol type, ParameterMode mode) =>
+		FindPlaceOperator(type, TokenType.OpStar, mode);
 	
-	private MethodSymbol? FindIndexer(TypeSymbol type, ParameterMode mode) => FindPlaceOperator(type, "[]", mode);
+	private MethodSymbol? FindIndexer(TypeSymbol type, ParameterMode mode) =>
+		FindPlaceOperator(type, TokenType.OpOpenBracket, mode);
 	
-	private MethodSymbol? FindPlaceOperator(TypeSymbol type, string name, ParameterMode mode) =>
-		FindPlaceOperators(type, name).FirstOrDefault(method => TakesReceiver(method, type, mode));
+	private MethodSymbol? FindPlaceOperator(TypeSymbol type, TokenType op, ParameterMode mode) =>
+		FindPlaceOperators(type, op).FirstOrDefault(method => TakesReceiver(method, type, mode));
 	
 	private bool IsAmbiguousOperator(TypeSymbol type, MethodSymbol method) =>
-		FindPlaceOperators(type, method.Name).Count(other => TakesReceiver(other, type, ReceiverMode(method, type))) >
-		1;
+		method.Function.Operator is { } op &&
+		FindPlaceOperators(type, op).Count(other => TakesReceiver(other, type, ReceiverMode(method, type))) > 1;
 	
 	private ParameterMode ReceiverMode(MethodSymbol method, TypeSymbol type) =>
 		GetFunctionInfo(method, type).Signature.GetMode(0);
@@ -88,7 +90,7 @@ public sealed partial class Resolver
 	
 	private PlaceOperator? FindReader(ResolvedFunctionCallExpressionNode call) =>
 		call is { PlaceOperator: { } op, Arguments: [var receiver, ..] } &&
-		FindPlaceOperator(receiver.Type, op.GetName(), ParameterMode.Value)?.Function == call.Function.Symbol
+		FindPlaceOperator(receiver.Type, op.GetOperator(), ParameterMode.Value)?.Function == call.Function.Symbol
 			? op
 			: null;
 	
@@ -97,7 +99,7 @@ public sealed partial class Resolver
 	{
 		var name = op.GetName();
 		var receiver = call.Arguments[0];
-		if (FindPlaceOperator(receiver.Type, name, ParameterMode.Mut) is { } writer)
+		if (FindPlaceOperator(receiver.Type, op.GetOperator(), ParameterMode.Mut) is { } writer)
 		{
 			if (IsAmbiguousOperator(receiver.Type, writer))
 				return Retain(call, Error(call.Syntax, DescribeAmbiguousOperator(name, receiver.Type), place.Type));
@@ -108,7 +110,7 @@ public sealed partial class Resolver
 				[CreateReceiver(receiver, info, op), ..call.Arguments.Skip(1)], call.Syntax) { PlaceOperator = op });
 		}
 		
-		var hidden = GetMethods(receiver.Type, name)
+		var hidden = GetOperators(receiver.Type, op.GetOperator())
 			.Where(method => method.HasReceiver && TakesReceiver(method, receiver.Type, ParameterMode.Mut))
 			.ToList();
 		
@@ -135,8 +137,9 @@ public sealed partial class Resolver
 			PointerType { BaseType: var baseType } pointer when baseType != NativeSymbols.Void &&
 			                                                    baseType is not DynType =>
 				ResolvePointerIndexing(node, target, pointer),
-			var type when GetMethods(type, "[]").Where(static method => method.HasReceiver).ToList() is
-				{ Count: > 0 } declared => ResolveDeclaredIndexing(node, target, declared),
+			var type when GetOperators(type, TokenType.OpOpenBracket)
+				.Where(static method => method.HasReceiver)
+				.ToList() is { Count: > 0 } declared => ResolveDeclaredIndexing(node, target, declared),
 			_ => RejectIndexing(node, target,
 				Error(node, $"Cannot index into type '{target.Type.Name}'", CurrentTargetType, target.Syntax))
 		};

@@ -406,9 +406,8 @@ public sealed partial class Resolver
 	
 	private IEnumerable<FunctionInfo> FindWritableViews(TypeSymbol type, TypeSymbol target) =>
 		target is NamedTypeSymbol or PointerType
-			? GetMethods(type, "as")
-				.Where(method => method.Function is { IsConversion: true, Kind: FunctionKind.Method } &&
-				                 CanAccess(type, method.Function))
+			? GetOperators(type, TokenType.KeywordAs)
+				.Where(method => method.Function.Kind == FunctionKind.Method && CanAccess(type, method.Function))
 				.Select(method => GetFunctionInfo(method, type))
 				.Where(info => info.Signature.ParameterTypes.Length == 1 &&
 				               info.Signature.GetMode(0) == ParameterMode.Mut && info.Signature.ReturnType == target)

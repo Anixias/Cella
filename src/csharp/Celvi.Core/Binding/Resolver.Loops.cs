@@ -64,7 +64,7 @@ public sealed partial class Resolver
 	{
 		var name = node.Name;
 		RejectBuiltInName(name);
-		if (name.Text == "_")
+		if (name.IsDiscard)
 		{
 			Diagnostics.Add(new(DiagnosticSeverity.Error, name.SourceLocation, "Cannot use '_' as the index"));
 			return null;
@@ -124,8 +124,8 @@ public sealed partial class Resolver
 		var bindsPointer = node.BindingMode is not null;
 		if (source.Type is PointerType { BaseType: var pointee } pointer && pointee != NativeSymbols.Void)
 		{
-			if (pointee is not ArrayType && FindLoopOperators(pointee, "in").Count == 0 &&
-			    FindLoopOperators(pointee, "for").Count > 0)
+			if (pointee is not ArrayType && FindLoopOperators(pointee, TokenType.KeywordIn).Count == 0 &&
+			    FindLoopOperators(pointee, TokenType.KeywordFor).Count > 0)
 				return ResolveCursor(node, new LocalVariableSymbol(HiddenName(node.Binding, "cursor"), pointer, false)
 				{
 					IsSynthesized = true,
@@ -140,11 +140,11 @@ public sealed partial class Resolver
 		if (type is ArrayType array)
 			return ResolveArrayIteration(node, source, array, bindsPointer);
 		
-		var collection = FindLoopOperators(type, "in");
+		var collection = FindLoopOperators(type, TokenType.KeywordIn);
 		if (collection.Count > 0)
 			return ResolveCollection(node, source, collection, bindsPointer);
 		
-		if (FindLoopOperators(type, "for") is not [_, ..])
+		if (FindLoopOperators(type, TokenType.KeywordFor) is not [_, ..])
 			return RejectIteration(node, $"Cannot iterate over '{type.Name}'", node.Source.SourceLocation);
 		
 		return TypePool.FindValueDyn(type) is { } dyn
@@ -194,7 +194,7 @@ public sealed partial class Resolver
 		bool bindsPointer)
 	{
 		var elementType = array.ElementType;
-		if (!bindsPointer && node.Binding.Text != "_" && !_typePool.IsCopy(elementType) &&
+		if (!bindsPointer && !node.Binding.IsDiscard && !_typePool.IsCopy(elementType) &&
 		    (!IsStored(source) || IsOwnedOutright(source)))
 			return ResolveOwnedArrayIteration(node, source, array);
 		
@@ -229,7 +229,7 @@ public sealed partial class Resolver
 			? ConvertLength(new ResolvedValueParameterExpressionNode(length, syntax))
 			: MaterializeLiteral(syntax, NativeSymbols.UIntSize, array.Length);
 		
-		if (!bindsPointer && node.Binding.Text != "_" && !_typePool.IsCopy(elementType))
+		if (!bindsPointer && !node.Binding.IsDiscard && !_typePool.IsCopy(elementType))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Binding.SourceLocation,
 				$"Cannot copy '{elementType.Name}'"));
 		
@@ -346,7 +346,7 @@ public sealed partial class Resolver
 	{
 		var syntax = node.Source;
 		var type = cursor.Type is PointerType { BaseType: var target } && cursor.IsAlias ? target : cursor.Type;
-		var steps = FindLoopOperators(type, "for");
+		var steps = FindLoopOperators(type, TokenType.KeywordFor);
 		if (steps.FirstOrDefault(method => CanAccess(type, method.Function)) is not { } step)
 			return steps.Count > 0
 				? RejectIteration(node, ReportHiddenMember(syntax.SourceLocation, "for",
@@ -357,7 +357,7 @@ public sealed partial class Resolver
 			return RejectIteration(node, DescribeAmbiguousOperator("for", type), syntax.SourceLocation);
 		
 		var stepCall = CallOperator(ReadCursor(), step, syntax);
-		if (node.Binding.Text == "_")
+		if (node.Binding.IsDiscard)
 			return new(null, (body, label, position) =>
 				new ResolvedCursorForStatementNode(new(cursor, cursorValue), stepCall, null, body, label, node)
 					{ Index = position });
@@ -370,7 +370,7 @@ public sealed partial class Resolver
 		if (dereference is null)
 		{
 			var location = node.Binding.SourceLocation;
-			var hidden = FindLoopOperators(type, "*");
+			var hidden = FindLoopOperators(type, TokenType.OpStar);
 			return hidden.Count > 0
 				? RejectIteration(node, ReportHiddenMember(location, "*", hidden.Select(static m => m.Function)))
 				: RejectIteration(node, $"'{type.Name}' has no '*' operator", location);
@@ -399,8 +399,8 @@ public sealed partial class Resolver
 			: new ResolvedVarExpressionNode(cursor, cursor.Type, syntax);
 	}
 	
-	private List<MethodSymbol> FindLoopOperators(TypeSymbol type, string name) =>
-		[..GetMethods(type, name).Where(static method => method.HasReceiver)];
+	private List<MethodSymbol> FindLoopOperators(TypeSymbol type, TokenType op) =>
+		[..GetOperators(type, op).Where(static method => method.HasReceiver)];
 	
 	private ForHeader RejectIteration(ForStatementNode node, string message, SourceLocation location) =>
 		RejectIteration(node, new Diagnostic(DiagnosticSeverity.Error, location, message));
@@ -423,7 +423,7 @@ public sealed partial class Resolver
 		});
 	
 	private LocalVariableSymbol? CreateLoopBinding(Token token, TypeSymbol type, bool isPointer, bool isWritable) =>
-		token.Text == "_"
+		token.IsDiscard
 			? null
 			: new(token, isPointer ? _typePool.GetPointerType(type, !isWritable) : type, false)
 			{

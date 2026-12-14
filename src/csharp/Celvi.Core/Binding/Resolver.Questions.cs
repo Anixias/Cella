@@ -8,8 +8,6 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class Resolver
 {
-	private const string QuestionName = "?";
-	
 	private readonly Dictionary<FunctionSymbol, bool> _questionBodies = [];
 	private readonly Dictionary<FunctionSymbol, IResolvedExpressionNode> _questionDeclarations = [];
 	private readonly Dictionary<FunctionSymbol, IResolvedStatementNode> _questionStatements = [];
@@ -25,12 +23,12 @@ public sealed partial class Resolver
 			return operand;
 		
 		operand = AsPlace(operand);
-		var declared = GetMethods(operand.Type, QuestionName).Where(static method => method.HasReceiver).ToList();
+		var declared = GetOperators(operand.Type, node.Op.Type).Where(static method => method.HasReceiver).ToList();
 		if (declared.Count == 0)
 			return Error(node, $"Cannot use '?' on '{operand.Type.Name}'", CurrentTargetType);
 		
 		if (declared.FirstOrDefault(method => CanAccess(operand.Type, method.Function)) is not { } method)
-			return Error(node, ReportHiddenMember(node.Op.SourceLocation, QuestionName,
+			return Error(node, ReportHiddenMember(node.Op.SourceLocation, node.Op.Text,
 				declared.Select(static method => method.Function)), CurrentTargetType);
 		
 		var info = GetFunctionInfo(method, operand.Type);

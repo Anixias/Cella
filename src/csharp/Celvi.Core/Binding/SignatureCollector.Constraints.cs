@@ -450,7 +450,11 @@ public sealed partial class SignatureCollector
 		ResolutionContext context)
 	{
 		var types = new List<TypeSymbol> { _typePool.GetPointerType(parameter) };
-		var parameters = new List<ParameterSymbol> { new("self", node.SourceLocation) { Mode = ParameterMode.Mut } };
+		var parameters = new List<ParameterSymbol>
+		{
+			new("self", node.SourceLocation) { Mode = ParameterMode.Mut, IsReceiver = true }
+		};
+		
 		for (var i = 0; i < node.Types.Length; i++)
 		{
 			var typeNode = node.Types[i];

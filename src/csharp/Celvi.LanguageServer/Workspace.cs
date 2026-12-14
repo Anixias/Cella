@@ -267,7 +267,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify)
 				.OfType<ResolvedFunctionNode>()
 				.Where(static node => node.Syntax is FunctionNode)
 				.Select(static node => (Function: node.FunctionInfo, Name: ((FunctionNode)node.Syntax).Identifier,
-					IsMain: node.FunctionInfo.Symbol.Name == "main" &&
+					IsMain: node.FunctionInfo.Symbol.Name == SignatureCollector.MainName &&
 					        SignatureCollector.CanRunAsMain(node.FunctionInfo)))
 				.Where(static runnable => runnable.IsMain || SignatureCollector.CanRunAsEntry(runnable.Function))
 				.Select(static runnable => (runnable.Function, runnable.Name.SourceLocation, runnable.IsMain))

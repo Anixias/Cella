@@ -627,7 +627,9 @@ public sealed partial class SignatureCollector
 				Fixes = fix is null ? [] : [fix]
 			});
 		
-		MatchConstructors(conformance, trait, traitMap, self, missing.Any(static entry => entry.Name == "new"));
+		MatchConstructors(conformance, trait, traitMap, self,
+			missing.Any(static entry => entry.Requirement.Operator == TokenType.KeywordNew));
+		
 		return fix is null ? null : new(conformance, self, missingRequirements, missingConstants, fix);
 	}
 	
@@ -703,7 +705,7 @@ public sealed partial class SignatureCollector
 			.SelectMany(FlattenTypeParameters)
 			.Select(static parameter => parameter.Identifier.Text)
 			.Concat(trait.TypeParameters.Select(static parameter => parameter.Name))
-			.Append("Self")
+			.Append(NativeSymbols.SelfName)
 			.ToHashSet();
 		
 		var visible = context.GetAllSymbols().Select(static symbol => symbol.Name).ToHashSet();
@@ -944,10 +946,10 @@ public sealed partial class SignatureCollector
 	
 	private static IEnumerable<SourceLocation> FindSelfTypes(ITypeNode type) => type switch
 	{
-		IdentifierTypeNode { Token.Text: "Self" } self => [self.SourceLocation],
+		IdentifierTypeNode { Token.Text: NativeSymbols.SelfName } self => [self.SourceLocation],
 		GenericTypeNode generic => generic.Arguments.SelectMany(static argument => argument switch
 		{
-			IdentifierArgumentNode { Identifier.Text: "Self" } self => [self.SourceLocation],
+			IdentifierArgumentNode { Identifier.Text: NativeSymbols.SelfName } self => [self.SourceLocation],
 			TypeArgumentNode typeArgument => FindSelfTypes(typeArgument.Type),
 			_ => []
 		}),
@@ -968,7 +970,7 @@ public sealed partial class SignatureCollector
 		if (requirement.Property is null || !HasProperty(conformance, name))
 			return $"'{described}' needs '{trait}.{name}'";
 		
-		var accessor = GetAccessorKind(requirement) == "get" ? "getter" : "setter";
+		var accessor = requirement.Operator == TokenType.KeywordGet ? "getter" : "setter";
 		return $"'{described}' needs a {accessor} for '{trait}.{name}'";
 	}
 	
@@ -1096,8 +1098,6 @@ public sealed partial class SignatureCollector
 			.Select(accessor => (property.Name, accessor.Function)))
 	];
 	
-	private static string GetAccessorKind(FunctionSymbol accessor) => ((FunctionNode)accessor.Syntax).Identifier.Text;
-	
 	private IEnumerable<(FunctionSymbol Function, FunctionSignature Signature)> FindCandidates(Conformance conformance,
 		TypeSymbol self, string name, FunctionSymbol requirement)
 	{
@@ -1106,12 +1106,11 @@ public sealed partial class SignatureCollector
 		IEnumerable<FunctionSymbol> typeMembers = [];
 		if (requirement.Property is { } property)
 		{
-			var kind = GetAccessorKind(requirement);
 			if (impl?.Properties.FirstOrDefault(p => p.Name == property.Name) is { } blockProperty)
-				blockMembers = FindAccessor(blockProperty, kind);
+				blockMembers = FindAccessor(blockProperty, requirement);
 			
 			if (conformance.Target.GetProperty(property.Name) is { } typeProperty)
-				typeMembers = FindAccessor(typeProperty, kind);
+				typeMembers = FindAccessor(typeProperty, requirement);
 		}
 		else
 		{
@@ -1136,11 +1135,11 @@ public sealed partial class SignatureCollector
 		}
 	}
 	
-	private static IEnumerable<FunctionSymbol> FindAccessor(PropertySymbol property, string kind) =>
+	private static IEnumerable<FunctionSymbol> FindAccessor(PropertySymbol property, FunctionSymbol requirement) =>
 		new[] { property.Getter, property.Setter }
 			.OfType<FunctionAccessor>()
 			.Select(static accessor => accessor.Function)
-			.Where(function => GetAccessorKind(function) == kind);
+			.Where(function => function.Operator == requirement.Operator);
 	
 	private bool IsModeOverloaded(string name, FunctionSymbol requirement, FunctionSignature signature) =>
 		requirement.Trait is { } trait && trait.Functions
