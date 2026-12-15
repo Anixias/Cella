@@ -1,0 +1,17 @@
+Error at function_null_cases.ce:5:19
+4 │ 
+5 │ Maybe: enum match fun[i32 -> i32]
+                      ╘═════════════╛ Cannot declare 'enum match fun[i32 -> i32]'
+
+Error at function_null_cases.ce:13:16
+12 │ {
+13 │     val f = empty[fun[i32 -> i32]]()
+                       ╘═════════════╛ 'empty' requires 'T: null'
+                                     | 'fun[i32 -> i32]' has no null
+
+Error at function_null_cases.ce:14:27
+13 │ val f = empty[fun[i32 -> i32]]()
+14 │ val g: fun[i32 -> i32] = null
+                              ╘══╛ Cannot convert type 'null' to 'fun[i32 -> i32]'
+
+[compilation failed]

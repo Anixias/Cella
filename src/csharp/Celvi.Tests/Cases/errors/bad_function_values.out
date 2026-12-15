@@ -60,11 +60,6 @@ Error at bad_function_values.ce:38:30
 38 │ var none: fun[i32 -> i32] = null
                                  ╘══╛ Cannot convert type 'null' to 'fun[i32 -> i32]'
 
-Error at bad_function_values.ce:39:37
-38 │ var none: fun[i32 -> i32] = null
-39 │ var missing: ext fun[i32 -> i32] = null
-                                        ╘══╛ Cannot convert type 'null' to 'ext fun[i32 -> i32]'
-
 Error at bad_function_values.ce:40:12
 39 │ var missing: ext fun[i32 -> i32] = null
 40 │ var raw = ptr(helper)

@@ -1,0 +1,31 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+empty[T: null]: fun -> T => null
+isEmpty[T: null]: fun(value: T) -> bool => value == null
+
+twice: ext fun(x: i32) -> i32 => x * 2
+
+Handlers: rec
+{
+	onValue: ext fun[i32 -> i32]
+	count: i32
+}
+
+main: fun -> i32
+{
+	val f = empty[ext fun[i32 -> i32]]()
+	var g: ext fun[i32 -> i32]
+	val h: ext fun[i32 -> i32] = twice
+	val handlers = Handlers()
+	printf("%d %d %d %d %d %d\n", i32(f == null), i32(isEmpty(g)), i32(h != null), i32(h == g), h(4),
+		i32(handlers.onValue == null))
+	
+	g = h
+	printf("%d\n", i32(g == h))
+	ret 0
+}

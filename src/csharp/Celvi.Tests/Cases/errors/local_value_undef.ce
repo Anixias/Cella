@@ -1,0 +1,9 @@
+mod test
+
+main: fun -> i32
+{
+	val a: i32 = undef
+	val b = undef
+	a = 4
+	ret a
+}

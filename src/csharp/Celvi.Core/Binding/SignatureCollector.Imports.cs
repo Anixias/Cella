@@ -74,6 +74,20 @@ public sealed partial class SignatureCollector
 				Add(import, module, Diagnostics.Add, false);
 		}
 		
+		if (Modules.Find(context.File.Module.ModuleName.Text) is { } ownPath)
+		{
+			var shared = ownPath.Members.Values.Concat(ownPath.PrivateMembers.Values)
+				.SelectMany(static symbols => symbols)
+				.Where(symbol => Modules.FindAssembly(symbol) != Modules.AssemblyName)
+				.ToList();
+			
+			var visible = shared.Where(context.IsVisible).ToList();
+			imports.AddRange(visible);
+			wildcardImported.UnionWith(visible);
+			hidden.AddRange(shared.Where(symbol => !context.IsVisible(symbol)));
+			activated.AddRange(Modules.GetModules(ownPath));
+		}
+		
 		foreach (var name in explicitImports
 			         .Where(entry => prelude.Contains(entry.Symbol) ||
 			                         !projectNames.Contains(entry.Name) && (projectImported.Contains(entry.Symbol) ||

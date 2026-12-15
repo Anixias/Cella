@@ -1,0 +1,11 @@
+Error at local_value_undef.ce:5:15
+4 │ {
+5 │     val a: i32 = undef
+                     ╘═══╛ Cannot use 'undef' on local values
+
+Error at local_value_undef.ce:6:10
+5 │ val a: i32 = undef
+6 │ val b = undef
+            ╘═══╛ Cannot use 'undef' on local values
+
+[compilation failed]

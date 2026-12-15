@@ -33,7 +33,7 @@ main: fun -> i32
 	val b = close("x", Access.read, true)
 	val c = seek("x")
 	val e = errno
-	val g: Grid[2] = undef
-	val h: Holder[i32] = undef
+	val g: Grid[2]
+	val h: Holder[i32]
 	ret 0
 }

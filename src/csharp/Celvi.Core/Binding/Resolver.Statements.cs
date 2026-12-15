@@ -205,9 +205,10 @@ public sealed partial class Resolver
 			: settledTypes?.GetValueOrDefault(node) ?? default;
 		
 		var type = expectation.IsHint ? null : expectation.Type;
+		var rejectsUndef = RejectUndefValue(node);
 		OpenLocal? open = null;
 		IResolvedExpressionNode? initializer;
-		if (node.ExpressionNode is not { } initializerNode)
+		if (node.ExpressionNode is not { } initializerNode || rejectsUndef)
 			initializer = null;
 		else if (type is not null)
 			initializer = VisitNode(initializerNode, type);
@@ -226,7 +227,7 @@ public sealed partial class Resolver
 			initializer = MaterializeAsDefault(value);
 		}
 		
-		if (type is null && initializer is null)
+		if (type is null && initializer is null && !rejectsUndef)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Identifier.SourceLocation,
 				$"Cannot infer the type of '{node.Identifier.Text}'"));
 		
@@ -279,6 +280,15 @@ public sealed partial class Resolver
 			survey!.Bind(symbol, address);
 		
 		return new ResolvedVarStatementNode(symbol, initializer, node);
+	}
+	
+	private bool RejectUndefValue(VarStatementNode node)
+	{
+		if (node is not { IsMutable: false, IsConstant: false, ExpressionNode: UndefExpressionNode undef })
+			return false;
+		
+		Diagnostics.Add(new(DiagnosticSeverity.Error, undef.SourceLocation, "Cannot use 'undef' on local values"));
+		return true;
 	}
 	
 	private void ReportConstant(Token name, SourceLocation typeLocation, TypeSymbol type,

@@ -9,7 +9,7 @@ Wrap[T]: rec { value: T }
 
 main: fun -> i32
 {
-	val w: Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[i32]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]] = undef
+	val w: Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[Wrap[i32]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 	printf("%zu\n", sizeOf(w))
 	ret 0
 }

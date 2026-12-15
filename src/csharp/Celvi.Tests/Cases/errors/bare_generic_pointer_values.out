@@ -10,7 +10,7 @@ Error at bare_generic_pointer_values.ce:12:14
 
 Error at bare_generic_pointer_values.ce:13:17
 12 │ val q = ptr[Box](@x)
-13 │ val r: Box[ptr[Box]] = undef
+13 │ val r: Box[ptr[Box]]
                     ╘═╛ 'Box' takes one generic argument
 
 [compilation failed]

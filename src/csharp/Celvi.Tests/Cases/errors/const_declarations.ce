@@ -15,7 +15,7 @@ main: fun -> i32
 	const m = n + 1
 	const later: i32
 	const handle = Buffer(1)
-	val cells: array[i32, Stored] = undef
-	val more: array[i32, n] = undef
+	val cells: array[i32, Stored]
+	val more: array[i32, n]
 	ret 0
 }

@@ -2,7 +2,7 @@ mod test
 
 main: fun -> i32
 {
-	val f: ext fun[-> fun[-> i32]] = undef
+	val f: ext fun[-> fun[-> i32]]
 	var g: ext fun[ptr[fun[-> i32]] -> i32] = undef
 	ret 0
 }

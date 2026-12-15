@@ -73,11 +73,6 @@ Hint at missing_defaults.ce:77:1
 77 │ native: fun -> i32
      ╘════╛ 'native' is never used
 
-Error at missing_defaults.ce:80:6
-79 │ var f: ext fun[i32 -> i32]
-80 │ ret f(-6)
-         ^ Cannot use uninitialized values
-
 Hint at missing_defaults.ce:100:1
  99 │ 
 100 │ wholeHandler: fun -> i32

@@ -29,7 +29,7 @@ Node: rec
 Handler: rec
 {
 	id: i32
-	callback: Nullable[fun[i32 -> i32]]
+	callback: Nullable[ext fun[i32 -> i32]]
 }
 
 Cell[T: null]: rec
@@ -106,8 +106,8 @@ main: fun -> i32
 	printf("%d %d\n", call, i32(sizeOf(Handler)))
 
 	var m = 6
-	val doubled: fun[i32 -> i32] = twice
-	val empty: Nullable[fun[i32 -> i32]] = none
+	val doubled: ext fun[i32 -> i32] = twice
+	val empty: Nullable[ext fun[i32 -> i32]] = none
 	val cell = Cell[cstr]()
 	val text = Cell[cstr](some("text"))
 	printf("%d %d %d %d\n", *wrap(@m).or(@node.value), wrap(doubled).or(triple)(4), empty.or(triple)(4),

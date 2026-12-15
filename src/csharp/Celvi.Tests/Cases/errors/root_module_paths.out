@@ -10,7 +10,7 @@ Hint at root_module_paths.ce:5:1
 
 Error at root_module_paths.ce:11:13
 10 │ {
-11 │     val x: mod.nowhere.Thing = undef
+11 │     val x: mod.nowhere.Thing
                     ╘═════╛ Module 'nowhere' not found
 
 [compilation failed]

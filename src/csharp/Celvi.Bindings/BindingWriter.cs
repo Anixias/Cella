@@ -4,9 +4,6 @@ namespace Celvi.Bindings;
 
 internal static class BindingWriter
 {
-	private const string Callback =
-		$"{CallbackType.Wrapper}[T: null]: pub enum match T\n{{\n\tnone = null\n\tsome(value) = else\n}}\n";
-	
 	public static string Write(LibraryConfig config, IReadOnlyList<LibraryBindings> bindings)
 	{
 		var types = Merge("\n", static entry => entry.Declarations.Select(WriteType).OfType<string>());
@@ -19,7 +16,7 @@ internal static class BindingWriter
 		
 		string[] sections =
 		[
-			$"mod {config.Module}\n", types, Callback, WriteImports(config.Library, imports),
+			$"mod {config.Module}\n", types, WriteImports(config.Library, imports),
 			WriteImports(config.Wrappers, wrappers), constants
 		];
 		

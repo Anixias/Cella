@@ -52,7 +52,7 @@ Tail: pub rec
 
 Listener: pub rec
 {
-	visit: Callback[ext fun[ptr, imm[Shape] -> bool]]
+	visit: ext fun[ptr, imm[Shape] -> bool]
 	data: ptr
 }
 
@@ -468,12 +468,6 @@ when linux
 	}
 }
 
-Callback[T: null]: pub enum match T
-{
-	none = null
-	some(value) = else
-}
-
 pub ext("shapes")
 {
 	createCanvas: ext("SHP_CreateCanvas") fun(title: cstr, capacity: usize) -> ptr[Canvas]
@@ -481,7 +475,7 @@ pub ext("shapes")
 	getTitle: ext("SHP_GetTitle") fun(canvas: imm[Canvas]) -> cstr
 	addShape: ext("SHP_AddShape") fun(canvas: ptr[Canvas], shape: imm[Shape]) -> bool
 	visit: ext("SHP_Visit") fun(canvas: imm[Canvas], listener: Listener) -> i32
-	visitWith: ext("SHP_VisitWith") fun(canvas: imm[Canvas], visitor: Callback[ext fun[ptr, imm[Shape] -> bool]], data: ptr) -> i32
+	visitWith: ext("SHP_VisitWith") fun(canvas: imm[Canvas], visitor: ext fun[ptr, imm[Shape] -> bool], data: ptr) -> i32
 	getCenter: ext("SHP_GetCenter") fun(shape: Shape) -> Point
 	sumPoints: ext("SHP_SumPoints") fun(points: imm[Point], count: i32) -> f32
 	sum: ext("SHP_Sum") fun(count: i32, ...) -> i64
@@ -492,7 +486,7 @@ pub ext("shapes")
 	readPacked: ext("SHP_ReadPacked") fun(packed: imm[Packed]) -> i32
 	readMixed: ext("SHP_ReadMixed") fun(mixed: imm[Mixed]) -> i32
 	sumList: ext("SHP_SumList") fun(count: i32, values: ptr) -> i64
-	log: ext("SHP_Log") fun(logger: Callback[ext fun[ptr, i32, ptr]], data: ptr, count: i32, ...)
+	log: ext("SHP_Log") fun(logger: ext fun[ptr, i32, ptr], data: ptr, count: i32, ...)
 	counter: ext("SHP_counter") var i32
 	ratios: ext("SHP_ratios") val array[f64, 2]
 

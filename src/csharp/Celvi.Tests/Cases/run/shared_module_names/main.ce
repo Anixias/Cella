@@ -1,0 +1,9 @@
+mod test
+
+use shapes.report
+
+main: fun -> i32
+{
+	report()
+	ret 0
+}

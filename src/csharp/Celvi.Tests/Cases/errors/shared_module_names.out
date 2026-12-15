@@ -1,0 +1,11 @@
+Hint at main.ce:3:12
+2 │ 
+3 │ use shapes.area
+               ╘══╛ Redundant import
+
+Error at main.ce:5:31
+4 │ 
+5 │ main: fun -> i32 => area(2) + hidden()
+                                  ╘══════╛ 'hidden' is private to its project
+
+[compilation failed]

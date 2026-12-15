@@ -95,6 +95,7 @@ public sealed partial class TypePool
 		{
 			ConversionTable.Add(new FreeConversion(functionType, NativeSymbols.VoidPtr, ConversionKind.Explicit));
 			ConversionTable.Add(new FreeConversion(NativeSymbols.VoidPtr, functionType, ConversionKind.Explicit));
+			OperatorRegistry.CreateEqualityComparisons(functionType);
 		}
 		
 		return functionType;

@@ -412,7 +412,7 @@ public sealed partial class TypePool
 			},
 			ArrayType => Combine(false, GetParts(type)),
 			ClosureType => Combine(false, GetParts(type)) with { HasDefault = false },
-			FunctionType or FStrType => TypeFacts.Plain with { HasDefault = false },
+			FunctionType or FStrType => TypeFacts.Plain with { HasDefault = TakesNullLiteral(type) },
 			TypeParameterSymbol parameter => new(!parameter.IsCopy, parameter.IsCopy, parameter.HasDefault),
 			DynType => new(true, false, false),
 			_ => TypeFacts.Plain

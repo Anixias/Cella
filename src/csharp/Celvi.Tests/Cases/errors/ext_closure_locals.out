@@ -1,6 +1,6 @@
 Error at ext_closure_locals.ce:5:20
 4 │ {
-5 │     val f: ext fun[-> fun[-> i32]] = undef
+5 │     val f: ext fun[-> fun[-> i32]]
                           ╘═════════╛ Cannot use 'fun[-> i32]' in 'ext' signatures
 
 [compilation failed]

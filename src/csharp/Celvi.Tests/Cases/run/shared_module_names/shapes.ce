@@ -1,0 +1,14 @@
+mod shapes
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+scale: fun(s: i32) -> i32 => s * 10
+
+report: fun
+{
+	val size = Size(4)
+	printf("%d %d %d %d\n", area(3), scale(3), shapes.scale(3), size.value.doubled())
+}

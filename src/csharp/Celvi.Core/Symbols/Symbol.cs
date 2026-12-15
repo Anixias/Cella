@@ -374,7 +374,7 @@ public sealed class UntypedNullType() : UntypedType("null")
 	public override int MaterializationCost(TypeSymbol target, MaterializationMode mode) => mode switch
 	{
 		MaterializationMode.Overload =>
-			TypePool.TakesNullLiteral(target) || target is TypeParameterSymbol { HasNull: true } ? 0 : int.MaxValue,
+			TypePool.HasNull(target) ? 0 : int.MaxValue,
 		_ => target == NativeSymbols.VoidPtr ? 0 : int.MaxValue
 	};
 }

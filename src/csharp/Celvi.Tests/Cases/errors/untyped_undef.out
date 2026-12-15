@@ -1,6 +1,6 @@
 Error at untyped_undef.ce:12:6
 11 │ {
-12 │     val unsettled = undef
+12 │     var unsettled = undef
              ╘═══════╛ Cannot infer the type of 'unsettled'
 
 Error at untyped_undef.ce:15:16

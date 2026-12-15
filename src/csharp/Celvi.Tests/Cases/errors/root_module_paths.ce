@@ -8,7 +8,7 @@ answer: fun -> i32 => 1
 
 typed: fun -> i32
 {
-	val x: mod.nowhere.Thing = undef
+	val x: mod.nowhere.Thing
 	ret 0
 }
 

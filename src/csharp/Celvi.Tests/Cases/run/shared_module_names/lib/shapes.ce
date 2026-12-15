@@ -1,0 +1,12 @@
+mod shapes
+
+area: pub fun(s: i32) -> i32 => s * s
+scale: pub fun(s: i32) -> i32 => s * 100
+Size: pub rec { value: i32 }
+hidden: fun -> i32 => 9
+peek: pub fun -> i32 => hidden()
+
+i32: pub impl
+{
+	doubled: fun(self) -> i32 => self * 2
+}

@@ -26,14 +26,12 @@ internal sealed record ArrayType(BindingType Element, long Length) : BindingType
 
 internal sealed record CallbackType(IReadOnlyList<BindingType> Parameters, BindingType? Result) : BindingType
 {
-	public const string Wrapper = "Callback";
-	
 	public override string Write()
 	{
 		var parameters = string.Join(", ", Parameters.Select(static type => type.Write()));
 		var result = Result is null ? "" : $"-> {Result.Write()}";
 		var separator = parameters.Length > 0 && result.Length > 0 ? " " : "";
-		return $"{Wrapper}[ext fun[{parameters}{separator}{result}]]";
+		return $"ext fun[{parameters}{separator}{result}]";
 	}
 }
 

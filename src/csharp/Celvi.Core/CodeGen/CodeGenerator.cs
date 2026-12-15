@@ -401,13 +401,6 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 				Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"'{instance.Name}' is too large"));
 		}
 		
-		foreach (var (type, location) in _typePool.GenericNullChecks.GetValueOrDefault(function) ?? [])
-		{
-			var instance = Substitute(type);
-			if (!TypePool.TakesNullLiteral(instance) && _reportedSizes.Add((instance, location)))
-				Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"'{instance.Name}' doesn't accept 'null'"));
-		}
-		
 		return Diagnostics.ErrorCount > errorCount;
 	}
 	

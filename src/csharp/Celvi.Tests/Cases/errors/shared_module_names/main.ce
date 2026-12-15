@@ -1,0 +1,5 @@
+mod shapes
+
+use shapes.area
+
+main: fun -> i32 => area(2) + hidden()

@@ -20,12 +20,12 @@ Error at const_declarations.ce:17:8
 
 Error at const_declarations.ce:18:24
 17 │ const handle = Buffer(1)
-18 │ val cells: array[i32, Stored] = undef
+18 │ val cells: array[i32, Stored]
                            ╘════╛ 'Stored' is not a constant
 
 Error at const_declarations.ce:19:23
-18 │ val cells: array[i32, Stored] = undef
-19 │ val more: array[i32, n] = undef
+18 │ val cells: array[i32, Stored]
+19 │ val more: array[i32, n]
                           ^ 'n' is not a constant
 
 [compilation failed]

@@ -44,15 +44,10 @@ Error at raw_filling.ce:51:11
 51 │ val p = @v
               ^ Cannot use uninitialized values
 
-Hint at raw_filling.ce:57:1
-56 │ 
-57 │ shown: fun -> i32
-     ╘═══╛ 'shown' is never used
-
-Error at raw_filling.ce:60:12
-59 │ val v: i32 = undef
-60 │ ret show(@v)
-               ^ Cannot use uninitialized values
+Error at raw_filling.ce:59:15
+58 │ {
+59 │     val v: i32 = undef
+                      ╘═══╛ Cannot use 'undef' on local values
 
 Hint at raw_filling.ce:63:1
 62 │ 

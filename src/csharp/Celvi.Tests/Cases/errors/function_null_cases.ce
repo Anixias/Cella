@@ -1,0 +1,16 @@
+mod test
+
+empty[T: null]: fun -> T => null
+
+Maybe: enum match fun[i32 -> i32]
+{
+	none = null
+	some(f) = else
+}
+
+main: fun -> i32
+{
+	val f = empty[fun[i32 -> i32]]()
+	val g: fun[i32 -> i32] = null
+	ret 0
+}

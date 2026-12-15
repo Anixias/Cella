@@ -9,7 +9,7 @@ inferred: fun -> i32
 
 main: fun -> i32
 {
-	val unsettled = undef
+	var unsettled = undef
 	var conflicting = undef
 	conflicting = 7
 	conflicting = "seven"

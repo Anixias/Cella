@@ -4,6 +4,6 @@ main: fun -> i32 => shared.one() + shared.two()
 
 typed: fun -> i32
 {
-	val x: shared.Thing = undef
+	val x: shared.Thing
 	ret 0
 }

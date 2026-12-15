@@ -7,7 +7,7 @@ Error at main.ce:3:21
 
 Error at main.ce:7:9
 6 │ {
-7 │     val x: shared.Thing = undef
+7 │     val x: shared.Thing
                ╘══════════╛ 'shared.Thing' is ambiguous
 
 [compilation failed]

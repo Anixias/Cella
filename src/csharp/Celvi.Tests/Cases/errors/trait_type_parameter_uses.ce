@@ -66,7 +66,7 @@ main: fun -> i32
 	Iterator(words).next()
 	Iterator[i32](words).next()
 	Write[i64](console).write(1)
-	val x: Iterator[i32] = undef
+	val x: Iterator[i32]
 	val c = Cell[Iterator](1)
 	ret 0
 }

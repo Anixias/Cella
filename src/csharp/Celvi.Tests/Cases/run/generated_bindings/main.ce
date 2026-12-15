@@ -46,8 +46,8 @@ main: fun
 	shapes.addShape(canvas, @box)
 
 	var found: Found
-	printf("%d of %d\n", shapes.visit(canvas, shapes.Listener(some(countCircles), @found)),
-		shapes.visitWith(canvas, none, null))
+	printf("%d of %d\n", shapes.visit(canvas, shapes.Listener(countCircles, @found)),
+		shapes.visitWith(canvas, null, null))
 	printf("circles %d, sum %.1f\n", found.circles, f64(found.sum))
 
 	val center = shapes.getCenter(box)
@@ -88,7 +88,7 @@ main: fun
 	shapes.counter += 1
 	printf("globals %d, %.2f, %d\n", shapes.counter, shapes.ratios[1], shapes.steps)
 	var sum: i64 = 0
-	shapes.log(some(onLog), @sum, 3, 10, 20, 30)
+	shapes.log(onLog, @sum, 3, 10, 20, 30)
 	printf("va_list %d\n", i32(sum))
 
 	val min = shapes.Point(0.0, 0.0)

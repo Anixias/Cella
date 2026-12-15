@@ -219,6 +219,12 @@ public sealed class OperatorRegistry
 		return result;
 	}
 	
+	public void CreateEqualityComparisons(TypeSymbol type)
+	{
+		foreach (var op in _equalityBinOps)
+			Create(new NativeImpl(op, NativeSymbols.Bool, type, type) { AnchorType = type });
+	}
+	
 	public void CreatePointerComparisons(TypeSymbol pointerType)
 	{
 		foreach (var op in _comparisonBinOps)
