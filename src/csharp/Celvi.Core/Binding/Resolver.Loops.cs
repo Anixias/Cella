@@ -332,6 +332,9 @@ public sealed partial class Resolver
 			return null;
 		
 		var cursor = GetFunctionInfo(method, type).Signature.ReturnType;
+		if (FindLoopOperators(cursor, TokenType.KeywordFor) is [var step] && FindCursorItem(cursor, step) is { } item)
+			return item;
+		
 		return FindDereference(cursor, ParameterMode.Imm) is { } dereference
 			? GetFunctionInfo(dereference, cursor).Signature.ReturnType switch
 			{
@@ -355,6 +358,9 @@ public sealed partial class Resolver
 		
 		if (steps.Count(other => CanAccess(type, other.Function)) > 1)
 			return RejectIteration(node, DescribeAmbiguousOperator("for", type), syntax.SourceLocation);
+		
+		if (FindCursorItem(type, step) is { } itemType)
+			return ResolveFilledCursor(node, cursor, cursorValue, ReadCursor(), step, itemType, bindsPointer);
 		
 		var stepCall = CallOperator(ReadCursor(), step, syntax);
 		if (node.Binding.IsDiscard)
@@ -381,10 +387,7 @@ public sealed partial class Resolver
 		
 		var result = GetFunctionInfo(dereference, type).Signature.ReturnType;
 		var element = AsPlace(CallOperator(ReadCursor(), dereference, syntax, PlaceOperator.Dereference));
-		if (bindsPointer && result is not PointerType)
-			return RejectIteration(node, "Cannot take the address of unstored values", node.Binding.SourceLocation);
-		
-		if (!bindsPointer && result is PointerType && !_typePool.IsCopy(element.Type))
+		if (!bindsPointer && !_typePool.IsCopy(element.Type))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Binding.SourceLocation,
 				$"Cannot copy '{element.Type.Name}'"));
 		
@@ -398,6 +401,44 @@ public sealed partial class Resolver
 			? Dereference(cursor, syntax)
 			: new ResolvedVarExpressionNode(cursor, cursor.Type, syntax);
 	}
+	
+	private ForHeader ResolveFilledCursor(ForStatementNode node, LocalVariableSymbol cursor,
+		IResolvedExpressionNode cursorValue, IResolvedExpressionNode readCursor, MethodSymbol step, TypeSymbol itemType,
+		bool bindsPointer)
+	{
+		var syntax = node.Source;
+		var slot = new LocalVariableSymbol(HiddenName(node.Binding, "item"), itemType, true)
+		{
+			IsSynthesized = true,
+			IsFilledInPlace = true
+		};
+		
+		var slotValue = new ResolvedVarExpressionNode(slot, itemType, syntax);
+		var address = new ResolvedUnaryOpExpressionNode(slotValue,
+			new NativeImpl(TokenType.OpAt, _typePool.GetPointerType(itemType)), syntax);
+		
+		var info = GetFunctionInfo(step, readCursor.Type);
+		
+		TrackFunctionUse(info, syntax);
+		var stepCall = new ResolvedFunctionCallExpressionNode(info, [CreateReceiver(readCursor, info), address],
+			syntax);
+		
+		var binding = CreateLoopBinding(node.Binding, itemType, bindsPointer, false);
+		var element = binding is null
+			? null
+			: new ResolvedLoopVariable(binding,
+				bindsPointer ? slotValue : new ResolvedOwnExpressionNode(slotValue, syntax));
+		
+		return new(binding, (body, label, position) => new ResolvedCursorForStatementNode(new(cursor, cursorValue),
+			stepCall, element, body, label, node)
+		{
+			Index = position,
+			Item = new(slot, new ResolvedUndefExpressionNode(itemType, syntax))
+		});
+	}
+	
+	private TypeSymbol? FindCursorItem(TypeSymbol cursor, MethodSymbol step) =>
+		GetFunctionInfo(step, cursor).Signature.ParameterTypes is [_, PointerType { BaseType: var item }] ? item : null;
 	
 	private List<MethodSymbol> FindLoopOperators(TypeSymbol type, TokenType op) =>
 		[..GetOperators(type, op).Where(static method => method.HasReceiver)];

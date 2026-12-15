@@ -39,6 +39,7 @@ public sealed class ResolvedCursorForStatementNode
 ) : IResolvedStatementNode
 {
 	public ResolvedLoopVariable Cursor { get; } = cursor;
+	public ResolvedLoopVariable? Item { get; init; }
 	public LocalVariableSymbol? Index { get; init; }
 	public IResolvedExpressionNode Step { get; } = step;
 	public ResolvedLoopVariable? Element { get; } = element;

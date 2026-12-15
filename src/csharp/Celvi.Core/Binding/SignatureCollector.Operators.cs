@@ -188,7 +188,11 @@ public sealed partial class SignatureCollector
 				$"Cannot declare '{name}' operators without '{(isStep ? "mut self" : "self")}'"),
 			{ Receiver: { Mode: not { Type: TokenType.KeywordMut } } receiver } when isStep =>
 				(receiver.SourceLocation, $"Cannot take '{DescribeReceiver(receiver)}' in 'for' operators"),
-			{ Parameters: [var parameter, ..] } =>
+			{ Parameters: [_, var extra, ..] } when isStep =>
+				(extra.SourceLocation, "Cannot take more than one parameter in 'for' operators"),
+			{ Parameters: [var item] } when isStep && !TakesItemSlot(signature) =>
+				(item.SourceLocation, $"Cannot take '{signature.ParameterTypes[1].Name}' in 'for' operators"),
+			{ Parameters: [var parameter, ..] } when !isStep =>
 				(parameter.SourceLocation, $"Cannot take parameters in '{name}' operators"),
 			{ ReturnType: null } => (node.Identifier.SourceLocation, $"'{name}' operators need a return type"),
 			_ when !IsLoopOperatorResult(isStep, signature.ReturnType) =>
@@ -197,6 +201,11 @@ public sealed partial class SignatureCollector
 			_ => null
 		};
 	}
+	
+	private static bool TakesItemSlot(FunctionSignature signature) =>
+		signature.ParameterTypes is [_, PointerType { IsReadOnly: false } slot] &&
+		slot.BaseType != NativeSymbols.Void &&
+		signature.GetMode(1) == ParameterMode.Value;
 	
 	private static bool IsLoopOperatorResult(bool isStep, TypeSymbol type) => isStep
 		? type == NativeSymbols.Bool
@@ -252,12 +261,6 @@ public sealed partial class SignatureCollector
 	private static TypeSymbol GetIndexedType(FunctionSignature signature) =>
 		signature.ReturnType is PointerType pointer ? pointer.BaseType : signature.ReturnType;
 	
-	private static bool IsDereferenceResult(FunctionSignature signature) => signature.ReturnType switch
-	{
-		PointerType pointer => !pointer.IsReadOnly || signature.GetMode(0) != ParameterMode.Mut,
-		var result => signature.GetMode(0) != ParameterMode.Mut && result != NativeSymbols.Void
-	};
-	
 	private static bool IsElementPointer(FunctionSignature signature) =>
 		signature.ReturnType is PointerType pointer &&
 		(!pointer.IsReadOnly || signature.GetMode(0) != ParameterMode.Mut);
@@ -312,7 +315,7 @@ public sealed partial class SignatureCollector
 		{ Parameters: [var parameter, ..] } =>
 			(parameter.SourceLocation, "Cannot take parameters in '*' operators with 'self'"),
 		{ ReturnType: null } => (node.Identifier.SourceLocation, "'*' operators need a return type"),
-		_ when IsDereferenceResult(signature) => null,
+		_ when IsElementPointer(signature) => null,
 		_ => (node.ReturnType?.SourceLocation ?? node.Identifier.SourceLocation,
 			$"Cannot return '{signature.ReturnType.Name}' from '*' with '{DescribeReceiver(signature.GetMode(0))}'")
 	};

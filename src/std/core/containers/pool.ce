@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, Hash, HashBuilder, Option]
+use std.[ElementCursor, Hash, HashBuilder, Option]
 use std.cmp.Eq
 use std.mem.Alloc
 
@@ -136,7 +136,7 @@ Pool[T]: pub own rec
 	in: op(self) -> PoolCursor[T] => PoolCursor[T](self.slots.data, self.slots.count)
 }
 
-PoolCursor[T]: pub rec impl Cursor[imm[T]]
+PoolCursor[T]: pub rec impl ElementCursor[T]
 {
 	data: pvt ptr[PoolSlot[T]]
 	length: pvt usize

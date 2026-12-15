@@ -170,7 +170,7 @@ public sealed partial class Lowerer
 				location));
 			
 			currentBlock = bodyBlock;
-			LowerIteration(node.Element, node.Body, exitBlock, latchBlock, node.Label, breakDepth);
+			LowerIteration(null, node.Element, node.Body, exitBlock, latchBlock, node.Label, breakDepth);
 			currentBlock?.FillTerminator(new BranchTerminator(latchBlock, location));
 			
 			if (!latchBlock.HasPredecessor())
@@ -264,7 +264,7 @@ public sealed partial class Lowerer
 			LowerBranch(node.Step, bodyBlock, doneBlock);
 			
 			currentBlock = bodyBlock;
-			LowerIteration(node.Element, node.Body, exitBlock, nextBlock, node.Label, breakDepth);
+			LowerIteration(node.Item, node.Element, node.Body, exitBlock, nextBlock, node.Label, breakDepth);
 			currentBlock?.FillTerminator(new BranchTerminator(nextBlock, location));
 			
 			if (nextBlock != condBlock && !nextBlock.HasPredecessor())
@@ -281,23 +281,27 @@ public sealed partial class Lowerer
 			ContinueWith(exitBlock);
 		}
 		
-		private void LowerIteration(ResolvedLoopVariable? element, IResolvedStatementNode body, BasicBlock exitBlock,
-			BasicBlock continueBlock, LabelSymbol? label, int breakDepth)
+		private void LowerIteration(ResolvedLoopVariable? item, ResolvedLoopVariable? element,
+			IResolvedStatementNode body, BasicBlock exitBlock, BasicBlock continueBlock, LabelSymbol? label,
+			int breakDepth)
 		{
 			var continueDepth = _activeScopes.Count;
-			if (element is null)
+			ResolvedLoopVariable[] variables = [..new[] { item, element }.OfType<ResolvedLoopVariable>()];
+			if (variables.Length == 0)
 			{
 				VisitInLoop(body, exitBlock, continueBlock, label, breakDepth, continueDepth);
 				return;
 			}
 			
-			var (symbol, place) = element;
-			var location = symbol.Identifier.SourceLocation;
-			var scope = BeginScope(location);
-			var value = VisitNode(place);
-			Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, symbol.IsAlias || symbol.IsPointerBinding
-				? new UnaryOpValue(symbol.Type, value, UnaryOperation.AddressOf, location)
-				: value, location, scope.Id));
+			var scope = BeginScope(variables[0].Symbol.Identifier.SourceLocation);
+			foreach (var (symbol, place) in variables)
+			{
+				var location = symbol.Identifier.SourceLocation;
+				var value = VisitNode(place);
+				Declare(GetOrMakeBlock(), new LocalVarInstruction(symbol, symbol.IsAlias || symbol.IsPointerBinding
+					? new UnaryOpValue(symbol.Type, value, UnaryOperation.AddressOf, location)
+					: value, location, scope.Id));
+			}
 			
 			VisitInLoop(body, exitBlock, continueBlock, label, breakDepth, continueDepth);
 			EndCurrentScope();

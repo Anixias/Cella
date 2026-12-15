@@ -1,7 +1,6 @@
 ﻿mod std.time
 
 use std.cmp.[Ord, Ordering]
-use std.time.Duration
 
 when windows
 {

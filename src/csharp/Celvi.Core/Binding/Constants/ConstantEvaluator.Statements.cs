@@ -221,6 +221,9 @@ public sealed partial class ConstantEvaluator
 		while (true)
 		{
 			Step();
+			if (loop.Item is { Symbol: var slot })
+				Declare(slot, null);
+			
 			if (!Condition(loop.Step))
 				return default;
 			

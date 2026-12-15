@@ -1,7 +1,5 @@
 ﻿mod std.time
 
-use std.time.Duration
-
 when windows
 {
 	pvt ext

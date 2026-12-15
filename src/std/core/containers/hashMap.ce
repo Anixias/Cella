@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, Hash, Option, Wyhash]
+use std.[ElementCursor, ElementEditor, Hash, Option, ValueCursor, Wyhash]
 use std.cmp.Eq
 use std.mem.[Alloc, fillBytes, Layout]
 
@@ -257,7 +257,7 @@ nextFull[K: Hash + Eq, V]: pvt fun(data: ptr[MapSlot[K, V]], length: usize, posi
 	ret next
 }
 
-HashMapCursor[K: Hash + Eq, V]: pub rec impl Cursor[KeyValue[K, V]]
+HashMapCursor[K: Hash + Eq, V]: pub rec impl ValueCursor[KeyValue[K, V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -270,20 +270,23 @@ HashMapCursor[K: Hash + Eq, V]: pub rec impl Cursor[KeyValue[K, V]]
 		self.position = 0
 	}
 	
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[KeyValue[K, V]]) -> bool
 	{
 		self.position = nextFull(self.data, self.length, self.position)
-		ret self.position <= self.length
-	}
-	
-	*: op(self) -> KeyValue[K, V] => match self.data[self.position - 1]
-	{
-		full(@key, @value) => KeyValue[K, V](key, value)
-		else => panic "cursor is not on an entry"
+		if self.position > self.length
+			ret false
+		
+		*item = match self.data[self.position - 1]
+		{
+			full(@key, @value) => KeyValue[K, V](key, value)
+			else => panic "cursor is not on an entry"
+		}
+		
+		ret true
 	}
 }
 
-HashMapKeys[K: Hash + Eq, V]: pub rec impl Cursor[imm[K]]
+HashMapKeys[K: Hash + Eq, V]: pub rec impl ElementCursor[K]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -309,7 +312,7 @@ HashMapKeys[K: Hash + Eq, V]: pub rec impl Cursor[imm[K]]
 	}
 }
 
-HashMapValues[K: Hash + Eq, V]: pub rec impl Cursor[imm[V]]
+HashMapValues[K: Hash + Eq, V]: pub rec impl ElementCursor[V]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -335,7 +338,7 @@ HashMapValues[K: Hash + Eq, V]: pub rec impl Cursor[imm[V]]
 	}
 }
 
-HashMapEntryEditor[K: Hash + Eq, V]: pub rec impl Cursor[EditableKeyValue[K, V]]
+HashMapEntryEditor[K: Hash + Eq, V]: pub rec impl ValueCursor[EditableKeyValue[K, V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize
@@ -348,20 +351,23 @@ HashMapEntryEditor[K: Hash + Eq, V]: pub rec impl Cursor[EditableKeyValue[K, V]]
 		self.position = 0
 	}
 	
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[EditableKeyValue[K, V]]) -> bool
 	{
 		self.position = nextFull(self.data, self.length, self.position)
-		ret self.position <= self.length
-	}
-	
-	*: op(self) -> EditableKeyValue[K, V] => match self.data[self.position - 1]
-	{
-		full(@key, @value) => EditableKeyValue[K, V](key, value)
-		else => panic "cursor is not on an entry"
+		if self.position > self.length
+			ret false
+		
+		*item = match self.data[self.position - 1]
+		{
+			full(@key, @value) => EditableKeyValue[K, V](key, value)
+			else => panic "cursor is not on an entry"
+		}
+		
+		ret true
 	}
 }
 
-HashMapValueEditor[K: Hash + Eq, V]: pub rec impl Cursor[ptr[V]]
+HashMapValueEditor[K: Hash + Eq, V]: pub rec impl ElementEditor[V]
 {
 	data: pvt ptr[MapSlot[K, V]]
 	length: pvt usize

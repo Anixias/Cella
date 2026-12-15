@@ -1,6 +1,6 @@
 ﻿mod std.fs
 
-use std.[Cursor, Result, View]
+use std.[Result, ValueCursor, View]
 use std.containers.List
 use std.io.IoError
 use std.mem.Alloc
@@ -18,7 +18,7 @@ Entry: pub rec
 	}
 }
 
-Entries[F: fun[Entry -> bool]]: pub own rec impl Cursor[Result[Entry, IoError]]
+Entries[F: fun[Entry -> bool]]: pub own rec impl ValueCursor[Result[Entry, IoError]]
 {
 	listing: pvt NativeListing
 	keep: pvt F
@@ -40,7 +40,16 @@ Entries[F: fun[Entry -> bool]]: pub own rec impl Cursor[Result[Entry, IoError]]
 		self.listing.close()
 	}
 	
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[Result[Entry, IoError]]) -> bool
+	{
+		if !self.advance()
+			ret false
+		
+		*item = self.result()
+		ret true
+	}
+	
+	advance: pvt fun(mut self) -> bool
 	{
 		while !self.finished
 		{
@@ -62,7 +71,7 @@ Entries[F: fun[Entry -> bool]]: pub own rec impl Cursor[Result[Entry, IoError]]
 		ret false
 	}
 	
-	*: op(self) -> Result[Entry, IoError]
+	result: pvt fun(self) -> Result[Entry, IoError]
 	{
 		if self.failed
 			ret err(self.failure)
@@ -112,7 +121,7 @@ WalkFrame: pvt rec
 	depth: usize
 }
 
-Walk[F: fun[WalkEntry -> bool]]: pub own rec impl Cursor[Result[WalkEntry, IoError]]
+Walk[F: fun[WalkEntry -> bool]]: pub own rec impl ValueCursor[Result[WalkEntry, IoError]]
 {
 	frames: pvt List[WalkFrame]
 	path: pvt List[u8]
@@ -153,7 +162,16 @@ Walk[F: fun[WalkEntry -> bool]]: pub own rec impl Cursor[Result[WalkEntry, IoErr
 			frame.listing.close()
 	}
 	
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[Result[WalkEntry, IoError]]) -> bool
+	{
+		if !self.advance()
+			ret false
+		
+		*item = self.result()
+		ret true
+	}
+	
+	advance: pvt fun(mut self) -> bool
 	{
 		self.failed = false
 		if self.descend
@@ -250,7 +268,7 @@ Walk[F: fun[WalkEntry -> bool]]: pub own rec impl Cursor[Result[WalkEntry, IoErr
 		ret WalkEntry(Path(bytes), Path(bytes.slice(self.nameStart, bytes.length)), self.kind, self.depth)
 	}
 	
-	*: op(self) -> Result[WalkEntry, IoError]
+	result: pvt fun(self) -> Result[WalkEntry, IoError]
 	{
 		if self.failed
 			ret err(self.failure)

@@ -35,7 +35,7 @@ Span[T]: pub rec
 	in: op(self) -> SpanCursor[T] => SpanCursor[T](self.data, self.length)
 }
 
-SpanCursor[T]: pub rec
+SpanCursor[T]: pub rec impl ElementEditor[T]
 {
 	data: pvt ptr[T]
 	length: pvt usize

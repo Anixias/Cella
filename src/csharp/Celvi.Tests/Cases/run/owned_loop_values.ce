@@ -19,13 +19,15 @@ Maker: rec
 {
 	left: i32
 
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[Blob]) -> bool
 	{
 		self.left -= 1
-		ret self.left >= 0
-	}
+		if self.left < 0
+			ret false
 
-	*: op(self) -> Blob => Blob(self.left)
+		own *item = Blob(self.left)
+		ret true
+	}
 }
 
 Slot: own enum

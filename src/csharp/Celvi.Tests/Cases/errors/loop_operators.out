@@ -41,7 +41,7 @@ Error at loop_operators.ce:45:10
 Error at loop_operators.ce:46:20
 45 │ for: op(self) -> bool => true
 46 │ for: op(mut self, n: i32) -> bool => true
-                       ^ Cannot take parameters in 'for' operators
+                       ^ Cannot take 'i32' in 'for' operators
 
 Error at loop_operators.ce:47:23
 46 │ for: op(mut self, n: i32) -> bool => true

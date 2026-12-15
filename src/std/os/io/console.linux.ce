@@ -3,7 +3,6 @@
 use when linux
 
 use std.[Result, Span, View]
-use std.io.IoError
 
 pvt ext
 {

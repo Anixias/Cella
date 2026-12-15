@@ -1,0 +1,21 @@
+Error at value_dereference_returns.ce:7:17
+6 │ 
+7 │ *: op(self) -> i32 => self.n * 2
+                   ╘═╛ Cannot return 'i32' from '*' with 'self'
+
+Error at value_dereference_returns.ce:14:21
+13 │ 
+14 │ *: op(mut self) -> i32 => self.n
+                        ╘═╛ Cannot return 'i32' from '*' with 'mut self'
+
+Error at value_dereference_returns.ce:21:17
+20 │ 
+21 │ *: op(self) -> T => self.item
+                    ^ Cannot return 'T' from '*' with 'self'
+
+Error at value_dereference_returns.ce:28:20
+27 │ 
+28 │ for: op(mut self, item: imm[i32]) -> bool => false
+                       ╘══╛ Cannot take 'imm[i32]' in 'for' operators
+
+[compilation failed]

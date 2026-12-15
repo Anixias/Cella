@@ -122,6 +122,13 @@ public sealed class EventLinearizer
 					
 					break;
 				
+				case UnaryOpValue
+				{
+					Op: UnaryOperation.AddressOf,
+					Operand: VariableValue { Variable.Symbol: LocalVariableSymbol { IsFilledInPlace: true } }
+				}:
+					break;
+				
 				case UnaryOpValue { Op: UnaryOperation.AddressOf } v:
 					AddAccess(v.Operand,
 						v is { IsRaw: true, Type: PointerType { IsReadOnly: false } }

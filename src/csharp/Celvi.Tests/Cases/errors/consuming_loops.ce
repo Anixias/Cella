@@ -19,9 +19,7 @@ Taker: own rec
 	count: usize
 	at: usize
 
-	for: op(mut self) -> bool => false
-
-	*: op(self) -> Token => own self.data[self.at - 1]
+	for: op(mut self, item: ptr[Token]) -> bool => false
 }
 
 Spent: own rec
@@ -30,7 +28,7 @@ Spent: own rec
 
 	for: op(own self) -> bool => false
 
-	*: op(own self) -> Token => own self.data[0]
+	*: op(own self) -> imm[Token] => self.data
 }
 
 Twice: own rec

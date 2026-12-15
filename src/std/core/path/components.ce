@@ -1,6 +1,6 @@
 ﻿mod std.path
 
-use std.Cursor
+use std.ValueCursor
 
 Component: pub enum
 {
@@ -11,7 +11,7 @@ Component: pub enum
 	normal(name: Path)
 }
 
-Components: pub rec impl Cursor[Component]
+Components: pub rec impl ValueCursor[Component]
 {
 	path: pvt Path
 	head: pvt Prefix
@@ -34,9 +34,14 @@ Components: pub rec impl Cursor[Component]
 		self.end = 0
 	}
 	
-	for: op(mut self) -> bool => self.advance()
-	
-	*: op(self) -> Component => self.item
+	for: op(mut self, item: ptr[Component]) -> bool
+	{
+		if !self.advance()
+			ret false
+		
+		*item = self.item
+		ret true
+	}
 	
 	advance: mod fun(mut self) -> bool
 	{

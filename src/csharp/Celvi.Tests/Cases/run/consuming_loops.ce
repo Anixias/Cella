@@ -62,13 +62,15 @@ Taker[T]: own rec
 	count: usize
 	at: usize
 
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[T]) -> bool
 	{
-		self.at += 1
-		ret self.at <= self.count
-	}
+		if self.at >= self.count
+			ret false
 
-	*: op(self) -> T => own self.data[self.at - 1]
+		self.at += 1
+		own *item = own self.data[self.at - 1]
+		ret true
+	}
 
 	drop: op
 	{
@@ -96,13 +98,15 @@ Walk: rec
 {
 	left: i32
 
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[i32]) -> bool
 	{
 		self.left -= 1
-		ret self.left >= 0
-	}
+		if self.left < 0
+			ret false
 
-	*: op(self) -> i32 => self.left
+		*item = self.left
+		ret true
+	}
 }
 
 Holder: rec

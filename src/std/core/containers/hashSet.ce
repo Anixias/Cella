@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, Hash, Wyhash]
+use std.[ElementCursor, Hash, Wyhash]
 use std.cmp.Eq
 use std.mem.[Alloc, fillBytes, Layout]
 
@@ -191,7 +191,7 @@ HashSet[T: Hash + Eq + Eq[Q: Hash + copy]]: impl
 	remove: fun(mut self, value: Q) -> bool => self.remove(@value)
 }
 
-HashSetCursor[T: Hash + Eq]: pub rec impl Cursor[imm[T]]
+HashSetCursor[T: Hash + Eq]: pub rec impl ElementCursor[T]
 {
 	data: pvt ptr[SetSlot[T]]
 	length: pvt usize

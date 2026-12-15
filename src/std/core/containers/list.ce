@@ -1,6 +1,6 @@
 ﻿mod std.containers
 
-use std.[Cursor, Option, Span, View]
+use std.[ElementCursor, ElementEditor, Option, Span, ValueCursor, View]
 use std.cmp.Eq
 use std.mem.[Alloc, Layout, swap]
 
@@ -207,7 +207,7 @@ List[T: Eq[Q: copy]]: impl
 	remove: fun(mut self, value: Q) -> Option[T] => self.remove(@value)
 }
 
-ListCursor[T]: pub rec impl Cursor[imm[T]]
+ListCursor[T]: pub rec impl ElementCursor[T]
 {
 	data: pvt ptr[T]
 	length: pvt usize
@@ -229,7 +229,7 @@ ListCursor[T]: pub rec impl Cursor[imm[T]]
 	*: op(self) -> imm[T] => @self.data[self.position - 1]
 }
 
-ListEditor[T]: pub rec impl Cursor[ptr[T]]
+ListEditor[T]: pub rec impl ElementEditor[T]
 {
 	data: pvt ptr[T]
 	length: pvt usize
@@ -251,7 +251,7 @@ ListEditor[T]: pub rec impl Cursor[ptr[T]]
 	*: op(self) -> ptr[T] => @self.data[self.position - 1]
 }
 
-ListTaker[T]: pub own rec impl Cursor[T]
+ListTaker[T]: pub own rec impl ValueCursor[T]
 {
 	list: pvt List[T]
 	position: pvt usize
@@ -270,14 +270,13 @@ ListTaker[T]: pub own rec impl Cursor[T]
 		self.list.count = 0
 	}
 	
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[T]) -> bool
 	{
 		if self.position == self.list.count
 			ret false
 		
 		self.position += 1
+		own *item = own self.list.data[self.position - 1]
 		ret true
 	}
-	
-	*: op(self) -> T => own self.list.data[self.position - 1]
 }

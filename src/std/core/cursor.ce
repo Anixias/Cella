@@ -1,7 +1,18 @@
 ﻿mod std
 
-Cursor[T]: pub trait
+ValueCursor[T]: pub trait
+{
+	for: op(mut self, item: ptr[T]) -> bool
+}
+
+ElementCursor[T]: pub trait
 {
 	for: op(mut self) -> bool
-	*: op(self) -> T
+	*: op(self) -> imm[T]
+}
+
+ElementEditor[T]: pub trait
+{
+	for: op(mut self) -> bool
+	*: op(self) -> ptr[T]
 }

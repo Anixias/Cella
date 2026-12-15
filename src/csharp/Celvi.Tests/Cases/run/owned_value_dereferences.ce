@@ -20,13 +20,17 @@ Maker: rec
 	n: i32
 	limit: i32
 
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[Token]) -> bool
 	{
 		self.n += 1
-		ret self.n <= self.limit
+		if self.n > self.limit
+			ret false
+
+		own *item = self.make()
+		ret true
 	}
 
-	*: op(self) -> Token => Token(self.n)
+	make: fun(self) -> Token => Token(self.n)
 }
 
 main: fun -> i32
@@ -35,7 +39,7 @@ main: fun -> i32
 		printf("got %d\n", t.id)
 
 	val m = Maker(5, 9)
-	val one = *m
+	val one = m.make()
 	printf("one %d %d\n", one.id, m.n)
 	ret 0
 }

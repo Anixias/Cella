@@ -9,19 +9,16 @@ Chars: rec
 {
 	text: str
 	offset: usize
-	current: char
 
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[char]) -> bool
 	{
 		if self.offset >= self.text.byteLength
 			ret false
 
-		self.current = char(u32(self.text[self.offset]))
+		*item = char(u32(self.text[self.offset]))
 		self.offset += 1
 		ret true
 	}
-
-	*: op(self) -> char => self.current
 }
 
 Entry: rec
@@ -38,29 +35,31 @@ Pairs: rec
 	index: usize
 	started: bool
 
-	for: op(mut self) -> bool
+	for: op(mut self, item: ptr[Entry]) -> bool
 	{
 		if self.started
 			self.index += 1
 
 		self.started = true
-		ret self.index < self.count
-	}
+		if self.index >= self.count
+			ret false
 
-	*: op(self) -> Entry => Entry(@self.keys[self.index], @self.values[self.index])
+		*item = Entry(@self.keys[self.index], @self.values[self.index])
+		ret true
+	}
 }
 
 Counter: rec
 {
 	n: i32
 
-	*: op(self) -> i32 => self.n * 2
+	doubled: fun(self) -> i32 => self.n * 2
 }
 
 main: fun -> i32
 {
 	var sum = 0
-	for c in Chars("abc", 0, 'x')
+	for c in Chars("abc", 0)
 		sum += i32(u32(c))
 
 	var keys = [1, 2, 3]
@@ -69,6 +68,6 @@ main: fun -> i32
 		*entry.value += *entry.key
 
 	val counter = Counter(21)
-	printf("%d %d %d %d %d\n", sum, values[0], values[2], *counter, counter.n)
+	printf("%d %d %d %d %d\n", sum, values[0], values[2], counter.doubled(), counter.n)
 	ret 0
 }

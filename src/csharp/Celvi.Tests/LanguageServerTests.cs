@@ -3466,13 +3466,13 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 {
 		                                 	left: i32
 		                                 	
-		                                 	for: op(mut self) -> bool
+		                                 	for: op(mut self, item: ptr[str]) -> bool
 		                                 	{
 		                                 		self.left -= 1
+		                                 		*item = "item"
 		                                 		ret self.left >= 0
 		                                 	}
 		                                 	
-		                                 	*: op(self) -> str => "item"
 		                                 }
 		                                 
 		                                 show: fun(items: Items)

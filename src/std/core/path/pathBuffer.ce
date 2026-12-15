@@ -32,8 +32,6 @@ PathBuffer: pub own rec
 	
 	as: op(self) -> Path => Path(View[u8](self.bytes))
 	
-	*: op(self) -> Path => Path(View[u8](self.bytes))
-	
 	add: fun(mut self, other: Path)
 	{
 		if prefixOf(other.bytes).length > 0

@@ -3,7 +3,6 @@
 use when windows
 
 use std.[Result, Span, View]
-use std.io.IoError
 use std.text.[Utf16, Utf8, transcode]
 
 pvt ext

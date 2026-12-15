@@ -1,7 +1,5 @@
 ﻿mod std.mem
 
-use std.mem.[Allocator, Layout]
-
 when windows
 {
 	pvt ext
