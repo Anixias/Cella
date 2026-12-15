@@ -315,6 +315,7 @@ Inventory: rec
 6. **Overloads share a comment with `@use`** and describe only what differs.
 7. **A module is described in `doc.ce`,** a file with nothing but the comment and the `mod` line.
 8. **A member that implements a trait** gets a comment only when the trait's own isn't enough.
+9. **Examples are the inside of a program:** `use` lines first, then statements. The module's own names need no `use`. An `output` block after one shows what it prints.
 
 ```celvi
 /// Copies a file. To move one, use @[move].

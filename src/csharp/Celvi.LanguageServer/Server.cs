@@ -231,7 +231,16 @@ public sealed class Server
 	}
 	
 	private string Describe(Documentation? documentation, Symbol symbol) =>
-		Markdown.Describe(documentation?.Find(symbol) ?? [], _workspace.UriOf);
+		Markdown.Describe(documentation?.Find(symbol) ?? [], LinkTo);
+	
+	private string? LinkTo(Symbol symbol)
+	{
+		if (SemanticModel.FindDeclaration(symbol) is not var (source, range))
+			return null;
+		
+		var (line, character) = Protocol.ToLineCharacter(source, range.Start);
+		return $"{_workspace.UriOf(source.FilePath)}#L{line + 1},{character + 1}";
+	}
 	
 	private async Task<JsonNode?> DescribeAsync(JsonObject? parameters, CancellationToken ct)
 	{

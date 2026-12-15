@@ -25,6 +25,7 @@ internal static class Program
 		"Usage: celvi build [project, solution or folder] [--release] [--verbose] [--hints] [--flag <name>[=true|false]] " +
 		"[--target windows-x64|windows-x64-gnu|linux-x64] [--entry <module.function>] [--emit-ir] [--emit-asm]\n" +
 		"       celvi run [project, solution or folder] [build options] [-- program arguments]\n" +
+		"       celvi docs [project, solution or folder] [--output <folder>] [--target <target>]... [--rebuild]\n" +
 		"       celvi new [name] [--lib] [--gitignore]\n" +
 		"       celvi --version";
 	
@@ -41,6 +42,9 @@ internal static class Program
 			
 			case ["run", .. var rest]:
 				return RunProgramAsync(rest);
+			
+			case ["docs", .. var rest]:
+				return DocsCommand.RunAsync(rest);
 			
 			case ["new", .. var rest]:
 				return Task.FromResult(ProjectTemplate.Create(rest));
@@ -201,22 +205,25 @@ internal static class Program
 			return null;
 		}
 		
-		if (Array.IndexOf(args, "--target", index + 1) >= 0)
+		if (Array.IndexOf(args, "--target", index + 1) < 0)
+			return ParseTarget(args[index + 1]);
+		
+		Console.WriteLine("'--target' is given more than once");
+		return null;
+	}
+	
+	public static TargetTriple? ParseTarget(string text)
+	{
+		if (TargetTriple.Parse(text) is not { } target)
 		{
-			Console.WriteLine("'--target' is given more than once");
+			Console.WriteLine($"Unknown target '{text}'");
 			return null;
 		}
 		
-		if (TargetTriple.Parse(args[index + 1]) is { } target)
-		{
-			if (target.Abi != TargetTriple.Abis.Msvc || TargetTriple.HasMsvc(target.Arch))
-				return target.WithDefaultAbi();
-			
-			Console.WriteLine($"'{args[index + 1]}' needs Visual Studio's C++ build tools and the Windows SDK");
-			return null;
-		}
+		if (target.Abi != TargetTriple.Abis.Msvc || TargetTriple.HasMsvc(target.Arch))
+			return target.WithDefaultAbi();
 		
-		Console.WriteLine($"Unknown target '{args[index + 1]}'");
+		Console.WriteLine($"'{text}' needs Visual Studio's C++ build tools and the Windows SDK");
 		return null;
 	}
 	

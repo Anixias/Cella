@@ -120,6 +120,7 @@ Windows programs link with Visual Studio's C++ build tools and the Windows SDK w
 celvi new [name] [--lib] [--gitignore]
 celvi build [project, solution or folder] [--release] [--target windows-x64|windows-x64-gnu|linux-x64]
 celvi run [project, solution or folder] [--release] [-- program arguments]
+celvi docs [project, solution or folder] [--output <folder>] [--target <target>]... [--rebuild]
 ```
 
 `celvi new game` creates a `game` folder with `game.celp` and a `main.ce` that prints "Hello, World!". Without a name it sets up the current folder. `--lib` makes a static library instead, and `--gitignore` adds a `.gitignore` for `bin/` and `obj/`. If the current folder has a solution, the project is added to it.
@@ -127,6 +128,8 @@ celvi run [project, solution or folder] [--release] [-- program arguments]
 `celvi run` builds the program and runs it in the current folder, passing everything after `--` to it, and exits with the program's exit code.
 
 The target defaults to the system you're on. Other options: `--verbose`, `--hints`, `--flag <name>[=true|false]`, `--entry <module.function>`, `--emit-ir`, `--emit-asm`.
+
+`celvi docs` writes a Markdown page for every module, type and trait, made from the `///` comments, to `bin/docs` or the `--output` folder. With several `--target` options, anything that exists only on some systems is marked with their names. Links to the standard library are written as `celvi-std:` followed by the page, and `docs.toml` records the Celvi version they belong to. `--rebuild` clears the folder first, if it holds nothing but documentation. It exits with 1 when a comment has a problem.
 
 `celvi bind` generates bindings from a C library's headers. It needs LLVM installed, with `clang` and `libclang`:
 

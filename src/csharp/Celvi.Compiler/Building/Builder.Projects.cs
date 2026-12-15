@@ -323,7 +323,8 @@ public sealed partial class Builder
 					]
 					: [],
 				InactiveCode = inactiveCode,
-				Documentation = assemblySymbol.Documentation
+				Documentation = assemblySymbol.Documentation,
+				IsBundled = IsBundled(project)
 			});
 			
 			if (ReportErrors(project, diagnostics))

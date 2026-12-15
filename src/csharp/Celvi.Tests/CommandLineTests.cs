@@ -238,4 +238,298 @@ public sealed class CommandLineTests : IDisposable
 		var programs = $"'{Path.Combine("first", "first.celp")}', '{Path.Combine("second", "second.celp")}'";
 		Assert.Equal((1, $"'.' has several programs: {programs}\n"), await CelviAsync(_directory, "run"));
 	}
+	
+	private async Task WriteFilesAsync(string folder, params (string Name, string Text)[] files)
+	{
+		Directory.CreateDirectory(Path.Combine(_directory, folder));
+		foreach (var (name, text) in files)
+			await File.WriteAllTextAsync(Path.Combine(_directory, folder, name), text.ReplaceLineEndings("\n"), Token);
+	}
+	
+	private Task<string> ReadPageAsync(string page) =>
+		File.ReadAllTextAsync(Path.Combine(_directory, "shapes", "bin", "docs", "shapes", page), Token);
+	
+	[Fact]
+	public async Task WritesReferencePages()
+	{
+		await WriteFilesAsync("shapes",
+			("shapes.celp", "OutputType = \"StaticLibrary\"\n"),
+			("doc.ce", "/// Shapes and their sizes. Start with @[Circle].\nmod shapes\n"),
+			("shapes.windows.ce", "mod shapes\n\nuse when windows\n\n/// The folder for shapes.\n" +
+			                      "folder: pub fun() -> str => \"shapes\"\n\n/// The drive letter.\n" +
+			                      "drive: pub fun() -> str => \"C\"\n"),
+			("shapes.linux.ce", "mod shapes\n\nuse when linux\n\n/// The folder for shapes.\n" +
+			                    "folder: pub fun() -> str => \"shapes\"\n"),
+			("shapes.ce", """
+			              mod shapes
+			              
+			              use std.containers.List
+			              
+			              /// How many sides a triangle has.
+			              sides: pub const i32 = 3
+			              
+			              /// A circle. Keep several in a @[List].
+			              Circle: pub rec impl Measured
+			              {
+			              	/// The distance from the center to the edge.
+			              	radius: pvt set f32
+			              	scale: pvt f32
+			              	
+			              	/// Makes a circle.
+			              	new: op(radius: f32)
+			              	{
+			              		self.radius = radius
+			              	}
+			              	
+			              	/// Grows the circle by @[amount].
+			              	///
+			              	/// @amount How much to add to @[radius].
+			              	grow: fun(mut self, amount: f32 = 1.0)
+			              	{
+			              		self.radius += amount
+			              	}
+			              	
+			              	grow: fun(mut self, other: Circle)
+			              	{
+			              		self.radius += other.radius
+			              	}
+			              	
+			              	area: get(self) -> f32 => self.radius * self.radius * 3.0
+			              }
+			              
+			              /// A shape with an area.
+			              Measured: pub trait
+			              {
+			              	/// The area inside the shape.
+			              	area: get(self) -> f32
+			              }
+			              
+			              /// Two values side by side.
+			              Pair[T]: pub rec
+			              {
+			              	first: T
+			              	second: T
+			              }
+			              
+			              Pair[T: copy]: impl
+			              {
+			              	/// Swaps @[first] and @[second].
+			              	swap: fun(mut self)
+			              	{
+			              		val first = self.first
+			              		self.first = self.second
+			              		self.second = first
+			              	}
+			              }
+			              
+			              List[T]: pub impl
+			              {
+			              	/// The number of elements, as an @[i32].
+			              	size: fun(self) -> i32 => i32(self.count)
+			              }
+			              """));
+		
+		Assert.Equal((0, $"Documentation -> {Path.Combine("bin", "docs")}\n"),
+			await CelviAsync(Path.Combine(_directory, "shapes"), "docs", "--target", "windows-x64-gnu", "--target",
+				"linux-x64"));
+		
+		Assert.Equal(["Circle.md", "List.md", "Measured.md", "Pair.md", "index.md"],
+			ListFiles(Path.Combine("shapes", "bin", "docs", "shapes")));
+		
+		Assert.Equal("# shapes\n- [shapes](shapes/index.md)\n- [Circle](shapes/Circle.md)\n- [List](shapes/List.md)\n" +
+		             "- [Measured](shapes/Measured.md)\n- [Pair](shapes/Pair.md)\n",
+			await File.ReadAllTextAsync(Path.Combine(_directory, "shapes", "bin", "docs", "index.md"), Token));
+		
+		Assert.Equal("""
+		             # shapes
+		             
+		             Shapes and their sizes. Start with [`Circle`](Circle.md).
+		             
+		             | Types | |
+		             |---|---|
+		             | [`Circle`](Circle.md) | A circle. Keep several in a [`List`](celvi-std:std/containers/List). |
+		             | [`Pair`](Pair.md) | Two values side by side. |
+		             
+		             | Traits | |
+		             |---|---|
+		             | [`Measured`](Measured.md) | A shape with an area. |
+		             
+		             | Extensions | |
+		             |---|---|
+		             | [`List`](List.md) |  |
+		             
+		             | Constants | |
+		             |---|---|
+		             | [`sides`](#sides) | How many sides a triangle has. |
+		             
+		             | Functions | |
+		             |---|---|
+		             | [`drive`](#drive) (Windows) | The drive letter. |
+		             | [`folder`](#folder) | The folder for shapes. |
+		             
+		             ## Constants
+		             
+		             ### `sides`
+		             
+		             ```celvi signature
+		             sides: const i32
+		             ```
+		             
+		             How many sides a triangle has.
+		             
+		             ## Functions
+		             
+		             ### `drive`
+		             
+		             ```celvi signature
+		             drive: fun() -> str
+		             ```
+		             
+		             **Windows**
+		             
+		             The drive letter.
+		             
+		             ### `folder`
+		             
+		             ```celvi signature
+		             folder: fun() -> str
+		             ```
+		             
+		             The folder for shapes.
+		             
+		             """.ReplaceLineEndings("\n"), await ReadPageAsync("index.md"));
+		
+		Assert.Equal("""
+		             # Circle
+		             
+		             ```celvi signature
+		             Circle: rec impl Measured
+		             ```
+		             
+		             A circle. Keep several in a [`List`](celvi-std:std/containers/List).
+		             
+		             | Constructors | |
+		             |---|---|
+		             | [`new`](#new) | Makes a circle. |
+		             
+		             | Fields | |
+		             |---|---|
+		             | [`radius`](#radius) | The distance from the center to the edge. |
+		             
+		             | Properties | |
+		             |---|---|
+		             | [`area`](#area) | The area inside the shape. |
+		             
+		             | Methods | |
+		             |---|---|
+		             | [`grow`](#grow) | Grows the circle by `amount`. |
+		             
+		             | Traits | |
+		             |---|---|
+		             | [`Measured`](Measured.md) |  |
+		             
+		             ## Constructors
+		             
+		             ### `new`
+		             
+		             ```celvi signature
+		             new: op(radius: f32)
+		             ```
+		             
+		             Makes a circle.
+		             
+		             ## Fields
+		             
+		             ### `radius`
+		             
+		             ```celvi signature
+		             radius: pvt set f32
+		             ```
+		             
+		             The distance from the center to the edge.
+		             
+		             ## Properties
+		             
+		             ### `area`
+		             
+		             ```celvi signature
+		             area: get(self) -> f32
+		             ```
+		             
+		             The area inside the shape.
+		             
+		             ## Methods
+		             
+		             ### `grow`
+		             
+		             ```celvi signature
+		             grow: fun(mut self, amount: f32 = 1.0)
+		             ```
+		             
+		             Grows the circle by `amount`.
+		             
+		             **Parameters**
+		             
+		             - `amount`: How much to add to [`radius`](#radius).
+		             
+		             ```celvi signature
+		             grow: fun(mut self, other: Circle)
+		             ```
+		             
+		             """.ReplaceLineEndings("\n"), await ReadPageAsync("Circle.md"));
+		
+		Assert.Contains("swap: fun(mut self)\n```\n\nWhen `T: copy`\n", await ReadPageAsync("Pair.md"));
+		Assert.Contains("| [`Circle`](Circle.md) |  |\n", await ReadPageAsync("Measured.md"));
+		Assert.Equal($"CelviVersion = \"{SemanticVersion.Current}\"\n",
+			await File.ReadAllTextAsync(Path.Combine(_directory, "shapes", "bin", "docs", "docs.toml"), Token));
+	}
+	
+	[Fact]
+	public async Task RebuildsOnlyWhenAsked()
+	{
+		await WriteFilesAsync("notes",
+			("notes.celp", "OutputType = \"StaticLibrary\"\n"),
+			("notes.ce", "mod notes\n\n/// The longest note.\nlength: pub const i32 = 3\n"));
+		
+		var folder = Path.Combine(_directory, "notes");
+		var old = Path.Combine(folder, "bin", "docs", "old.md");
+		Assert.Equal(0, (await CelviAsync(folder, "docs")).ExitCode);
+		await File.WriteAllTextAsync(old, "# old\n", Token);
+		Assert.Equal(0, (await CelviAsync(folder, "docs")).ExitCode);
+		Assert.True(File.Exists(old));
+		
+		Assert.Equal(0, (await CelviAsync(folder, "docs", "--rebuild")).ExitCode);
+		Assert.False(File.Exists(old));
+		Assert.Equal(["docs.toml", "index.md", "notes"], ListFiles(Path.Combine("notes", "bin", "docs")));
+		
+		Assert.Equal((1, "'.' holds files that aren't documentation\n"),
+			await CelviAsync(folder, "docs", "--rebuild", "--output", "."));
+		
+		Assert.True(File.Exists(Path.Combine(folder, "notes.ce")));
+	}
+	
+	[Fact]
+	public async Task FailsOnDocumentationProblems()
+	{
+		await WriteFilesAsync("notes",
+			("notes.celp", "OutputType = \"StaticLibrary\"\n"),
+			("notes.ce", "mod notes\n\n/// See @[Nope].\nlength: pub const i32 = 3\n"));
+		
+		var (exitCode, output) = await CelviAsync(Path.Combine(_directory, "notes"), "docs", "--output", "pages");
+		Assert.Equal(1, exitCode);
+		Assert.Contains("'Nope' not found", output);
+		Assert.Equal(["docs.toml", "index.md", "notes"], ListFiles(Path.Combine("notes", "pages")));
+	}
+	
+	[Fact]
+	public async Task RejectsDocumentationArguments()
+	{
+		Assert.Equal((1, "Expected a folder after '--output'\n"), await CelviAsync(_directory, "docs", "--output"));
+		Assert.Equal((1, "'--output' is given more than once\n"),
+			await CelviAsync(_directory, "docs", "--output", "a", "--output", "b"));
+		
+		Assert.Equal((1, "Unknown target 'mars'\n"), await CelviAsync(_directory, "docs", "--target", "mars"));
+		Assert.Equal((1, "Unknown option '--release'\n"), await CelviAsync(_directory, "docs", "--release"));
+		Assert.Equal((1, "Unexpected argument 'b'\n"), await CelviAsync(_directory, "docs", "a", "b"));
+	}
 }

@@ -45,6 +45,7 @@ public sealed partial class Documentation
 	private readonly CompletionProbe? _probe;
 	private readonly OrderedDictionary<(string Path, int Start), Entry> _entries = [];
 	private readonly List<Entry> _modules = [];
+	private readonly HashSet<string> _files = [];
 	private readonly Dictionary<Symbol, OrderedSet<Symbol>> _requirements = [];
 	private readonly List<Entry> _reading = [];
 	private readonly HashSet<Entry> _cyclic = [];
@@ -134,9 +135,7 @@ public sealed partial class Documentation
 	
 	private IEnumerable<(Symbol Symbol, SourceLocation Location)> FindUndocumented() => _entries.Values
 		.Where(entry => entry is { IsBroken: false, Node: null or { Sections: [{ Parts.IsEmpty: true }] } } &&
-		                GetVisibility(entry.Symbol) == Visibility.Public &&
-		                (entry.Owner is null || GetVisibility(entry.Owner) == Visibility.Public) &&
-		                Read(entry).IsEmpty)
+		                IsPublic(entry) && Read(entry).IsEmpty)
 		.Select(static entry => (entry.Symbol, SemanticModel.FindDeclaration(entry.Symbol)!.Value));
 	
 	private void CollectRequirements()
@@ -163,6 +162,7 @@ public sealed partial class Documentation
 	private void Collect(FileNode file)
 	{
 		var symbol = (FileSymbol)_symbolTable.DeclarationSymbols[file];
+		_files.Add(symbol.FullPath);
 		var nodes = new OrderedDictionary<int, DocumentationNode>(file.Documentation.Select(static node =>
 			KeyValuePair.Create(node.Target.SourceLocation.Range.Start, node)));
 		

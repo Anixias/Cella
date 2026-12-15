@@ -39,4 +39,5 @@ public sealed record ProjectCheck
 	public ImmutableArray<FileModel> Models { get; init; } = [];
 	public ImmutableArray<SourceLocation> InactiveCode { get; init; } = [];
 	public Documentation? Documentation { get; init; }
+	public bool IsBundled { get; init; }
 }
