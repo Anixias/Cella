@@ -170,10 +170,17 @@ public sealed partial class FileParser
 		}
 		
 		var kindIndex = index;
+		Token? weak = null;
+		if (StartsWeakDeclaration(index) && Match(ref index, out var weakKeyword, _weakKeywords, TokenType.KeywordWeak))
+			weak = weakKeyword;
+		
 		var isExternal = Match(ref index, _topLevelContextualKeywords, TokenType.KeywordExt);
 		var externalName = isExternal && Tokens[index].Type == TokenType.OpOpenParen
 			? ParseExternalName(ref index)
 			: null;
+		
+		if (weak is { } weakToken && !isExternal)
+			Report(weakToken, "Cannot use 'weak' without 'ext'");
 		
 		if (StartsConstant(index, IsFunctionMember) && isExternal)
 			Report(Tokens[index], "Cannot combine 'const' and 'ext'");
@@ -243,7 +250,7 @@ public sealed partial class FileParser
 		{
 			var function = ParseDeclaration(ref index, identifier, "function",
 				(ref i) => ParseFunction(ref i, identifier, modifiers, isExternal, isExternal ? [] : typeParameters,
-					externalName));
+					externalName, weak));
 			
 			if (function is null)
 			{
@@ -276,6 +283,10 @@ public sealed partial class FileParser
 		ResyncTopLevel(ref index, insideBlock);
 		return true;
 	}
+	
+	private bool StartsWeakDeclaration(int index) => LookAhead(() =>
+		Match(ref index, _weakKeywords, TokenType.KeywordWeak) &&
+		(Peek(index, TokenType.KeywordFun) || Match(ref index, _topLevelContextualKeywords, TokenType.KeywordExt)));
 	
 	private bool StartsExternalFunctionType(int index) =>
 		Match(ref index, _constraintKeywords, TokenType.KeywordExt) && Peek(index, TokenType.KeywordFun);

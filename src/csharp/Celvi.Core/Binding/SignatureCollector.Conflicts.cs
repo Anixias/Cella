@@ -78,7 +78,8 @@ public sealed partial class SignatureCollector
 		var definitions = _symbolTable.DeclarationSymbols.Values
 			.ToOrderedSet()
 			.SelectMany(FindExternalDefinitions)
-			.GroupBy(static definition => definition.Name)
+			.GroupBy(static definition =>
+				(definition.Name, IsWeak: definition.Symbol is FunctionSymbol { IsWeak: true }))
 			.Where(static sameName => sameName.Count() > 1);
 		
 		foreach (var definition in definitions.SelectMany(static sameName => sameName))
@@ -86,6 +87,14 @@ public sealed partial class SignatureCollector
 			using var frame = Own(definition.Symbol);
 			Diagnostics.Add(new(DiagnosticSeverity.Error, definition.Identifier.SourceLocation,
 				$"'{definition.Name}' is defined by more than one 'ext' declaration"));
+		}
+		
+		foreach (var function in _symbolTable.DeclarationSymbols.Values.OfType<FunctionSymbol>().ToOrderedSet()
+			         .Where(static function => function is { IsWeak: true, ExternalName: null }))
+		{
+			using var frame = Own(function);
+			Diagnostics.Add(new(DiagnosticSeverity.Error, ((FunctionNode)function.Syntax).Weak!.Value.SourceLocation,
+				"Cannot use 'weak' without a C name"));
 		}
 	}
 	

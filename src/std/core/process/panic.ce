@@ -2,10 +2,13 @@
 
 pvt ext
 {
-	panicHook: ext("celviStdPanic") fun(locData: imm[u8], locLength: usize) -> never
-	panicMessageHook: ext("celviStdPanicMsg") fun(msgData: imm[u8], msgLength: usize, locData: imm[u8],
-		locLength: usize) -> never
+	abort: fun -> never
 }
+
+panicHook: pvt weak ext("celviStdPanic") fun(_: imm[u8], _: usize) -> never => abort()
+
+panicMessageHook: pvt weak ext("celviStdPanicMsg") fun(_: imm[u8], _: usize, _: imm[u8], _: usize) -> never =>
+	abort()
 
 panic: pub op(location: str) -> never =>
 	panicHook(location.data, location.byteLength)

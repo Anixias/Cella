@@ -21,6 +21,9 @@ public sealed partial class FileParser
 			TokenType.KeywordRec, TokenType.KeywordEnum, TokenType.KeywordUnion, TokenType.KeywordTrait,
 			TokenType.KeywordImpl);
 	
+	private static readonly Dictionary<string, TokenType>
+		_weakKeywords = BuildContextualKeywords(TokenType.KeywordWeak);
+	
 	private static readonly Dictionary<string, TokenType> _traitListKeywords =
 		BuildContextualKeywords(TokenType.KeywordImpl, TokenType.KeywordReq);
 	

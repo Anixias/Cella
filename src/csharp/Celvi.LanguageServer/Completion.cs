@@ -56,7 +56,7 @@ public static partial class Completion
 	private static readonly string[] _declarationKeywords =
 	[
 		"fun", "rec", "enum", "union", "trait", "impl", "const", "val", "var", "ext", "pub", "pvt", "mod", "op",
-		"prop", "get", "set", "req"
+		"prop", "get", "set", "req", "weak"
 	];
 	
 	private static readonly string[] _topLevelKeywords = ["mod", "use", "ext", "pub", "pvt"];

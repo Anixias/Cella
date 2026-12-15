@@ -8,9 +8,10 @@ namespace Celvi.Core.CodeGen;
 
 public sealed partial class CodeGenerator
 {
-	private LLVMFunctionInfo CreateFunction(LLVMModuleRef llvmModule, FunctionInfo function, string? name = null)
+	private LLVMFunctionInfo CreateFunction(LLVMModuleRef llvmModule, FunctionInfo function, string? name = null,
+		bool registers = true)
 	{
-		if (current.Functions.TryGetValue(function, out var existing))
+		if (registers && current.Functions.TryGetValue(function, out var existing))
 			return existing;
 		
 		var signature = function.Signature;
@@ -27,10 +28,13 @@ public sealed partial class CodeGenerator
 		                   CreateInternalFunctionType(signature.ReturnType, paramLlvmTypes.Take(leading),
 			                   paramLlvmTypes.Skip(leading), signature.IsVariadic);
 		
-		name ??= function.MangledName ?? (symbol.Kind == FunctionKind.External ? symbol.ExternalName : null) ??
-			symbol.Name;
+		var callsWeak = name is null && symbol.IsWeak;
+		name ??= callsWeak
+			? symbol.ExternalName!
+			: function.MangledName ??
+			  (symbol.Kind == FunctionKind.External ? symbol.ExternalName : null) ?? symbol.Name;
 		
-		var isImport = symbol.Kind == FunctionKind.External;
+		var isImport = symbol.Kind == FunctionKind.External || callsWeak;
 		var declared = isImport ? FindNamedFunction(llvmModule, name) : default;
 		var functionValue = declared.Handle != nint.Zero ? declared : llvmModule.AddFunction(name, functionType);
 		var isFunction = !isImport && functionValue.IsAFunction.Handle != nint.Zero;
@@ -55,8 +59,63 @@ public sealed partial class CodeGenerator
 		
 		var functionInfo = new LLVMFunctionInfo(functionValue, functionType, returnType, cSignature, resultParameter);
 		
-		current.Functions.Add(function, functionInfo);
+		if (registers)
+			current.Functions.Add(function, functionInfo);
+		
 		return functionInfo;
+	}
+	
+	private static string GetWeakBodyName(FunctionInfo function) =>
+		function.MangledName ?? $"{function.Symbol.ExternalName}$weak";
+	
+	private void CreateWeakBody(FunctionInfo function)
+	{
+		var body = CreateFunction(current.Module, function, GetWeakBodyName(function), false);
+		var value = body.FunctionValue;
+		value.Linkage = LLVMLinkage.LLVMExternalLinkage;
+		value.Visibility = LLVMVisibility.LLVMHiddenVisibility;
+		_weakBodies[function] = body;
+	}
+	
+	private void BuildWeakForwarder(FunctionInfo function)
+	{
+		var forwarder = CreateFunction(current.Module, function);
+		var value = forwarder.FunctionValue;
+		value.Linkage = LLVMLinkage.LLVMExternalLinkage;
+		value.DLLStorageClass = LLVMDLLStorageClass.LLVMDefaultStorageClass;
+		if (value.BasicBlocksCount > 0)
+			return;
+		
+		var bodyName = GetWeakBodyName(function);
+		var body = FindNamedFunction(current.Module, bodyName);
+		if (body.Handle == nint.Zero)
+		{
+			body = current.Module.AddFunction(bodyName, forwarder.FunctionType);
+			body.Linkage = LLVMLinkage.LLVMExternalLinkage;
+		}
+		
+		if (forwarder.CSignature is { Return: { Kind: CPassKind.Indirect } sret })
+			AddSretAttribute(value, sret.Type, false);
+		
+		if (forwarder.CSignature is { } signature)
+			AddCAttributes(value, signature, false);
+		
+		using var builder = CreateGeneratedBuilder(value, function.Symbol.ExternalName!, function.Symbol.Definition);
+		var arguments = Enumerable.Range(0, (int)value.ParamsCount).Select(i => value.GetParam((uint)i)).ToArray();
+		var call = builder.BuildCall2(forwarder.FunctionType, body, arguments);
+		
+		if (forwarder.CSignature is { Return: { Kind: CPassKind.Indirect } callSret })
+			AddSretAttribute(call, callSret.Type, true);
+		
+		if (forwarder.CSignature is { } callSignature)
+			AddCAttributes(call, callSignature, true);
+		
+		if (function.Signature.ReturnType is NeverType)
+			builder.BuildUnreachable();
+		else if (forwarder.FunctionType.ReturnType.Kind == LLVMTypeKind.LLVMVoidTypeKind)
+			builder.BuildRetVoid();
+		else
+			builder.BuildRet(call);
 	}
 	
 	private void BuildEntryPoint(LLVMFunctionInfo entryPoint, FunctionSignature signature, SourceLocation location)
@@ -169,7 +228,7 @@ public sealed partial class CodeGenerator
 	
 	private void BuildFunction(LoweredFunction function, FunctionInfo info)
 	{
-		currentFunction = current.Functions[info];
+		currentFunction = _weakBodies.TryGetValue(info, out var weakBody) ? weakBody : current.Functions[info];
 		checks = _inputs.ForeignChecks.GetValueOrDefault(info.Symbol, _config.Checks);
 		var functionValue = currentFunction.FunctionValue;
 		if (_config.DebugInfo)

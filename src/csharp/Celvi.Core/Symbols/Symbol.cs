@@ -124,6 +124,7 @@ public sealed class FunctionSymbol
 	public FunctionKind Kind { get; } = kind;
 	public SourceLocation Definition { get; } = syntax.SourceLocation;
 	public bool IsExternal => Kind == FunctionKind.External || Syntax is FunctionNode { IsExternal: true };
+	public bool IsWeak => Syntax is FunctionNode { IsExternal: true, Weak: not null };
 	
 	public string? ExternalName => Syntax switch
 	{

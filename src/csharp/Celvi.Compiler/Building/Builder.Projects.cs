@@ -201,6 +201,37 @@ public sealed partial class Builder
 			generatesCode = false;
 		}
 		
+		var weakDefinitions = contained
+			.SelectMany(static library => GetWeakDefinitions(library.AssemblySymbol)
+				.Select(info => (Info: info, Owner: library.Name)))
+			.Concat(GetWeakDefinitions(assemblySymbol).Select(info => (Info: info, Owner: project.Name)))
+			.GroupBy(static pair => pair.Info.Symbol.ExternalName!)
+			.ToList();
+		
+		var weakConflicts = outputType == ProjectOutputType.StaticLibrary
+			? []
+			: weakDefinitions
+				.Where(static sameName => sameName.Select(static pair => pair.Owner).Distinct().Count() > 1)
+				.Select(static sameName => $"'{sameName.Key}' has weak definitions in " +
+				                           DescribeProjects([..sameName.Select(static pair => pair.Owner).Distinct()]));
+		
+		foreach (var problem in weakConflicts.Select(problem => ProjectDiagnostic.In(project.FilePath, problem)))
+		{
+			AddProblem(problem);
+			generatesCode = false;
+		}
+		
+		HashSet<string> definedNames =
+			[..plainNames, ..allDependencies.SelectMany(static library => library.PlainNames)];
+		
+		ImmutableArray<FunctionInfo> weakFallbacks = outputType == ProjectOutputType.StaticLibrary
+			? []
+			:
+			[
+				..weakDefinitions.Where(sameName => !definedNames.Contains(sameName.Key))
+					.Select(static sameName => sameName.First().Info)
+			];
+		
 		diagnostics.Add(signatureCollector.Diagnostics);
 		diagnostics.Add(resolver.Diagnostics);
 		containment.IsResolving = true;
@@ -370,6 +401,7 @@ public sealed partial class Builder
 				AssemblyChecks = allDependencies.ToDictionary(static d => d.Name, static d => d.Checks),
 				Exports = exports,
 				PanicAdapters = panicAdapters,
+				WeakFallbacks = weakFallbacks,
 				LibraryStatics = allDependencies.SelectMany(static d => d.ExportedStatics).ToHashSet(),
 				StaticLibrarySymbols = allDependencies
 					.Where(d => d.OutputType == ProjectOutputType.StaticLibrary && !providers.ContainsKey(d.Name))

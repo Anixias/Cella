@@ -1,0 +1,18 @@
+mod hooks
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+report: pub fun
+{
+	printf("%d %d\n", first(), second())
+	greet("fallback")
+}
+
+first: pvt weak ext("celviTestFirst") fun -> i32 => 1
+
+second: pvt weak ext("celviTestSecond") fun -> i32 => 2
+
+greet: pvt weak ext("celviTestGreet") fun(name: cstr) => printf("weak %s\n", name)

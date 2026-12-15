@@ -801,13 +801,17 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		..assembly.SymbolTable.DeclarationSymbols.Values
 			.Select(static symbol => symbol switch
 			{
-				FunctionSymbol { Syntax: FunctionNode } function => function.ExternalName,
+				FunctionSymbol { Syntax: FunctionNode, IsWeak: false } function => function.ExternalName,
 				GlobalSymbol { IsImport: false } global => global.ExternalName,
 				_ => null
 			})
 			.OfType<string>()
 			.ToOrderedSet()
 	];
+	
+	private static IEnumerable<FunctionInfo> GetWeakDefinitions(AssemblySymbol assembly) =>
+		assembly.SignatureTable.Functions.Values.Where(static info =>
+			info.Symbol is { IsWeak: true, ExternalName: not null });
 	
 	private static ImmutableArray<AssemblyInfo> CollectDependencies(ImmutableArray<AssemblyInfo> dependencies)
 	{

@@ -55,7 +55,7 @@
 		"declarations": {
 			"patterns": [
 				{
-					"match": "^\\s*([A-Za-z_]\\w*)(?=\\s*(?:\\[.*?\\])?\\s*:\\s*(?:(?:pub|pvt|mod|ext(?:\\(\"[^\"]*\"\\))?|req|const)\\s+)*(?:fun\\b(?!\\s*\\[)|(?:get|set|prop)\\b))",
+					"match": "^\\s*([A-Za-z_]\\w*)(?=\\s*(?:\\[.*?\\])?\\s*:\\s*(?:(?:pub|pvt|mod|ext(?:\\(\"[^\"]*\"\\))?|req|weak|const)\\s+)*(?:fun\\b(?!\\s*\\[)|(?:get|set|prop)\\b))",
 					"captures": { "1": { "name": "entity.name.function.celvi" } }
 				},
 				{
@@ -146,14 +146,14 @@
 				{
 					"begin": "\\(",
 					"beginCaptures": { "0": { "name": "punctuation.section.parens.begin.celvi" } },
-					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
+					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|weak|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
 					"endCaptures": { "0": { "name": "punctuation.section.parens.end.celvi" } },
 					"patterns": [{ "include": "#nested-groups" }, { "include": "$self" }]
 				},
 				{
 					"begin": "\\[",
 					"beginCaptures": { "0": { "name": "punctuation.section.brackets.begin.celvi" } },
-					"end": "\\]|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
+					"end": "\\]|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|weak|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
 					"endCaptures": { "0": { "name": "punctuation.section.brackets.end.celvi" } },
 					"patterns": [{ "include": "#nested-groups" }, { "include": "$self" }]
 				},
@@ -221,7 +221,7 @@
 						"1": { "patterns": [{ "include": "#keywords" }] },
 						"2": { "name": "punctuation.section.parameters.begin.celvi" }
 					},
-					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
+					"end": "\\)|(?=^\\s*[{}]|^\\s*[A-Za-z_]\\w*\\s*(?:\\[[^\\]]*\\])?\\s*:\\s*(?:(?:pub|pvt|mod|req|weak|const|own|ext(?:\\(\"[^\"]*\"\\))?)\\s+)*(?:fun\\b(?!\\s*\\[)|get\\b|set\\b|prop\\b|rec\\b|enum\\b|union\\b|trait\\b|impl\\b)|^\\s*\\[[^\\]]*\\]\\s*:\\s*impl\\b)",
 					"endCaptures": { "0": { "name": "punctuation.section.parameters.end.celvi" } },
 					"patterns": [
 						{
@@ -287,7 +287,7 @@
 				},
 				{
 					"name": "storage.modifier.celvi",
-					"match": "(?<![.\\w])(?:pub|pvt|mod|ext|req|copy)\\b"
+					"match": "(?<![.\\w])(?:pub|pvt|mod|ext|req|weak|copy)\\b"
 				},
 				{
 					"name": "keyword.other.use.celvi",

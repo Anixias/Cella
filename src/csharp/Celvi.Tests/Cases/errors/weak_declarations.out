@@ -1,0 +1,21 @@
+Error at weak_declarations.ce:3:9
+2 │ 
+3 │ helper: weak fun -> i32 => 1
+            ╘══╛ Cannot use 'weak' without 'ext'
+
+Error at weak_declarations.ce:5:10
+4 │ 
+5 │ unnamed: weak ext fun -> i32 => 2
+             ╘══╛ Cannot use 'weak' without a C name
+
+Error at weak_declarations.ce:7:1
+6 │ 
+7 │ first: pvt weak ext("celviTwice") fun -> i32 => 3
+    ╘═══╛ 'celviTwice' is defined by more than one 'ext' declaration
+
+Error at weak_declarations.ce:9:1
+8 │ 
+9 │ second: pvt weak ext("celviTwice") fun -> i32 => 4
+    ╘════╛ 'celviTwice' is defined by more than one 'ext' declaration
+
+[compilation failed]

@@ -94,6 +94,7 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 	private readonly Dictionary<ModuleSymbol, ModuleState> _moduleStates = [];
 	private readonly Dictionary<string, ModuleState> _foreignOwners = [];
 	private readonly List<ExportName> _exportNames = [];
+	private readonly Dictionary<FunctionInfo, LLVMFunctionInfo> _weakBodies = [];
 	private readonly HashSet<GlobalSymbol> _exportedStatics = [];
 	private readonly Queue<(ModuleState Owner, FunctionInfo Info)> _pendingInstantiations = [];
 	private readonly Queue<(ModuleState Owner, GlobalInfo Info)> _pendingGlobals = [];
@@ -299,6 +300,13 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 			}
 			
 			BuildInstantiations();
+			if (states.Count > 0 && _inputs.WeakFallbacks.Count > 0)
+			{
+				current = states[0];
+				foreach (var fallback in _inputs.WeakFallbacks)
+					BuildWeakForwarder(fallback);
+			}
+			
 			BuildStaticDropGlue(states);
 			var hasRegistry = states.Count > 0 && _config.ExportsSymbols && (_inputs.HostedRegistries.Length > 0 ||
 			                                                                 _inputs.Exports.Any(static symbol =>
@@ -727,6 +735,12 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 			{
 				var info = CreateFunction(current.Module, function.Info);
 				var llvmFunction = info.FunctionValue;
+				if (function.Info.Symbol.IsWeak)
+				{
+					llvmFunction.Linkage = LLVMLinkage.LLVMExternalLinkage;
+					CreateWeakBody(function.Info);
+					continue;
+				}
 				
 				if (IsExported(function.Info.Symbol))
 				{
@@ -835,6 +849,8 @@ public sealed record CodeGenInputs
 	
 	public IReadOnlyDictionary<string, FunctionInfo> PanicAdapters { get; init; } =
 		ImmutableDictionary<string, FunctionInfo>.Empty;
+	
+	public IReadOnlyList<FunctionInfo> WeakFallbacks { get; init; } = [];
 }
 
 public readonly record struct RuntimeChecks(bool Bounds, bool Overflow);

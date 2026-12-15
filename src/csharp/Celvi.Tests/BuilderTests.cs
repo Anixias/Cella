@@ -198,6 +198,20 @@ public sealed class BuilderTests : IDisposable
 	}
 	
 	[Theory]
+	[InlineData(OptimizeMode.Debug)]
+	[InlineData(OptimizeMode.Release)]
+	public async Task BuildsCoreProgramsWithoutHooks(OptimizeMode optimizeMode)
+	{
+		Directory.CreateDirectory(Path.Combine(_directory, "app"));
+		await File.WriteAllTextAsync(Path.Combine(_directory, "app", "test.celp"),
+			"OutputType = \"Executable\"\nStandardLibrary = \"Core\"\n", Token);
+		
+		await File.WriteAllTextAsync(ProgramPath, ValidSource, Token);
+		var (result, output, _) = await BuildProgramAsync(optimizeMode);
+		Assert.True(result.Succeeded, output);
+	}
+	
+	[Theory]
 	[InlineData("windows-x64")]
 	[InlineData("windows-x64-gnu")]
 	[InlineData("linux-x64")]
@@ -597,6 +611,34 @@ public sealed class BuilderTests : IDisposable
 		var problem = Assert.Single(result.ProjectDiagnostics);
 		Assert.Equal("'run' is defined by both 's' and 'd'", problem.Message);
 		Assert.Equal(Path.Combine(_directory, "d", "d.celp"), problem.Projects[0], ignoreCase: true);
+	}
+	
+	[Fact]
+	public async Task ChecksWeakDefinitionsOfContainedLibraries()
+	{
+		const string settings = "StandardLibrary = \"None\"\nSystemLinkPreference = \"Dynamic\"\n";
+		Directory.CreateDirectory(Path.Combine(_directory, "a"));
+		Directory.CreateDirectory(Path.Combine(_directory, "b"));
+		await File.WriteAllTextAsync(Path.Combine(_directory, "test.celp"),
+			$"OutputType = \"Executable\"\n{settings}\n[[ProjectReferences]]\nPath = 'a/a.celp'\n\n" +
+			"[[ProjectReferences]]\nPath = 'b/b.celp'\n", Token);
+		
+		await File.WriteAllTextAsync(SourcePath, "mod test\n\nmain: fun -> i32 => a.call() + b.call()\n", Token);
+		foreach (var name in new[] { "a", "b" })
+		{
+			await File.WriteAllTextAsync(Path.Combine(_directory, name, $"{name}.celp"),
+				$"OutputType = \"StaticLibrary\"\n{settings}", Token);
+			
+			await File.WriteAllTextAsync(Path.Combine(_directory, name, $"{name}.ce"),
+				$"mod {name}\n\ncall: pub fun -> i32 => hook()\n\n" +
+				"hook: pvt weak ext(\"celviSharedHook\") fun -> i32 => 1\n", Token);
+		}
+		
+		var result = await CheckAsync(CreateBuilder(new RecordingOutput()));
+		
+		Assert.False(result.Succeeded);
+		var problem = Assert.Single(result.ProjectDiagnostics);
+		Assert.Equal("'celviSharedHook' has weak definitions in both 'a' and 'b'", problem.Message);
 	}
 	
 	[Theory]

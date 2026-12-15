@@ -7,7 +7,7 @@ namespace Celvi.Core.Syntax;
 public sealed partial class FileParser
 {
 	private FunctionNode? ParseFunction(ref int index, Token identifier, DeclarationModifiers modifiers,
-		bool isExternal, List<TypeParameterNode> typeParameters, Token? externalName = null)
+		bool isExternal, List<TypeParameterNode> typeParameters, Token? externalName = null, Token? weak = null)
 	{
 		// When this is called, the identifier and fun keyword are already consumed
 		// Caller is expected to resync in case of errors
@@ -37,7 +37,8 @@ public sealed partial class FileParser
 				Visibility = modifiers.Visibility,
 				TypeParameters = [..typeParameters],
 				When = when,
-				ExternalName = externalName
+				ExternalName = externalName,
+				Weak = weak
 			};
 		}
 		
@@ -60,7 +61,8 @@ public sealed partial class FileParser
 				Visibility = modifiers.Visibility,
 				TypeParameters = [..typeParameters],
 				When = when,
-				ExternalName = externalName
+				ExternalName = externalName,
+				Weak = weak
 			};
 			
 			if (!allowsMissingBodies && headerErrors == 0)
@@ -77,6 +79,7 @@ public sealed partial class FileParser
 			Extent = Span(identifier, Tokens[index - 1]),
 			Visibility = modifiers.Visibility,
 			ExternalName = externalName,
+			Weak = weak,
 			TypeParameters = [..typeParameters],
 			When = when
 		};

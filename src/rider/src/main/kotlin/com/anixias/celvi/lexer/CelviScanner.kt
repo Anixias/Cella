@@ -13,7 +13,7 @@ class CelviScanner {
 				put(word, CelviToken.DECLARATION_KEYWORD)
 			for (word in listOf("if", "else", "for", "in", "loop", "while", "do", "break", "cont", "ret", "match", "is", "when", "panic", "defer"))
 				put(word, CelviToken.CONTROL_KEYWORD)
-			for (word in listOf("val", "var", "const", "mut", "own", "pub", "pvt", "req", "dyn", "atomic", "copy"))
+			for (word in listOf("val", "var", "const", "mut", "own", "pub", "pvt", "req", "weak", "dyn", "atomic", "copy"))
 				put(word, CelviToken.MODIFIER_KEYWORD)
 			for (word in listOf("true", "false", "null", "undef", "default", "self"))
 				put(word, CelviToken.VALUE_KEYWORD)

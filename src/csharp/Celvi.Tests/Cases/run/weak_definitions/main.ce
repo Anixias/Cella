@@ -1,0 +1,18 @@
+mod test
+
+use hooks.report
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+second: pub ext("celviTestSecond") fun -> i32 => 20
+
+greet: pub ext("celviTestGreet") fun(name: cstr) => printf("strong %s\n", name)
+
+main: fun -> i32
+{
+	report()
+	ret 0
+}

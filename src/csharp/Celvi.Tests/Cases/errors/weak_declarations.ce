@@ -1,0 +1,15 @@
+mod test
+
+helper: weak fun -> i32 => 1
+
+unnamed: weak ext fun -> i32 => 2
+
+first: pvt weak ext("celviTwice") fun -> i32 => 3
+
+second: pvt weak ext("celviTwice") fun -> i32 => 4
+
+strong: pvt ext("celviPaired") fun -> i32 => 5
+
+fallback: pvt weak ext("celviPaired") fun -> i32 => 6
+
+main: fun -> i32 => helper() + unnamed() + first() + second() + strong() + fallback()

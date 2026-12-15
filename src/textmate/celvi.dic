@@ -62,5 +62,6 @@ use
 usize
 val
 var
+weak
 when
 while

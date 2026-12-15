@@ -31,12 +31,15 @@ Allocator: pub trait
 	}
 }
 
-pvt ext
+allocateHook: pvt weak ext("celviStdAllocate") fun(_: usize, _: usize) -> ptr =>
+	panic "Cannot allocate memory without a heap allocator"
+
+releaseHook: pvt weak ext("celviStdRelease") fun(_: ptr, _: usize, _: usize)
 {
-	allocateHook: ext("celviStdAllocate") fun(size: usize, alignment: usize) -> ptr
-	releaseHook: ext("celviStdRelease") fun(memory: ptr, size: usize, alignment: usize)
-	resizeHook: ext("celviStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr
 }
+
+resizeHook: pvt weak ext("celviStdResize") fun(_: ptr, _: usize, _: usize, _: usize) -> ptr =>
+	panic "Cannot resize memory without a heap allocator"
 
 Heap: pub rec impl Allocator
 {

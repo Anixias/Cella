@@ -34,6 +34,7 @@ public sealed class FunctionNode
 	public Token? BodyArrow { get; init; }
 	public bool IsExternal { get; } = isExternal;
 	public Token? ExternalName { get; init; }
+	public Token? Weak { get; init; }
 	public ImmutableArray<TypeParameterNode> TypeParameters { get; init; } = [];
 	public WhenClause? When { get; init; }
 }
