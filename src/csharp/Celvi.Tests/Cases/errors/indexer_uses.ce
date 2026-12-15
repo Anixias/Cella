@@ -17,7 +17,7 @@ Pair: rec
 {
 	values: array[i32, 2]
 
-	[]: op(self, i: usize) -> i32 => self.values[i]
+	[]: op(self, i: usize) -> imm[i32] => @self.values[i]
 
 	[]: pvt op(mut self, i: usize) -> ptr[i32] => @self.values[i]
 }

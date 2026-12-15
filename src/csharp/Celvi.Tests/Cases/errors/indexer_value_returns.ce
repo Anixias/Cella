@@ -1,0 +1,35 @@
+mod test
+
+Bits: rec
+{
+	word: u64
+
+	[]: op(self, i: usize) -> bool => ((self.word >> u64(i)) & 1) != 0
+}
+
+Counter: rec
+{
+	count: i32
+}
+
+Counters: rec
+{
+	values: array[Counter, 2]
+
+	[]: op(self, i: usize) -> Counter => self.values[i]
+	[]: op(mut self, i: usize) -> ptr[Counter] => @self.values[i]
+}
+
+Copies[T: copy]: rec
+{
+	items: array[T, 2]
+
+	[]: op(self, i: usize) -> T => self.items[i]
+}
+
+Lookup: trait
+{
+	[]: op(self, i: usize) -> i32
+}
+
+main: fun -> i32 => 0

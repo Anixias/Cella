@@ -60,12 +60,12 @@ Error at value_parameter_declarations.ce:34:10
 
 Hint at value_parameter_declarations.ce:35:11
 34 │ +[const N: usize]: op(a: Vector, b: Vector) -> Vector => a
-35 │ [][const N: usize]: op(self, i: usize) -> i32 => 0
+35 │ [][const N: usize]: op(self, i: usize) -> imm[i32] => @self.x
               ^ 'N' doesn't match {camelCase}
 
 Error at value_parameter_declarations.ce:35:11
 34 │ +[const N: usize]: op(a: Vector, b: Vector) -> Vector => a
-35 │ [][const N: usize]: op(self, i: usize) -> i32 => 0
+35 │ [][const N: usize]: op(self, i: usize) -> imm[i32] => @self.x
               ^ Cannot infer 'N' from the operands of '[]'
 
 Error at value_parameter_declarations.ce:38:1

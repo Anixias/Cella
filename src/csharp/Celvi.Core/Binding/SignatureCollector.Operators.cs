@@ -252,11 +252,15 @@ public sealed partial class SignatureCollector
 	private static TypeSymbol GetIndexedType(FunctionSignature signature) =>
 		signature.ReturnType is PointerType pointer ? pointer.BaseType : signature.ReturnType;
 	
-	private static bool IsIndexerResult(FunctionSignature signature) => signature.ReturnType switch
+	private static bool IsDereferenceResult(FunctionSignature signature) => signature.ReturnType switch
 	{
 		PointerType pointer => !pointer.IsReadOnly || signature.GetMode(0) != ParameterMode.Mut,
 		var result => signature.GetMode(0) != ParameterMode.Mut && result != NativeSymbols.Void
 	};
+	
+	private static bool IsElementPointer(FunctionSignature signature) =>
+		signature.ReturnType is PointerType pointer &&
+		(!pointer.IsReadOnly || signature.GetMode(0) != ParameterMode.Mut);
 	
 	private static bool HaveSameIndices(FunctionSignature first, FunctionSignature second) =>
 		first.ParameterTypes.Length == second.ParameterTypes.Length &&
@@ -269,7 +273,7 @@ public sealed partial class SignatureCollector
 		{ Receiver: null } => (node.Identifier.SourceLocation, "Cannot declare '[]' operators without 'self'"),
 		{ Parameters: [] } => (node.Identifier.SourceLocation, "'[]' operators need at least one parameter"),
 		{ ReturnType: null } => (node.Identifier.SourceLocation, "'[]' operators need a return type"),
-		_ when IsIndexerResult(signature) => null,
+		_ when IsElementPointer(signature) => null,
 		_ => (node.ReturnType?.SourceLocation ?? node.Identifier.SourceLocation,
 			$"Cannot return '{signature.ReturnType.Name}' from '[]' with '{DescribeReceiver(signature.GetMode(0))}'")
 	};
@@ -308,7 +312,7 @@ public sealed partial class SignatureCollector
 		{ Parameters: [var parameter, ..] } =>
 			(parameter.SourceLocation, "Cannot take parameters in '*' operators with 'self'"),
 		{ ReturnType: null } => (node.Identifier.SourceLocation, "'*' operators need a return type"),
-		_ when IsIndexerResult(signature) => null,
+		_ when IsDereferenceResult(signature) => null,
 		_ => (node.ReturnType?.SourceLocation ?? node.Identifier.SourceLocation,
 			$"Cannot return '{signature.ReturnType.Name}' from '*' with '{DescribeReceiver(signature.GetMode(0))}'")
 	};

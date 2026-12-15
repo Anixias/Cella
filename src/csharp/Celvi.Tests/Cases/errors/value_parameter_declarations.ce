@@ -32,7 +32,7 @@ Vector: rec
 	x: i32
 
 	+[const N: usize]: op(a: Vector, b: Vector) -> Vector => a
-	[][const N: usize]: op(self, i: usize) -> i32 => 0
+	[][const N: usize]: op(self, i: usize) -> imm[i32] => @self.x
 }
 
 array[T]: impl Eq

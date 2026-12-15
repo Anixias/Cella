@@ -11,7 +11,7 @@ Vector3: rec
 {
 	values: array[f32, 3]
 
-	[]: op(self, i: usize) -> f32 => self.values[i]
+	[]: op(self, i: usize) -> imm[f32] => @self.values[i]
 
 	[]: op(mut self, i: usize) -> ptr[f32] => @self.values[i]
 }
@@ -26,7 +26,7 @@ Bits: own rec
 		self.words[0] = 0
 	}
 
-	[]: op(self, i: usize) -> bool => ((self.words[0] >> u64(i)) & 1) != 0
+	get: fun(self, i: usize) -> bool => ((self.words[0] >> u64(i)) & 1) != 0
 
 	set: fun(mut self, i: usize)
 	{
@@ -49,19 +49,19 @@ Shapes: rec
 {
 	values: array[Shape, 2]
 
-	[]: op(self, i: usize) -> Shape => self.values[i]
+	[]: op(self, i: usize) -> imm[Shape] => @self.values[i]
 
 	[]: op(mut self, i: usize) -> ptr[Shape] => @self.values[i]
 }
 
 Lookup: trait
 {
-	[]: op(self, i: usize) -> i32
+	get: fun(self, i: usize) -> i32
 }
 
 Squares: rec impl Lookup
 {
-	[]: op(self, i: usize) -> i32 => i32(i * i)
+	get: fun(self, i: usize) -> i32 => i32(i * i)
 }
 
 scale: fun(value: ptr[f32])
@@ -69,9 +69,9 @@ scale: fun(value: ptr[f32])
 	*value *= 2.0
 }
 
-total[C: Lookup]: fun(items: imm[C]) -> i32 => (*items)[1] + (*items)[2]
+total[C: Lookup]: fun(items: imm[C]) -> i32 => items.get(1) + items.get(2)
 
-third: fun(items: imm[dyn[Lookup]]) -> i32 => (*items)[3]
+third: fun(items: imm[dyn[Lookup]]) -> i32 => items.get(3)
 
 main: fun -> i32
 {
@@ -84,7 +84,7 @@ main: fun -> i32
 
 	var bits = Bits()
 	bits.set(3)
-	printf("%d %d\n", i32(bits[3]), i32(bits[2]))
+	printf("%d %d\n", i32(bits.get(3)), i32(bits.get(2)))
 
 	var shapes = Shapes([Shape.circle(2), Shape.square(3)])
 	match shapes[0]
@@ -103,6 +103,6 @@ main: fun -> i32
 		printf("%d %d\n", size, side)
 
 	val squares = Squares()
-	printf("%d %d %d\n", squares[4], total(@squares), third(@dyn[Lookup](squares)))
+	printf("%d %d %d\n", squares.get(4), total(@squares), third(@dyn[Lookup](squares)))
 	ret 0
 }

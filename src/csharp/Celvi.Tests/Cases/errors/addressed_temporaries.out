@@ -73,11 +73,6 @@ Error at addressed_temporaries.ce:84:11
 84 │ val a = @box.size
               ╘══════╛ Cannot take the address of properties
 
-Error at addressed_temporaries.ce:85:11
-84 │ val a = @box.size
-85 │ val b = @box[0]
-              ╘════╛ Cannot take the address of unstored values
-
 Error at addressed_temporaries.ce:88:7
 87 │ val h = @makePair().number
 88 │ take(Box(3))

@@ -63,10 +63,10 @@ Pair: rec
 {
 	values: array[i32, 2]
 
-	[]: op(self, i: usize) -> i32
+	[]: op(self, i: usize) -> imm[i32]
 	{
-		printf("value ")
-		ret self.values[i]
+		printf("read ")
+		ret @self.values[i]
 	}
 
 	[]: op(mut self, i: usize) -> ptr[i32]

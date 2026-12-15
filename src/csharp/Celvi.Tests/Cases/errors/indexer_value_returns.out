@@ -1,0 +1,21 @@
+Error at indexer_value_returns.ce:7:28
+6 │ 
+7 │ []: op(self, i: usize) -> bool => ((self.word >> u64(i)) & 1) != 0
+                              ╘══╛ Cannot return 'bool' from '[]' with 'self'
+
+Error at indexer_value_returns.ce:19:28
+18 │ 
+19 │ []: op(self, i: usize) -> Counter => self.values[i]
+                               ╘═════╛ Cannot return 'Counter' from '[]' with 'self'
+
+Error at indexer_value_returns.ce:27:28
+26 │ 
+27 │ []: op(self, i: usize) -> T => self.items[i]
+                               ^ Cannot return 'T' from '[]' with 'self'
+
+Error at indexer_value_returns.ce:32:28
+31 │ {
+32 │     []: op(self, i: usize) -> i32
+                                   ╘═╛ Cannot return 'i32' from '[]' with 'self'
+
+[compilation failed]

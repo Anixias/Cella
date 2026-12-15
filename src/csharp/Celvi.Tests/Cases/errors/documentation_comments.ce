@@ -74,7 +74,7 @@ Box[T]: pub rec
 	/// Puts something in.
 	put: fun(mut self, value: T, index: i32) {}
 	
-	[]: op(self, index: i32) -> i32 => index
+	[]: op(self, index: i32) -> imm[T] => @self.value
 	
 	new: op(value: T)
 	{

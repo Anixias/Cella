@@ -55,8 +55,8 @@ Error at indexer_declarations.ce:74:32
 
 Error at indexer_declarations.ce:81:28
 80 │ 
-81 │ []: op(self, i: usize) -> f32 => self.values[i]
-                               ╘═╛ Cannot declare '[]' operators with different target types
+81 │ []: op(self, i: usize) -> imm[f32] => @self.values[i]
+                               ╘══════╛ Cannot declare '[]' operators with different target types
 
 Error at indexer_declarations.ce:83:32
 82 │ 

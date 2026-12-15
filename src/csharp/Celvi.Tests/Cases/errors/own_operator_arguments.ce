@@ -11,7 +11,7 @@ Table: rec
 {
 	n: i32
 
-	[]: op(self, key: imm[Key]) -> i32 => self.n
+	[]: op(self, key: imm[Key]) -> imm[i32] => @self.n
 
 	+: op(a: Table, b: Key) -> i32 => a.n
 }

@@ -78,7 +78,7 @@ Widened: rec
 {
 	values: array[f32, 2]
 
-	[]: op(self, i: usize) -> f32 => self.values[i]
+	[]: op(self, i: usize) -> imm[f32] => @self.values[i]
 
 	[]: op(mut self, i: usize) -> ptr[f64] => @*ptr[f64](null)
 }

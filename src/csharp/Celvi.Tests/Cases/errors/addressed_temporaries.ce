@@ -28,7 +28,7 @@ Box: own rec
 		}
 	}
 
-	[]: op(self, index: usize) -> i32 => self.id
+	[]: op(self, index: usize) -> imm[i32] => @self.id
 
 	new: op(id: i32)
 	{

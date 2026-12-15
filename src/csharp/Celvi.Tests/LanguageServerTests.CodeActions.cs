@@ -802,7 +802,7 @@ public sealed partial class LanguageServerTests
 	[InlineData("mod test\n\nmain: fun -> i32 +\n{\n\tval count = 1\n\tret count\n}\n",
 		"4:5:5 variable declaration readonly|5:5:5 variable readonly")]
 	[InlineData("mod test\n\nOrd: trait req copy\n{\n\tcompare\n\t<: op(left: Self, right: Self) -> bool\n" +
-	            "\t[]: op(self, index: usize) -> bool\n}\n",
+	            "\t[]: op(self, index: usize) -> imm[bool]\n}\n",
 		"5:7:4 parameter declaration|6:14:5 parameter declaration")]
 	[InlineData("mod test\n\nShape: enum\n{\n\tcircle\n}\n\nmatching: fun(shape: Shape)\n{\n\tmatch shape\n}\n",
 		"9:7:5 parameter")]
