@@ -1,0 +1,29 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Id: rec
+{
+	value: i32
+
+	as: op(self) -> i32 => self.value
+}
+
+main: fun -> i32
+{
+	var other = 0
+	other = Id(4)
+	
+	var pending = undef
+	pending = 5
+	
+	var wide = undef
+	wide = 200
+	val small: u8 = wide
+	
+	printf("%d %d %d\n", other, pending, i32(small))
+	ret 0
+}

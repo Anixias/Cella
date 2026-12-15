@@ -107,7 +107,7 @@ public sealed partial class FileParser
 		if (typeParameters is not [var first, ..])
 			return;
 		
-		var kind = StartsProperty(index) ? "properties" : "fields";
+		var kind = StartsProperty(index) ? "properties" : Peek(index, TokenType.KeywordConst) ? "constants" : "fields";
 		Report(first.SourceLocation, $"Cannot declare type parameters on {kind}");
 	}
 	

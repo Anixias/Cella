@@ -1,0 +1,10 @@
+mod test
+
+use geometry.*
+use geometry.*
+use geometry.area
+use test.helper
+
+helper: fun -> i32 => 1
+
+main: fun -> i32 => area() + helper()

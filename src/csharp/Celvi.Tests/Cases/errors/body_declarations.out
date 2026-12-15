@@ -1,0 +1,21 @@
+Error at body_declarations.ce:5:9
+4 │ {
+5 │     inner: fun -> i32 => 3
+               ╘═╛ Cannot nest 'fun' declarations
+
+Error at body_declarations.ce:6:9
+5 │ inner: fun -> i32 => 3
+6 │ Point: rec { x: i32 }
+           ╘═╛ Cannot nest 'rec' declarations
+
+Error at body_declarations.ce:7:14
+6 │ Point: rec { x: i32 }
+7 │ helper: pvt fun(a: i32) -> i32
+                ╘═╛ Cannot nest 'fun' declarations
+
+Error at body_declarations.ce:12:9
+11 │ 
+12 │ val x: = 1
+            ^ Expected a type
+
+[compilation failed]

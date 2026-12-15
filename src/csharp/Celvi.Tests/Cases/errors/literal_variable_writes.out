@@ -1,0 +1,11 @@
+Error at literal_variable_writes.ce:12:6
+11 │ {
+12 │     var other = 0
+             ╘═══╛ Cannot infer the type of 'other' from 'i64' and 'Id'
+
+Error at literal_variable_writes.ce:18:12
+17 │ pending = 5
+18 │ pending = 2.5
+               ╘═╛ Cannot convert type 'float literal' to 'i32'
+
+[compilation failed]

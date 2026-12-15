@@ -1,3 +1,13 @@
+Hint at main.ce:3:14
+2 │ 
+3 │ use geometry.area
+                 ╘══╛ Redundant import
+
+Hint at main.ce:4:12
+3 │ use geometry.area
+4 │ use shapes.area
+               ╘══╛ Redundant import
+
 Error at main.ce:10:10
  9 │ {
 10 │     val a = area()

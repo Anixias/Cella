@@ -3,9 +3,9 @@ Error at untyped_undef.ce:12:6
 12 │     val unsettled = undef
              ╘═══════╛ Cannot infer the type of 'unsettled'
 
-Error at untyped_undef.ce:13:6
-12 │ val unsettled = undef
-13 │ var conflicting = undef
-         ╘═════════╛ Cannot infer the type of 'conflicting'
+Error at untyped_undef.ce:15:16
+14 │ conflicting = 7
+15 │ conflicting = "seven"
+                   ╘═════╛ Cannot convert type 'string literal' to 'i32'
 
 [compilation failed]

@@ -1,3 +1,13 @@
+Hint at main.ce:3:14
+2 │ 
+3 │ use geometry.area
+                 ╘══╛ Redundant import
+
+Hint at main.ce:4:14
+3 │ use geometry.area
+4 │ use geometry.scale
+                 ╘═══╛ Redundant import
+
 Hint at other.ce:7:1
 6 │ limit: val i32 = 3
 7 │ hidden: pvt fun -> i32 => 4

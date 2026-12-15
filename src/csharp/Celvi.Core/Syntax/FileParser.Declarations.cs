@@ -549,6 +549,9 @@ public sealed partial class FileParser
 				continue;
 			}
 			
+			if (MatchVisibilityPrefix(ref index, _topLevelContextualKeywords, out visibility))
+				Report(visibility, $"Cannot use '{visibility.Text}' in 'ext' blocks");
+			
 			var start = index;
 			var errorCount = Diagnostics.ErrorCount;
 			if (ParseExternalDeclaration(ref index, origin, block) is not { } ext)

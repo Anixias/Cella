@@ -60,7 +60,8 @@ public enum LocalUseKind
 	Read,
 	Write,
 	Cast,
-	Link
+	Link,
+	Literal
 }
 
 public readonly record struct LocalUse(OpenLocal Local, LocalUseKind Kind, TypeSymbol? Type, OpenLocal? Other);
@@ -151,7 +152,8 @@ public sealed class LocalSurvey
 	
 	public void RemoveLast() => _uses.RemoveAt(_uses.Count - 1);
 	
-	public LocalSettlement Settle(Func<TypeSymbol, TypeSymbol, bool> converts, Func<TypeSymbol, TypeSymbol, bool> casts)
+	public LocalSettlement Settle(Func<TypeSymbol, TypeSymbol, bool> converts, Func<TypeSymbol, TypeSymbol, bool> casts,
+		Func<OpenLocal, TypeSymbol, bool> accepts)
 	{
 		var parents = _declared.ToDictionary(static local => local, static local => local);
 		foreach (var use in _uses.Where(static use => use.Kind == LocalUseKind.Link))
@@ -170,8 +172,12 @@ public sealed class LocalSurvey
 			var reads = FindTypes(groupUses, LocalUseKind.Read, isCounter);
 			var writes = FindTypes(groupUses, LocalUseKind.Write, isCounter);
 			var targets = FindTypes(groupUses, LocalUseKind.Cast, false);
-			var choice = Choose(reads, writes, type => targets.Where(target => !casts(type, target)).ToList(),
-				converts, out var conflicting);
+			var choice = Choose(reads, writes, type => group.All(member => accepts(member, type)),
+				type => targets.Where(target => !casts(type, target)).ToList(), converts, out var conflicting);
+			
+			if (choice is null && conflicting.IsDefault && group.All(static member => member.Initializer is
+				    UndefExpressionNode) && FindTypes(groupUses, LocalUseKind.Literal, isCounter) is [var literal, ..])
+				choice = literal;
 			
 			if (choice is null && conflicting.IsDefault)
 				continue;
@@ -197,8 +203,8 @@ public sealed class LocalSurvey
 		.ToOrderedSet();
 	
 	private static TypeSymbol? Choose(OrderedSet<TypeSymbol> reads, OrderedSet<TypeSymbol> writes,
-		Func<TypeSymbol, List<TypeSymbol>> findUncastable, Func<TypeSymbol, TypeSymbol, bool> converts,
-		out ImmutableArray<TypeSymbol> conflicting)
+		Func<TypeSymbol, bool> accepts, Func<TypeSymbol, List<TypeSymbol>> findUncastable,
+		Func<TypeSymbol, TypeSymbol, bool> converts, out ImmutableArray<TypeSymbol> conflicting)
 	{
 		conflicting = default;
 		if (reads.Count > 0)
@@ -228,10 +234,11 @@ public sealed class LocalSurvey
 			return root;
 		}
 		
-		if (writes.Count == 0)
+		var candidates = writes.Where(accepts).ToList();
+		if (candidates.Count == 0)
 			return null;
 		
-		var sinks = writes.Where(sink => writes.All(other => other == sink || converts(other, sink))).ToList();
+		var sinks = candidates.Where(sink => writes.All(other => other == sink || converts(other, sink))).ToList();
 		if (sinks.Count > 1)
 			sinks = sinks.Where(sink => findUncastable(sink).Count == 0).ToList();
 		

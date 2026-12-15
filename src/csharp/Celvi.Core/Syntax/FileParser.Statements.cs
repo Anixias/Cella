@@ -37,6 +37,12 @@ public sealed partial class FileParser
 	{
 		while (!Match(ref index, out close, TokenType.OpCloseBrace))
 		{
+			if (!AtEnd(index) && StartsDeclarationInBody(index) && ClosesAfter(open, index))
+			{
+				SkipNestedDeclaration(ref index);
+				continue;
+			}
+			
 			if (AtEnd(index) || StartsDeclarationInBody(index) || StartsMemberDeclaration(index))
 			{
 				ReportUnclosed(open);

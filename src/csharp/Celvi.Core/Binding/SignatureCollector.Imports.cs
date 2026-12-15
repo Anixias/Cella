@@ -23,6 +23,7 @@ public sealed partial class SignatureCollector
 		var prelude = new HashSet<Symbol>();
 		var projectImported = new HashSet<Symbol>();
 		var projectNames = new HashSet<Token>();
+		var wildcardImported = new HashSet<Symbol>();
 		var sources = new List<(Symbol Symbol, ImportUse Use)>();
 		var moduleSources = new List<(ModuleSymbol Module, ImportUse Use)>();
 		
@@ -45,6 +46,8 @@ public sealed partial class SignatureCollector
 				prelude.UnionWith(collected);
 			else if (isProject)
 				projectImported.UnionWith(collected);
+			else if (import.Import is FullImport)
+				wildcardImported.UnionWith(collected);
 			
 			if (!import.IsPrelude && import.Import is TokenImport or ListImport)
 			{
@@ -73,7 +76,10 @@ public sealed partial class SignatureCollector
 		
 		foreach (var name in explicitImports
 			         .Where(entry => prelude.Contains(entry.Symbol) ||
-			                         projectImported.Contains(entry.Symbol) && !projectNames.Contains(entry.Name))
+			                         !projectNames.Contains(entry.Name) && (projectImported.Contains(entry.Symbol) ||
+			                                                                wildcardImported.Contains(entry.Symbol) ||
+			                                                                IsOwnDeclaration(entry.Symbol, entry.Name,
+				                                                                context)))
 			         .Select(static entry => entry.Name)
 			         .ToOrderedSet()
 			         .Where(name => isFirstFile || !projectNames.Contains(name)))
@@ -88,8 +94,8 @@ public sealed partial class SignatureCollector
 		}
 		
 		_explicitImports.Add((explicitImports, context));
-		ReportRepeatedImports(ProjectImports.Where(static import => !import.IsPrelude));
-		ReportRepeatedImports(node.Imports.Where(static import => !import.HasSyntaxErrors));
+		ReportRepeatedImports(ProjectImports.Where(static import => !import.IsPrelude), isFirstFile);
+		ReportRepeatedImports(node.Imports.Where(static import => !import.HasSyntaxErrors), true);
 		
 		return new(imports, explicitImports.Select(static entry => entry.Symbol), hidden, activated, sources,
 			moduleSources);
@@ -121,6 +127,9 @@ public sealed partial class SignatureCollector
 	}
 	
 	public bool IsRedundantImport(Token name) => _redundantImports.Contains(name);
+	
+	private static bool IsOwnDeclaration(Symbol symbol, Token name, ResolutionContext context) =>
+		context.File.Module.Files.Any(file => file.Symbols.GetValueOrDefault(name.Text, []).Contains(symbol));
 	
 	public static SourceLocation FindImportedNameExtent(IEnumerable<ImportExpression> imports, Token name)
 	{
@@ -208,9 +217,22 @@ public sealed partial class SignatureCollector
 		return module is not null && (parts.IsEmpty || context.IsVisible(module)) ? module : null;
 	}
 	
-	private void ReportRepeatedImports(IEnumerable<ImportExpression> imports)
+	private void ReportRepeatedImports(IEnumerable<ImportExpression> imports, bool reportsWildcards)
 	{
-		var names = imports.SelectMany(static i => i.Import switch
+		var all = imports.ToList();
+		if (reportsWildcards)
+		{
+			foreach (var repeated in all.Where(static import => import.Import is FullImport)
+				         .GroupBy(static import => import.ModuleName.Text)
+				         .Where(static group => group.Count() > 1))
+			{
+				foreach (var import in repeated)
+					Diagnostics.Add(new(DiagnosticSeverity.Error, import.SourceLocation,
+						$"'{import.ModuleName.Text}.*' is imported more than once"));
+			}
+		}
+		
+		var names = all.SelectMany(static i => i.Import switch
 		{
 			TokenImport single => [(Module: i.ModuleName.Text, single.Token)],
 			ListImport list => list.Tokens.Select(token => (Module: i.ModuleName.Text, Token: token)),

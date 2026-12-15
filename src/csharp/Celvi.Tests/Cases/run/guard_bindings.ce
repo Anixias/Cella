@@ -1,0 +1,54 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Effect: enum
+{
+	hit(amount: i32)
+	miss
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Slot: own enum
+{
+	full(value: Texture)
+	empty
+}
+
+make: fun(id: i32) -> Slot => Slot.full(Texture(id))
+
+check: fun(effect: Effect)
+{
+	match effect
+	{
+		hit(val n) if make(7) is full(val t) && t.id > n => printf("arm %d\n", t.id)
+		else => printf("else\n")
+	}
+}
+
+main: fun -> i32
+{
+	val effect = Effect.hit(5)
+	val scaled = match effect
+	{
+		hit(val n) if Effect.hit(2) is hit(val m) && m < n => m * 10
+		else => 0
+	}
+	
+	printf("%d\n", scaled)
+	check(effect)
+	check(Effect.hit(9))
+	ret 0
+}

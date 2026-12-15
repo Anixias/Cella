@@ -1,0 +1,51 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+File: rec
+{
+	handle: req i32
+	flags: i32
+}
+
+Outer: rec
+{
+	inner: File
+	callback: fun[i32 -> i32]
+}
+
+Texture: own rec
+{
+	id: req i32
+	flags: i32
+
+	drop: op
+	{
+		printf("drop %d %d\n", self.id, self.flags)
+	}
+}
+
+main: fun -> i32
+{
+	var file: File
+	printf("%d\n", file.flags)
+	
+	var outer: Outer
+	printf("%d\n", outer.inner.flags)
+	
+	var files: array[File, 3]
+	printf("%d\n", files[2].flags)
+	for i in 0..3
+		files[i].handle = i32(i)
+	
+	val copy = files
+	printf("%d %d\n", copy[2].handle, copy[1].flags)
+	
+	var texture: Texture
+	texture.id = 4
+	printf("%d\n", texture.flags)
+	ret 0
+}

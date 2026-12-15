@@ -58,6 +58,6 @@ Error at block_constructor_errors.ce:143:14
 Error at block_constructor_errors.ce:144:16
 143 │ val token = Holder[i32, Token](1)
 144 │ val wrapped = Wrap(2)
-                    ╘═════╛ No constructor for 'Wrap[T]' accepts argument of type 'integer literal'
+                    ╘═════╛ No constructor for 'Wrap' accepts argument of type 'integer literal'
 
 [compilation failed]

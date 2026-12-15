@@ -231,4 +231,17 @@ public sealed partial class FileParser
 		openBrace = default;
 		return false;
 	}
+	
+	private bool MatchVisibilityPrefix(ref int index, IReadOnlyDictionary<string, TokenType> keywords,
+		out Token keyword)
+	{
+		var start = index;
+		var mark = KeywordMark;
+		if (Match(ref index, out keyword, keywords, _blockKeywords) && !Peek(index, TokenType.OpColon))
+			return true;
+		
+		index = start;
+		RewindKeywords(mark);
+		return false;
+	}
 }

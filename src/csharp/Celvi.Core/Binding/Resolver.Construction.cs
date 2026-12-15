@@ -69,7 +69,13 @@ public sealed partial class Resolver
 		}
 		
 		if (arg.Type == targetType && ConversionTable.ConstructsItself(targetType))
-			return arg;
+			return arg is ResolvedLiteralExpressionNode { UntypedSource: not null } literal
+				? new ResolvedLiteralExpressionNode(literal.Type, literal.Value, node)
+				{
+					Fold = literal.Fold,
+					Parts = literal.Parts
+				}
+				: arg;
 		
 		var value = AsPlace(arg);
 		if (value.Type == targetType && ConversionTable.ConstructsItself(targetType))
@@ -435,10 +441,13 @@ public sealed partial class Resolver
 			    DescribeLiteralMismatch(only, _typePool.GetMatchedType(matchEnum)) is { } literalMismatch)
 				return Error(node, literalMismatch, recovery, only.Syntax);
 			
+			var constructed = targetType is NamedTypeSymbol { IsGenericDefinition: true }
+				? targetType.Name
+				: DiagnosticReporter.DescribeType(targetType);
+			
 			var message = args is [not ResolvedCaseNameExpressionNode]
-				? $"No constructor for '{DiagnosticReporter.DescribeType(targetType)}' accepts argument of type " +
-				  $"'{DescribeWrittenType(args[0])}'"
-				: $"No constructor for '{DiagnosticReporter.DescribeType(targetType)}' accepts these arguments";
+				? $"No constructor for '{constructed}' accepts argument of type '{DescribeWrittenType(args[0])}'"
+				: $"No constructor for '{constructed}' accepts these arguments";
 			
 			return Error(node, message, recovery, node);
 		}

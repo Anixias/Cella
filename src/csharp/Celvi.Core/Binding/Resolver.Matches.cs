@@ -85,6 +85,16 @@ public sealed partial class Resolver
 		return VisitInScope(guard, bindings, new(NativeSymbols.Bool, false));
 	}
 	
+	private List<LocalVariableSymbol?> GetArmScope(List<LocalVariableSymbol?> bindings, IResolvedExpressionNode? guard)
+	{
+		if (guard is null)
+			return bindings;
+		
+		List<LocalVariableSymbol?> scope = [..bindings, ..GetTrueBindings(guard)];
+		ReportRepeatedBindings(scope.OfType<LocalVariableSymbol>());
+		return scope;
+	}
+	
 	public IResolvedStatementNode Visit(MatchStatementNode node)
 	{
 		var (value, enumType) = ResolveMatchedValue(node.Value);
@@ -101,7 +111,7 @@ public sealed partial class Resolver
 			var (patterns, bindings) = ResolveArmPatterns(arm.Patterns, value.Type, isMut, ownsValue);
 			var guard = ResolveGuard(arm.Guard, bindings);
 			ReportWholeBody(arm.Body);
-			arms.Add(new ResolvedMatchArm(patterns, guard, VisitInScope(arm.Body, bindings)));
+			arms.Add(new ResolvedMatchArm(patterns, guard, VisitInScope(arm.Body, GetArmScope(bindings, guard))));
 			summaries.AddRange(SummarizeArm(arm.Patterns, patterns, guard, enumType, arm.SourceLocation));
 		}
 		
@@ -135,14 +145,15 @@ public sealed partial class Resolver
 			var arm = node.Arms[i];
 			var (armPatterns, bindings) = ResolveArmPatterns(arm.Patterns, value.Type, isMut, ownsValue);
 			var guard = ResolveGuard(arm.Guard, bindings);
+			var scope = GetArmScope(bindings, guard);
 			patterns.Add(armPatterns);
 			guards.Add(guard);
 			if (arm.Value is not { } armValue)
 				values[i] = new ResolvedInvalidExpressionNode(node);
 			else if (target is null && IsBareArm(arm))
-				bare.Add((i, armValue, bindings));
+				bare.Add((i, armValue, scope));
 			else
-				values[i] = VisitInScope(armValue, bindings, expectation);
+				values[i] = VisitInScope(armValue, scope, expectation);
 			
 			summaries.AddRange(SummarizeArm(arm.Patterns, armPatterns, guard, enumType, arm.SourceLocation));
 		}

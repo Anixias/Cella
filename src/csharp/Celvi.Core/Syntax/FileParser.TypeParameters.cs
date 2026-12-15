@@ -321,6 +321,9 @@ public sealed partial class FileParser
 		if (Match(ref index, TokenType.KeywordFun))
 			return isExternal ? "Cannot declare type parameters on ext functions" : null;
 		
+		if (Match(ref index, TokenType.KeywordConst))
+			return "Cannot declare type parameters on constants";
+		
 		return Match(ref index, _bindingKeywords) ? "Cannot declare type parameters on globals" : null;
 	}
 	

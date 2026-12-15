@@ -1,0 +1,21 @@
+Error at converted_literals.ce:7:15
+6 │ {
+7 │     val h: i32 = i64(5)
+                     ╘════╛ Cannot convert type 'i64' to 'i32'
+
+Error at converted_literals.ce:8:15
+7 │ val h: i32 = i64(5)
+8 │ val g: f64 = i64(5)
+                 ╘════╛ Cannot convert type 'i64' to 'f64'
+
+Error at converted_literals.ce:9:14
+8 │ val g: f64 = i64(5)
+9 │ val f: u8 = u8(300)
+                ╘═════╛ '300' doesn't fit in 'u8'
+
+Error at converted_literals.ce:10:11
+ 9 │ val f: u8 = u8(300)
+10 │ ret take(i64(5))
+              ╘════╛ Cannot convert type 'i64' to 'i32'
+
+[compilation failed]

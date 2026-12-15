@@ -1,0 +1,11 @@
+mod test
+
+ext
+{
+	pvt strlen: fun(text: cstr) -> usize
+	mod puts: fun(text: cstr) -> i32
+	pvt: fun(text: cstr) -> i32
+	abs: pvt fun(value: i32) -> i32
+}
+
+main: fun -> i32 => 0

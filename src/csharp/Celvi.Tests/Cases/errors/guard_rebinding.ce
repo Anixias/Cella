@@ -1,0 +1,18 @@
+mod test
+
+Effect: enum
+{
+	hit(amount: i32)
+	miss
+}
+
+main: fun -> i32
+{
+	match Effect.hit(5)
+	{
+		hit(val n) if Effect.hit(2) is hit(val n) => ret n
+		else => {}
+	}
+	
+	ret 0
+}

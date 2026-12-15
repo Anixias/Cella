@@ -26,7 +26,7 @@ public sealed partial class Resolver
 			return surveyed;
 		}
 		
-		var settlement = activeSurvey.Settle(ConvertsInOneStep, CastsInOneStep);
+		var settlement = activeSurvey.Settle(ConvertsInOneStep, CastsInOneStep, AcceptsType);
 		Rollback(checkpoint);
 		
 		foreach (var (local, types) in settlement.Conflicts)
@@ -40,6 +40,9 @@ public sealed partial class Resolver
 		settledSurvey = null;
 		return result;
 	}
+	
+	private bool AcceptsType(OpenLocal local, TypeSymbol type) =>
+		local.Value?.Type is not UntypedType || CanResolveAs(local, type);
 	
 	private bool ConvertsInOneStep(TypeSymbol from, TypeSymbol to) =>
 		from == to || _conversionTable.FindImplicit(from, to) is not null ||
@@ -457,8 +460,10 @@ public sealed partial class Resolver
 		
 		if (linked.IsEmpty && !IsInvalid(value))
 		{
+			var isLiteral = value.Type is UntypedType and not NeverType;
 			foreach (var place in places)
-				RecordUse(place.Local, Wrap(AsPlace(value).Type, place.Lengths), LocalUseKind.Write);
+				RecordUse(place.Local, Wrap(isLiteral ? GetDefaultType(value) : AsPlace(value).Type, place.Lengths),
+					isLiteral ? LocalUseKind.Literal : LocalUseKind.Write);
 		}
 		
 		return new ResolvedInvalidExpressionNode(node, CurrentTargetType);

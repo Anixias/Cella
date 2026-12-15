@@ -1,0 +1,11 @@
+mod test
+
+take: fun(x: i32) -> i32 => x
+
+main: fun -> i32
+{
+	val h: i32 = i64(5)
+	val g: f64 = i64(5)
+	val f: u8 = u8(300)
+	ret take(i64(5))
+}

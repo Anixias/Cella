@@ -1,12 +1,12 @@
 Error at inferred_instance_constructors.ce:61:10
 60 │ {
 61 │     val a = Plain(5u8)
-                 ╘════════╛ No constructor for 'Plain[T]' accepts argument of type 'u8'
+                 ╘════════╛ No constructor for 'Plain' accepts argument of type 'u8'
 
 Error at inferred_instance_constructors.ce:62:10
 61 │ val a = Plain(5u8)
 62 │ val b = Plain()
-             ╘═════╛ No constructor for 'Plain[T]' accepts these arguments
+             ╘═════╛ No constructor for 'Plain' accepts these arguments
 
 Error at inferred_instance_constructors.ce:63:10
 62 │ val b = Plain()

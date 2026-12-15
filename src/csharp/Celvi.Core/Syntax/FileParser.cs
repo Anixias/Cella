@@ -113,6 +113,7 @@ public sealed partial class FileParser
 	
 	public DiagnosticList Diagnostics { get; } = new();
 	
+	private readonly Dictionary<int, int> _closingBraces = PairBraces(tokens);
 	private bool allowsMissingBodies;
 	private bool allowsPublicMembers;
 	private bool reportedNesting;

@@ -30,7 +30,7 @@ Hint at req_fields.ce:81:1
 Error at req_fields.ce:84:15
 83 │ var file: File
 84 │ ret describe(file)
-                  ╘══╛ Cannot use uninitialized values
+                  ╘══╛ Cannot use partly initialized values
 
 Hint at req_fields.ce:87:1
 86 │ 

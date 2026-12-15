@@ -125,6 +125,37 @@ public sealed partial class FileParser
 		       LookAhead(() => Match(ref keywordIndex, _topLevelContextualKeywords, _topLevelKeywords));
 	}
 	
+	private static Dictionary<int, int> PairBraces(ImmutableArray<Token> tokens)
+	{
+		var pairs = new Dictionary<int, int>();
+		var open = new Stack<int>();
+		for (var i = 0; i < tokens.Length; i++)
+		{
+			if (tokens[i].Type == TokenType.OpOpenBrace)
+				open.Push(i);
+			else if (tokens[i].Type == TokenType.OpCloseBrace && open.TryPop(out var start))
+				pairs[tokens[start].SourceLocation.Range.Start] = i;
+		}
+		
+		return pairs;
+	}
+	
+	private bool ClosesAfter(Token open, int index) =>
+		_closingBraces.TryGetValue(open.SourceLocation.Range.Start, out var close) && close > index;
+	
+	private void SkipNestedDeclaration(ref int index)
+	{
+		var kind = FindDeclarationColon(index)!.Value + 1;
+		var next = kind;
+		var mark = KeywordMark;
+		while (Match(ref next, _topLevelContextualKeywords, _visibilityKeywords))
+			kind = next;
+		
+		RewindKeywords(mark);
+		Report(Tokens[kind], $"Cannot nest '{Tokens[kind].Text}' declarations");
+		ParseTopLevelDeclaration(ref index, [], null, true);
+	}
+	
 	private bool StartsDeclarationInBody(int index) =>
 		Tokens[index].Type == TokenType.Identifier && Tokens[index].Line != Tokens[index - 1].Line &&
 		FindDeclarationColon(index) is { } colon && !AtEnd(colon + 1) && IsOnSameLine(colon + 1) &&

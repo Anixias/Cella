@@ -184,8 +184,32 @@ public sealed class MovePaths
 	
 	private void AddRoot(VariableSymbol symbol, TypeSymbol type)
 	{
-		if (!_roots.ContainsKey(symbol))
-			_roots.Add(symbol, new(null, type, CountParts(type)));
+		if (_roots.ContainsKey(symbol))
+			return;
+		
+		var root = new MovePath(null, type, CountParts(type));
+		_roots.Add(symbol, root);
+		SplitMixedParts(root);
+	}
+	
+	private void SplitMixedParts(MovePath path)
+	{
+		if (!HasMixedParts(path.Type))
+			return;
+		
+		if (path.Type is not RecordSymbol record)
+		{
+			_elementArrays.Add(path);
+			return;
+		}
+		
+		foreach (var field in _typePool.GetMembers(record).OfType<FieldSymbol>())
+		{
+			var projection = new FieldProjection(field);
+			if (path.GetChild(projection) is null)
+				SplitMixedParts(path.AddChild(projection, _typePool.GetTypeOfMember(field),
+					CountParts(_typePool.GetTypeOfMember(field))));
+		}
 	}
 	
 	private MovePath? Track(Place place)
@@ -208,9 +232,23 @@ public sealed class MovePaths
 				return null;
 			
 			path = path.AddChild(projection, type, CountParts(type));
+			SplitMixedParts(path);
 		}
 		
 		return path;
+	}
+	
+	private bool HasMixedParts(TypeSymbol type)
+	{
+		if (type is ArrayType array)
+			return ShapeLayout.GetLength(array) is not null && HasMixedParts(array.ElementType);
+		
+		if (type is not RecordSymbol { IsUnion: false } record)
+			return false;
+		
+		var fields = _typePool.GetMembers(record).OfType<FieldSymbol>().ToList();
+		return fields.Any(field => !field.IsRequired && _typePool.HasDefaultPart(_typePool.GetTypeOfMember(field))) &&
+		       !fields.All(_typePool.HasDefault);
 	}
 	
 	private TypeSymbol? GetPartType(TypeSymbol type, Projection projection) => (type, projection) switch

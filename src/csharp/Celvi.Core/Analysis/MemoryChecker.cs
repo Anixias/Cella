@@ -686,16 +686,16 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		{
 			var root = paths.GetRoot(self);
 			state.Set(root, PathState.Unassigned);
-			ApplyPartDefaults(state, root);
+			ApplyPartDefaults(state, root, paths);
 		}
 		
 		return state;
 	}
 	
-	private void SetDefaults(InitState state, MovePath path)
+	private void SetDefaults(InitState state, MovePath path, MovePaths paths)
 	{
 		state.Set(path, PathState.Unassigned);
-		ApplyDefaults(state, path);
+		ApplyDefaults(state, path, paths);
 	}
 	
 	private void ApplyRequiredDefaults(InitState state, Place place, MovePaths paths)
@@ -703,17 +703,17 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 		foreach (var path in paths.FindAncestors(place))
 		{
 			if (RequiresWrite(path))
-				ApplyPartDefaults(state, path);
+				ApplyPartDefaults(state, path, paths);
 		}
 	}
 	
-	private void ApplyDefaults(InitState state, MovePath path)
+	private void ApplyDefaults(InitState state, MovePath path, MovePaths paths)
 	{
 		if (!RequiresWrite(path))
-			ApplyPartDefaults(state, path);
+			ApplyPartDefaults(state, path, paths);
 	}
 	
-	private void ApplyPartDefaults(InitState state, MovePath path)
+	private void ApplyPartDefaults(InitState state, MovePath path, MovePaths paths)
 	{
 		if (typePool.HasDefault(path.Type))
 		{
@@ -721,11 +721,17 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 			return;
 		}
 		
+		if (paths.TracksElements(path))
+		{
+			state.SetElements(path, ApplyPartDefaults(state.GetElements(path), path.Type));
+			return;
+		}
+		
 		if (UntrackedPartsHaveDefaults(path))
 			state.ApplyOwnDefault(path);
 		
 		foreach (var child in path.Children)
-			ApplyDefaults(state, child);
+			ApplyDefaults(state, child, paths);
 	}
 	
 	private bool RequiresWrite(MovePath path) => RequiresWrite(path.Type, path.Projection);
@@ -798,7 +804,7 @@ public sealed class MemoryChecker(TypePool typePool, ConstantEvaluator evaluator
 				break;
 			
 			case DefineEvent { Kind: DefineKind.Default } e:
-				SetDefaults(state, paths.GetRoot(e.Local));
+				SetDefaults(state, paths.GetRoot(e.Local), paths);
 				break;
 			
 			case DefineEvent e:

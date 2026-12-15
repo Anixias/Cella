@@ -1,0 +1,11 @@
+Error at ext_visibility_prefix.ce:5:2
+4 │ {
+5 │     pvt strlen: fun(text: cstr) -> usize
+        ╘═╛ Cannot use 'pvt' in 'ext' blocks
+
+Error at ext_visibility_prefix.ce:6:2
+5 │ pvt strlen: fun(text: cstr) -> usize
+6 │ mod puts: fun(text: cstr) -> i32
+    ╘═╛ Cannot use 'mod' in 'ext' blocks
+
+[compilation failed]

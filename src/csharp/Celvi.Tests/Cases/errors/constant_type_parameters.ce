@@ -1,0 +1,11 @@
+mod test
+
+limit[T]: const i32 = 0
+count[T]: val i32 = 0
+
+Box: rec
+{
+	size[T]: const usize = 4
+}
+
+main: fun -> i32 => 0
