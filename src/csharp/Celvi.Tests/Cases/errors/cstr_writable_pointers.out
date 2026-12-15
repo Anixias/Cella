@@ -8,4 +8,9 @@ Error at cstr_writable_pointers.ce:9:32
 9 │ val implicitSigned: ptr[i8] = text
                                   ╘══╛ Cannot convert type 'cstr' to 'ptr[i8]'
 
+Error at cstr_writable_pointers.ce:10:25
+ 9 │ val implicitSigned: ptr[i8] = text
+10 │ val implicitRaw: ptr = text
+                            ╘══╛ Cannot convert type 'cstr' to 'ptr'
+
 [compilation failed]
