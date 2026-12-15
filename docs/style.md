@@ -304,3 +304,26 @@ Inventory: rec
 	}
 }
 ```
+
+## Documentation comments
+
+1. **`///` above the declaration,** for everything `pub`. `//` is for notes about the code itself.
+2. **The first sentence says what it does,** on its own: "Copies a file." Lists and completion show only the first paragraph.
+3. **Labels follow the text,** in this order: parameters as declared, `@ret`, `@panic`. Skip a label that would only repeat the name.
+4. **Errors go in `@ret`,** one list item each, because they are return values.
+5. **Names go in `@[name]`:** parameters, types and members. Backticks are for code, such as `values[0]` and `false`.
+6. **Overloads share a comment with `@use`** and describe only what differs.
+7. **A module is described in `doc.ce`,** a file with nothing but the comment and the `mod` line.
+8. **A member that implements a trait** gets a comment only when the trait's own isn't enough.
+
+```celvi
+/// Copies a file. To move one, use @[move].
+///
+/// @from The file to copy.
+/// @to Where the copy goes.
+/// @replace Whether a file already at @[to] is replaced.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[from]
+/// - @[ErrorKind.alreadyExists] if @[to] exists and @[replace] is false
+copy: pub fun(from: Path, to: Path, replace: bool = false) -> Result[IoError]
+```

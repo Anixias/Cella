@@ -125,10 +125,16 @@ public sealed partial class Builder
 				"Invalid UTF-8"));
 		
 		// TODO Change parser to retrieve tokens as needed
-		var tokens = new FilteredScanner(source).ToImmutableArray();
+		var scanner = new FilteredScanner(source);
+		var tokens = scanner.ToImmutableArray();
 		ct.ThrowIfCancellationRequested();
 		
-		var parser = new FileParser(tokens, source.Name, sourcePath, flags) { Probe = probe };
+		var parser = new FileParser(tokens, source.Name, sourcePath, flags)
+		{
+			Probe = probe,
+			Documentation = scanner.Documentation
+		};
+		
 		var ast = parser.Parse();
 		diagnostics.AddRange(parser.Diagnostics);
 		return new(stamp, ast, diagnostics);

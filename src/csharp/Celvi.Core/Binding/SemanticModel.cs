@@ -822,6 +822,9 @@ public sealed class SemanticModel
 		ModulePathSymbol module => $"mod {module.Path}",
 		FunctionSymbol function when functions?.Invoke(function) is { } info => DescribeFunction(info),
 		GlobalSymbol global when _globals?.Invoke(global) is { } info => DescribeGlobal(global, info.Type),
+		PropertySymbol property => DescribeProperty(property),
+		FieldSymbol field => DescribeField(field),
+		EnumCaseSymbol { Type: { } type } enumCase => DescribeCase(type, enumCase),
 		_ => symbol.Name
 	};
 	

@@ -50,6 +50,10 @@
 		<editorFactoryListener implementation="com.anixias.celvi.server.CelviEditorListener"/>
 		<platform.backend.documentation.targetProvider
 				implementation="com.anixias.celvi.server.CelviDocumentationTargetProvider"/>
+		<platform.backend.documentation.lookupElementTargetProvider
+				implementation="com.anixias.celvi.server.CelviItemDocumentationProvider"/>
+		<platform.backend.documentation.linkHandler implementation="com.anixias.celvi.server.CelviLinkHandler"/>
+		<enterHandlerDelegate implementation="com.anixias.celvi.server.CelviDocumentationEnterHandler" order="first"/>
 		<gotoDeclarationHandler implementation="com.anixias.celvi.server.CelviGotoDeclarationHandler"/>
 		<annotator language="Celvi" implementationClass="com.anixias.celvi.server.CelviHoverAnnotator"/>
 		<targetElementEvaluator language="Celvi"

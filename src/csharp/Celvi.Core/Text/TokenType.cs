@@ -14,6 +14,7 @@ public enum TokenType
 	Newline,
 	LineComment,
 	BlockComment,
+	DocumentationComment,
 	
 	// Literals
 	IntegerLiteral,
@@ -168,6 +169,7 @@ public static class TokenTypeInfo
 			[TokenType.Newline] = new("newline", IsFiltered: true),
 			[TokenType.LineComment] = new("line comment", IsFiltered: true),
 			[TokenType.BlockComment] = new("block comment", IsFiltered: true),
+			[TokenType.DocumentationComment] = new("///", IsFiltered: true),
 			
 			[TokenType.IntegerLiteral] = new("integer literal"),
 			[TokenType.FloatLiteral] = new("float literal"),
@@ -211,9 +213,9 @@ public static class TokenTypeInfo
 			[TokenType.KeywordDrop] = new("drop", IsKeyword: true),
 			[TokenType.KeywordDefer] = new("defer", IsKeyword: true),
 			[TokenType.KeywordPanic] = new("panic", IsKeyword: true),
+			[TokenType.KeywordUse] = new("use", IsKeyword: true),
 			
 			[TokenType.KeywordMod] = new("mod", IsKeyword: true, IsContextual: true),
-			[TokenType.KeywordUse] = new("use", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordPub] = new("pub", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordExt] = new("ext", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordRec] = new("rec", IsKeyword: true, IsContextual: true),

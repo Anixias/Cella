@@ -5,6 +5,9 @@ namespace Celvi.Core.Text;
 public class FilteredScanner : IEnumerable<Token>
 {
 	private readonly Scanner _scanner;
+	private readonly List<Token> _documentation = [];
+	
+	public IReadOnlyList<Token> Documentation => _documentation;
 	
 	public FilteredScanner(ISource source)
 	{
@@ -17,6 +20,9 @@ public class FilteredScanner : IEnumerable<Token>
 		var result = _scanner.ScanToken(pos);
 		while (result.NextPosition > pos && result.Token.Type.IsFiltered)
 		{
+			if (result.Token.Type == TokenType.DocumentationComment)
+				_documentation.Add(result.Token);
+			
 			pos = result.NextPosition;
 			result = _scanner.ScanToken(pos);
 		}

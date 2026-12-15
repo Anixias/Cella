@@ -172,6 +172,13 @@ public sealed partial class Builder
 		diagnostics.Add(new(naming.CheckDerivedTypeParameters(files, signatureCollector.GetDerivedParameterNames)));
 		
 		var assemblySymbol = signatureCollector.FinishAssembly(GetIdentity(project));
+		assemblySymbol.Documentation = new(files, symbolTable, signatureCollector, typePool,
+			allDependencies.Select(static dependency => dependency.AssemblySymbol.Documentation)
+				.OfType<Documentation>(),
+			recordName, probe,
+			project.Project.LintLevels.GetValueOrDefault(Lints.MissingDocumentation, LintLevel.Off) != LintLevel.Off);
+		
+		diagnostics.Add(assemblySymbol.Documentation.Diagnostics);
 		var plainNames = GetPlainNames(assemblySymbol);
 		ImmutableArray<string> containedNames = [..contained.Select(static library => library.Name)];
 		var errorResult = new AssemblyInfo(assemblySymbol, outputType, null, false)
@@ -209,13 +216,16 @@ public sealed partial class Builder
 				ct.ThrowIfCancellationRequested();
 				resolved[file] = resolver.Resolve(file);
 				if (probe is not null && IsEdited(file.FullPath))
+				{
+					probe.Documentation = assemblySymbol.Documentation;
 					return errorResult with { Succeeded = true };
+				}
 				
 				if (!options.ChecksOnly)
 					continue;
 				
 				models[file] = new(file.FullPath, CreateModel(file.FullPath, resolved[file], names, typePool,
-					signatureCollector, resolver), file);
+					signatureCollector, resolver), file, assemblySymbol.Documentation);
 				
 				if (IsEdited(file.FullPath))
 					editedFile!.Resolved?.Invoke(models[file]);
@@ -312,7 +322,8 @@ public sealed partial class Builder
 							resolver))
 					]
 					: [],
-				InactiveCode = inactiveCode
+				InactiveCode = inactiveCode,
+				Documentation = assemblySymbol.Documentation
 			});
 			
 			if (ReportErrors(project, diagnostics))

@@ -25,6 +25,7 @@ import com.intellij.lang.parameterInfo.UpdateParameterInfoContext
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import org.eclipse.lsp4j.CompletionItem
@@ -188,15 +189,26 @@ class CelviParameterInfoHandler : ParameterInfoHandler<PsiElement, SignatureInfo
 	
 	override fun updateUI(signature: SignatureInformation, context: ParameterInfoUIContext) {
 		val label = signature.label
-		val parameter = signature.parameters?.getOrNull(context.currentParameterIndex)?.label
+		val active = signature.parameters?.getOrNull(context.currentParameterIndex)
+		val parameter = active?.label
 		val range = when {
 			parameter == null -> -1 to -1
 			parameter.isRight -> parameter.right.first to parameter.right.second
 			else -> label.indexOf(parameter.left).let { it to it + parameter.left.length }
 		}
 		
-		context.setupUIComponentPresentation(label, range.first, range.second, false, false, false,
-			context.defaultParameterColor)
+		val description = active?.documentation?.right?.value
+		val project = context.parameterOwner?.project
+		if (description == null || project == null) {
+			context.setupUIComponentPresentation(label, range.first, range.second, false, false, false,
+				context.defaultParameterColor)
+			return
+		}
+		
+		val (before, rest) = label.substring(0, range.first) to label.substring(range.second)
+		context.setupRawUIComponentPresentation("<html>" + StringUtil.escapeXmlEntities(before) + "<b>" +
+			StringUtil.escapeXmlEntities(label.substring(range.first, range.second)) + "</b>" +
+			StringUtil.escapeXmlEntities(rest) + toHtml(project, description) + "</html>")
 	}
 	
 	private fun findCallStart(file: PsiFile, editor: Editor, offset: Int): PsiElement? {
@@ -271,6 +283,8 @@ class CelviTypedHandler : TypedHandlerDelegate() {
 		
 		when (charTyped) {
 			'.' -> AutoPopupController.getInstance(project).scheduleAutoPopup(editor)
+			'@', '[' -> if (isInDocumentation(editor, editor.caretModel.offset))
+				AutoPopupController.getInstance(project).scheduleAutoPopup(editor)
 			' ' -> if (followsCompletionKeyword(editor, file) || followsOperator(editor, file))
 				AutoPopupController.getInstance(project).scheduleAutoPopup(editor)
 			'{' -> if (opensInterpolation(editor, file))

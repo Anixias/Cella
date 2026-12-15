@@ -195,38 +195,42 @@ public sealed class Workspace(Func<JsonObject, Task> notify)
 		RequestCheck();
 	}
 	
-	public async Task<SymbolReference?> FindAsync(string uri, int line, int character, CancellationToken ct)
+	public async Task<(SymbolReference Reference, FileModel File)?> FindAsync(string uri, int line, int character,
+		CancellationToken ct)
 	{
 		var path = Protocol.ToPath(uri);
 		var (files, text) = await GetModelsAsync(path, ct);
 		return Find(path, files, text ?? TextAt(path), line, character);
 	}
 	
-	public async Task<(SymbolReference Reference, ImmutableArray<FileModel> Models)?> FindInProjectAsync(string uri,
-		int line, int character, CancellationToken ct)
+	private async Task<SymbolReference?> FindInProjectAsync(string uri, int line, int character, CancellationToken ct)
 	{
 		var path = Protocol.ToPath(uri);
 		var (projects, text) = await GetCheckedProjectsAsync(path, ct);
-		text ??= TextAt(path);
-		foreach (var project in projects)
-		{
-			if (Find(path, project.Models, text, line, character) is { } reference)
-				return (reference, project.Models);
-		}
-		
-		return null;
+		return Find(path, projects.SelectMany(static project => project.Models), text ?? TextAt(path), line,
+			character)?.Reference;
 	}
 	
-	private static SymbolReference? Find(string path, IEnumerable<FileModel> files, string? text, int line,
-		int character)
+	private static (SymbolReference Reference, FileModel File)? Find(string path, IEnumerable<FileModel> files,
+		string? text, int line, int character)
 	{
 		if (text is null)
 			return null;
 		
 		var offset = Protocol.ToOffset(text, line, character);
-		return ModelsOf(path, files)
-			.Select(file => file.Model.Find(offset))
-			.FirstOrDefault(static reference => reference is not null);
+		foreach (var file in ModelsOf(path, files))
+			if (file.Model.Find(offset) is { } reference)
+				return (reference, file);
+		
+		return null;
+	}
+	
+	public IReadOnlyList<FileModel> GetCheckedModels(string path)
+	{
+		lock (_lock)
+			return _results.Values.SelectMany(static result => result.Projects)
+				.Select(static project => project.Models)
+				.FirstOrDefault(models => ModelsOf(path, models).Any(), []);
 	}
 	
 	public async Task<(IReadOnlyList<SymbolReference> References, ImmutableArray<Token> Keywords)> GetTokensAsync(
@@ -316,8 +320,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify)
 	public async Task<SymbolReference?> FindRenameableAsync(string uri, int line, int character,
 		CancellationToken ct)
 	{
-		if (await FindInProjectAsync(uri, line, character, ct) is not
-			    ({ Declaration: { } declaration } reference, _) ||
+		if (await FindInProjectAsync(uri, line, character, ct) is not { Declaration: { } declaration } reference ||
 		    reference.Symbol is ModulePathSymbol || !IsName(reference.Location.GetText().ToString()))
 			return null;
 		
@@ -333,7 +336,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify)
 	public async Task<IReadOnlyList<SourceLocation>> FindUsagesAsync(string uri, int line, int character,
 		bool includeDeclaration, CancellationToken ct)
 	{
-		if (await FindInProjectAsync(uri, line, character, ct) is not ({ Declaration: { } declaration }, _))
+		if (await FindInProjectAsync(uri, line, character, ct) is not { Declaration: { } declaration })
 			return [];
 		
 		ProjectCheck[] projects;

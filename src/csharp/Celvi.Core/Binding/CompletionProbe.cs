@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Symbols;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
 
@@ -12,7 +13,8 @@ public enum CompletionPlace
 	Trait,
 	Constraint,
 	Requirement,
-	Label
+	Label,
+	Documentation
 }
 
 public enum CompletionSite
@@ -48,6 +50,8 @@ public sealed class CompletionProbe(string path, int offset)
 	public FileNode? File { get; private set; }
 	public CompletionSite? Site { get; private set; }
 	public CompletionCall? Call { get; private set; }
+	public ImmutableArray<TokenType> Labels { get; private set; } = [];
+	public Documentation? Documentation { get; set; }
 	
 	private (SourceLocation Callee, TextRange Arguments, int Argument)? enclosingCall;
 	
@@ -80,6 +84,13 @@ public sealed class CompletionProbe(string path, int offset)
 	{
 		if (enclosingCall is { } call && call.Callee == callee.SourceLocation)
 			Call = new(callee.Text, [..candidates], call.Argument);
+	}
+	
+	internal void CaptureLabels(IEnumerable<Symbol> described, IEnumerable<TokenType> labels)
+	{
+		Labels = [..labels];
+		Capture(CompletionPlace.Documentation, described.Select(static symbol => new CompletionCandidate(symbol)),
+			null);
 	}
 	
 	internal void Capture(CompletionPlace place, IEnumerable<CompletionCandidate> candidates, TypeSymbol? expectedType,

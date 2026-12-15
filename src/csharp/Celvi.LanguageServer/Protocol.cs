@@ -48,7 +48,7 @@ public static class Protocol
 	{
 		["jsonrpc"] = "2.0",
 		["id"] = id,
-		["result"] = result
+		["result"] = result?.Parent is null ? result : result.DeepClone()
 	};
 	
 	public static JsonObject ErrorResponse(JsonNode? id, int code, string message) => new()

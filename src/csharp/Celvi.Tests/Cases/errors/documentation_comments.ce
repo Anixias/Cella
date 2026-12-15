@@ -1,0 +1,122 @@
+/// This file.
+mod test
+
+/// Adds up. See @[Box.put(mut self, T, i32)], @[test.Shape.circle], @[i32.as(self) -> Shape], @[Box.[]], @[Box.new],
+/// @[i32] and @[ptr]. Writes `@[code]`, @@[this], a@b.com and list[0].
+///
+/// @left The left side.
+/// @right The right side.
+/// @right The same one again.
+/// @middle There is none.
+/// @rihgt Misspelled.
+/// @ret The sum.
+/// @panic If it's too large.
+///
+/// ```celvi
+/// @[Nope]
+/// @nope
+/// ```
+add: pub fun(left: i32, right: i32) -> i32 => left + right
+
+/// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+///
+/// @ret Nothing at all.
+/// @panic See @[add
+log: pub fun
+{
+	/// Inside a function.
+	val sum = add(1, 2) /// After code.
+}
+
+/// @use [second]
+first: pub fun {}
+
+/// @use [first]
+second: pub fun {}
+
+/// @use [log]
+/// @use log
+/// @use [add] and more
+third: pub fun {}
+
+/// @use [undocumented]
+fourth: pub fun {}
+
+undocumented: pub fun {}
+
+/// @use [overloaded]
+fifth: pub fun {}
+
+/// @use [overloaded(i32)]
+/// @value Something else.
+sixth: pub fun(value: i32) {}
+
+/// One.
+overloaded: pub fun(value: i32) {}
+
+/// Two.
+overloaded: pub fun(value: bool) {}
+
+/// A box, see @[size], @[hidden] and @[Shape.area].
+///
+/// @T What it holds.
+/// @U There is none.
+Box[T]: pub rec
+{
+	/// What it holds.
+	value: T
+	
+	/// How many.
+	///
+	/// @ret Always 1.
+	size: get(self) -> i32 => 1
+	
+	/// Puts something in.
+	put: fun(mut self, value: T, index: i32) {}
+	
+	[]: op(self, index: i32) -> i32 => index
+	
+	new: op(value: T)
+	{
+		self.value = value
+	}
+	
+	/// See @[size] and @[Shape.circle].
+	hidden: pvt fun(self) -> i32 => 1
+}
+
+/// Not for blocks.
+i32: impl
+{
+	/// A circle that wide.
+	as: op(self) -> Shape => circle(self)
+}
+
+/// Shapes, not @[Box.hidden].
+Shape: pub enum
+{
+	/// Round.
+	///
+	/// @radius How wide.
+	/// @color There is none.
+	circle(radius: i32)
+}
+
+/// Goes from @[start] to @[end], not @[ends], @[start.x] or @[start(i32)].
+///
+/// @start Where @end is ignored, unlike @other, me@end.com, `@end` and @@end.
+/// @end @start comes first. @ret The end, @panic never, @use [add].
+/// @ret Between @end.
+between: pub fun(start: i32, end: i32) -> i32 => end
+
+/// @use [value]
+uses: pub fun(value: i32) {}
+
+/// @use [log]
+/// @log The number.
+same: pub fun(log: i32) {}
+
+main: fun -> i32 => 0
+
+//// Not documentation.
+/// Nothing follows.

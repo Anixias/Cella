@@ -25,7 +25,7 @@ class CelviScanner {
 		val reservedWords = setOf(
 			"alignOf", "atomic", "break", "const", "cont", "default", "defer", "do", "drop", "dyn", "else", "false", "for",
 			"fun", "if", "imm", "in", "is", "loop", "match", "mut", "nameOf", "new", "null", "own", "panic",
-			"ret", "self", "sizeOf", "true", "undef", "val", "var", "when", "while"
+			"ret", "self", "sizeOf", "true", "undef", "use", "val", "var", "when", "while"
 		)
 		
 		private val builtinTypes = setOf(

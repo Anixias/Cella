@@ -349,6 +349,9 @@ public class Scanner
 				while (end < Source.Length && Source[end] is not '\r' and not '\n')
 					end++;
 				
+				if (Source.GetText(new(position, end)) is ['/', '/', '/'] or ['/', '/', '/', not '/', ..])
+					tokenType = TokenType.DocumentationComment;
+				
 				break;
 			
 			// Block comment

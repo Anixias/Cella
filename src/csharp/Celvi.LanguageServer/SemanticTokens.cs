@@ -1,5 +1,4 @@
-﻿using System.Collections.Immutable;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using Celvi.Compiler.Building;
 using Celvi.Compiler.Projects;
@@ -89,7 +88,7 @@ public static class SemanticTokens
 			new Classified(new SourceLocation(source, range), Kind.Property, Modifiers.None, false)));
 	}
 	
-	public static JsonObject EncodeDescription(SymbolReference reference, ImmutableArray<FileModel> models)
+	public static JsonObject EncodeDescription(SymbolReference reference, IReadOnlyList<FileModel> models)
 	{
 		var text = reference.Description;
 		var tokens = new FilteredScanner(new StringSource(text, string.Empty)).ToList();

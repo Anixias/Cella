@@ -22,8 +22,7 @@ public sealed partial class FileParser
 				continue;
 			
 			RecordSite(index, CompletionSite.TopLevel);
-			if (!StartsContextualName(index) &&
-			    Match(ref index, out var useToken, _topLevelContextualKeywords, TokenType.KeywordUse))
+			if (MatchUse(ref index, out var useToken))
 			{
 				Report(useToken, "Imports must precede all other declarations");
 				if (ParseImportExpression(ref index) is null)

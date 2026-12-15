@@ -1,4 +1,6 @@
-﻿using System.Text.Json.Nodes;
+﻿using System.Collections.Immutable;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Celvi.Core.Binding;
 using Celvi.Core.Collections;
 using Celvi.Core.Symbols;
@@ -6,7 +8,7 @@ using Celvi.Core.Text;
 
 namespace Celvi.LanguageServer;
 
-public static class Completion
+public static partial class Completion
 {
 	public const string Placeholder = "celviCompletionProbe";
 	
@@ -97,6 +99,31 @@ public static class Completion
 		return end < offset && _spacedOperators.Contains(text[start..end]);
 	}
 	
+	[GeneratedRegex("^[ \t]*///(?!/)")]
+	private static partial Regex CommentStart { get; }
+	
+	[GeneratedRegex(@"(^[ \t]*///[ \t]*@\w*|(@|^[ \t]*///[ \t]*@use[ \t]+)(?<open>\[)([^\[\]]|\[\])*)$")]
+	private static partial Regex CommentName { get; }
+	
+	[GeneratedRegex(@"^([^\[\]]|\[\])*\]")]
+	private static partial Regex LinkEnd { get; }
+	
+	public static bool IsDocumentation(string text, int offset) =>
+		CommentStart.IsMatch(text[FindLineStart(text, offset)..offset]);
+	
+	public static string? FindLinkCloser(string text, int offset)
+	{
+		var name = CommentName.Match(text[FindLineStart(text, offset)..offset]);
+		if (!name.Success)
+			return null;
+		
+		var lineEnd = text.IndexOf('\n', offset) is >= 0 and var end ? end : text.Length;
+		return !name.Groups["open"].Success || LinkEnd.IsMatch(text[offset..lineEnd]) ? "" : "]";
+	}
+	
+	private static int FindLineStart(string text, int offset) =>
+		offset == 0 ? 0 : text.LastIndexOf('\n', offset - 1) + 1;
+	
 	private enum Frame
 	{
 		String,
@@ -106,7 +133,7 @@ public static class Completion
 	
 	public static string? FindHoleCloser(string text, int offset)
 	{
-		var lineStart = offset == 0 ? 0 : text.LastIndexOf('\n', offset - 1) + 1;
+		var lineStart = FindLineStart(text, offset);
 		var frames = new Stack<Frame>();
 		if (!Scan(text, lineStart, offset, frames, out _) || !frames.TryPeek(out var top) || top != Frame.Hole)
 			return null;
@@ -184,6 +211,42 @@ public static class Completion
 		return start;
 	}
 	
+	public static JsonObject ToDocumentationList(CompletionProbe probe, string closer)
+	{
+		var items = new JsonArray();
+		foreach (var overloads in probe.Candidates.GroupBy(NameOf))
+		{
+			Add(overloads.First(), overloads.Key);
+			if (overloads.Skip(1).Any())
+				foreach (var overload in overloads)
+					if (overload.Symbol is FunctionSymbol function)
+						Add(overload, overloads.Key + Documentation.DescribeSignature(function, function.IsConversion));
+		}
+		
+		foreach (var label in probe.Labels)
+			items.Add(new JsonObject
+			{
+				["label"] = label.Representation,
+				["kind"] = (int)ItemKind.Keyword,
+				["sortText"] = $"{items.Count:D6}"
+			});
+		
+		return new() { ["isIncomplete"] = false, ["items"] = items };
+		
+		void Add(CompletionCandidate candidate, string label) => items.Add(new JsonObject
+		{
+			["label"] = label,
+			["kind"] = (int)KindOf(candidate.Symbol),
+			["detail"] = SemanticModel.Describe(candidate),
+			["documentation"] = ToMarkdown(Summarize(probe, candidate)),
+			["sortText"] = $"{items.Count:D6}",
+			["insertText"] = label + closer
+		});
+	}
+	
+	private static string Summarize(CompletionProbe probe, CompletionCandidate candidate) =>
+		Markdown.Summarize(probe.Documentation?.Find(candidate.Symbol) ?? []);
+	
 	public static JsonObject ToList(CompletionProbe? probe, string text, int inserted)
 	{
 		var items = new JsonArray();
@@ -235,10 +298,10 @@ public static class Completion
 				["sortText"] = $"3{keyword}"
 			});
 		
-		return new JsonObject { ["isIncomplete"] = false, ["items"] = items };
+		return new() { ["isIncomplete"] = false, ["items"] = items };
 	}
 	
-	public static JsonObject? ToSignatureHelp(CompletionCall call)
+	public static JsonObject? ToSignatureHelp(CompletionCall call, Documentation? documentation)
 	{
 		var activeParameter = call.Argument;
 		var functions = call.Candidates
@@ -257,13 +320,15 @@ public static class Completion
 			if (activeSignature < 0 && ranges.Length > activeParameter)
 				activeSignature = signatures.Count;
 			
+			var comment = documentation?.Find(function.Symbol) ?? [];
 			signatures.Add(new JsonObject
 			{
 				["label"] = label,
 				["parameters"] = new JsonArray([
-					..ranges.Select(static range => new JsonObject
+					..ranges.Zip(SemanticModel.GetCallParameters(function), (range, index) => new JsonObject
 					{
-						["label"] = new JsonArray(range.Start, range.End)
+						["label"] = new JsonArray(range.Start, range.End),
+						["documentation"] = ToMarkdown(DescribeParameter(function, index, comment))
 					})
 				])
 			});
@@ -275,7 +340,16 @@ public static class Completion
 			["activeSignature"] = Math.Max(activeSignature, 0),
 			["activeParameter"] = activeParameter
 		};
+		
+		string DescribeParameter(FunctionInfo function, int index, ImmutableArray<DocumentationText> comment) =>
+			function.Symbol.Parameters.ElementAtOrDefault(index) is { } parameter
+				? string.Concat(comment.Where(text => text.Name == parameter.Name)
+					.Select(static text => Markdown.Render(text)))
+				: "";
 	}
+	
+	public static JsonObject? ToMarkdown(string text) =>
+		text.Length == 0 ? null : new JsonObject { ["kind"] = "markdown", ["value"] = text };
 	
 	private static string NameOf(CompletionCandidate candidate) => candidate.Symbol switch
 	{
@@ -299,6 +373,7 @@ public static class Completion
 			["kind"] = (int)KindOf(candidate.Symbol),
 			["detail"] = SemanticModel.Describe(candidate),
 			["labelDetails"] = new JsonObject { ["detail"] = SemanticModel.DescribeTail(candidate) },
+			["documentation"] = ToMarkdown(Summarize(probe, candidate)),
 			["sortText"] = $"{RankOf(probe, candidate)}{name}",
 			["insertText"] = name,
 			["insertTextFormat"] = PlainText
@@ -321,6 +396,12 @@ public static class Completion
 			labelDetails["description"] = others;
 		}
 		
+		var documentation = Summarize(probe, overloads[0]);
+		if (overloads.Count > 1)
+			documentation =
+				$"```celvi\n{string.Join('\n', overloads.Select(SemanticModel.Describe))}\n```\n\n{documentation}"
+					.TrimEnd();
+		
 		var item = new JsonObject
 		{
 			["label"] = name,
@@ -329,15 +410,9 @@ public static class Completion
 				: ItemKind.Function),
 			["detail"] = detail,
 			["labelDetails"] = labelDetails,
+			["documentation"] = ToMarkdown(documentation),
 			["sortText"] = $"{overloads.Min(overload => RankOf(probe, overload))}{name}"
 		};
-		
-		if (overloads.Count > 1)
-			item["documentation"] = new JsonObject
-			{
-				["kind"] = "markdown",
-				["value"] = $"```celvi\n{string.Join('\n', overloads.Select(SemanticModel.Describe))}\n```"
-			};
 		
 		if (!insertsCall || probe.ExpectedType is FunctionType)
 		{
@@ -417,7 +492,7 @@ public static class Completion
 	
 	private static JsonObject ToPosition(string text, int offset)
 	{
-		var lineStart = offset == 0 ? 0 : text.LastIndexOf('\n', offset - 1) + 1;
+		var lineStart = FindLineStart(text, offset);
 		return new JsonObject { ["line"] = text.AsSpan(0, lineStart).Count('\n'), ["character"] = offset - lineStart };
 	}
 	

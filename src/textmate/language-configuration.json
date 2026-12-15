@@ -25,6 +25,10 @@
 	],
 	"onEnterRules": [
 		{
+			"beforeText": "^\\s*///(?!/).*$",
+			"action": { "indent": "none", "appendText": "/// " }
+		},
+		{
 			"previousLineText": "(=>|->|&&|\\|\\||\\.\\.=?|(?<!\\.)[-+*/%&|^<>=!~:,@]|\\b(is|in|as))\\s*(//.*)?$",
 			"beforeText": "(=>|->|&&|\\|\\||\\.\\.=?|(?<!\\.)[-+*/%&|^<>=!~:,@]|\\b(is|in|as))\\s*(//.*)?$",
 			"action": { "indent": "none" }

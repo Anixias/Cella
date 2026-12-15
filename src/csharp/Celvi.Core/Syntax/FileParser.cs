@@ -17,9 +17,9 @@ public sealed partial class FileParser
 ) : BaseParser<FileNode>(tokens)
 {
 	private static readonly Dictionary<string, TokenType> _topLevelContextualKeywords =
-		BuildContextualKeywords(TokenType.KeywordMod, TokenType.KeywordUse, TokenType.KeywordPub, TokenType.KeywordPvt,
-			TokenType.KeywordExt, TokenType.KeywordRec, TokenType.KeywordEnum, TokenType.KeywordUnion,
-			TokenType.KeywordTrait, TokenType.KeywordImpl);
+		BuildContextualKeywords(TokenType.KeywordMod, TokenType.KeywordPub, TokenType.KeywordPvt, TokenType.KeywordExt,
+			TokenType.KeywordRec, TokenType.KeywordEnum, TokenType.KeywordUnion, TokenType.KeywordTrait,
+			TokenType.KeywordImpl);
 	
 	private static readonly Dictionary<string, TokenType> _traitListKeywords =
 		BuildContextualKeywords(TokenType.KeywordImpl, TokenType.KeywordReq);
@@ -101,6 +101,7 @@ public sealed partial class FileParser
 	private readonly bool[] _lexicalReported = new bool[tokens.Length];
 	
 	public CompletionProbe? Probe { get; init; }
+	public IReadOnlyList<Token> Documentation { get; init; } = [];
 	private int attributedErrors;
 	private int droppedMembers;
 	private readonly List<Token> _droppedNames = [];
@@ -237,6 +238,7 @@ public sealed partial class FileParser
 	{
 		// Setup
 		var (source, range) = Tokens[0].SourceLocation;
+		var documentation = DocumentationParser.Parse(Documentation, Tokens, Diagnostics);
 		
 		ModuleName moduleName = default;
 		var declarations = new List<IDeclarationNode>();
@@ -288,8 +290,7 @@ public sealed partial class FileParser
 			}
 			
 			// Parse imports
-			if (!StartsContextualName(index) &&
-			    Match(ref index, out var useToken, _topLevelContextualKeywords, TokenType.KeywordUse))
+			if (MatchUse(ref index, out var useToken))
 			{
 				if (Match(ref index, TokenType.KeywordWhen))
 				{
@@ -402,10 +403,16 @@ public sealed partial class FileParser
 			ContextualKeywords =
 			[
 				..ContextualKeywords
+					.Concat(documentation.SelectMany(static node => node.Sections)
+						.Select(static section => section.Label)
+						.OfType<Token>()
+						.Where(static label => label.Type != TokenType.Identifier))
 					.FirstOfEach(static keyword => keyword.SourceLocation.Range.Start)
 					.OrderBy(static keyword => keyword.SourceLocation.Range.Start)
 			],
-			IsExcluded = !isIncluded
+			Documentation = documentation,
+			IsExcluded = !isIncluded,
+			HasSyntaxErrors = Diagnostics.ErrorCount > 0
 		};
 	}
 	
@@ -528,6 +535,14 @@ public sealed partial class FileParser
 	private bool StartsReadOnlyPointerTarget(int index) =>
 		Tokens[index].Type is TokenType.KeywordImm && !AtEnd(index + 1) && IsOnSameLine(index + 1) &&
 		(Peek(index + 1, TokenType.OpColon) || Peek(index + 1, TokenType.OpOpenBracket));
+	
+	private bool StartsUse(int index) => Peek(index, TokenType.KeywordUse) && !Peek(index + 1, TokenType.OpColon);
+	
+	private bool MatchUse(ref int index, out Token keyword)
+	{
+		keyword = default;
+		return StartsUse(index) && Match(ref index, out keyword, TokenType.KeywordUse);
+	}
 	
 	private bool StartsContextualName(int index) =>
 		!AtEnd(index + 1) && Tokens[index] is { Type: TokenType.Identifier } token &&

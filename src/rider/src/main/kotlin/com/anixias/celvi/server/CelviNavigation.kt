@@ -14,7 +14,6 @@ import com.intellij.codeInsight.daemon.impl.HighlightInfoType
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.lang.annotation.AnnotationHolder
 import com.intellij.lang.annotation.Annotator
-import com.intellij.lang.documentation.DocumentationMarkup
 import com.intellij.model.Pointer
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.editor.Document
@@ -165,12 +164,15 @@ class CelviDocumentationTargetProvider : DocumentationTargetProvider {
 		if (file.language != CelviLanguage)
 			return emptyList()
 		
-		return listOfNotNull((hoveredElementAt(file, offset) ?: namedElementAt(file, offset))
-			?.let(::CelviDocumentationTarget))
+		val named = hoveredElementAt(file, offset) ?: namedElementAt(file, offset)
+		return listOfNotNull(named?.let(::CelviDocumentationTarget)
+			?: documentedNameAt(file, offset)?.let { CelviDocumentationTarget(it, offset - it.textRange.startOffset) })
 	}
 }
 
 class CelviDocumentationTarget(private val element: PsiElement, private val inside: Int = 0) : DocumentationTarget {
+	val project get() = element.project
+	
 	override fun createPointer(): Pointer<out DocumentationTarget> {
 		val pointer = SmartPointerManager.createPointer(element)
 		return Pointer { pointer.element?.let { CelviDocumentationTarget(it, inside) } }
@@ -197,8 +199,7 @@ class CelviDocumentationTarget(private val element: PsiElement, private val insi
 		}) ?: return null
 		
 		val names = semanticColors(description, server.legend)
-		return DocumentationMarkup.DEFINITION_START + highlightSignature(description.text, names) +
-			DocumentationMarkup.DEFINITION_END
+		return describeInHtml(project, highlightSignature(description.text, names), description.documentation)
 	}
 	
 	private fun semanticColors(description: CelviDescription, legend: SemanticTokensLegend?): Map<Int, TextAttributesKey> {
@@ -214,52 +215,55 @@ class CelviDocumentationTarget(private val element: PsiElement, private val insi
 		
 		return colors
 	}
-	
-	private fun highlightSignature(code: String, names: Map<Int, TextAttributesKey>): String {
-		val scanner = CelviScanner()
-		scanner.start(code, 0, code.length, CelviScanner.NORMAL)
-		val tokens = mutableListOf<Pair<CelviToken, String>>()
-		val starts = mutableListOf<Int>()
-		while (true) {
-			val type = scanner.tokenType ?: break
-			tokens += type to code.substring(scanner.tokenStart, scanner.tokenEnd)
-			starts += scanner.tokenStart
-			scanner.advance()
-		}
-		
-		val html = StringBuilder()
-		for ((index, token) in tokens.withIndex()) {
-			val (type, text) = token
-			val key = names[starts[index]] ?: if (type == CelviToken.IDENTIFIER && namesKind(tokens, index))
-				CelviScanner.keywordCategory(text)?.let(CelviHighlighter::colorOf)
-			else
-				CelviHighlighter.colorOf(type)
-			
-			val escaped = StringUtil.escapeXmlEntities(text)
-			if (key == null)
-				html.append(escaped)
-			else
-				HtmlSyntaxInfoUtil.appendStyledSpan(html, key, escaped, 1f)
-		}
-		
-		return html.toString()
+}
+
+internal fun highlightSignature(code: String, names: Map<Int, TextAttributesKey>): String {
+	val scanner = CelviScanner()
+	scanner.start(code, 0, code.length, CelviScanner.NORMAL)
+	val tokens = mutableListOf<Pair<CelviToken, String>>()
+	val starts = mutableListOf<Int>()
+	while (true) {
+		val type = scanner.tokenType ?: break
+		tokens += type to code.substring(scanner.tokenStart, scanner.tokenEnd)
+		starts += scanner.tokenStart
+		scanner.advance()
 	}
 	
-	private fun namesKind(tokens: List<Pair<CelviToken, String>>, index: Int): Boolean {
-		val previous = tokens.subList(0, index).lastOrNull { it.first != CelviToken.WHITESPACE }?.first
-		val next = tokens.subList(index + 1, tokens.size).firstOrNull { it.first != CelviToken.WHITESPACE }?.first
-		return previous != CelviToken.DOT && next != CelviToken.COLON
+	val html = StringBuilder()
+	for ((index, token) in tokens.withIndex()) {
+		val (type, text) = token
+		val key = names[starts[index]] ?: if (type == CelviToken.IDENTIFIER && namesKind(tokens, index))
+			CelviScanner.keywordCategory(text)?.let(CelviHighlighter::colorOf)
+		else
+			CelviHighlighter.colorOf(type)
+		
+		val escaped = StringUtil.escapeXmlEntities(text)
+		if (key == null)
+			html.append(escaped)
+		else
+			HtmlSyntaxInfoUtil.appendStyledSpan(html, key, escaped, 1f)
 	}
+	
+	return html.toString()
+}
+
+private fun namesKind(tokens: List<Pair<CelviToken, String>>, index: Int): Boolean {
+	val previous = tokens.subList(0, index).lastOrNull { it.first != CelviToken.WHITESPACE }?.first
+	val next = tokens.subList(index + 1, tokens.size).firstOrNull { it.first != CelviToken.WHITESPACE }?.first
+	return previous != CelviToken.DOT && next != CelviToken.COLON
 }
 
 class CelviGotoDeclarationHandler : GotoDeclarationHandler {
 	override fun getGotoDeclarationTargets(source: PsiElement?, offset: Int, editor: Editor): Array<PsiElement>? {
-		if (source == null || !(source.language == CelviLanguage && isNamed(source) || isProjectString(source)))
-			return null
+		val start = when {
+			source == null -> return null
+			isNamed(source) -> source.textRange.startOffset
+			isProjectString(source) || isDocumentedName(source, offset - source.textRange.startOffset) -> offset
+			else -> return null
+		}
 		
 		val project = editor.project ?: return null
 		val file = source.containingFile?.virtualFile ?: return null
-		val start = if (isProjectString(source)) offset else source.textRange.startOffset
 		val locations = definitionsAt(project, file, editor.document, start)
 		if (locations.isEmpty() || locations.first().isAt(source))
 			return null

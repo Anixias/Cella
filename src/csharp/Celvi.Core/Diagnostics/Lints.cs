@@ -26,6 +26,8 @@ public static class Lints
 	public const string UnusedDeclaration = nameof(UnusedDeclaration);
 	public const string UnusedImport = nameof(UnusedImport);
 	public const string Naming = nameof(Naming);
+	public const string Documentation = nameof(Documentation);
+	public const string MissingDocumentation = nameof(MissingDocumentation);
 	
 	public static ImmutableArray<LintInfo> All { get; } =
 	[
@@ -40,7 +42,9 @@ public static class Lints
 		new(UnusedLocal, "Unused local variables", LintLevel.Hint),
 		new(UnusedDeclaration, "Unused functions and globals", LintLevel.Hint),
 		new(UnusedImport, "Unused imports", LintLevel.Hint),
-		new(Naming, "Naming rules", LintLevel.Hint)
+		new(Naming, "Naming rules", LintLevel.Hint),
+		new(Documentation, "Mistakes in documentation comments", LintLevel.Warning),
+		new(MissingDocumentation, "Missing documentation comments", LintLevel.Off)
 	];
 	
 	public static LintInfo? Find(string name) => All.FirstOrDefault(lint => lint.Name == name);

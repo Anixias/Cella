@@ -22,5 +22,7 @@ public sealed class FileNode(SourceLocation sourceLocation) : IDeclarationNode
 	public ImmutableArray<IncompleteHeaderNode> IncompleteHeaders { get; init; } = [];
 	public ImmutableArray<Token> ContextualKeywords { get; init; } = [];
 	public ImmutableArray<SourceLocation> InactiveCode { get; init; } = [];
+	public ImmutableArray<DocumentationNode> Documentation { get; init; } = [];
 	public bool IsExcluded { get; init; }
+	public bool HasSyntaxErrors { get; init; }
 }

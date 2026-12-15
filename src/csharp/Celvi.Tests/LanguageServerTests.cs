@@ -894,6 +894,192 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	}
 	
 	[Fact]
+	public async Task FindsUsagesInDocumentation()
+	{
+		await File.WriteAllTextAsync(SourcePath,
+			"mod test\n\n/// Adds @[left], see @[add(Number, i32)].\n///\n/// @left The left side.\n" +
+			"add: fun(left: Number, right: i32) -> i32 => left.value + right\n\nNumber: rec { value: i32 }\n\n" +
+			"main: fun -> i32 => add(Number(1), 2)\n", Token);
+		
+		await InitializeAsync();
+		Assert.Equal(["2:24", "5:0", "9:20"], await UsagesAsync(5, 1, true));
+		Assert.Equal(["2:11", "4:5", "5:9", "5:45"], await UsagesAsync(2, 12, true));
+		Assert.Equal(["2:28", "5:15", "7:0", "9:24"], await UsagesAsync(2, 30, true));
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	private const string DocumentedSource = """
+	                                        mod test
+	                                        
+	                                        /// Moves a @[Point] by @[steps]. See @[scale(Point, i32)] and `@[code]`.
+	                                        ///
+	                                        /// @steps How far.
+	                                        ///
+	                                        ///   Never negative.
+	                                        /// @ret A new point.
+	                                        /// @panic If @[steps] is negative.
+	                                        ///
+	                                        /// ```celvi
+	                                        /// move(origin, 2)
+	                                        /// ```
+	                                        /// Works on copies.
+	                                        move: fun(point: Point, steps: i32) -> Point => point
+	                                        
+	                                        /// Scales once.
+	                                        scale: fun(point: Point) {}
+	                                        
+	                                        /// Scales a point.
+	                                        ///
+	                                        /// @by How much.
+	                                        scale: fun(point: Point, by: i32) {}
+	                                        
+	                                        /// A place.
+	                                        Point: rec
+	                                        {
+	                                        	/// How far right, see @[Side.left].
+	                                        	x: i32
+	                                        	
+	                                        	hidden: pvt i32
+	                                        }
+	                                        
+	                                        Side: enum
+	                                        {
+	                                        	/// Not right.
+	                                        	left
+	                                        }
+	                                        
+	                                        main: fun -> i32
+	                                        {
+	                                        	CODE
+	                                        	ret 0
+	                                        }
+	                                        
+	                                        """;
+	
+	private async Task<JsonObject> CompleteDocumentedAsync(string replaced, string replacement, string? trigger = null)
+	{
+		var text = DocumentedSource.Replace(replaced, replacement).Replace("CODE", "");
+		var offset = text.IndexOf('|');
+		text = text.Remove(offset, 1);
+		await SetTextAsync(text);
+		var parameters = Position(text[..offset].Count(static c => c == '\n'),
+			offset - (text.LastIndexOf('\n', offset - 1) + 1));
+		
+		parameters["textDocument"]!["uri"] = SourceUri;
+		if (trigger is not null)
+			parameters["context"] = new JsonObject { ["triggerKind"] = 2, ["triggerCharacter"] = trigger };
+		
+		return (JsonObject)(await ReadResponseAsync(await RequestAsync("textDocument/completion", parameters)))
+			["result"]!;
+	}
+	
+	[Fact]
+	public async Task AnswersWithTheActionItWasAskedAbout()
+	{
+		await InitializeAsync();
+		var action = new JsonObject { ["title"] = "Move" };
+		var answer = await ReadResponseAsync(await RequestAsync("codeAction/resolve", (JsonObject)action.DeepClone()));
+		Assert.Equal("Move", (string)answer["result"]!["title"]!);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task ShowsDocumentationInHovers()
+	{
+		await InitializeAsync();
+		await SetTextAsync(DocumentedSource.Replace("CODE", ""));
+		Assert.Equal($"""
+		              {Code("move: fun(point: Point, steps: i32) -> Point")}
+		              
+		              ---
+		              
+		              Moves a [`Point`]({SourceUri}#L26,1) by `steps`. See [`scale(Point, i32)`]({SourceUri}#L23,1) and `@[code]`.
+		              
+		              **Parameters**
+		              
+		              - `steps`: How far.
+		              
+		                  Never negative.
+		              
+		              **Returns**
+		              
+		              A new point.
+		              
+		              **Panics**
+		              
+		              If `steps` is negative.
+		              
+		              ```celvi
+		              move(origin, 2)
+		              ```
+		              Works on copies.
+		              """.ReplaceLineEndings("\n"), await HoverAsync(14, 1));
+		
+		Assert.Equal($"{Code("steps: i32")}\n\n---\n\nHow far.\n\n  Never negative.", await HoverAsync(14, 26));
+		Assert.StartsWith(Code("steps: i32"), await HoverAsync(4, 6));
+		Assert.Equal($"{Code("Side.left = 0")}\n\n---\n\nNot right.", await HoverAsync(27, 32));
+		Assert.Null(await AskAsync("textDocument/hover", 4, 14));
+		
+		var described = (await AskAsync("celvi/describe", 22, 1))!;
+		Assert.Equal("scale: fun(point: Point, by: i32)", (string)described["text"]!);
+		Assert.Equal("Scales a point.\n\n**Parameters**\n\n- `by`: How much.", (string)described["documentation"]!);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task DescribesArgumentsAndCandidates()
+	{
+		await InitializeAsync();
+		var text = DocumentedSource.Replace("CODE", "move(Point(1, 2), )");
+		await SetTextAsync(text);
+		var help = (await AskAsync("textDocument/signatureHelp", 41, 19))!;
+		var parameters = (JsonArray)help["signatures"]![0]!["parameters"]!;
+		Assert.Null(parameters[0]!["documentation"]);
+		Assert.Equal("How far.\n\n  Never negative.", (string)parameters[1]!["documentation"]!["value"]!);
+		
+		var names = ItemsOf(await AskAsync("textDocument/completion", 41, 19));
+		Assert.Equal("Moves a `Point` by `steps`. See `scale(Point, i32)` and `@[code]`.",
+			(string)names["move"]["documentation"]!["value"]!);
+		
+		Assert.EndsWith("\n```\n\nScales once.", (string)names["scale"]["documentation"]!["value"]!);
+		Assert.Null(names["main"]["documentation"]);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Theory]
+	[InlineData("Scales once.", "@|", "@", "point panic use")]
+	[InlineData("@by How", "@b|", null, "point by panic use")]
+	[InlineData("@steps How", "@|", "@", "point steps use")]
+	[InlineData("Scales once.", "Not a label @|", "@", "")]
+	[InlineData("Scales once.", "A sentence.|", ".", "")]
+	[InlineData("Scales once.", "@[Side.|", ".", "left]")]
+	[InlineData("Scales once.", "@[Side.|]", ".", "left")]
+	[InlineData("Scales once.", "@[test.Side.|].", ".", "left")]
+	[InlineData("CODE", "val place = @|", "@", "")]
+	public async Task CompletesNamesInDocumentation(string replaced, string replacement, string? trigger,
+		string expected)
+	{
+		await InitializeAsync();
+		var items = (JsonArray)(await CompleteDocumentedAsync(replaced, replacement, trigger))["items"]!;
+		Assert.Equal(expected, string.Join(' ', items.Select(static item =>
+			(string?)item!["insertText"] ?? (string)item["label"]!)));
+		
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task CompletesOverloadsInDocumentation()
+	{
+		await InitializeAsync();
+		var items = (JsonArray)(await CompleteDocumentedAsync("Scales once.", "@[|", "["))["items"]!;
+		Assert.Equal(["point", "Point", "Side", "main", "move", "scale", "scale(Point)", "scale(Point, i32)"],
+			items.Take(8).Select(static item => (string)item!["label"]!));
+		
+		Assert.Contains(items, static item => (string)item!["label"]! == "i32");
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
 	public async Task LinksArgumentsOfFailedCalls()
 	{
 		await File.WriteAllTextAsync(SourcePath, """
@@ -1213,8 +1399,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 {
 		                                 	val a‿b = 3
 		                                 	val Ⅻ = 12
-		                                 	val use = 4
-		                                 	ret a‿b + Ⅻ + use
+		                                 	val ext = 4
+		                                 	ret a‿b + Ⅻ + ext
 		                                 }
 		                                 
 		                                 """);
@@ -1257,6 +1443,31 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 			Assert.Contains(token, tokens);
 		
 		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task ClassifiesNamesInDocumentation()
+	{
+		var tokens = await ClassifyAsync("""
+		                                 mod test
+		                                 
+		                                 /// Adds @[left], see @[Box.+] and @nothing.
+		                                 ///
+		                                 /// @left The left side.
+		                                 /// @ret The sum.
+		                                 add: fun(left: i32) -> i32 => left
+		                                 
+		                                 Box: rec
+		                                 {
+		                                 	+: op(a: Box, b: Box) -> Box => a
+		                                 }
+		                                 
+		                                 """);
+		
+		Assert.Equal(
+		[
+			"2:11:4 parameter", "2:24:3 struct", "2:28:1 method", "4:5:4 parameter", "5:5:3 keyword"
+		], tokens.Where(static token => token[0] is '2' or '4' or '5' && token[1] == ':'));
 	}
 	
 	[Fact]

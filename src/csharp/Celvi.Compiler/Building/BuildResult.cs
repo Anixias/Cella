@@ -19,7 +19,14 @@ public sealed record BuildResult
 	public ImmutableArray<string> RequestedProjects { get; init; } = [];
 }
 
-public sealed record FileModel(string Path, SemanticModel Model, FileNode? Syntax = null);
+public sealed record FileModel
+(
+	string Path,
+	SemanticModel Model,
+	FileNode? Syntax = null,
+	Documentation? Documentation = null
+);
+
 public sealed record EditedFile(string Path, Action<FileModel>? Resolved = null);
 
 public sealed record ProjectCheck
@@ -31,4 +38,5 @@ public sealed record ProjectCheck
 {
 	public ImmutableArray<FileModel> Models { get; init; } = [];
 	public ImmutableArray<SourceLocation> InactiveCode { get; init; } = [];
+	public Documentation? Documentation { get; init; }
 }

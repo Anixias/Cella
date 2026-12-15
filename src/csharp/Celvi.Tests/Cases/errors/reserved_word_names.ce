@@ -7,6 +7,8 @@ ext
 
 if: fun -> i32 => 1
 
+use: fun -> i32 => 2
+
 f: fun(in: i32) -> i32 => 0
 
 id[if]: fun(x: i32) -> i32 => x

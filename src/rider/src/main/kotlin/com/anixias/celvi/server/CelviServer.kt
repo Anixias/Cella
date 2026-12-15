@@ -511,6 +511,7 @@ class CelviRunnable {
 
 class CelviDescription {
 	var text = ""
+	var documentation = ""
 	var tokens: List<Int> = emptyList()
 }
 

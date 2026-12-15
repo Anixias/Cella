@@ -61,6 +61,7 @@ public sealed class AssemblySymbol
 	public SymbolTable SymbolTable { get; } = symbolTable;
 	public SignatureTable SignatureTable { get; } = signatureTable;
 	public FunctionInfo? EntryPoint { get; } = entryPoint;
+	public Documentation? Documentation { get; set; }
 }
 
 public sealed class ModuleSymbol
@@ -827,6 +828,8 @@ public sealed class EnumSymbol : NamedTypeSymbol
 		Node = node;
 		Cases = cases.ToImmutableArray();
 		Functions = functions.ToImmutableArray();
+		foreach (var enumCase in Cases)
+			enumCase.Type = this;
 	}
 	
 	public EnumSymbol(EnumSymbol definition, ImmutableArray<TypeSymbol> typeArguments,
@@ -845,6 +848,7 @@ public sealed class EnumCaseSymbol(EnumCaseNode node, int index, IEnumerable<Fie
 	: Symbol(node.Identifier.Text)
 {
 	public EnumCaseNode Node { get; } = node;
+	public EnumSymbol? Type { get; internal set; }
 	public int Index { get; } = index;
 	public ImmutableArray<FieldSymbol> Fields { get; } = fields.ToImmutableArray();
 }

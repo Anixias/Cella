@@ -1,0 +1,214 @@
+Warning at documentation_comments.ce:1:1
+1 │ /// This file.
+    ╘════════════╛ 'test' must be documented in a file without declarations
+
+Warning at documentation_comments.ce:8:6
+7 │ /// @left The left side.
+8 │ /// @right The right side.
+         ╘═══╛ '@right' is declared more than once
+
+Warning at documentation_comments.ce:9:6
+8 │ /// @right The right side.
+9 │ /// @right The same one again.
+         ╘═══╛ '@right' is declared more than once
+
+Warning at documentation_comments.ce:10:6
+ 9 │ /// @right The same one again.
+10 │ /// @middle There is none.
+          ╘════╛ 'add' has no parameter 'middle'
+
+Warning at documentation_comments.ce:11:6
+10 │ /// @middle There is none.
+11 │ /// @rihgt Misspelled.
+          ╘═══╛ 'add' has no parameter 'rihgt'
+              | Did you mean 'right'?
+
+Warning at documentation_comments.ce:21:16
+20 │ 
+21 │ /// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+                    ╘══╛ 'adds' not found
+                       | Did you mean 'add'?
+
+Warning at documentation_comments.ce:21:29
+20 │ 
+21 │ /// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+                                 ╘╛ 'pu' not found
+                                  | Did you mean 'put'?
+
+Warning at documentation_comments.ce:21:40
+20 │ 
+21 │ /// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+                                            ╘════╛ 'hidden' is private to its type
+
+Warning at documentation_comments.ce:21:51
+20 │ 
+21 │ /// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+                                                       ╘══════╛ 'add(i32)' not found
+
+Warning at documentation_comments.ce:21:69
+20 │ 
+21 │ /// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+                                                                         ╘══╛ 'Nope' not found
+
+Warning at documentation_comments.ce:21:81
+20 │ 
+21 │ /// Links to @[adds], @[Box.pu], @[Box.hidden], @[add(i32)], @[test.Nope] and @[.add].
+                                                                                     ^ Expected a name
+
+Warning at documentation_comments.ce:23:6
+22 │ ///
+23 │ /// @ret Nothing at all.
+          ╘═╛ 'log' returns nothing
+
+Warning at documentation_comments.ce:24:17
+23 │ /// @ret Nothing at all.
+24 │ /// @panic See @[add
+                     ^ Expected ']' to close this '['
+
+Warning at documentation_comments.ce:27:2
+26 │ {
+27 │     /// Inside a function.
+         ╘════════════════════╛ Documentation comments must be above a declaration
+
+Hint at documentation_comments.ce:28:6
+27 │ /// Inside a function.
+28 │ val sum = add(1, 2) /// After code.
+         ╘═╛ 'sum' is never used
+
+Warning at documentation_comments.ce:28:22
+27 │ /// Inside a function.
+28 │ val sum = add(1, 2) /// After code.
+                         ╘═════════════╛ Documentation comments must be above a declaration
+
+Warning at documentation_comments.ce:31:6
+30 │ 
+31 │ /// @use [second]
+          ╘═╛ 'first' uses its own documentation
+
+Warning at documentation_comments.ce:34:6
+33 │ 
+34 │ /// @use [first]
+          ╘═╛ 'second' uses its own documentation
+
+Warning at documentation_comments.ce:37:6
+36 │ 
+37 │ /// @use [log]
+          ╘═╛ '@use' is declared more than once
+
+Warning at documentation_comments.ce:38:6
+37 │ /// @use [log]
+38 │ /// @use log
+          ╘═╛ Expected '[' after '@use'
+
+Warning at documentation_comments.ce:38:6
+37 │ /// @use [log]
+38 │ /// @use log
+          ╘═╛ '@use' is declared more than once
+
+Warning at documentation_comments.ce:39:6
+38 │ /// @use log
+39 │ /// @use [add] and more
+          ╘═╛ Unexpected text after '@use'
+
+Warning at documentation_comments.ce:39:6
+38 │ /// @use log
+39 │ /// @use [add] and more
+          ╘═╛ '@use' is declared more than once
+
+Warning at documentation_comments.ce:42:11
+41 │ 
+42 │ /// @use [undocumented]
+               ╘══════════╛ 'undocumented' has no documentation
+
+Warning at documentation_comments.ce:47:11
+46 │ 
+47 │ /// @use [overloaded]
+               ╘════════╛ Reference to 'overloaded' is ambiguous
+
+Warning at documentation_comments.ce:60:47
+59 │ 
+60 │ /// A box, see @[size], @[hidden] and @[Shape.area].
+                                                   ╘══╛ 'area' not found
+
+Warning at documentation_comments.ce:63:6
+62 │ /// @T What it holds.
+63 │ /// @U There is none.
+          ^ 'Box' has no parameter 'U'
+
+Hint at documentation_comments.ce:85:2
+84 │ /// See @[size] and @[Shape.circle].
+85 │ hidden: pvt fun(self) -> i32 => 1
+     ╘════╛ 'hidden' is never used
+
+Warning at documentation_comments.ce:88:1
+87 │ 
+88 │ /// Not for blocks.
+     ╘═════════════════╛ Documentation comments must be above a declaration
+
+Warning at documentation_comments.ce:95:23
+94 │ 
+95 │ /// Shapes, not @[Box.hidden].
+                           ╘════╛ 'hidden' is private to its type
+
+Warning at documentation_comments.ce:101:7
+100 │ /// @radius How wide.
+101 │ /// @color There is none.
+           ╘═══╛ 'circle' has no parameter 'color'
+
+Warning at documentation_comments.ce:105:41
+104 │ 
+105 │ /// Goes from @[start] to @[end], not @[ends], @[start.x] or @[start(i32)].
+                                              ╘══╛ 'ends' not found
+                                                 | Did you mean 'end'?
+
+Warning at documentation_comments.ce:105:56
+104 │ 
+105 │ /// Goes from @[start] to @[end], not @[ends], @[start.x] or @[start(i32)].
+                                                             ^ 'x' not found
+
+Warning at documentation_comments.ce:105:64
+104 │ 
+105 │ /// Goes from @[start] to @[end], not @[ends], @[start.x] or @[start(i32)].
+                                                                     ╘════════╛ 'start(i32)' not found
+
+Warning at documentation_comments.ce:107:19
+106 │ ///
+107 │ /// @start Where @end is ignored, unlike @other, me@end.com, `@end` and @@end.
+                        ╘═╛ '@end' is not at the start of a line
+
+Warning at documentation_comments.ce:108:11
+107 │ /// @start Where @end is ignored, unlike @other, me@end.com, `@end` and @@end.
+108 │ /// @end @start comes first. @ret The end, @panic never, @use [add].
+                ╘═══╛ '@start' is not at the start of a line
+
+Warning at documentation_comments.ce:108:31
+107 │ /// @start Where @end is ignored, unlike @other, me@end.com, `@end` and @@end.
+108 │ /// @end @start comes first. @ret The end, @panic never, @use [add].
+                                    ╘═╛ '@ret' is not at the start of a line
+
+Warning at documentation_comments.ce:108:45
+107 │ /// @start Where @end is ignored, unlike @other, me@end.com, `@end` and @@end.
+108 │ /// @end @start comes first. @ret The end, @panic never, @use [add].
+                                                  ╘═══╛ '@panic' is not at the start of a line
+
+Warning at documentation_comments.ce:108:59
+107 │ /// @start Where @end is ignored, unlike @other, me@end.com, `@end` and @@end.
+108 │ /// @end @start comes first. @ret The end, @panic never, @use [add].
+                                                                ╘═╛ '@use' is not at the start of a line
+
+Warning at documentation_comments.ce:109:19
+108 │ /// @end @start comes first. @ret The end, @panic never, @use [add].
+109 │ /// @ret Between @end.
+                        ╘═╛ '@end' is not at the start of a line
+
+Warning at documentation_comments.ce:112:11
+111 │ 
+112 │ /// @use [value]
+                ╘═══╛ 'value' not found
+
+Warning at documentation_comments.ce:122:1
+121 │ //// Not documentation.
+122 │ /// Nothing follows.
+      ╘══════════════════╛ Documentation comments must be above a declaration
+
+[exit code 0]

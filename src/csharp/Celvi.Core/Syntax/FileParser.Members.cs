@@ -20,6 +20,12 @@ public sealed partial class FileParser
 			return null;
 		}
 		
+		if (MatchUse(ref index, out var useToken))
+		{
+			Report(useToken, "Cannot nest 'use' declarations");
+			return null;
+		}
+		
 		if (!Match(ref index, out var identifier, TokenType.Identifier))
 		{
 			ReportUnexpected(Tokens[index]);
@@ -30,12 +36,6 @@ public sealed partial class FileParser
 		if (identifier.Text == "ext" && Peek(index, TokenType.OpOpenBrace))
 		{
 			Report(identifier, "Cannot nest 'ext' blocks");
-			return null;
-		}
-		
-		if (identifier.Text == "use" && !Peek(index, TokenType.OpColon) && !Peek(index, TokenType.OpOpenBracket))
-		{
-			Report(identifier, "Cannot nest 'use' declarations");
 			return null;
 		}
 		

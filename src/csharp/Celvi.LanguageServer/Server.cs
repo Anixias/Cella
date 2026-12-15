@@ -209,27 +209,42 @@ public sealed class Server
 			_ => null
 		};
 	
-	private async Task<JsonNode?> HoverAsync(JsonObject? parameters, CancellationToken ct) =>
-		await FindAsync(parameters, ct) is { } hovered
-			? new JsonObject
+	private async Task<JsonNode?> HoverAsync(JsonObject? parameters, CancellationToken ct)
+	{
+		if (await FindAsync(parameters, ct) is not var (hovered, file))
+			return null;
+		
+		var signature = $"```celvi\n{hovered.Description}\n```";
+		return new JsonObject
+		{
+			["contents"] = new JsonObject
 			{
-				["contents"] = new JsonObject
-				{
-					["kind"] = hoversPlainText ? "plaintext" : "markdown",
-					["value"] = hoversPlainText ? hovered.Description : $"```celvi\n{hovered.Description}\n```"
-				},
-				["range"] = Protocol.ToRange(hovered.Location)
-			}
-			: null;
+				["kind"] = hoversPlainText ? "plaintext" : "markdown",
+				["value"] = hoversPlainText
+					? hovered.Description
+					: Describe(file.Documentation, hovered.Symbol) is { Length: > 0 } text
+						? $"{signature}\n\n---\n\n{text}"
+						: signature
+			},
+			["range"] = Protocol.ToRange(hovered.Location)
+		};
+	}
 	
-	private async Task<JsonNode?> DescribeAsync(JsonObject? parameters, CancellationToken ct) =>
-		await _workspace.FindInProjectAsync(GetUri(parameters), (int)parameters!["position"]!["line"]!,
-			(int)parameters["position"]!["character"]!, ct) is var (reference, models)
-			? SemanticTokens.EncodeDescription(reference, models)
-			: null;
+	private string Describe(Documentation? documentation, Symbol symbol) =>
+		Markdown.Describe(documentation?.Find(symbol) ?? [], _workspace.UriOf);
+	
+	private async Task<JsonNode?> DescribeAsync(JsonObject? parameters, CancellationToken ct)
+	{
+		if (await FindAsync(parameters, ct) is not var (reference, file))
+			return null;
+		
+		var description = SemanticTokens.EncodeDescription(reference, [file, .._workspace.GetCheckedModels(file.Path)]);
+		description["documentation"] = Describe(file.Documentation, reference.Symbol);
+		return description;
+	}
 	
 	private async Task<JsonNode?> FindDefinitionAsync(JsonObject? parameters, CancellationToken ct) =>
-		await FindAsync(parameters, ct) is { Declaration: { } declaration } found
+		await FindAsync(parameters, ct) is ({ Declaration: { } declaration } found, _)
 			? new JsonArray([
 				..found.OverloadDeclarations.Prepend(declaration).Select(JsonNode (location) => new JsonObject
 				{
@@ -262,15 +277,23 @@ public sealed class Server
 		
 		var offset = GetOffset(text, parameters);
 		var trigger = (string?)parameters?["context"]?["triggerCharacter"];
-		var closer = Completion.FindHoleCloser(text, offset);
-		if (trigger == " " && !Completion.FollowsCompletionKeyword(text, offset) &&
-		    !Completion.FollowsOperator(text, offset) || trigger == "{" && closer is null)
+		var isDocumentation = Completion.IsDocumentation(text, offset);
+		var closer = isDocumentation
+			? Completion.FindLinkCloser(text, offset)
+			: Completion.FindHoleCloser(text, offset);
+		
+		if (isDocumentation
+			    ? closer is null
+			    : trigger is "@" or "[" || trigger == "{" && closer is null || trigger == " " &&
+			    !Completion.FollowsCompletionKeyword(text, offset) && !Completion.FollowsOperator(text, offset))
 			return Completion.Empty();
 		
 		var inserted = Completion.FindNameStart(text, offset) < offset ? 0 : Completion.Placeholder.Length;
 		var probed = text.Insert(offset, Completion.Placeholder[..inserted] + closer);
-		return Completion.ToList(await _workspace.ProbeAsync(Protocol.ToPath(uri), probed, offset, ct), text,
-			inserted + (closer?.Length ?? 0));
+		var probe = await _workspace.ProbeAsync(Protocol.ToPath(uri), probed, offset, ct);
+		return probe?.Place == CompletionPlace.Documentation
+			? Completion.ToDocumentationList(probe, closer!)
+			: Completion.ToList(probe, text, inserted + (closer?.Length ?? 0));
 	}
 	
 	private async Task<JsonNode?> FindVisibleGlobalsAsync(JsonObject? parameters, CancellationToken ct)
@@ -458,7 +481,9 @@ public sealed class Server
 			return null;
 		
 		var probe = await _workspace.ProbeAsync(Protocol.ToPath(uri), text, GetOffset(text, parameters), ct);
-		return probe?.Call is { } call ? Completion.ToSignatureHelp(call) : null;
+		return probe?.Call is { } call
+			? Completion.ToSignatureHelp(call, probe.Documentation)
+			: null;
 	}
 	
 	private static int GetOffset(string text, JsonObject? parameters) => Protocol.ToOffset(text,
@@ -512,8 +537,10 @@ public sealed class Server
 	private string GetProjectText(JsonObject? parameters) =>
 		(string?)parameters?["text"] ?? _workspace.GetText(GetUri(parameters)) ?? "";
 	
-	private Task<SymbolReference?> FindAsync(JsonObject? parameters, CancellationToken ct) => _workspace.FindAsync(
-		GetUri(parameters), (int)parameters!["position"]!["line"]!, (int)parameters["position"]!["character"]!, ct);
+	private Task<(SymbolReference Reference, FileModel File)?>
+		FindAsync(JsonObject? parameters, CancellationToken ct) =>
+		_workspace.FindAsync(GetUri(parameters), (int)parameters!["position"]!["line"]!,
+			(int)parameters["position"]!["character"]!, ct);
 	
 	private static JsonArray FindLibraryRoots()
 	{
@@ -545,7 +572,10 @@ public sealed class Server
 				["codeActionKinds"] = new JsonArray(CodeActions.QuickFix, CodeActions.Rewrite, TypeMoves.Kind),
 				["resolveProvider"] = true
 			},
-			["completionProvider"] = new JsonObject { ["triggerCharacters"] = new JsonArray(".", " ", "{") },
+			["completionProvider"] = new JsonObject
+			{
+				["triggerCharacters"] = new JsonArray(".", " ", "{", "@", "[")
+			},
 			["signatureHelpProvider"] = new JsonObject
 			{
 				["triggerCharacters"] = new JsonArray("(", ","),

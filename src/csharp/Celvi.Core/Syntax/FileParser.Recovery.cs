@@ -556,9 +556,7 @@ public sealed partial class FileParser
 		return _declarationBlockWords.Contains(Tokens[header].Text) || DeclaresNestedKind(header);
 	}
 	
-	private bool StartsNestedDeclaration(int index) =>
-		Tokens[index].Text == "use" && !Peek(index + 1, TokenType.OpColon) &&
-		!Peek(index + 1, TokenType.OpOpenBracket) || DeclaresNestedKind(index);
+	private bool StartsNestedDeclaration(int index) => StartsUse(index) || DeclaresNestedKind(index);
 	
 	private bool StartsBracketedDeclaration(int index) =>
 		Tokens[index].Type == TokenType.Identifier && Peek(index + 1, TokenType.OpOpenBracket) &&

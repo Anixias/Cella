@@ -159,7 +159,7 @@ class CelviDeclarationProvider : PsiSymbolDeclarationProvider {
 
 class CelviReferenceProvider : ImplicitReferenceProvider {
 	override fun getImplicitReference(element: PsiElement, offsetInElement: Int): PsiSymbolReference? {
-		if (isProjectString(element))
+		if (isProjectString(element) || isDocumentedName(element, offsetInElement))
 			return projectReference(element, offsetInElement)
 		
 		val (file, document) = celviNameAt(element) ?: return null
@@ -192,8 +192,9 @@ class CelviSearchTargetsRule : UiDataRule {
 	
 	private fun searchTargetAt(project: Project, file: VirtualFile, document: Document, offset: Int): SearchTarget? {
 		val start = runReadActionBlocking {
-			PsiDocumentManager.getInstance(project).getPsiFile(document)?.let { namedElementAt(it, offset) }
-				?.textRange?.startOffset
+			PsiDocumentManager.getInstance(project).getPsiFile(document)?.let { psi ->
+				namedElementAt(psi, offset)?.textRange?.startOffset ?: documentedNameAt(psi, offset)?.let { offset }
+			}
 		} ?: return null
 		
 		return definitionAt(project, file, document, start)?.let { symbolAt(project, it) }
