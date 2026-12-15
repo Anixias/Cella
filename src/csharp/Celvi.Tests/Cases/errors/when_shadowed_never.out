@@ -1,3 +1,8 @@
+Error at when_shadowed_never.ce:3:1
+2 │ 
+3 │ never: rec
+    ╘═══╛ Cannot use 'never' as a name
+
 Hint at when_shadowed_never.ce:3:1
 2 │ 
 3 │ never: rec
@@ -6,6 +11,6 @@ Hint at when_shadowed_never.ce:3:1
 Error at when_shadowed_never.ce:8:14
 7 │ 
 8 │ make: fun -> never when release
-                 ╘═══╛ Cannot return values from 'when' functions
+                 ╘═══╛ Cannot use 'when' on 'never' functions
 
 [compilation failed]

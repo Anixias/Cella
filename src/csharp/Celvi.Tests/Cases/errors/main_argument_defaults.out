@@ -1,0 +1,6 @@
+Error at main_argument_defaults.ce:3:1
+2 │ 
+3 │ main: fun(args: ptr[str], count: usize = 0) -> i32 => 0
+    ╘══╛ Cannot give 'main' parameters default values
+
+[compilation failed]

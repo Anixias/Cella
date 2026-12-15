@@ -68,6 +68,10 @@ public sealed partial class SignatureCollector
 		if (!IsEntryPointResult(candidate.Signature.ReturnType))
 			return $"'{_entryPointName}' must return 'i32', 'never' or nothing";
 		
+		if (!QualifiesEntryPoint && !candidate.Signature.Defaults.IsEmpty && HasEntryPointShape(candidate.Signature) &&
+		    BuildsArguments(candidate.Signature))
+			return $"Cannot give '{_entryPointName}' parameters default values";
+		
 		if (!QualifiesEntryPoint)
 			return $"'{_entryPointName}' must take no parameters, 'ptr[str]' and 'usize', or one parameter " +
 			       "that meets 'new(ptr[str], usize)'";
@@ -150,6 +154,9 @@ public sealed partial class SignatureCollector
 		type == NativeSymbols.Void || type == NativeSymbols.Int32 || type == NativeSymbols.Never;
 	
 	private static bool IsEntryPoint(FunctionSignature signature) =>
+		signature.Defaults.IsEmpty && HasEntryPointShape(signature);
+	
+	private static bool HasEntryPointShape(FunctionSignature signature) =>
 		IsEntryPointResult(signature.ReturnType) &&
 		!signature.HasVariadicParameter &&
 		signature.ParameterModes.All(static mode => mode != ParameterMode.Mut) &&

@@ -1,0 +1,8 @@
+free 1
+after first
+free 2
+after second
+free 1
+after first
+done
+[exit code 0]

@@ -711,8 +711,7 @@ public readonly struct ResolutionContext
 	
 	public TypeSymbol ResolveReturnType(ITypeNode node)
 	{
-		if (node is not IdentifierTypeNode { Token: var name } || name.Text != NativeSymbols.Never.Name ||
-		    Resolve(name.Text) is not null)
+		if (node is not IdentifierTypeNode { Token: var name } || name.Text != NativeSymbols.Never.Name)
 			return ResolveType(node);
 		
 		Record(name, NativeSymbols.Never);
@@ -1146,7 +1145,7 @@ public readonly struct ResolutionContext
 	
 	private TypeSymbol ResolveValueExpression(IExpressionNode expression, TypeParameterSymbol? parameter)
 	{
-		if (IsUndeclaredNever(expression))
+		if (IsNever(expression))
 		{
 			Report(expression, "'never' can only be a return type");
 			return NativeSymbols.Invalid;
@@ -1195,9 +1194,8 @@ public readonly struct ResolutionContext
 		}
 	}
 	
-	private bool IsUndeclaredNever(IExpressionNode expression) =>
-		expression is VarExpressionNode { Identifier.Text: var name } && name == NativeSymbols.Never.Name &&
-		FindNamed(expression) is null;
+	private static bool IsNever(IExpressionNode expression) =>
+		expression is VarExpressionNode { Identifier.Text: var name } && name == NativeSymbols.Never.Name;
 	
 	private TypeSymbol? TryResolveGenericType(IndexerExpressionNode node)
 	{
@@ -1402,7 +1400,7 @@ public readonly struct ResolutionContext
 				return NativeSymbols.Invalid;
 			
 			default:
-				Report(expression, IsUndeclaredNever(expression)
+				Report(expression, IsNever(expression)
 					? "'never' can only be a return type"
 					: $"'{expression.SourceLocation.GetText()}' is not a type");
 				
@@ -1534,7 +1532,7 @@ public readonly struct ResolutionContext
 		Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, node is ExpressionArgumentNode
 		{
 			Expression: var expression
-		} && IsUndeclaredNever(expression)
+		} && IsNever(expression)
 			? "'never' can only be a return type"
 			: $"'{node.SourceLocation.GetText()}' is not a type"));
 		

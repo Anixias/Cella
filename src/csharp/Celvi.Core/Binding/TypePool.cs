@@ -123,14 +123,11 @@ public sealed partial class TypePool
 		
 		// cstr <-> ptr[i8]/ptr[u8]/usize/isize
 		var cstr = NativeSymbols.CStr;
-		var ptrI8 = GetPointerType(NativeSymbols.Int8);
-		ConversionTable.Add(new FreeConversion(cstr, ptrI8, ConversionKind.Implicit));
-		ConversionTable.Add(new FreeConversion(ptrI8, cstr, ConversionKind.Explicit));
-		var ptrU8 = GetPointerType(NativeSymbols.UInt8);
-		ConversionTable.Add(new FreeConversion(cstr, ptrU8, ConversionKind.Implicit));
-		ConversionTable.Add(new FreeConversion(ptrU8, cstr, ConversionKind.Explicit));
 		foreach (var element in new[] { NativeSymbols.Int8, NativeSymbols.UInt8 })
 		{
+			var writable = GetPointerType(element);
+			ConversionTable.Add(new FreeConversion(cstr, writable, ConversionKind.Explicit));
+			ConversionTable.Add(new FreeConversion(writable, cstr, ConversionKind.Explicit));
 			var readOnly = GetPointerType(element, true);
 			ConversionTable.Add(new FreeConversion(cstr, readOnly, ConversionKind.Implicit));
 			ConversionTable.Add(new FreeConversion(readOnly, cstr, ConversionKind.Explicit));

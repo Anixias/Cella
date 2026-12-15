@@ -1,0 +1,16 @@
+Error at never_names.ce:3:6
+2 │ 
+3 │ pick[never]: fun(x: i32) -> i32 => x
+         ╘═══╛ Cannot use 'never' as a name
+
+Hint at never_names.ce:3:6
+2 │ 
+3 │ pick[never]: fun(x: i32) -> i32 => x
+         ╘═══╛ 'never' doesn't match {PascalCase}
+
+Error at never_names.ce:7:6
+6 │ {
+7 │     val never = 1
+            ╘═══╛ Cannot use 'never' as a name
+
+[compilation failed]

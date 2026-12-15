@@ -704,7 +704,7 @@ public sealed class TypeChecker
 		ResolvedAtomicExpressionNode => true,
 		ResolvedErasedCallExpressionNode => true,
 		ResolvedTrapExpressionNode => true,
-		ResolvedQuestionExpressionNode { Body: null } => true,
+		ResolvedQuestionExpressionNode => true,
 		_ => false
 	};
 	

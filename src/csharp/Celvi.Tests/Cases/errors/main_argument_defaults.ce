@@ -1,0 +1,3 @@
+mod test
+
+main: fun(args: ptr[str], count: usize = 0) -> i32 => 0

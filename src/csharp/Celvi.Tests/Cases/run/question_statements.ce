@@ -1,0 +1,53 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Texture: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("free %d\n", self.id)
+	}
+}
+
+Option[T]: enum
+{
+	none
+	some(value: T)
+
+	?: op(own self) -> T => match self
+	{
+		some(val value) => value
+		none => ret Option.none
+	}
+}
+
+load: fun(id: i32) -> Option[Texture] => match id > 0
+{
+	true => Option.some(Texture(id))
+	else => Option.none
+}
+
+count: fun(n: i32) -> Option[i32] => Option.some(n)
+
+run: fun(second: i32) -> Option[i32]
+{
+	count(1)?
+	load(1)?
+	printf("after first\n")
+	load(second)?
+	printf("after second\n")
+	ret Option.some(0)
+}
+
+main: fun
+{
+	run(2)
+	run(0)
+	printf("done\n")
+}

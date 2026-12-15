@@ -1,0 +1,11 @@
+mod test
+
+read: fun(bytes: imm[u8], signed: imm[i8], writable: ptr[u8]) -> i32 => 0
+
+main: fun -> i32
+{
+	val text: cstr = "hi"
+	val implicit: ptr[u8] = text
+	val implicitSigned: ptr[i8] = text
+	ret read(text, text, ptr[u8](text)) + i32(implicit[0]) + i32(implicitSigned[0])
+}

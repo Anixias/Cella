@@ -119,7 +119,8 @@ public static class NativeSymbols
 	
 	public const string SelfName = "Self";
 	
-	public static bool IsBuiltInName(string name) => IsBuiltInTypeName(name) || name == SelfName;
+	public static bool IsBuiltInName(string name) =>
+		IsBuiltInTypeName(name) || name == SelfName || name == Never.Name;
 	
 	public static bool IsBuiltInTypeName(string name) =>
 		_primitiveTypes.ContainsKey(name) || _generics.ContainsKey(name);

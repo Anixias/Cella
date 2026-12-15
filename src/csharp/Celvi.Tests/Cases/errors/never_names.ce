@@ -1,0 +1,9 @@
+mod test
+
+pick[never]: fun(x: i32) -> i32 => x
+
+main: fun -> i32
+{
+	val never = 1
+	ret never
+}
