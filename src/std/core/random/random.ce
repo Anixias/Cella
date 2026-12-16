@@ -1,0 +1,102 @@
+﻿mod std.random
+
+use std.Span
+use std.mem.swap
+
+Random: pub trait
+{
+	nextU64: fun(mut self) -> u64
+	
+	nextU32: fun(mut self) -> u32 => u32(self.nextU64() >> 32)
+	nextBool: fun(mut self) -> bool => (self.nextU64() >> 63) == 1
+	nextF64: fun(mut self) -> f64 => f64(self.nextU64() >> 11) * unitF64
+	nextF32: fun(mut self) -> f32 => f32(self.nextU64() >> 40) * unitF32
+	
+	below: fun(mut self, bound: u64) -> u64
+	{
+		if bound == 0
+			panic "bound is zero"
+		
+		var product = u128(self.nextU64()) * u128(bound)
+		if lowHalf(product) < bound
+		{
+			val threshold = (0 -% bound) % bound
+			while lowHalf(product) < threshold
+				product = u128(self.nextU64()) * u128(bound)
+		}
+		
+		ret u64(product >> 64)
+	}
+	
+	below: fun(mut self, bound: u32) -> u32 => u32(self.below(u64(bound)))
+	below: fun(mut self, bound: usize) -> usize => usize(self.below(u64(bound)))
+	
+	between: fun(mut self, min: u64, max: u64) -> u64
+	{
+		if min > max
+			panic "min is greater than max"
+		
+		ret min + self.offsetUpTo(max - min)
+	}
+	
+	between: fun(mut self, min: i64, max: i64) -> i64
+	{
+		if min > max
+			panic "min is greater than max"
+		
+		val offset = self.offsetUpTo(u64(i128(max) - i128(min)))
+		ret i64(i128(min) + i128(offset))
+	}
+	
+	between: fun(mut self, min: u32, max: u32) -> u32 => u32(self.between(u64(min), u64(max)))
+	between: fun(mut self, min: i32, max: i32) -> i32 => i32(self.between(i64(min), i64(max)))
+	between: fun(mut self, min: usize, max: usize) -> usize => usize(self.between(u64(min), u64(max)))
+	
+	between: fun(mut self, min: f64, max: f64) -> f64
+	{
+		if min > max
+			panic "min is greater than max"
+		
+		val value = min + (max - min) * self.nextF64()
+		if value > max
+			ret max
+		
+		ret value
+	}
+	
+	between: fun(mut self, min: f32, max: f32) -> f32
+	{
+		if min > max
+			panic "min is greater than max"
+		
+		val value = min + (max - min) * self.nextF32()
+		if value > max
+			ret max
+		
+		ret value
+	}
+	
+	shuffle[T]: fun(mut self, items: Span[T])
+	{
+		var remaining = items.length
+		while remaining > 1
+		{
+			val chosen = self.below(remaining)
+			remaining -= 1
+			swap(@items[remaining], @items[chosen])
+		}
+	}
+	
+	offsetUpTo: pvt fun(mut self, span: u64) -> u64
+	{
+		if span == u64.maxValue
+			ret self.nextU64()
+		
+		ret self.below(span + 1)
+	}
+}
+
+unitF64: pvt const f64 = 1.0 / 9007199254740992.0
+unitF32: pvt const f32 = 1.0 / 16777216.0
+
+lowHalf: pvt fun(value: u128) -> u64 => u64(value & 0xFFFFFFFFFFFFFFFF)

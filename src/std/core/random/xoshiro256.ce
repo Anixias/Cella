@@ -1,0 +1,25 @@
+﻿mod std.random
+
+Xoshiro256: pub rec impl Random
+{
+	state: pvt array[u64, 4]
+	
+	new: op(seed: u64)
+	{
+		var seeder = SplitMix64(seed)
+		self.state = [seeder.nextU64(), seeder.nextU64(), seeder.nextU64(), seeder.nextU64()]
+	}
+	
+	nextU64: fun(mut self) -> u64
+	{
+		val result = ((self.state[0] +% self.state[3]) <<< 23) +% self.state[0]
+		val shifted = self.state[1] << 17
+		self.state[2] ^= self.state[0]
+		self.state[3] ^= self.state[1]
+		self.state[1] ^= self.state[2]
+		self.state[0] ^= self.state[3]
+		self.state[2] ^= shifted
+		self.state[3] = self.state[3] <<< 45
+		ret result
+	}
+}

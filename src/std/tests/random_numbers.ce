@@ -1,0 +1,38 @@
+﻿mod test
+
+use std.io.[print, printLine]
+use std.random.[Random, SplitMix64, Xoshiro256]
+
+roll[R: Random]: fun(random: ptr[R]) -> i32 => random.between(1, 6)
+
+main: fun
+{
+	var mixer = SplitMix64(1234567)
+	printLine("splitmix64: {mixer.nextU64()} {mixer.nextU64()} {mixer.nextU64()}")
+	
+	for seed in [0u64, 1, 42]
+	{
+		var generator = Xoshiro256(seed)
+		printLine("xoshiro256 {seed}: {generator.nextU64()} {generator.nextU64()} {generator.nextU64()}")
+	}
+	
+	var random = Xoshiro256(2026)
+	printLine("u32 {random.nextU32()} bool {random.nextBool()} {random.nextBool()}")
+	printLine("f64 {random.nextF64()} {random.nextF64()}")
+	printLine("f32 {random.nextF32()} {random.nextF32()}")
+	printLine("below {random.below(10u64)} {random.below(10u32)} {random.below(usize(10))} {random.below(0x8000000000000001u64)}")
+	printLine("between {random.between(1, 6)} {random.between(-1000i64, 1000i64)} {random.between(10u32, 20u32)} {random.between(5u64, 5u64)} {random.between(usize(3), usize(9))}")
+	printLine("full {random.between(i64.minValue, i64.maxValue)} {random.between(u64.minValue, u64.maxValue)}")
+	printLine("floats {random.between(-1.5, 2.5)} {random.between(0.25f32, 0.5f32)} {random.between(3.0, 3.0)}")
+	
+	var cards = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+	random.shuffle[i32](cards)
+	print("shuffled")
+	for card in cards
+		print(" {card}")
+	
+	printLine("")
+	
+	var dice = SplitMix64(7)
+	printLine("rolls {roll(@random)} {roll(@dice)} {roll(@dice)}")
+}
