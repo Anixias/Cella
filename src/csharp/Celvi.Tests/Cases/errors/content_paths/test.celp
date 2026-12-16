@@ -1,0 +1,3 @@
+OutputType = "Executable"
+StandardLibrary = "None"
+Content = ['main.ce', 'missing.txt', '../outside.txt', '/rooted.txt', 'bin/old.txt', '', '.', 'assets/*.png']

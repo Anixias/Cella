@@ -147,7 +147,7 @@ A binding can live in the project that uses it, or in a library project of its o
 OutputType = "StaticLibrary"
 ```
 
-The build still has to find the C library itself, as [Linking](calling-c.md#linking) describes.
+The build still has to find the C library itself, as [Linking](calling-c.md#linking) describes. A DLL kept beside the import library in the bindings' folder is copied next to each program that uses them.
 
 ## What becomes what
 

@@ -127,7 +127,7 @@ The last line names each project built and the file it produced. `celvi build` a
 
 The build writes into two folders beside the project file:
 
-- `bin` holds what the build produces: the program or library, and on Windows its debug information.
+- `bin` holds what the build produces: the program or library, on Windows its debug information, and the files listed in its [`Content`](language/project-settings.md#content) setting.
 - `obj` holds the intermediate files: object files for each module, and the parts of the standard library the project uses.
 
 The program is named after the project file: `game.celp` builds `game.exe` on Windows and `game` on Linux. Both folders can be deleted at any time; the next build makes them again.

@@ -1,0 +1,7 @@
+<case>\test.celp: Cannot find 'missing.txt' in 'Content'
+<case>\test.celp: '../outside.txt' in 'Content' must stay inside the project's folder
+<case>\test.celp: '/rooted.txt' in 'Content' must be relative to the project's folder
+<case>\test.celp: 'bin/old.txt' in 'Content' is inside the project's output
+<case>\test.celp: Cannot use empty paths in 'Content'
+<case>\test.celp: '.' in 'Content' must name files or folders inside the project's folder
+[compilation failed]

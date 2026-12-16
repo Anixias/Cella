@@ -714,7 +714,7 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 			foreach (var function in file.ExternalFunctions)
 			{
 				if (function.Origin is { } origin)
-					current.ExternalLibraries.Add(origin);
+					current.ExternalLibraries.Add(new(origin, function.Symbol));
 				
 				var llvmFunction = CreateFunction(current.Module, function).FunctionValue;
 				if (llvmFunction.IsAGlobalAlias.Handle != nint.Zero)
@@ -802,6 +802,8 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 	}
 }
 
+public readonly record struct ExternalLibrary(string Origin, Symbol Declaration);
+
 public readonly struct CodeGenResult
 {
 	public static readonly CodeGenResult Failure = new(false, null, null, []);
@@ -814,13 +816,13 @@ public readonly struct CodeGenResult
 	[MemberNotNullWhen(false, nameof(IsSuccess))]
 	public string? ErrorMessage { get; init; }
 	
-	public ImmutableArray<string> ExternalLibraries { get; }
+	public ImmutableArray<ExternalLibrary> ExternalLibraries { get; }
 	public string? BitcodePath { get; init; }
 	public ImmutableArray<string> ImportedFunctions { get; init; } = [];
 	public ImmutableArray<string> ImportedGlobals { get; init; } = [];
 	
 	public CodeGenResult(bool isSuccess, string? outputPath, string? errorMessage,
-		IEnumerable<string> externalLibraries)
+		IEnumerable<ExternalLibrary> externalLibraries)
 	{
 		IsSuccess = isSuccess;
 		OutputPath = outputPath;

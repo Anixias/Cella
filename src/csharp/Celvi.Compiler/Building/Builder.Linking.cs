@@ -118,6 +118,20 @@ public sealed partial class Builder
 		return globals.Where(defined.Contains);
 	}
 	
+	private static string FindDeclaringDirectory(Symbol declaration, AssemblySymbol assembly, string directory,
+		IEnumerable<AssemblyInfo> dependencies) =>
+		Declares(assembly, declaration)
+			? directory
+			: dependencies.FirstOrDefault(dependency => Declares(dependency.AssemblySymbol, declaration)).Directory ??
+			  directory;
+	
+	private static bool Declares(AssemblySymbol assembly, Symbol declaration) => declaration switch
+	{
+		FunctionSymbol function => assembly.SignatureTable.Functions.ContainsKey(function),
+		GlobalSymbol global => assembly.SignatureTable.Globals.ContainsKey(global),
+		_ => false
+	};
+	
 	private static string ResolveLibrary(string origin, string projectDirectory, TargetTriple target)
 	{
 		if (target.IsElf)

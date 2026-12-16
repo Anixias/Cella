@@ -80,6 +80,14 @@ homeDirectory: pub fun(alloc: Alloc) -> Result[PathBuffer, IoError]
 	ret ok(withoutTrailingSeparator(found, alloc))
 }
 
+executablePath: pub fun -> Result[PathBuffer, IoError] => executablePath(Alloc())
+
+executablePath: pub fun(alloc: Alloc) -> Result[PathBuffer, IoError]
+{
+	val found = executableFilePath()?
+	ret ok(PathBuffer(found, alloc))
+}
+
 withoutTrailingSeparator: pvt fun(path: Path, alloc: Alloc) -> PathBuffer
 {
 	var bytes = path.bytes

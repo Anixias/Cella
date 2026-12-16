@@ -36,6 +36,7 @@ pvt ext
 	CreateHardLinkW: fun(link: ptr[u16], existing: ptr[u16], security: ptr) -> i32
 	GetTempPath2W: fun(length: u32, buffer: ptr[u16]) -> u32
 	GetEnvironmentVariableW: fun(name: ptr[u16], buffer: ptr[u16], size: u32) -> u32
+	GetModuleFileNameW: fun(module: ptr, path: ptr[u16], size: u32) -> u32
 }
 
 pvt ext("userenv")
@@ -531,6 +532,16 @@ homeDirectoryPath: mod fun -> Result[PathBuffer, IoError]
 		ret 0
 	})
 }
+
+executableFilePath: mod fun -> Result[PathBuffer, IoError] =>
+	queryWide(fun(units, capacity)
+	{
+		val length = GetModuleFileNameW(null, units, capacity)
+		if length >= capacity
+			ret capacity * 2
+		
+		ret length
+	})
 
 queryWide[F: fun[ptr[u16], u32 -> u32]]: pvt fun(query: F) -> Result[PathBuffer, IoError]
 {

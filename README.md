@@ -167,7 +167,7 @@ BoundsChecks = false
 
 `CelviVersion` pins the version that builds the project. Without a pin, the newest installed version builds it. Editors use the newest installed version that still reads the project's code. `celvi +0.1.0 build` uses another installed version for one command.
 
-`OutputType` is `Executable`, `WindowedExecutable`, `SharedLibrary` or `StaticLibrary`. Other settings are `AssemblyName`, `SystemLinkPreference`, `BoundsChecks`, `OverflowChecks`, `DebugInfo`, `Referenceable`, `Flags`, `Lints`, `Naming`, `Imports`, `Prelude` and `StandardLibrary`. Output goes to the project's `bin` folder.
+`OutputType` is `Executable`, `WindowedExecutable`, `SharedLibrary` or `StaticLibrary`. Other settings are `AssemblyName`, `SystemLinkPreference`, `BoundsChecks`, `OverflowChecks`, `DebugInfo`, `Referenceable`, `Flags`, `Lints`, `Naming`, `Imports`, `Prelude`, `Content` and `StandardLibrary`. Output goes to the project's `bin` folder. `Content` lists files and folders to copy next to a program, with `*`, `?` and `**` wildcards, and a C library's DLL or `.so` beside its import library is copied there too.
 
 A solution is a `.cels` file that lists the projects to work on:
 

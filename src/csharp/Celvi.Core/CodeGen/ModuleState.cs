@@ -22,7 +22,7 @@ internal sealed class ModuleState(LoweredModule lowered, LLVMModuleRef module, L
 	public List<(LLVMValueRef Global, TypeSymbol Type)> DroppedStatics { get; } = [];
 	public Dictionary<byte[], LLVMValueRef> Strings { get; } = new(ByteArrayComparer.Instance);
 	public Dictionary<Constant, LLVMValueRef> ConstantStorage { get; } = [];
-	public OrderedSet<string> ExternalLibraries { get; } = [];
+	public OrderedSet<ExternalLibrary> ExternalLibraries { get; } = [];
 	public OrderedSet<string> ExternalFunctions { get; } = [];
 	public OrderedSet<string> ExternalGlobals { get; } = [];
 	public LLVMFunctionInfo? EntryPoint { get; set; }

@@ -890,10 +890,12 @@ The standard library's `"Core"` part uses weak definitions for what needs an ope
 
 An `ext` block with a library name, `ext("name") { ... }`, takes its functions from that library, and the build links it:
 
-- On Windows, the name is an import or static library, `name.lib`, found in the project's folder or the linker's library paths. `ext("user32")` links `user32.lib`, which makes the program load `user32.dll`.
-- On Linux, the name `m` means `libm.so` or `libm.a`, found in the project's folder or the system's library paths.
+- On Windows, the name is an import or static library, `name.lib`, found in the folder of the project that declares the block, or in the linker's library paths. `ext("user32")` links `user32.lib`, which makes the program load `user32.dll`.
+- On Linux, the name `m` means `libm.so` or `libm.a`, found in the folder of the project that declares the block, or in the system's library paths.
 
-A name can be a path relative to the project's folder, such as `ext("lib/bin/plugin")`. Without a name, functions come from the C runtime and the system libraries that every program links. Since library names differ between systems, a [`when` block](conditional-compilation.md#when-blocks) picks the right one:
+A name can be a path relative to that folder, such as `ext("lib/bin/plugin")`. The folder is the declaring project's even when another project calls the functions, so a library project can keep a C library beside its bindings.
+
+When the library found in a project's folder comes with the file a program loads as it runs, the build copies that file next to every program that links it: `name.dll` beside `name.lib` on Windows, and the `libname.so` files on Linux. A program then finds the library without it being installed. System libraries found elsewhere are left alone. Without a name, functions come from the C runtime and the system libraries that every program links. Since library names differ between systems, a [`when` block](conditional-compilation.md#when-blocks) picks the right one:
 
 ```celvi
 ~ mod example

@@ -438,7 +438,7 @@ public sealed partial class Builder
 			using var codeGenerator = new CodeGenerator(assemblySymbol, typePool, codeGenConfig,
 				signatureCollector.Modules, inputs);
 			
-			var externalLibraries = new OrderedSet<string>();
+			var externalLibraries = new OrderedSet<ExternalLibrary>();
 			var importedFunctions = new OrderedSet<string>();
 			var importedGlobals = new OrderedSet<string>();
 			var objectFiles = new List<string>();
@@ -493,7 +493,9 @@ public sealed partial class Builder
 			ownLibraries =
 			[
 				..externalLibraries
-					.Select(origin => ResolveLibrary(origin, project.Directory, targetTriple))
+					.Select(library => ResolveLibrary(library.Origin,
+						FindDeclaringDirectory(library.Declaration, assemblySymbol, project.Directory, allDependencies),
+						targetTriple))
 					.ToOrderedSet()
 			];
 			
@@ -593,7 +595,18 @@ public sealed partial class Builder
 			}
 			
 			if (outputType.IsExecutable())
+			{
 				CopySharedLibraries(allDependencies, outputDir);
+				var copyProblems = CopyOutputFiles(project, allDependencies,
+					ownLibraries.Concat(allDependencies.SelectMany(static dependency => dependency.LibraryFiles)),
+					targetTriple, outputDir);
+				
+				foreach (var problem in copyProblems)
+					AddProblem(ProjectDiagnostic.In(project.FilePath, problem));
+				
+				if (copyProblems.Count > 0)
+					return errorResult;
+			}
 		}
 		
 		if (!_outputDirectories.ContainsKey(project.FilePath))
@@ -603,6 +616,7 @@ public sealed partial class Builder
 		{
 			Directory = project.Directory,
 			ProjectPath = project.FilePath,
+			Content = [..project.Project.Content ?? []],
 			Dependencies = dependencyList,
 			GenericFunctions = genericFunctions,
 			Checks = codeGenConfig.Checks,

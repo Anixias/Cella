@@ -53,6 +53,7 @@ public static class ProjectSchema
 		},
 		new(nameof(CelviProject.Imports), "Imports", SettingKind.TextList, false, null),
 		new(nameof(CelviProject.Prelude), "Prelude", SettingKind.TextList, false, null),
+		new(nameof(CelviProject.Content), "Content", SettingKind.TextList, false, null),
 		new(nameof(CelviProject.ProjectReferences), "Project references", SettingKind.References, true, null)
 	];
 	

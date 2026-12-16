@@ -96,7 +96,7 @@ public sealed unsafe partial class CodeGenerator
 			global.Linkage = LLVMLinkage.LLVMDLLImportLinkage;
 			current.ExternalGlobals.Add(global.Name);
 			if (info.Symbol.Syntax.Origin is { } origin)
-				current.ExternalLibraries.Add(origin);
+				current.ExternalLibraries.Add(new(origin, info.Symbol));
 		}
 		else if (!_assemblySymbol.SignatureTable.Globals.ContainsKey(info.Symbol) && !_config.ExportsSymbols &&
 		         _inputs.StaticLibrarySymbols.Contains(info.Symbol))

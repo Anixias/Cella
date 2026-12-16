@@ -88,6 +88,9 @@ public sealed partial class CelviProject
 	[TomlValueOnSerialized]
 	public List<string>? Prelude { get; init; }
 	
+	[TomlValueOnSerialized]
+	public List<string>? Content { get; init; }
+	
 	public OrderedDictionary<string, ProjectSettings> When { get; } = [];
 	
 	public IReadOnlyDictionary<string, LintLevel> LintLevels => (Lints ?? [])
@@ -235,8 +238,12 @@ public sealed partial class CelviProject
 					CheckNaming(value, reader, path, errors);
 					break;
 				
-				case nameof(Imports) or nameof(Prelude) when !IsStringList(value):
+				case nameof(Imports) or nameof(Prelude) or nameof(Content) when !IsStringList(value):
 					errors.Add(ProjectDiagnostic.In(path, $"'{name}' must be a list of strings"));
+					break;
+				
+				case nameof(Content):
+					CheckContent(value, path, errors);
 					break;
 				
 				case nameof(When) when condition is null:
@@ -258,6 +265,17 @@ public sealed partial class CelviProject
 		}
 		
 		return true;
+	}
+	
+	private static void CheckContent(TomlDocumentNode value, string path, List<ProjectDiagnostic> errors)
+	{
+		var directory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? ".";
+		value.TryGetArray(out var entries);
+		for (var i = 0; i < entries.Count; i++)
+		{
+			if (ContentFiles.FindProblem(directory, value[i].GetString()) is { } problem)
+				errors.Add(ProjectDiagnostic.In(path, problem));
+		}
 	}
 	
 	private static void CheckChoice<T>(TomlDocumentNode value, string name, string place, string path,
@@ -457,6 +475,7 @@ public sealed partial class CelviProject
 			Naming = Naming,
 			Imports = Imports,
 			Prelude = Prelude,
+			Content = Content,
 			ImportEntries = ImportEntries,
 			FlagNames = FlagNames
 		};

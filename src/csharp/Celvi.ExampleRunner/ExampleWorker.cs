@@ -10,10 +10,10 @@ internal sealed class ExampleWorker
 {
 	private const string ProjectFile = "test.celp";
 	private static readonly TimeSpan _runTimeout = TimeSpan.FromSeconds(60);
-
+	
 	private readonly Dictionary<(string Options, bool ChecksOnly), (Builder Builder, CapturedOutput Output)>
 		_builders = [];
-
+	
 	public async Task<JsonObject> RunAsync(Example example)
 	{
 		try
@@ -25,7 +25,7 @@ internal sealed class ExampleWorker
 			return Failed(exception.ToString());
 		}
 	}
-
+	
 	private static JsonObject Failed(string log) => new()
 	{
 		["built"] = false,
@@ -36,13 +36,13 @@ internal sealed class ExampleWorker
 		["runExit"] = null,
 		["timedOut"] = false
 	};
-
+	
 	private async Task<JsonObject> BuildAsync(Example example)
 	{
 		var projectPath = Path.Combine(example.Directory, ProjectFile);
 		if (Compiler.Program.ParseBuild([projectPath, ..example.Options]) is not var (options, _, _))
 			return Failed($"Invalid build options: {string.Join(' ', example.Options)}\n");
-
+		
 		var (built, output) = await BuildAsync(example, projectPath, options);
 		var (checkedBuild, checkOutput) = await BuildAsync(example, projectPath, options with { ChecksOnly = true });
 		var tokens = new JsonObject();
@@ -53,7 +53,7 @@ internal sealed class ExampleWorker
 				tokens[name] = SemanticTokens.Encode(model.Model.References, syntax.ContextualKeywords)["data"]!
 					.DeepClone();
 		}
-
+		
 		var result = new JsonObject
 		{
 			["built"] = built.Succeeded,
@@ -64,7 +64,7 @@ internal sealed class ExampleWorker
 			["runExit"] = null,
 			["timedOut"] = false
 		};
-
+		
 		if (built.Succeeded && example.Runs && FindProgram(example.Directory) is { } program)
 		{
 			var (runOutput, exitCode) = await ExecuteAsync(program, example);
@@ -72,10 +72,10 @@ internal sealed class ExampleWorker
 			result["runExit"] = exitCode;
 			result["timedOut"] = exitCode is null;
 		}
-
+		
 		return result;
 	}
-
+	
 	private async Task<(BuildResult Result, CapturedOutput Output)> BuildAsync(Example example, string projectPath,
 		BuildOptions options)
 	{
@@ -86,11 +86,11 @@ internal sealed class ExampleWorker
 			found = (new Builder(options, output), output);
 			_builders[key] = found;
 		}
-
+		
 		found.Output.Start(example.Directory);
 		return (await found.Builder.BuildAsync(projectPath), found.Output);
 	}
-
+	
 	private static string? FindProgram(string directory)
 	{
 		var outputs = Path.Combine(directory, "bin");
@@ -98,7 +98,7 @@ internal sealed class ExampleWorker
 			? Directory.EnumerateFiles(outputs, "*.exe").Order(StringComparer.Ordinal).FirstOrDefault()
 			: null;
 	}
-
+	
 	private static async Task<(string Output, int? ExitCode)> ExecuteAsync(string program, Example example)
 	{
 		var start = new ProcessStartInfo(program)
@@ -110,10 +110,10 @@ internal sealed class ExampleWorker
 			StandardOutputEncoding = Encoding.UTF8,
 			StandardErrorEncoding = Encoding.UTF8
 		};
-
+		
 		foreach (var argument in example.Arguments)
 			start.ArgumentList.Add(argument);
-
+		
 		using var process = Process.Start(start)!;
 		var standardOutput = process.StandardOutput.ReadToEndAsync();
 		var standardError = process.StandardError.ReadToEndAsync();
@@ -132,7 +132,7 @@ internal sealed class ExampleWorker
 				exitCode = null;
 			}
 		}
-
+		
 		return ((await standardOutput + await standardError).Replace("\r\n", "\n"), exitCode);
 	}
 }

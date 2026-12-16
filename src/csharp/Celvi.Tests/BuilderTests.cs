@@ -585,6 +585,84 @@ public sealed class BuilderTests : IDisposable
 	}
 	
 	[Fact]
+	public async Task CopiesContentAndRuntimeLibrariesNextToPrograms()
+	{
+		const string settings = "StandardLibrary = \"None\"\nSystemLinkPreference = \"Dynamic\"\n";
+		var host = TargetTriple.FromHost().WithDefaultAbi();
+		var provider = Path.Combine(_directory, "provider");
+		var native = Path.Combine(_directory, "native");
+		var app = Path.Combine(_directory, "app");
+		Directory.CreateDirectory(provider);
+		Directory.CreateDirectory(native);
+		await File.WriteAllTextAsync(Path.Combine(provider, "provider.celp"),
+			$"OutputType = \"StaticLibrary\"\n{settings}", Token);
+		
+		await File.WriteAllTextAsync(Path.Combine(provider, "provider.ce"),
+			"mod provider\n\nadd: pub ext fun(a: i32, b: i32) -> i32 => a + b\n", Token);
+		
+		var built = await CompilerThread.Run(() =>
+			new Builder(new BuildOptions { Target = host }, new RecordingOutput())
+				.BuildAsync(Path.Combine(provider, "provider.celp"), null, Token));
+		
+		Assert.True(built.Succeeded);
+		var libraryName = host.IsElf ? "libcounter.a" : "counter.lib";
+		File.Copy(Path.Combine(provider, "bin", host.IsElf ? "libprovider.a" : "provider.lib"),
+			Path.Combine(native, libraryName));
+		
+		Directory.Delete(provider, true);
+		if (!host.IsElf)
+			await File.WriteAllTextAsync(Path.Combine(native, "counter.dll"), "runtime", Token);
+		
+		await File.WriteAllTextAsync(Path.Combine(native, "native.celp"),
+			$"OutputType = \"StaticLibrary\"\n{settings}Content = ['data.txt']\n", Token);
+		
+		await File.WriteAllTextAsync(Path.Combine(native, "native.ce"),
+			"mod native\n\npub ext(\"counter\")\n{\n\tadd: fun(a: i32, b: i32) -> i32\n}\n", Token);
+		
+		await File.WriteAllTextAsync(Path.Combine(native, "data.txt"), "data", Token);
+		string[] files =
+		[
+			"assets/a.png", "assets/sub/b.wav", "notes/x.txt", "notes/y.md", "deep/d.png", "deep/one/two/c.png",
+			"deep/e.txt", "bin/stale.png"
+		];
+		
+		foreach (var file in files)
+		{
+			var path = Path.Combine(app, file);
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			await File.WriteAllTextAsync(path, file, Token);
+		}
+		
+		await File.WriteAllTextAsync(Path.Combine(app, "test.celp"),
+			$"OutputType = \"Executable\"\n{settings}Content = ['assets', 'notes/*.txt', '**/*.png']\n\n" +
+			"[[ProjectReferences]]\nPath = '../native/native.celp'\n", Token);
+		
+		await File.WriteAllTextAsync(Path.Combine(app, "main.ce"),
+			"mod test\n\nmain: fun -> i32 => native.add(1, 2) - 3\n",
+			Token);
+		
+		var (result, output, _) = await BuildProgramAsync();
+		Assert.True(result.Succeeded, output);
+		
+		var bin = Path.Combine(app, "bin");
+		string[] copied =
+		[
+			"assets/a.png", "assets/sub/b.wav", "bin/stale.png", "data.txt", "deep/d.png", "deep/one/two/c.png",
+			"notes/x.txt", ..host.IsElf ? Array.Empty<string>() : ["counter.dll"]
+		];
+		
+		Assert.Equal(copied.Select(static file => file.Replace("bin/", "")).Order(StringComparer.Ordinal),
+			Directory.EnumerateFiles(bin, "*", SearchOption.AllDirectories)
+				.Select(file => Path.GetRelativePath(bin, file).Replace('\\', '/'))
+				.Where(static file => file.Contains('/') || file.EndsWith(".txt") || file.EndsWith(".dll") ||
+				                      file.EndsWith(".png"))
+				.Order(StringComparer.Ordinal));
+		
+		Assert.Equal("deep/one/two/c.png", await File.ReadAllTextAsync(Path.Combine(bin, "deep", "one", "two", "c.png"),
+			Token));
+	}
+	
+	[Fact]
 	public async Task ChecksPlainNamesOfContainedLibraries()
 	{
 		const string settings = "StandardLibrary = \"None\"\nSystemLinkPreference = \"Dynamic\"\n";

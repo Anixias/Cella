@@ -266,6 +266,43 @@ homeDirectoryPath: mod fun -> Result[PathBuffer, IoError]
 	}
 }
 
+executableFilePath: mod fun -> Result[PathBuffer, IoError]
+{
+	val link: Path = "/proc/self/exe"
+	ret withBytePath(link, fun(bytes) => readLinkTarget(bytes))
+}
+
+readLinkTarget: pvt fun(link: ptr[u8]) -> Result[PathBuffer, IoError]
+{
+	var heap = Heap()
+	var capacity: usize = 256
+	loop
+	{
+		val layout = Layout.arrayOf[u8](capacity)
+		val buffer = ptr[u8](heap.allocate(layout))
+		if buffer == null
+			panic "out of memory"
+		
+		val length = readSymbolicLink(link, buffer, capacity)
+		if length < 0
+		{
+			val code = lastError()
+			heap.release(buffer, layout)
+			ret err(errorFrom(code))
+		}
+		
+		if usize(length) < capacity
+		{
+			val target = PathBuffer(Path(View[u8](buffer, usize(length))))
+			heap.release(buffer, layout)
+			ret ok(target)
+		}
+		
+		heap.release(buffer, layout)
+		capacity *= 2
+	}
+}
+
 canonicalPath: mod fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	checkPath(path)?

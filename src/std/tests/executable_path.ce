@@ -1,0 +1,26 @@
+﻿mod test
+
+use std.fs.[executablePath, exists]
+use std.io.printLine
+use std.path.Path
+
+programName: fun -> Path
+{
+	when windows
+	{
+		ret "test.exe"
+	}
+	else
+	{
+		ret "test"
+	}
+}
+
+main: fun
+{
+	val file = executablePath().unwrap()
+	val path: Path = file
+	printLine("absolute {path.isAbsolute}")
+	printLine("exists {exists(path)}")
+	printLine("named {path.name is some(val name) && name == programName()}")
+}

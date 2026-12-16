@@ -1,0 +1,7 @@
+mod native
+
+pub ext("counter")
+{
+	add: fun(a: i32, b: i32) -> i32
+	limit: ext("counter_limit") var i32
+}

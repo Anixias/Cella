@@ -98,11 +98,11 @@ public sealed class LauncherTests : IDisposable
 	[Fact]
 	public void SkipsFoldersAndProjectsItCannotRead()
 	{
-		var app = Write("app/app.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.2.0\"\n");
-		var source = Write("app/main.ce", "");
+		var app = Path.GetFullPath(Write("app/app.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.2.0\"\n"));
+		var source = Path.GetFullPath(Write("app/main.ce", ""));
 		Write("app/sealed/hidden.ce", "");
 		Write("sealed/lib.celp", "OutputType = \"StaticLibrary\"\nCelviVersion = \"0.9.0\"\n");
-		var tool = Write("tool/tool.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.8.0\"\n");
+		var tool = Path.GetFullPath(Write("tool/tool.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.8.0\"\n"));
 		string[] denied = [Path.Combine(_directory, "app", "sealed"), Path.Combine(_directory, "sealed"), tool];
 		
 		try

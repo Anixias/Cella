@@ -1,0 +1,3 @@
+mod engine
+
+twice: pub fun(value: i32) -> i32 => native.add(value, value) + native.limit - native.limit

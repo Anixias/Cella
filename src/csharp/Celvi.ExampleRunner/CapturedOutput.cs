@@ -9,22 +9,22 @@ internal sealed class CapturedOutput : IBuildOutput
 {
 	private readonly StringBuilder _log = new();
 	private string directory = "";
-
+	
 	public string Log => _log.ToString();
-
+	
 	public JsonArray Diagnostics { get; private set; } = [];
-
+	
 	public void Start(string exampleDirectory)
 	{
 		directory = exampleDirectory;
 		_log.Clear();
 		Diagnostics = [];
 	}
-
+	
 	public void WriteLine(string text) => _log.Append(text).Append('\n');
-
+	
 	public void WriteError(string text) => _log.Append(text).Append('\n');
-
+	
 	public void Report(IEnumerable<Diagnostic> diagnostics)
 	{
 		foreach (var diagnostic in diagnostics
@@ -33,7 +33,7 @@ internal sealed class CapturedOutput : IBuildOutput
 			         .ThenBy(static diagnostic => diagnostic.Column))
 			Diagnostics.Add(Describe(diagnostic));
 	}
-
+	
 	public string? NameInside(string path)
 	{
 		var relative = Path.GetRelativePath(directory, path);
@@ -42,7 +42,7 @@ internal sealed class CapturedOutput : IBuildOutput
 			? null
 			: relative.Replace('\\', '/');
 	}
-
+	
 	private JsonObject Describe(Diagnostic diagnostic)
 	{
 		var (source, range) = diagnostic.SourceLocation;

@@ -41,6 +41,7 @@ Setting = value
 | `Referenceable` | `true`, `false` | `false` | yes |
 | `Imports` | a list of import paths | none | no |
 | `Prelude` | a list of import paths | none | no |
+| `Content` | a list of paths and patterns | none | no |
 | `[Flags]` | flag names set to `true` or `false` | none | no |
 | `[Lints]` | lint names set to `"Off"`, `"Hint"`, `"Warning"` or `"Error"` | each lint's own level | yes |
 | `[Naming]` | kinds of names set to patterns | the usual style | no |
@@ -109,6 +110,24 @@ The setting applies only to executables, "'Referenceable' only applies to execut
 ## Imports and Prelude
 
 `Imports` lists imports for every source file in the project, written as they would be after `use`. `Prelude` lists imports for every project that references this one directly. Each must be a list of strings: "'Imports' must be a list of strings". [Project imports](../modules.md#project-imports) covers both.
+
+## Content
+
+`Content` lists files and folders that the build copies next to the program, for the data a program reads as it runs: images, sounds, levels. Each entry is a path relative to the project's folder, and may use the wildcards `*` (any part of a name), `?` (any one character) and `**` (any number of folders):
+
+```celp
+OutputType = "Executable"
+Content = ['assets', 'levels/*.txt', '**/*.png']
+```
+
+- Each file keeps its path, so `assets/hero.png` is copied to `bin/assets/hero.png`. A folder copies everything in it.
+- A library's `Content` is copied next to every program that uses the library.
+- A file is copied again only when it changes. Files removed from `Content` stay in `bin` until it's deleted.
+- The project's own `bin` and `obj` folders are never copied from, so `**/*.png` doesn't pick up earlier copies.
+
+A path without wildcards must exist, "Cannot find 'missing.txt' in 'Content'", and every entry must stay inside the project's folder: "'../shared.txt' in 'Content' must stay inside the project's folder". A pattern that matches nothing copies nothing. Two different files that would land at the same place in `bin` are an error that names both.
+
+The DLL or shared library of a C library is copied without being listed; [Linking](../calling-c.md#linking) covers it.
 
 ## Flags
 
@@ -379,6 +398,7 @@ Besides unknown and repeated settings, the compiler reports values of the wrong 
 - "'BoundsChecks' must be true or false"
 - "'logging' in [Flags] must be true or false"
 - "Unknown lint 'Unused' in [Lints]"
+- "Cannot find 'missing.txt' in 'Content'"
 - "'Loud' is not a valid 'Naming' in [Lints]"
 - "'Pascal' is not a valid 'Types' in [Naming]"
 - "'Imports' must be a list of strings"

@@ -170,7 +170,7 @@ public sealed partial class CodeGenerator
 		if (function.Symbol.Kind == FunctionKind.External)
 		{
 			if (function.Origin is { } origin)
-				current.ExternalLibraries.Add(origin);
+				current.ExternalLibraries.Add(new(origin, function.Symbol));
 			
 			value.Linkage = LLVMLinkage.LLVMExternalLinkage;
 			value.DLLStorageClass = LLVMDLLStorageClass.LLVMDLLImportStorageClass;

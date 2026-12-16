@@ -782,6 +782,7 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		public ImmutableArray<string> ImportedGlobals { get; init; } = [];
 		public string? Directory { get; init; }
 		public string? ProjectPath { get; init; }
+		public ImmutableArray<string> Content { get; init; } = [];
 		public string Name => AssemblySymbol.Name;
 	}
 	
