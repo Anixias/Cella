@@ -1,24 +1,18 @@
 import argparse
-import concurrent.futures
-import hashlib
 import html
 import json
-import os
 import pathlib
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
-import threading
+import tempfile
 
 SITE = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = SITE / "docs" / "src"
 OUTPUT = SITE / "out" / "docs"
 ADDRESS = "https://celvi-lang.org/docs/"
-CACHE = SITE / "tools" / ".cache"
-REFERENCE = CACHE / "reference"
-CACHE_VERSION = "4"
 
 DEFAULT_PROJECT = 'OutputType = "Executable"\nSystemLinkPreference = "Dynamic"\n'
 
@@ -45,42 +39,15 @@ class BuildError(Exception):
     pass
 
 
-def compiler_paths(repo, version):
-    if repo:
-        base = pathlib.Path(repo) / "src" / "csharp"
-        compiler = base / "Celvi.Compiler" / "bin" / "Debug" / "net10.0" / "win-x64" / "celvi.exe"
-        server = base / "Celvi.LanguageServer" / "bin" / "Debug" / "net10.0" / "win-x64" / "celvi-lsp.exe"
-        label = (pathlib.Path(repo) / "version.txt").read_text().strip()
-    else:
-        home = pathlib.Path(os.environ.get("CELVI_HOME") or ("C:\\celvi" if os.name == "nt" else "~/.celvi"))
-        home = home.expanduser()
-        versions = [path for path in home.iterdir() if (path / "celvi.exe").exists()] if home.exists() else []
-        if version:
-            versions = [path for path in versions if path.name == version]
-        if not versions:
-            raise BuildError(f"No installed Celvi version in {home}; install one or pass --celvi <repo>")
-        installed = max(versions, key=lambda path: (path / "celvi.exe").stat().st_mtime)
-        compiler, server, label = installed / "celvi.exe", installed / "celvi-lsp.exe", installed.name
-    for path in (compiler, server):
+def tool_paths(repo):
+    base = pathlib.Path(repo) / "src" / "csharp"
+    output = pathlib.Path("bin") / "Debug" / "net10.0" / "win-x64"
+    compiler = base / "Celvi.Compiler" / output / "celvi.exe"
+    runner = base / "Celvi.ExampleRunner" / output / "celvi-examples.exe"
+    for path in (compiler, runner):
         if not path.exists():
             raise BuildError(f"Missing {path}")
-    return compiler, server, label
-
-
-def tool_stamp(compiler, server):
-    digest = hashlib.sha256()
-    for directory in (compiler.parent, server.parent):
-        for name in ("Celvi.Core.dll", "celvi.dll", "celvi-lsp.dll"):
-            path = directory / name
-            if path.exists():
-                digest.update(name.encode())
-                digest.update(str(path.stat().st_mtime_ns).encode())
-    library = compiler.parent / "lib"
-    for path in sorted(library.rglob("*")) if library.exists() else []:
-        if path.is_file() and not {"bin", "obj"} & set(path.relative_to(library).parts):
-            digest.update(str(path.relative_to(library)).encode())
-            digest.update(path.read_bytes())
-    return digest.hexdigest()[:16]
+    return compiler, runner, (pathlib.Path(repo) / "version.txt").read_text().strip()
 
 
 # ---------------------------------------------------------------- examples
@@ -90,7 +57,6 @@ class Example:
         self.chapter = chapter
         self.key = key
         self.files = {}
-        self.order = []
         self.project = None
         self.expects_error = False
         self.compile_only = False
@@ -105,12 +71,6 @@ class Example:
         if name in self.files:
             raise BuildError(f"{self.chapter}: example '{self.key}' declares {name} twice")
         self.files[name] = text
-        self.order.append(name)
-
-    def digest(self, stamp):
-        content = json.dumps([CACHE_VERSION, stamp, self.project or DEFAULT_PROJECT, self.files, self.args, self.options],
-                             sort_keys=True)
-        return hashlib.sha256(content.encode()).hexdigest()[:24]
 
 
 def strip_hidden(text):
@@ -125,92 +85,53 @@ def strip_hidden(text):
     return "\n".join(compiled), shown
 
 
-def run_example(example, compiler, stamp):
-    key = example.digest(stamp)
-    directory = CACHE / key
-    result_path = directory / "result.json"
-    if result_path.exists():
-        example.result = json.loads(result_path.read_text(encoding="utf-8"))
-        example.result["directory"] = str(directory)
-        return
-    if directory.exists():
-        shutil.rmtree(directory)
-    directory.mkdir(parents=True)
-    (directory / "test.celp").write_text(example.project or DEFAULT_PROJECT, encoding="utf-8")
-    for name, text in example.files.items():
-        path = directory / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    build = subprocess.run([str(compiler), "build", "test.celp", "--hints", *example.options], cwd=directory, capture_output=True, timeout=300)
-    compile_output = (build.stdout + build.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
-    result = {"compileExit": build.returncode, "compileOutput": compile_output, "runOutput": None, "runExit": None}
-    if build.returncode == 0 and not example.compile_only and not example.expects_error:
-        programs = list((directory / "bin").glob("*.exe"))
-        if programs:
-            run = subprocess.run([str(programs[0]), *example.args], cwd=directory, capture_output=True, timeout=60)
-            result["runOutput"] = (run.stdout + run.stderr).decode("utf-8", "replace").replace("\r\n", "\n")
-            result["runExit"] = run.returncode
-    result_path.write_text(json.dumps(result), encoding="utf-8")
-    result["directory"] = str(directory)
-    example.result = result
-
-
-DIAGNOSTIC = re.compile(r"^(Error|Warning|Hint) at (.+?):(\d+):(\d+)$")
-
-
-def parse_diagnostics(output):
-    diagnostics = []
-    lines = output.split("\n")
-    i = 0
-    while i < len(lines):
-        match = DIAGNOSTIC.match(lines[i])
-        if not match:
-            i += 1
-            continue
-        severity, file, line, column = match.group(1), match.group(2), int(match.group(3)), int(match.group(4))
-        message, notes, length = "", [], 1
-        i += 1
-        while i < len(lines) and lines[i].strip() and not DIAGNOSTIC.match(lines[i]):
-            text = lines[i]
-            if "╘" in text and not message:
-                start = text.index("╘")
-                end = text.index("╛", start) if "╛" in text[start:] else start
-                length = end - start + 1
-                message = text[end + 1:].strip()
-            elif re.match(r"^\s*\^ ", text) and not message:
-                message = text[text.index("^") + 1:].strip()
-            elif message and text.strip().startswith("|"):
-                notes.append(text.strip()[1:].strip())
-            elif not message and not re.match(r"^\s*\d+ │", text) and text.strip():
-                message = text.strip()
-            i += 1
-        diagnostics.append({"severity": severity.lower(), "file": file.replace("\\", "/"), "line": line,
-                            "column": column, "length": length, "message": message, "notes": notes})
-    return diagnostics
+def run_examples(examples, runner, work):
+    manifest = []
+    for number, example in enumerate(examples):
+        directory = work / "examples" / str(number)
+        directory.mkdir(parents=True)
+        (directory / "test.celp").write_text(example.project or DEFAULT_PROJECT, encoding="utf-8")
+        for name, text in example.files.items():
+            path = directory / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        manifest.append({"directory": str(directory), "options": example.options, "arguments": example.args,
+                         "runs": not example.compile_only and not example.expects_error})
+    manifest_path, results_path = work / "manifest.json", work / "results.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    run = subprocess.run([str(runner), str(manifest_path), str(results_path)], capture_output=True)
+    if run.returncode or not results_path.exists():
+        output = (run.stdout + run.stderr).decode("utf-8", "replace").strip()
+        raise BuildError(f"The example runner failed:\n{output}")
+    for example, result in zip(examples, json.loads(results_path.read_text(encoding="utf-8"))):
+        result["tokens"] = {name: decode_tokens(data or []) for name, data in result["tokens"].items()}
+        example.result = result
 
 
 def check_example(example):
     problems = []
     result = example.result
-    diagnostics = parse_diagnostics(result["compileOutput"])
-    result["diagnostics"] = diagnostics
+    diagnostics = result["diagnostics"]
     errors = [d for d in diagnostics if d["severity"] == "error"]
     where = f"{example.chapter}:{example.line}"
     if example.expects_error:
-        if result["compileExit"] == 0:
+        if result["built"]:
             problems.append(f"{where}: expected a compile error, but it compiled")
         expected = example.expected_errors or []
         actual = [d["message"] for d in errors]
         if len(expected) != len(actual) or any(e not in a for e, a in zip(expected, actual)):
             problems.append(f"{where}: errors differ\n  expected: {expected}\n  actual:   {actual}")
     else:
-        if result["compileExit"] != 0:
-            detail = result["compileOutput"].strip()
-            problems.append(f"{where}: compilation failed\n{detail}")
+        if not result["built"]:
+            detail = [result["log"].strip()] + [f"{d['severity']} at {d['file']}:{d['line']}:{d['column']}: "
+                                                f"{d['message']}" for d in diagnostics]
+            problems.append(f"{where}: compilation failed\n" + "\n".join(line for line in detail if line))
         warnings = [d for d in diagnostics if d["severity"] != "error"]
         for warning in warnings:
             problems.append(f"{where}: {warning['severity']} at {warning['line']}:{warning['column']}: "
                             f"{warning['message']}")
+        if result["timedOut"]:
+            problems.append(f"{where}: the program was stopped after running for a minute")
         if example.expected_output is not None and not example.compile_only:
             actual = (result["runOutput"] or "").rstrip("\n")
             expected = example.expected_output.rstrip("\n")
@@ -224,71 +145,6 @@ def check_example(example):
 
 # ---------------------------------------------------------------- semantic tokens
 
-class LanguageServer:
-    def __init__(self, path, roots):
-        self.process = subprocess.Popen([str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                        stderr=subprocess.DEVNULL)
-        self.counter = 0
-        self.responses = {}
-        self.condition = threading.Condition()
-        threading.Thread(target=self.read, daemon=True).start()
-        folders = [{"uri": pathlib.Path(root).as_uri(), "name": pathlib.Path(root).name} for root in roots]
-        self.request("initialize", {"processId": None, "rootUri": None, "workspaceFolders": folders,
-                                    "capabilities": {}})
-        self.notify("initialized", {})
-
-    def read(self):
-        stream = self.process.stdout
-        while True:
-            headers = {}
-            while True:
-                line = stream.readline()
-                if not line:
-                    with self.condition:
-                        self.responses[None] = True
-                        self.condition.notify_all()
-                    return
-                line = line.decode().strip()
-                if not line:
-                    break
-                name, value = line.split(":", 1)
-                headers[name.lower()] = value.strip()
-            body = json.loads(stream.read(int(headers["content-length"])))
-            if "id" in body and "method" not in body:
-                with self.condition:
-                    self.responses[body["id"]] = body
-                    self.condition.notify_all()
-            elif "id" in body:
-                self.send({"jsonrpc": "2.0", "id": body["id"], "result": None})
-
-    def send(self, message):
-        data = json.dumps(message).encode()
-        self.process.stdin.write(b"Content-Length: %d\r\n\r\n" % len(data) + data)
-        self.process.stdin.flush()
-
-    def notify(self, method, parameters):
-        self.send({"jsonrpc": "2.0", "method": method, "params": parameters})
-
-    def request(self, method, parameters):
-        self.counter += 1
-        identifier = self.counter
-        self.send({"jsonrpc": "2.0", "id": identifier, "method": method, "params": parameters})
-        with self.condition:
-            while identifier not in self.responses:
-                if None in self.responses:
-                    raise BuildError("The language server stopped")
-                self.condition.wait(120)
-            return self.responses.pop(identifier)
-
-    def close(self):
-        try:
-            self.request("shutdown", None)
-            self.notify("exit", None)
-        except (BuildError, OSError):
-            pass
-        self.process.kill()
-
-
 def decode_tokens(data):
     tokens = []
     line = character = 0
@@ -299,39 +155,6 @@ def decode_tokens(data):
         names = [MODIFIERS[bit] for bit in range(len(MODIFIERS)) if modifiers & (1 << bit)]
         tokens.append((line, character, length, TOKEN_KINDS[kind], names))
     return tokens
-
-
-def collect_tokens(examples, server_path):
-    pending = []
-    for example in examples:
-        path = pathlib.Path(example.result["directory"]) / "tokens.json"
-        if path.exists():
-            example.result["tokens"] = json.loads(path.read_text(encoding="utf-8"))
-        else:
-            pending.append(example)
-    for start in range(0, len(pending), 40):
-        batch = pending[start:start + 40]
-        server = LanguageServer(server_path, [example.result["directory"] for example in batch])
-        try:
-            for example in batch:
-                for name in example.order:
-                    path = pathlib.Path(example.result["directory"]) / name
-                    server.notify("textDocument/didOpen", {"textDocument": {
-                        "uri": path.as_uri(), "languageId": "celvi", "version": 1,
-                        "text": example.files[name]}})
-            for example in batch:
-                tokens = {}
-                for name in example.order:
-                    path = pathlib.Path(example.result["directory"]) / name
-                    response = server.request("textDocument/semanticTokens/full",
-                                              {"textDocument": {"uri": path.as_uri()}})
-                    data = (response.get("result") or {}).get("data", [])
-                    tokens[name] = decode_tokens(data)
-                example.result["tokens"] = tokens
-                (pathlib.Path(example.result["directory"]) / "tokens.json").write_text(json.dumps(tokens),
-                                                                                       encoding="utf-8")
-        finally:
-            server.close()
 
 
 # ---------------------------------------------------------------- highlighting
@@ -972,14 +795,14 @@ def read_summary(path, base, section):
     return parts
 
 
-def generate_reference(compiler):
-    command = [str(compiler), "docs", str(compiler.parent / "lib" / "std"), "--output", str(REFERENCE), "--rebuild",
+def generate_reference(compiler, folder):
+    command = [str(compiler), "docs", str(compiler.parent / "lib" / "std"), "--output", str(folder), "--rebuild",
                "--target", "windows-x64-gnu", "--target", "linux-x64"]
     build = subprocess.run(command, capture_output=True, timeout=600)
     output = (build.stdout + build.stderr).decode("utf-8", "replace").replace("\r\n", "\n").strip()
     problems = [f"Standard library reference:\n{output}"] if build.returncode else []
-    index = REFERENCE / "index.md"
-    return (read_summary(index, REFERENCE, "library") if index.exists() else []), problems
+    index = folder / "index.md"
+    return (read_summary(index, folder, "library") if index.exists() else []), problems
 
 
 def sidebar(parts, page):
@@ -1044,24 +867,23 @@ def write_pages(parts, selected, version, full):
 
 def main():
     parser = argparse.ArgumentParser(description="Builds the Celvi documentation")
-    parser.add_argument("--celvi", default=os.environ.get("CELVI_REPO"),
-                        help="use the Debug build of this Celvi checkout instead of an installed version")
-    parser.add_argument("--version", help="the installed version to use, the newest when not given")
+    parser.add_argument("--celvi", default=str(SITE.parent), help="the Celvi checkout whose Debug build is used")
     parser.add_argument("--only", action="append", default=[], help="check only these chapter files")
-    parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--output", default=str(SITE / "out"), help="the folder the site is written to")
     parser.add_argument("--label", help="the version shown in each page's header")
     arguments = parser.parse_args()
 
     global OUTPUT
     OUTPUT = pathlib.Path(arguments.output) / "docs"
-    compiler, server, version = compiler_paths(arguments.celvi, arguments.version)
-    version = arguments.label or version
-    stamp = tool_stamp(compiler, server)
-    CACHE.mkdir(parents=True, exist_ok=True)
+    compiler, runner, version = tool_paths(arguments.celvi)
+    with tempfile.TemporaryDirectory(prefix="celvi-docs-", ignore_cleanup_errors=True) as work:
+        return build(arguments, compiler, runner, arguments.label or version, pathlib.Path(work).resolve())
+
+
+def build(arguments, compiler, runner, version, work):
     parts = read_summary(SOURCE / "SUMMARY.md", SOURCE, "guide")
     parts += read_summary(SOURCE / "language" / "SUMMARY.md", SOURCE, "language")
-    reference, problems = generate_reference(compiler)
+    reference, problems = generate_reference(compiler, work / "reference")
     parts += reference
     pages = [page for part in parts for page in part["pages"]]
     selected = [page for page in pages if not arguments.only or page.name in arguments.only]
@@ -1076,19 +898,7 @@ def main():
         parsed[page.path] = (blocks, prepare_examples(page, blocks))
         examples.extend(page.examples)
 
-    with concurrent.futures.ThreadPoolExecutor(arguments.jobs) as pool:
-        list(pool.map(lambda example: run_example(example, compiler, stamp), examples))
-    collect_tokens(examples, server)
-    for example in examples:
-        directory = pathlib.Path(example.result["directory"])
-        for output in [path for path in directory.rglob("*") if path.is_dir() and path.name in ("bin", "obj")]:
-            shutil.rmtree(output, ignore_errors=True)
-    if not arguments.only:
-        used = {pathlib.Path(example.result["directory"]).name for example in examples} | {REFERENCE.name}
-        for entry in CACHE.iterdir():
-            if entry.is_dir() and entry.name not in used:
-                shutil.rmtree(entry, ignore_errors=True)
-
+    run_examples(examples, runner, work)
     for example in examples:
         problems.extend(check_example(example))
 

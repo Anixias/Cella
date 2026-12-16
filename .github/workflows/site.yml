@@ -72,11 +72,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python site/tools/docs.py --celvi . --output site-out --label $env:LABEL
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory built | Out-Null
+          Move-Item site-out/docs "built/$env:LABEL"
 
       - uses: actions/upload-artifact@v4
         with:
           name: docs-${{ matrix.build.name }}
-          path: site-out/docs
+          path: built
 
   build:
     needs: [plan, docs]
@@ -90,6 +92,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           pattern: docs-*
+          merge-multiple: true
           path: built
 
       - name: Put the website together
@@ -98,8 +101,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NEWEST: ${{ needs.plan.outputs.newest }}
         run: |
-          Get-ChildItem built -Directory -Filter 'docs-*' -ErrorAction SilentlyContinue |
-            Rename-Item -NewName { $_.Name.Substring(5) }
           ./tools/site.ps1 assemble -Site site-out -Built built -Newest $env:NEWEST
           $tags = gh release list --limit 1000 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName'
           foreach ($tag in $tags | Where-Object { $_ -match '^(launcher/|bind/)?v' }) {

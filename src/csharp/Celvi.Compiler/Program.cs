@@ -125,7 +125,7 @@ internal static class Program
 	
 	private static void KeepRunning(object? sender, ConsoleCancelEventArgs e) => e.Cancel = true;
 	
-	private static (BuildOptions Options, string SourcePath, bool ShowHints)? ParseBuild(string[] args)
+	internal static (BuildOptions Options, string SourcePath, bool ShowHints)? ParseBuild(string[] args)
 	{
 		if (args.Where((arg, i) =>
 				    arg.StartsWith("--") && !_options.Contains(arg) && !CommandLine.IsOptionValue(args, i))

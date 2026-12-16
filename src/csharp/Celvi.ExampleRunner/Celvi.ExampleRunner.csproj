@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>celvi-examples</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Celvi.Compiler\Celvi.Compiler.csproj"/>
+    <ProjectReference Include="..\Celvi.Core\Celvi.Core.csproj"/>
+    <ProjectReference Include="..\Celvi.LanguageServer\Celvi.LanguageServer.csproj"/>
+  </ItemGroup>
+
+</Project>

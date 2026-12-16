@@ -39,6 +39,7 @@
   
   <ItemGroup>
     <InternalsVisibleTo Include="Celvi.Tests"/>
+    <InternalsVisibleTo Include="celvi-examples"/>
   </ItemGroup>
   
   <ItemGroup>
