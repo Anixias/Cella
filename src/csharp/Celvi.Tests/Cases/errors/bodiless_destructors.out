@@ -1,7 +1,7 @@
 Error at bodiless_destructors.ce:7:1
 6 │     drop: op
 7 │ }
-    ^ Expected '{'
+    ^ Expected '=>' or '{'
 
 Error at bodiless_destructors.ce:14:8
 13 │ 
@@ -11,6 +11,6 @@ Error at bodiless_destructors.ce:14:8
 Error at bodiless_destructors.ce:17:1
 16 │     drop: op
 17 │ }
-     ^ Expected '{'
+     ^ Expected '=>' or '{'
 
 [compilation failed]

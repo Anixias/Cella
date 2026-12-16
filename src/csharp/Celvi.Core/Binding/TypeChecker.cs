@@ -1245,6 +1245,7 @@ public sealed class TypeChecker
 				IsDeferredWrite(assignment) && FindImmutableBinding(assignment.Left) is { } deferred
 					? $"Cannot modify {DescribeImmutable(deferred)}"
 					: null,
+			ResolvedTemporaryExpressionNode => null,
 			_ when !IsLValue(place) => $"Cannot modify {DescribeUnstored(place)}",
 			_ when IsThroughReadOnlyPointer(place) => "Cannot write through read-only pointers",
 			_ when FindIndexedString(place) is { } text => $"Cannot modify through '{text.Name}'",

@@ -1,0 +1,28 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Scaled: rec
+{
+	value: i32
+
+	new: op(value: i32) => self.value = value * 2
+}
+
+Tracked: own rec
+{
+	id: i32
+
+	drop: op => printf("drop %d\n", self.id)
+}
+
+main: fun
+{
+	val scaled = Scaled(3)
+	val first = Tracked(1)
+	val second = Tracked(scaled.value)
+	printf("made %d %d\n", first.id, second.id)
+}

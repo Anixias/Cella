@@ -498,12 +498,12 @@ public sealed partial class FileParser
 		    MatchOnLine(ref index, TokenType.OpEqual))
 			return ParseDefaultConstructor(ref index, newKeyword, modifiers, parameters);
 		
-		if (!Match(ref index, out var openBraceToken, TokenType.OpOpenBrace))
+		if (!StartsLifecycleBody(index))
 		{
 			if (!allowsMissingBodies)
 			{
 				if (parameterErrors == 0)
-					ReportExpected(index, "'{'");
+					ReportExpected(index, "'=>' or '{'");
 				
 				if (!EndsDeclaration(index))
 					return null;
@@ -515,7 +515,7 @@ public sealed partial class FileParser
 			};
 		}
 		
-		if (ParseBlockStatement(ref index, openBraceToken) is not { } body)
+		if (ParseLifecycleBody(ref index) is not { } body)
 			return null;
 		
 		var (source, range) = newKeyword.SourceLocation;
@@ -651,11 +651,11 @@ public sealed partial class FileParser
 		
 		RejectReturnType(ref index, "Destructors");
 		RejectWhen(ref index, "destructors");
-		if (!Match(ref index, out var openBraceToken, TokenType.OpOpenBrace))
+		if (!StartsLifecycleBody(index))
 		{
 			if (!allowsMissingBodies)
 			{
-				ReportExpected(index, "'{'");
+				ReportExpected(index, "'=>' or '{'");
 				if (!EndsDeclaration(index))
 					return null;
 			}
@@ -663,13 +663,25 @@ public sealed partial class FileParser
 			return new(dropKeyword, null, dropKeyword.SourceLocation);
 		}
 		
-		if (ParseBlockStatement(ref index, openBraceToken) is not { } body)
+		if (ParseLifecycleBody(ref index) is not { } body)
 			return null;
 		
 		var (source, range) = dropKeyword.SourceLocation;
 		range = range.Join(body.SourceLocation.Range);
 		
 		return new(dropKeyword, body, new(source, range));
+	}
+	
+	private bool StartsLifecycleBody(int index) =>
+		Peek(index, TokenType.OpOpenBrace) || IsOnSameLine(index) && Peek(index, TokenType.OpFatArrow);
+	
+	private IStatementNode? ParseLifecycleBody(ref int index)
+	{
+		if (Match(ref index, out var openBraceToken, TokenType.OpOpenBrace))
+			return ParseBlockStatement(ref index, openBraceToken);
+		
+		index++;
+		return ParseExpressionBody(ref index, true);
 	}
 	
 	private FieldNode? ParseField(ref int index, Token identifier, DeclarationModifiers modifiers)

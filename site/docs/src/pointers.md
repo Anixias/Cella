@@ -484,20 +484,16 @@ Counter: rec
 	}
 }
 
-make: fun -> Counter => Counter(1)
-
 main: fun
 {
 	val fixed = Counter(1)
 	fixed.bump()
-	make().bump()
 }
 ```
 
 ```errors
 Cannot reassign read-only parameters
 Cannot modify values
-Cannot modify unstored values
 ```
 
 [Methods](methods.md) covers methods in full.

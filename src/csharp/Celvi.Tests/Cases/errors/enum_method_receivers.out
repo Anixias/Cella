@@ -8,9 +8,4 @@ Error at enum_method_receivers.ce:22:2
 22 │ effect.bump()
      ╘════╛ Cannot modify values
 
-Error at enum_method_receivers.ce:23:2
-22 │ effect.bump()
-23 │ Effect.hit(2).bump()
-     ╘═══════════╛ Cannot modify unstored values
-
 [compilation failed]

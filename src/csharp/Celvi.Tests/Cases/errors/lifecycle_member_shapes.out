@@ -3,11 +3,6 @@ Error at lifecycle_member_shapes.ce:6:18
 6 │ new: op(v: i32) -> i32
                     ╘╛ Constructors cannot return values
 
-Error at lifecycle_member_shapes.ce:15:18
-14 │ x: i32
-15 │ new: op(v: i32) => self.x = v
-                     ╘╛ Expected '{'
-
 Error at lifecycle_member_shapes.ce:21:7
 20 │ x: i32
 21 │ new: fun(v: i32)
@@ -16,7 +11,7 @@ Error at lifecycle_member_shapes.ce:21:7
 Error at lifecycle_member_shapes.ce:30:1
 29 │     new: op(v: i32)
 30 │ }
-     ^ Expected '{'
+     ^ Expected '=>' or '{'
 
 Error at lifecycle_member_shapes.ce:35:11
 34 │ x: i32

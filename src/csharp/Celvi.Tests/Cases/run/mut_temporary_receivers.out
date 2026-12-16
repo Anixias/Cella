@@ -1,0 +1,12 @@
+6 11
+bumped 101
+loop 100
+drop 100
+loop 101
+drop 101
+set 7
+added 5
+slot 5
+end
+drop 101
+[exit code 0]

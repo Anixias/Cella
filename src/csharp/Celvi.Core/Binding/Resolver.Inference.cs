@@ -337,7 +337,8 @@ public sealed partial class Resolver
 			ResolvedCaseNameExpressionNode => null,
 			_ when type is NeverType or FunctionGroupType or InvalidType => null,
 			_ when type is UntypedType literal => new(parameter, GetDefaultType(arg)) { Literal = literal },
-			_ => ConvertForInference(parameter, type, arg is ResolvedMutArgumentExpressionNode) ?? new(parameter, type)
+			_ => ConvertForInference(parameter, type, arg is ResolvedMutArgumentExpressionNode, CanLend(arg, mode)) ??
+			     new(parameter, type)
 		};
 	}
 	
@@ -361,18 +362,26 @@ public sealed partial class Resolver
 		}
 	}
 	
-	private InferenceInput? ConvertForInference(TypeSymbol parameter, TypeSymbol type, bool isMut)
+	private bool CanLend(IResolvedExpressionNode arg, ParameterMode mode) =>
+		arg is not ResolvedMutArgumentExpressionNode && mode.IsReadOnly() && IsStored(arg) && IsWritablePlace(arg);
+	
+	private InferenceInput? ConvertForInference(TypeSymbol parameter, TypeSymbol type, bool isMut, bool canLend)
 	{
 		var open = new OrderedSet<TypeParameterSymbol>(TypePool.FindTypeParameters(parameter));
 		if (open.Count == 0 || _typePool.TryUnify(parameter, type, open, []))
 			return null;
 		
-		var results = FindInwardResults(parameter, type, isMut, open)
-			.Concat(isMut ? [] : FindOutwardResults(parameter, type, open))
-			.ToOrderedSet();
+		var results = FindConversionResults(parameter, type, isMut, open);
+		if (results.Count == 0 && canLend)
+			results = FindConversionResults(parameter, type, true, open);
 		
 		return results is [var only] ? new InferenceInput(parameter, only) : null;
 	}
+	
+	private OrderedSet<TypeSymbol> FindConversionResults(TypeSymbol parameter, TypeSymbol type, bool isMut,
+		OrderedSet<TypeParameterSymbol> open) =>
+		FindInwardResults(parameter, type, isMut, open).Concat(FindOutwardResults(parameter, type, isMut, open))
+			.ToOrderedSet();
 	
 	private IEnumerable<TypeSymbol> FindInwardResults(TypeSymbol parameter, TypeSymbol type, bool isMut,
 		OrderedSet<TypeParameterSymbol> open)
@@ -425,7 +434,7 @@ public sealed partial class Resolver
 				.Where(conformance => conformance.Trait == trait)
 				.Select(conformance => _typePool.GetConformanceArguments(conformance, type));
 	
-	private IEnumerable<TypeSymbol> FindOutwardResults(TypeSymbol parameter, TypeSymbol type,
+	private IEnumerable<TypeSymbol> FindOutwardResults(TypeSymbol parameter, TypeSymbol type, bool isMut,
 		OrderedSet<TypeParameterSymbol> open)
 	{
 		if (type is UntypedType)
@@ -438,7 +447,7 @@ public sealed partial class Resolver
 			
 			var info = GetFunctionInfo(method, type);
 			if (info.Signature is not { ParameterTypes.Length: 1 } signature ||
-			    signature.GetMode(0) == ParameterMode.Mut || !GetOpenTypeParameters(info).IsEmpty)
+			    signature.GetMode(0) == ParameterMode.Mut != isMut || !GetOpenTypeParameters(info).IsEmpty)
 				continue;
 			
 			if (_typePool.TryUnify(parameter, signature.ReturnType, open, []))

@@ -8,11 +8,6 @@ Error at property_writes.ce:30:2
 30 │ view.health = 2
      ╘══╛ Cannot write through read-only pointers
 
-Error at property_writes.ce:31:2
-30 │ view.health = 2
-31 │ make().health = 3
-     ╘════╛ Cannot modify unstored values
-
 Error at property_writes.ce:32:18
 31 │ make().health = 3
 32 │ val moved = own unit.health

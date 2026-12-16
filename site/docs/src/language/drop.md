@@ -21,7 +21,7 @@ drop *pointer
 ## Rules
 
 - Only records declare destructors, in their own body, and the record must be an `own rec`: "Cannot declare 'drop' in records that aren't 'own'". Enums, unions, traits and `impl` blocks can't: "Cannot declare destructors in enums". A record has at most one: "'drop' is declared more than once in 'File'".
-- A destructor has a block body, takes no parameters, "Destructors cannot take parameters", and returns nothing: "Destructors cannot return values".
+- A destructor has a block body or an `=>` expression body, takes no parameters, "Destructors cannot take parameters", and returns nothing: "Destructors cannot return values".
 - Inside it, `self` is the value being destroyed. It can read and change fields, call methods and pass `@self` on, but can't replace `self`, "Cannot reassign 'self' in destructors", or move it: "Cannot move 'self' in destructors". It can move fields out, and those are skipped when the fields are destroyed afterwards.
 - No code calls a destructor by name. A variable's value is destroyed when its scope ends, however it ends, including through `ret`, `break` or `cont`. Values in one scope are destroyed in the reverse of the order they were declared.
 - A temporary is destroyed at the end of its statement, in the reverse of the order temporaries were made, and a call result that isn't used is destroyed right away. Assignment destroys the old value after the right side is computed. Module variables are destroyed after `main` returns, in reverse order.

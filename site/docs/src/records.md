@@ -360,7 +360,7 @@ When a required field is itself a record, writing any of its fields counts as se
 
 ## Constructors
 
-A record can declare its own constructors. A constructor is a member named `new`, declared as `op` with parameters and a block body. It's called with the record's name, like the built-in ones:
+A record can declare its own constructors. A constructor is a member named `new`, declared as `op` with parameters and a block body or an `=>` expression body. It's called with the record's name, like the built-in ones:
 
 ```celvi
 ~ mod example

@@ -1,0 +1,77 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Counter: rec
+{
+	count: i32
+
+	next: fun(mut self) -> i32
+	{
+		self.count += 1
+		ret self.count
+	}
+}
+
+Tracked: own rec
+{
+	id: i32
+
+	bump: fun(mut self) -> i32
+	{
+		self.id += 100
+		ret self.id
+	}
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Log: rec
+{
+	id: i32
+
+	level: prop i32
+	{
+		get(self) => self.id
+		set(mut self, value)
+		{
+			self.id = value
+			printf("set %d\n", value)
+		}
+	}
+
+	+=: op(mut self, right: i32)
+	{
+		self.id += right
+		printf("added %d\n", self.id)
+	}
+
+	[]: op(mut self, index: i32) -> ptr[i32]
+	{
+		printf("slot %d\n", index)
+		ret @self.id
+	}
+}
+
+make: fun(start: i32) -> Counter => Counter(start)
+
+main: fun
+{
+	printf("%d %d\n", Counter(5).next(), make(10).next())
+	printf("bumped %d\n", Tracked(1).bump())
+	for i in 0..2
+	{
+		printf("loop %d\n", Tracked(i).bump())
+	}
+
+	Log(1).level = 7
+	Log(2) += 3
+	Log(4)[5] = 6
+	printf("end\n")
+}

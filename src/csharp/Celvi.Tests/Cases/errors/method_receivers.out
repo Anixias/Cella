@@ -28,11 +28,6 @@ Error at method_receivers.ce:41:2
 41 │ unit.restore(1)
      ╘══╛ Cannot modify values
 
-Error at method_receivers.ce:42:2
-41 │ unit.restore(1)
-42 │ Unit.make(2).restore(1)
-     ╘══════════╛ Cannot modify unstored values
-
 Error at method_receivers.ce:45:2
 44 │ val view: imm[Unit] = @other
 45 │ view.restore(1)

@@ -1,0 +1,19 @@
+mod test
+
+use std.io.printLine
+use std.[Span, View]
+
+count[T]: fun(items: View[T]) -> usize => items.length
+first[T]: fun(items: Span[T]) -> ptr[T] => @items[0]
+last[T]: fun(items: Span[T]) -> ptr[T] => @items[items.length - 1]
+
+main: fun
+{
+	var numbers = [1, 2, 3]
+	var typed = [i64(4), 5]
+	var floats = [1.5, 2.5]
+	*first(numbers) = 10
+	*last(typed) = 50
+	printLine("{count(numbers)} {*first(numbers)} {*last(numbers)}")
+	printLine("{*first(typed)} {*last(typed)} {*last(floats)}")
+}

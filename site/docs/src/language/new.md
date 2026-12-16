@@ -28,7 +28,7 @@ Type(value)
 
 ## Rules
 
-- A constructor is a member named `new`, declared as `op` with a block body. It's called with the type's name, as in `Vec2(3, 4)`. One without parameters is written `new: op`; `new: op()` gets the hint "Redundant '()'".
+- A constructor is a member named `new`, declared as `op` with a block body or an `=>` expression body. It's called with the type's name, as in `Vec2(3, 4)`. One without parameters is written `new: op`; `new: op()` gets the hint "Redundant '()'".
 - A constructor can't return a value, "Constructors cannot return values", but a bare `ret` ends it early.
 - A type can have any number of constructors, but no two that one call could reach: "'Meters.new' overloads cannot accept the same arguments".
 - Records and unions declare constructors in their own body, and in an `impl` block in their own module that adds constraints. Enums, trait implementations and extension blocks can't: "Cannot declare constructors in enums", "Cannot declare constructors in trait impls", "Cannot declare constructors in extension blocks".

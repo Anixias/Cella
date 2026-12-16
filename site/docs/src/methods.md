@@ -109,7 +109,7 @@ main: fun
 Cannot modify values
 ```
 
-It can't be called on a temporary either, such as `Rect(2, 3).grow(1)`, since the change would be lost; that is the error "Cannot modify unstored values". The other receivers work on temporaries. With `self`, the temporary is kept until the end of the block, because the method has its address ([Pointers](pointers.md#pointers-to-temporaries-and-constants)); with `own self`, it moves into the method.
+It can be called on a temporary, such as `Rect(2, 3).grow(1)`. The temporary is kept until the end of the block, because the method has its address ([Pointers](pointers.md#pointers-to-temporaries-and-constants)), and the method changes it there. A `self` method keeps a temporary the same way; with `own self`, it moves into the method.
 
 With a plain `self`, the method can't change the value. Assigning to one of its fields is an error:
 
