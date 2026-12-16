@@ -19,4 +19,25 @@ Kept: rec
 	value: i32
 }
 
+Opaque: rec
+
+pub ext
+{
+	labs: fun(value: i32) -> i32
+}
+
+Handle: rec
+
+pvt
+{
+	Secret: rec
+}
+
+Token: rec
+
+mod
+{
+	Shared: rec
+}
+
 main: fun -> i32 => Kept(0).value + i32(sizeOf(R)) + i32(sizeOf(Box[i32]))

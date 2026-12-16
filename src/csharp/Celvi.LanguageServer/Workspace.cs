@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Celvi.Compiler;
 using Celvi.Compiler.Building;
+using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.CodeGen;
@@ -429,7 +430,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, string? standardLib
 		     directory is not null;
 		     directory = Path.GetDirectoryName(directory))
 		{
-			if (Directory.Exists(directory) && Directory.EnumerateFiles(directory, "*.celp").Any())
+			if (Directory.Exists(directory) && ProjectSearch.FindFiles(directory, "*.celp").Length > 0)
 				return directory;
 		}
 		
@@ -589,7 +590,7 @@ public sealed class Workspace(Func<JsonObject, Task> notify, string? standardLib
 	private static string? FindOwningProject(string path) => FindOwningProjects(path) is [var project] ? project : null;
 	
 	private static List<string> FindOwningProjects(string path) => FindProjectDirectory(path) is { } directory
-		? [..Directory.EnumerateFiles(directory, "*.celp").Order(StringComparer.Ordinal)]
+		? [..ProjectSearch.FindFiles(directory, "*.celp")]
 		: [];
 	
 	private async Task<BuildResult?> RunAsync(string root, Func<Builder, Task<BuildResult>> build,

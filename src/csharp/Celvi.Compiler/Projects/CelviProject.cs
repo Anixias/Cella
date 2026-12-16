@@ -499,13 +499,13 @@ public sealed partial class CelviProject
 	
 	private static IEnumerable<string> FindSourceFiles(string directory, bool allowProjectFile)
 	{
-		if (!allowProjectFile && Directory.EnumerateFiles(directory, ProjectSearchPattern).Any())
+		if (!allowProjectFile && ProjectSearch.FindFiles(directory, ProjectSearchPattern).Length > 0)
 			yield break;
 		
-		foreach (var file in Directory.EnumerateFiles(directory, SourceSearchPattern))
+		foreach (var file in ProjectSearch.FindFiles(directory, SourceSearchPattern))
 			yield return file;
 		
-		foreach (var subdirectory in ProjectSearch.EnumerateSubdirectories(directory))
+		foreach (var subdirectory in ProjectSearch.FindSubdirectories(directory))
 			foreach (var file in FindSourceFiles(subdirectory, false))
 				yield return file;
 	}

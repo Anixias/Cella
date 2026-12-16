@@ -56,7 +56,8 @@ public static class ProjectPin
 					.Where(File.Exists)
 			];
 		}
-		catch (Exception exception) when (exception is CsTomlSerializeException or IOException)
+		catch (Exception exception) when (exception is CsTomlSerializeException or IOException or
+			                                  UnauthorizedAccessException)
 		{
 			return [];
 		}
@@ -68,7 +69,7 @@ public static class ProjectPin
 		{
 			return Read(File.ReadAllBytes(project));
 		}
-		catch (IOException)
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			return null;
 		}

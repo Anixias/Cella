@@ -1,4 +1,7 @@
-﻿using System.Text.Json;
+﻿using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text.Json;
 using Celvi.Compiler.Projects;
 using Celvi.Launcher;
 using Xunit;
@@ -90,6 +93,74 @@ public sealed class LauncherTests : IDisposable
 		Assert.Equal("0.4.0", ProjectPin.FindHighest(quoted)?.ToString());
 		Assert.Equal("0.5.0", ProjectPin.FindHighest(tripled)?.ToString());
 		Assert.Equal("0.6.0", ProjectPin.FindHighest(text)?.ToString());
+	}
+	
+	[Fact]
+	public void SkipsFoldersAndProjectsItCannotRead()
+	{
+		var app = Write("app/app.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.2.0\"\n");
+		var source = Write("app/main.ce", "");
+		Write("app/sealed/hidden.ce", "");
+		Write("sealed/lib.celp", "OutputType = \"StaticLibrary\"\nCelviVersion = \"0.9.0\"\n");
+		var tool = Write("tool/tool.celp", "OutputType = \"Executable\"\nCelviVersion = \"0.8.0\"\n");
+		string[] denied = [Path.Combine(_directory, "app", "sealed"), Path.Combine(_directory, "sealed"), tool];
+		
+		try
+		{
+			foreach (var path in denied)
+				SetReadable(path, false);
+			
+			Assert.Equal([app, tool], ProjectSearch.FindProjects(_directory));
+			Assert.Equal([source], CelviProject.FindSourceFiles(Path.GetDirectoryName(app)!));
+			Assert.Equal("0.2.0", ProjectPin.FindHighest(_directory)?.ToString());
+			Assert.Null(ProjectPin.FindHighest(denied[1]));
+			Assert.Null(ProjectPin.FindHighest(tool));
+		}
+		finally
+		{
+			foreach (var path in denied)
+				SetReadable(path, true);
+		}
+	}
+	
+	private static void SetReadable(string path, bool readable)
+	{
+		if (!OperatingSystem.IsWindows())
+		{
+			File.SetUnixFileMode(path,
+				readable
+					? UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+					: UnixFileMode.None);
+			
+			return;
+		}
+		
+		var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ReadData,
+			AccessControlType.Deny);
+		
+		if (Directory.Exists(path))
+		{
+			var folder = new DirectoryInfo(path);
+			var security = folder.GetAccessControl();
+			ChangeRule(security, rule, readable);
+			folder.SetAccessControl(security);
+		}
+		else
+		{
+			var file = new FileInfo(path);
+			var security = file.GetAccessControl();
+			ChangeRule(security, rule, readable);
+			file.SetAccessControl(security);
+		}
+	}
+	
+	[SupportedOSPlatform("windows")]
+	private static void ChangeRule(FileSystemSecurity security, FileSystemAccessRule rule, bool remove)
+	{
+		if (remove)
+			security.RemoveAccessRule(rule);
+		else
+			security.AddAccessRule(rule);
 	}
 	
 	[Fact]

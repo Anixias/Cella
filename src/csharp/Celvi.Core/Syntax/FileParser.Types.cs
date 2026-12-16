@@ -54,7 +54,14 @@ public sealed partial class FileParser
 	private bool MissesBody(int index) =>
 		!Peek(index, TokenType.OpOpenBrace) && !AtEnd(index) &&
 		(IsOnSameLine(index) || Peek(index, TokenType.Identifier) && !Peek(index + 1, TokenType.OpColon) &&
-			!Peek(index + 1, TokenType.OpOpenBracket));
+			!Peek(index + 1, TokenType.OpOpenBracket) && !StartsTopLevelBlock(index));
+	
+	private bool StartsTopLevelBlock(int index)
+	{
+		var keywordIndex = index;
+		return LookAhead(() => Match(ref keywordIndex, _topLevelContextualKeywords, _topLevelKeywords) ||
+		                       Match(ref keywordIndex, _topLevelContextualKeywords, _visibilityKeywords));
+	}
 	
 	private ITypeNode ParseImplTarget(ref int index, Token identifier)
 	{
