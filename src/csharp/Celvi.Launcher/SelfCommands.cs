@@ -105,7 +105,7 @@ internal static partial class SelfCommands
 	
 	public static async Task<int> UpdateAsync()
 	{
-		var index = await ReleaseIndex.LoadAsync();
+		var index = await ReleaseIndexDownload.LoadAsync();
 		if (index.Launcher is not { } launcher || !launcher.Hosts.TryGetValue(Home.HostName, out var file))
 			throw new LauncherException($"No launcher is published for {Home.HostName}");
 		

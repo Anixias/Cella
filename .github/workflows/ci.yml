@@ -2,14 +2,53 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**']
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check changelog notes and components
+        shell: pwsh
+        env:
+          FIRST: ${{ github.event.pull_request.base.sha || github.event.before }}
+          LAST: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $range = if ($env:FIRST -match '^0+$') { "$env:LAST~1..$env:LAST" } else { "$env:FIRST..$env:LAST" }
+          ./tools/release.ps1 check -Range $range
+
   test:
     uses: ./.github/workflows/test.yml
+
+  reads:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CELVI_HOME: ${{ github.workspace }}/toolchain
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: ./.github/actions/components
+
+      - name: Find the oldest version this compiler reads
+        shell: pwsh
+        run: |
+          dotnet build src/csharp/Celvi.sln -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./tools/measure-reads.ps1 -Version (Get-Content version.txt -Raw).Trim() -Report

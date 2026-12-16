@@ -2,42 +2,43 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main, 'release/**']
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-latest
     outputs:
-      components: ${{ steps.verify.outputs.components }}
+      pieces: ${{ steps.plan.outputs.pieces }}
+      components: ${{ steps.plan.outputs.components }}
+      celvi: ${{ steps.plan.outputs.celvi }}
+      programs: ${{ steps.plan.outputs.celvi || steps.plan.outputs.launcher || steps.plan.outputs.bind }}
+      plugins: ${{ steps.plan.outputs.rider || steps.plan.outputs.vscode }}
+      site: ${{ steps.plan.outputs.site }}
     steps:
       - uses: actions/checkout@v5
-
-      - name: Check the tag, version and changelog
-        id: verify
-        shell: pwsh
-        run: |
-          $components = ./tools/release.ps1 verify -Tag $env:GITHUB_REF_NAME -Notes notes.md
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          "components=$components" >> $env:GITHUB_OUTPUT
-
-      - uses: actions/upload-artifact@v4
         with:
-          name: notes
-          path: notes.md
+          fetch-depth: 0
+
+      - name: Find versions waiting to be released
+        id: plan
+        shell: pwsh
+        env:
+          FIRST: ${{ github.event.before }}
+        run: ./tools/release.ps1 plan -Range "$env:FIRST..$env:GITHUB_SHA"
 
   components:
-    needs: verify
-    if: needs.verify.outputs.components != '[]'
+    needs: plan
+    if: needs.plan.outputs.components != '[]' && needs.plan.outputs.components != ''
     strategy:
       matrix:
-        component: ${{ fromJSON(needs.verify.outputs.components) }}
+        component: ${{ fromJSON(needs.plan.outputs.components) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -55,14 +56,46 @@ jobs:
           path: dist/*
 
   test:
-    needs: [verify, components]
-    if: always() && needs.verify.result == 'success' && needs.components.result != 'failure'
+    needs: [plan, components]
+    if: always() && needs.plan.outputs.programs != '' && needs.components.result != 'failure'
     uses: ./.github/workflows/test.yml
     with:
-      built-components: ${{ needs.verify.outputs.components != '[]' }}
+      built-components: ${{ needs.plan.outputs.components != '[]' }}
+
+  reads:
+    needs: [plan, components]
+    if: always() && needs.plan.outputs.celvi != '' && needs.components.result != 'failure'
+    runs-on: ubuntu-latest
+    outputs:
+      reads: ${{ steps.measure.outputs.reads }}
+    env:
+      CELVI_HOME: ${{ github.workspace }}/toolchain
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: ./.github/actions/components
+        with:
+          built: ${{ needs.plan.outputs.components != '[]' }}
+
+      - name: Find the oldest version this release reads
+        id: measure
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.plan.outputs.celvi }}
+        run: |
+          dotnet build src/csharp/Celvi.sln -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./tools/measure-reads.ps1 -Version $env:VERSION
 
   build:
-    needs: verify
+    needs: [plan, reads]
+    if: always() && needs.plan.outputs.programs != '' && needs.reads.result != 'failure'
     strategy:
       matrix:
         os: [windows-latest, ubuntu-latest]
@@ -74,17 +107,62 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Build Celvi and the launcher
+      - name: Build the release files
         shell: pwsh
-        run: ./tools/build-version.ps1 -Output dist
+        env:
+          PIECES: ${{ needs.plan.outputs.pieces }}
+          READS: ${{ needs.reads.outputs.reads }}
+        run: |
+          $pieces = @(($env:PIECES | ConvertFrom-Json).piece | Where-Object { $_ -in 'celvi', 'launcher', 'bind' })
+          ./tools/build-version.ps1 -Output dist -Pieces $pieces -Release -Reads $env:READS
 
       - uses: actions/upload-artifact@v4
         with:
           name: build-${{ matrix.os }}
           path: dist/*
 
+  docs:
+    needs: [plan, components]
+    if: always() && needs.plan.outputs.celvi != '' && needs.components.result != 'failure'
+    runs-on: windows-latest
+    env:
+      CELVI_HOME: ${{ github.workspace }}/toolchain
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: ./.github/actions/components
+        with:
+          built: ${{ needs.plan.outputs.components != '[]' }}
+
+      - name: Build the documentation
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.plan.outputs.celvi }}
+        run: |
+          dotnet build src/csharp/Celvi.sln -c Debug
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $label = ($env:VERSION.Split('.') | Select-Object -First 2) -join '.'
+          python site/tools/docs.py --celvi . --output site-out --label $label
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path site-out/docs/* -DestinationPath "dist/celvi-docs-$env:VERSION.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: dist/*
+
   plugins:
-    needs: verify
+    needs: plan
+    if: needs.plan.outputs.plugins != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -94,27 +172,33 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Build the Rider plugin
-        working-directory: src/rider
-        run: ./gradlew buildPlugin --console=plain
-
       - uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - name: Package the VS Code extension
-        working-directory: src/textmate
-        run: |
-          npm ci --ignore-scripts
-          npm run package
-
-      - name: Collect the plugins
+      - name: Build the plugins
         shell: pwsh
+        env:
+          PIECES: ${{ needs.plan.outputs.pieces }}
         run: |
-          $version = (Get-Content version.txt -Raw).Trim()
+          $pieces = @(($env:PIECES | ConvertFrom-Json).piece)
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item "src/rider/build/distributions/celvi-rider-$version.zip" dist/
-          Copy-Item "src/textmate/celvi-$version.vsix" dist/
+          if ($pieces -contains 'rider') {
+            Push-Location src/rider
+            ./gradlew buildPlugin test -PcelviRelease --console=plain
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Pop-Location
+            Copy-Item src/rider/build/distributions/*.zip dist/
+          }
+
+          if ($pieces -contains 'vscode') {
+            Push-Location src/textmate
+            npm ci --ignore-scripts
+            npm run package
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Pop-Location
+            Copy-Item src/textmate/*.vsix dist/
+          }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -122,8 +206,14 @@ jobs:
           path: dist/*
 
   publish:
-    needs: [verify, components, test, build, plugins]
-    if: always() && needs.verify.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && needs.plugins.result == 'success' && needs.components.result != 'failure'
+    needs: [plan, components, test, reads, build, docs, plugins]
+    if: >-
+      always() && needs.plan.outputs.pieces != '[]' && needs.plan.outputs.pieces != '' &&
+      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    strategy:
+      max-parallel: 1
+      matrix:
+        release: ${{ fromJSON(needs.plan.outputs.pieces) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -131,6 +221,8 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v5
         with:
@@ -138,50 +230,34 @@ jobs:
 
       - name: Gather the release files
         shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Get-ChildItem artifacts -Directory | Where-Object Name -ne 'notes' |
-            ForEach-Object { Copy-Item "$($_.FullName)/*" dist/ }
-          ./tools/write-index.ps1 -Assets dist -Site site
-          Push-Location dist
-          Get-ChildItem -File | Sort-Object Name | ForEach-Object {
-            "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
-          } | Set-Content SHA256SUMS
-          Pop-Location
+        env:
+          PIECE: ${{ matrix.release.piece }}
+          READS: ${{ needs.reads.outputs.reads }}
+        run: ./tools/gather-release.ps1 -Piece $env:PIECE -Artifacts artifacts -Output dist -Reads $env:READS
 
       - uses: actions/attest@v4
         with:
           subject-path: dist/*
 
-      - name: Create the draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: pwsh
-        run: |
-          $version = (Get-Content version.txt -Raw).Trim()
-          $prerelease = if ($version -match '-') { '--prerelease' } else { $null }
-          gh release create $env:GITHUB_REF_NAME --draft --verify-tag --title "Celvi $version" `
-            --notes-file artifacts/notes/notes.md @(@($prerelease) | Where-Object { $_ })
-          gh release upload $env:GITHUB_REF_NAME dist/*
-
       - name: Publish the release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "$GITHUB_REF_NAME" --draft=false
+          PIECE: ${{ matrix.release.piece }}
+          TAG: ${{ matrix.release.tag }}
+          VERSION: ${{ matrix.release.version }}
+        run: ./tools/publish-release.ps1 -Piece $env:PIECE -Tag $env:TAG -Version $env:VERSION -Files dist -Commit $env:GITHUB_SHA -Branch $env:GITHUB_REF_NAME
 
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
-
-  pages:
-    needs: publish
+  site:
+    needs: [plan, publish]
+    if: >-
+      always() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.site == 'true' || needs.publish.result == 'success' && needs.plan.outputs.programs != '')
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      actions: write
     steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Update the download site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main

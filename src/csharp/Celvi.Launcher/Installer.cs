@@ -7,13 +7,16 @@ internal static class Installer
 {
 	public static async Task<int> InstallAsync(string? requested)
 	{
-		var index = await ReleaseIndex.LoadAsync();
+		var index = await ReleaseIndexDownload.LoadAsync();
 		var version = requested is null
-			? index.Stable ?? throw new LauncherException("No release has been published yet")
+			? index.Latest ?? throw new LauncherException("No release has been published yet")
 			: ParseVersion(requested);
 		
 		if (!index.Releases.TryGetValue(version, out var release))
 			throw new LauncherException($"Celvi {version} doesn't exist");
+		
+		if (release.OldestLauncher is { } oldest && SemanticVersion.Current.CompareTo(oldest) < 0)
+			throw new LauncherException($"Celvi {version} needs a newer launcher. Run 'celvi self update'.");
 		
 		var target = Home.GetVersionDirectory(version);
 		if (Directory.Exists(target))
@@ -67,6 +70,10 @@ internal static class Installer
 	
 	public static async Task<int> ListAsync()
 	{
+		Console.WriteLine($"Launcher {SemanticVersion.Current}");
+		if (Home.FindInstalledBind() is { } bind)
+			Console.WriteLine($"celvi bind {bind}");
+		
 		var installed = Home.FindInstalledVersions();
 		Console.WriteLine(installed.Count == 0 ? "No versions installed" : "Installed:");
 		foreach (var version in installed)
@@ -75,7 +82,7 @@ internal static class Installer
 		ReleaseIndex index;
 		try
 		{
-			index = await ReleaseIndex.LoadAsync();
+			index = await ReleaseIndexDownload.LoadAsync();
 		}
 		catch (LauncherException exception)
 		{
@@ -89,8 +96,39 @@ internal static class Installer
 		
 		Console.WriteLine("Available:");
 		foreach (var version in available)
-			Console.WriteLine(version == index.Stable ? $"  {version} (latest)" : $"  {version}");
+			Console.WriteLine(version == index.Latest ? $"  {version} (latest)" : $"  {version}");
 		
+		return 0;
+	}
+	
+	public static async Task<int> InstallBindAsync()
+	{
+		var index = await ReleaseIndexDownload.LoadAsync();
+		if (index.Bind is not { } bind || !bind.Hosts.TryGetValue(Home.HostName, out var file))
+			throw new LauncherException($"celvi bind isn't available for {Home.HostName}");
+		
+		var installed = Home.FindInstalledBind();
+		if (installed == bind.Version)
+		{
+			Console.WriteLine($"celvi bind {bind.Version} is already installed");
+			return 0;
+		}
+		
+		await Downloads.InstallAsync(file, Home.GetBindDirectory(bind.Version), $"celvi bind {bind.Version}");
+		if (installed is { } replaced)
+			Directory.Delete(Home.GetBindDirectory(replaced), true);
+		
+		Console.WriteLine($"Installed celvi bind {bind.Version}");
+		return 0;
+	}
+	
+	public static int UninstallBind()
+	{
+		if (!Directory.Exists(Home.BindDirectory))
+			throw new LauncherException("celvi bind isn't installed");
+		
+		Directory.Delete(Home.BindDirectory, true);
+		Console.WriteLine("Uninstalled celvi bind");
 		return 0;
 	}
 	

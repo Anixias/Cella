@@ -3,7 +3,7 @@ const { LanguageClient, TransportKind } = require("vscode-languageclient/node");
 const childProcess = require("child_process");
 const fs = require("fs");
 const path = require("path");
-const { register } = require("./projects");
+const { register, supportsRequest } = require("./projects");
 
 const cppTools = "ms-vscode.cpptools";
 const configurationKey = "celvi.configuration";
@@ -58,6 +58,9 @@ async function activate(context) {
 			fileEvents: vscode.workspace.createFileSystemWatcher("**/*.{ce,celp,cels}")
 		}
 	});
+
+	context.subscriptions.push(client.onNotification("celvi/pinChanged",
+		() => client.restart().then(() => projects.refresh())));
 
 	try {
 		await client.start();
@@ -315,7 +318,7 @@ async function selectConfiguration() {
 class RunLensProvider {
 	async provideCodeLenses(document) {
 		const project = findProject(document.uri.fsPath);
-		if (!project || !client)
+		if (!project || !client || !supportsRequest(client, "celvi/runnables"))
 			return [];
 
 		const runnables = await client.sendRequest("celvi/runnables", {

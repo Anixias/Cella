@@ -20,7 +20,11 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 	
 	public static string StandardLibraryDirectory => Path.Combine(AppContext.BaseDirectory, "lib", "std");
 	
-	internal string BundledDirectory { get; init; } = StandardLibraryDirectory;
+	internal string BundledDirectory { get; init; } = options.StandardLibraryDirectory ?? StandardLibraryDirectory;
+	
+	internal SemanticVersion CompilerVersion { get; init; } = SemanticVersion.Current;
+	
+	internal SemanticVersion OldestRead { get; init; } = Installation.OldestRead;
 	
 	private IEnumerable<string> FindStandardLibrary(StandardLibrary use) => use switch
 	{
@@ -517,11 +521,10 @@ public sealed partial class Builder(BuildOptions options, IBuildOutput output)
 		if (project.CelviVersion is not { } pin || SemanticVersion.Parse(pin) is not { } version)
 			return;
 		
-		var comparison = version.CompareTo(SemanticVersion.Current);
-		if (comparison > 0)
+		if (version.CompareTo(CompilerVersion) > 0)
 			_problems.Add(ProjectDiagnostic.In(path, $"Pinned to Celvi {pin}, newer than this compiler"));
-		else if (comparison < 0)
-			_problems.Add(ProjectDiagnostic.In(path, $"Pinned to Celvi {pin}, older than this compiler") with
+		else if (version.CompareMinor(OldestRead) < 0)
+			_problems.Add(ProjectDiagnostic.In(path, $"Pinned to Celvi {pin}, older than this compiler reads") with
 			{
 				Severity = DiagnosticSeverity.Warning
 			});

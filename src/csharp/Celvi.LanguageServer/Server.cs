@@ -20,17 +20,29 @@ public sealed class Server
 	private const int FileCreated = 1;
 	private const int FileDeleted = 3;
 	
+	private static readonly string[] _celviRequests =
+	[
+		"celvi/configuration", "celvi/describe", "celvi/editProject", "celvi/projectSettings", "celvi/projects",
+		"celvi/runnables", "celvi/valueAt", "celvi/visibleGlobals"
+	];
+	
 	private readonly MessageConnection _connection;
 	private readonly Workspace _workspace;
+	private readonly string? _standardLibrary;
 	private readonly ConcurrentDictionary<string, CancellationTokenSource> _pending = new();
 	private bool hoversPlainText;
 	private bool resolvesActions;
 	private bool startsRenames;
+	private string root = Environment.CurrentDirectory;
+	private SemanticVersion? startingPin;
+	private bool reportedPinChange;
 	
-	public Server(Stream input, Stream output)
+	public Server(Stream input, Stream output, string? standardLibrary = null)
 	{
 		_connection = new MessageConnection(input, output);
-		_workspace = new Workspace(message => _connection.WriteAsync(message, CancellationToken.None));
+		_standardLibrary = standardLibrary;
+		_workspace = new Workspace(message => _connection.WriteAsync(message, CancellationToken.None),
+			standardLibrary);
 	}
 	
 	public async Task<int> RunAsync(CancellationToken ct = default)
@@ -110,8 +122,10 @@ public sealed class Server
 						JsonArray properties && properties.Any(static property => (string?)property == "edit");
 				
 				startsRenames = (bool?)parameters?["capabilities"]?["experimental"]?["renameCommand"] == true;
+				root = FindRoot(parameters) ?? root;
+				startingPin = ProjectPin.FindHighest(root);
 				_workspace.Initialize(parameters);
-				return (true, Capabilities());
+				return (true, Capabilities(_standardLibrary));
 			
 			case "textDocument/didOpen":
 				_workspace.Open(GetUri(parameters), (string)parameters!["textDocument"]!["text"]!,
@@ -131,13 +145,19 @@ public sealed class Server
 				return (true, null);
 			
 			case "textDocument/didSave":
+				if (IsProjectFile(Protocol.ToPath(GetUri(parameters))))
+					CheckPin();
+				
 				_workspace.RequestCheck();
 				return (true, null);
 			
 			case "workspace/didChangeWatchedFiles":
-				if (parameters?["changes"] is JsonArray watched &&
-				    watched.Any(static change => ChangesProjects(change)))
+				var watched = parameters?["changes"] as JsonArray ?? [];
+				if (watched.Any(static change => ChangesProjects(change)))
 					_workspace.ForgetProjects();
+				
+				if (watched.Any(static change => IsProjectFile(Protocol.ToPath((string)change!["uri"]!))))
+					CheckPin();
 				
 				_workspace.RequestCheck();
 				return (true, null);
@@ -543,6 +563,26 @@ public sealed class Server
 		       !path.EndsWith(".ce", StringComparison.OrdinalIgnoreCase);
 	}
 	
+	private static bool IsProjectFile(string path) =>
+		CelviProject.IsProjectFile(path) || ProjectSearch.IsSolutionFile(path);
+	
+	private static string? FindRoot(JsonObject? parameters)
+	{
+		if (parameters?["workspaceFolders"] is JsonArray { Count: > 0 } folders)
+			return Protocol.ToPath((string)folders[0]!["uri"]!);
+		
+		return (string?)parameters?["rootUri"] is { } uri ? Protocol.ToPath(uri) : null;
+	}
+	
+	private void CheckPin()
+	{
+		if (reportedPinChange || ProjectPin.FindHighest(root) == startingPin)
+			return;
+		
+		reportedPinChange = true;
+		_ = _connection.WriteAsync(Protocol.Notification("celvi/pinChanged", null), CancellationToken.None);
+	}
+	
 	private string GetProjectText(JsonObject? parameters) =>
 		(string?)parameters?["text"] ?? _workspace.GetText(GetUri(parameters)) ?? "";
 	
@@ -551,7 +591,7 @@ public sealed class Server
 		_workspace.FindAsync(GetUri(parameters), (int)parameters!["position"]!["line"]!,
 			(int)parameters["position"]!["character"]!, ct);
 	
-	private static JsonArray FindLibraryRoots()
+	private static JsonArray FindLibraryRoots(string? standardLibrary)
 	{
 		var installation = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
 		IEnumerable<string> versions = installation is not null && Directory.Exists(installation)
@@ -561,14 +601,14 @@ public sealed class Server
 			: [];
 		
 		return new JsonArray([
-			..versions.Prepend(Builder.StandardLibraryDirectory)
+			..versions.Prepend(standardLibrary ?? Builder.StandardLibraryDirectory)
 				.Where(Directory.Exists)
 				.FirstOfEach(static root => root, Protocol.PathComparer)
 				.Select(static root => JsonValue.Create(root))
 		]);
 	}
 	
-	private static JsonObject Capabilities() => new()
+	private static JsonObject Capabilities(string? standardLibrary) => new()
 	{
 		["capabilities"] = new JsonObject
 		{
@@ -601,7 +641,11 @@ public sealed class Server
 				["change"] = FullSync,
 				["save"] = new JsonObject { ["includeText"] = false }
 			},
-			["experimental"] = new JsonObject { ["projects"] = true, ["libraryRoots"] = FindLibraryRoots() }
+			["experimental"] = new JsonObject
+			{
+				["requests"] = new JsonArray([.._celviRequests.Select(static request => JsonValue.Create(request))]),
+				["libraryRoots"] = FindLibraryRoots(standardLibrary)
+			}
 		},
 		["serverInfo"] = new JsonObject { ["name"] = "celvi-lsp", ["version"] = SemanticVersion.Current.ToString() }
 	};

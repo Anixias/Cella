@@ -1,0 +1,50 @@
+name: Backport
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to copy
+        required: true
+      version:
+        description: Version to fix, such as 0.2
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  backport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Copy the commit and open a pull request
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+          LINE: ${{ inputs.version }}
+        run: |
+          if ($env:LINE -notmatch '^\d+\.\d+$') { throw "'$env:LINE' isn't a version such as 0.2" }
+          if ($env:COMMIT -notmatch '^[0-9a-fA-F]{7,40}$') { throw "'$env:COMMIT' isn't a commit" }
+          $target = "release/$env:LINE"
+          git rev-parse --verify --quiet "origin/$target" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "$target doesn't exist, so $env:LINE isn't supported" }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          $short = $env:COMMIT.Substring(0, 7)
+          $branch = "backport/$env:LINE/$short"
+          git switch -c $branch "origin/$target"
+          git cherry-pick -x $env:COMMIT
+          if ($LASTEXITCODE -ne 0) {
+            git cherry-pick --abort
+            throw "$short doesn't apply to $target; make the fix on $target directly"
+          }
+
+          git push origin $branch
+          $subject = git log -1 --format=%s $env:COMMIT
+          gh pr create --base $target --head $branch --title "$subject ($env:LINE)" --body "Copied from $env:COMMIT."

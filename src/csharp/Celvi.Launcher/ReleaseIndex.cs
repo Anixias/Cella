@@ -10,85 +10,87 @@ internal sealed record Release
 (
 	IReadOnlyDictionary<string, DownloadFile> Hosts,
 	IReadOnlyDictionary<string, Component> Llvm,
-	IReadOnlyDictionary<string, Component> Toolchains
+	IReadOnlyDictionary<string, Component> Toolchains,
+	SemanticVersion? OldestLauncher
 );
 
-internal sealed record LauncherRelease(SemanticVersion Version, IReadOnlyDictionary<string, DownloadFile> Hosts);
+internal sealed record ToolRelease(SemanticVersion Version, IReadOnlyDictionary<string, DownloadFile> Hosts);
 
 internal sealed class ReleaseIndex
 {
-	private const string DefaultUrl = "https://get.celvi-lang.org/index.json";
-	
-	public static string Url => Environment.GetEnvironmentVariable("CELVI_INDEX_URL") is { Length: > 0 } url
-		? url
-		: DefaultUrl;
-	
-	public SemanticVersion? Stable { get; private init; }
-	
 	public IReadOnlyDictionary<SemanticVersion, Release> Releases { get; private init; } =
 		new Dictionary<SemanticVersion, Release>();
 	
-	public LauncherRelease? Launcher { get; private init; }
+	public ToolRelease? Launcher { get; private init; }
 	
-	public static async Task<ReleaseIndex> LoadAsync()
+	public ToolRelease? Bind { get; private init; }
+	
+	public SemanticVersion? Latest => Releases.Keys
+		.Where(static version => version is { Prerelease: null, IsDev: false })
+		.Cast<SemanticVersion?>()
+		.Max();
+	
+	public static ReleaseIndex Parse(JsonElement root) => new()
 	{
-		string text;
-		try
-		{
-			await using var stream = await Downloads.OpenAsync(Url);
-			using var reader = new StreamReader(stream);
-			text = await reader.ReadToEndAsync();
-		}
-		catch (Exception exception) when (exception is HttpRequestException or IOException or TaskCanceledException)
-		{
-			throw new LauncherException($"Couldn't read the list of releases from {Url}: {exception.Message}");
-		}
-		
-		try
-		{
-			using var document = JsonDocument.Parse(text);
-			return Parse(document.RootElement);
-		}
-		catch (Exception exception) when (exception is JsonException or InvalidOperationException
-			                                  or KeyNotFoundException)
-		{
-			throw new LauncherException($"The list of releases at {Url} is invalid: {exception.Message}");
-		}
-	}
+		Releases = ParseReleases(root),
+		Launcher = TryRead(root, "launcher", ParseTool),
+		Bind = TryRead(root, "bind", ParseTool)
+	};
 	
-	private static ReleaseIndex Parse(JsonElement root)
+	private static Dictionary<SemanticVersion, Release> ParseReleases(JsonElement root)
 	{
 		var releases = new Dictionary<SemanticVersion, Release>();
-		foreach (var entry in root.GetProperty("versions").EnumerateObject())
+		if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("versions", out var versions) ||
+		    versions.ValueKind != JsonValueKind.Object)
+			return releases;
+		
+		foreach (var entry in versions.EnumerateObject())
 		{
-			if (SemanticVersion.Parse(entry.Name) is not { } version)
-				continue;
-			
-			var hosts = entry.Value.GetProperty("hosts").EnumerateObject()
-				.ToDictionary(static host => host.Name, static host => ParseFile(host.Value));
-			
-			releases[version] = new Release(hosts, ParseComponents(entry.Value.GetProperty("llvm")),
-				ParseComponents(entry.Value.GetProperty("toolchains")));
+			if (SemanticVersion.Parse(entry.Name) is { } version && TryRead(entry.Value, ParseRelease) is { } release)
+				releases[version] = release;
 		}
 		
-		var stable = root.TryGetProperty("channels", out var channels) &&
-		             channels.TryGetProperty("stable", out var channel) && channel.ValueKind == JsonValueKind.String
-			? SemanticVersion.Parse(channel.GetString()!)
-			: null;
-		
-		LauncherRelease? launcher = null;
-		if (root.TryGetProperty("launcher", out var launcherEntry) &&
-		    SemanticVersion.Parse(launcherEntry.GetProperty("version").GetString()!) is { } launcherVersion)
-			launcher = new LauncherRelease(launcherVersion, launcherEntry.GetProperty("hosts").EnumerateObject()
-				.ToDictionary(static host => host.Name, static host => ParseFile(host.Value)));
-		
-		return new ReleaseIndex { Stable = stable, Releases = releases, Launcher = launcher };
+		return releases;
 	}
+	
+	private static T? TryRead<T>(JsonElement root, string name, Func<JsonElement, T> read) where T : class =>
+		root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var element)
+			? TryRead(element, read)
+			: null;
+	
+	private static T? TryRead<T>(JsonElement element, Func<JsonElement, T> read) where T : class
+	{
+		try
+		{
+			return read(element);
+		}
+		catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException
+			                                  or FormatException)
+		{
+			return null;
+		}
+	}
+	
+	private static Release ParseRelease(JsonElement element) => new(ParseHosts(element.GetProperty("hosts")),
+		ParseComponents(element.GetProperty("llvm")), ParseComponents(element.GetProperty("toolchains")),
+		element.TryGetProperty("oldestLauncher", out var oldest) ? ParseVersion(oldest) : null);
+	
+	private static ToolRelease ParseTool(JsonElement element) =>
+		new(ParseVersion(element.GetProperty("version")), ParseHosts(element.GetProperty("hosts")));
+	
+	private static SemanticVersion ParseVersion(JsonElement element) =>
+		SemanticVersion.Parse(ReadText(element)) ?? throw new FormatException($"'{element}' is not a version");
+	
+	private static Dictionary<string, DownloadFile> ParseHosts(JsonElement element) => element.EnumerateObject()
+		.ToDictionary(static host => host.Name, static host => ParseFile(host.Value));
 	
 	private static Dictionary<string, Component> ParseComponents(JsonElement element) => element.EnumerateObject()
 		.ToDictionary(static component => component.Name, static component =>
-			new Component(component.Value.GetProperty("version").GetString()!, ParseFile(component.Value)));
+			new Component(ReadText(component.Value.GetProperty("version")), ParseFile(component.Value)));
 	
-	private static DownloadFile ParseFile(JsonElement element) => new(element.GetProperty("url").GetString()!,
-		element.GetProperty("sha256").GetString()!, element.GetProperty("size").GetInt64());
+	private static DownloadFile ParseFile(JsonElement element) => new(ReadText(element.GetProperty("url")),
+		ReadText(element.GetProperty("sha256")), element.GetProperty("size").GetInt64());
+	
+	private static string ReadText(JsonElement element) =>
+		element.GetString() ?? throw new FormatException("Expected text");
 }

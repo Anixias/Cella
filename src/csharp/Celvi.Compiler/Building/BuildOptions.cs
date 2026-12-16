@@ -13,4 +13,5 @@ public sealed record BuildOptions
 	public bool ChecksOnly { get; init; }
 	public string? Entry { get; init; }
 	public bool RequiresProgram { get; init; }
+	public string? StandardLibraryDirectory { get; init; }
 }

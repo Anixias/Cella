@@ -194,7 +194,7 @@ class CelviDocumentationTarget(private val element: PsiElement, private val insi
 		} ?: return null
 		
 		val server = CelviServer.get(project)
-		val description = server.await(server.request {
+		val description = server.await(server.request("celvi/describe") {
 			it.describe(TextDocumentPositionParams(TextDocumentIdentifier(uri), position))
 		}) ?: return null
 		

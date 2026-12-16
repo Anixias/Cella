@@ -34,18 +34,15 @@ foreach ($component in Get-Components) {
 	$archive = if ($Built) { Join-Path $Built $asset } else { '' }
 	if (-not $archive -or -not (Test-Path $archive)) {
 		if (-not $indexRead) {
-			$index = try {
-				(Invoke-WebRequest -Uri $IndexUrl -UseBasicParsing).Content | ConvertFrom-Json -AsHashtable
-			}
-			catch {
-				Write-Host "Building missing components because $IndexUrl can't be read: $($_.Exception.Message)"
-				$null
-			}
+			$index = Read-PublishedIndex
 			$indexRead = $true
 		}
 
-		$release = if ($index) { $index.versions[$component.Version] } else { $null }
-		$published = if ($release) { $release[$component.Kind][$component.Name] } else { $null }
+		$published = Find-PublishedComponent -Index $index -Component $component
+		if ($published -and $published['recipe'] -and $published.recipe -ne (Get-ComponentFingerprint $component)) {
+			throw "$($component.Kind) $($component.Name) $($component.Version) changed since it was published; give it a new version in components.json"
+		}
+
 		if ($published) {
 			$archive = Join-Path $downloads $asset
 			Write-Host "Downloading $($published.url)"

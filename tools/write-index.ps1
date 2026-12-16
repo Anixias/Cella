@@ -1,94 +1,58 @@
 #Requires -Version 7
 param(
-	[Parameter(Mandatory)] [string] $Assets,
-	[Parameter(Mandatory)] [string] $Site,
-	[string] $Previous = $IndexUrl,
-	[string] $BaseUrl
+	[Parameter(Mandatory)] [string] $Manifests,
+	[Parameter(Mandatory)] [string] $Site
 )
 
 . "$PSScriptRoot/Release.Common.ps1"
 
-$version = Get-CelviVersion
-if (-not $BaseUrl) {
-	$BaseUrl = "$ReleaseUrl/v$version"
+$all = @(Get-ChildItem $Manifests -Recurse -Filter 'manifest.json' -ErrorAction SilentlyContinue |
+	ForEach-Object { Get-Content -Raw $_.FullName | ConvertFrom-Json -AsHashtable } |
+	Where-Object { ConvertTo-PlainVersion $_.version } |
+	Sort-Object { [version]$_.version } -Descending)
+
+function Select-Newest {
+	param([Parameter(Mandatory)] [string] $Piece)
+
+	$all | Where-Object { $_.piece -eq $Piece } | Select-Object -First 1
 }
 
-$index = $null
-if ($Previous -match '^https?://') {
-	try {
-		$index = (Invoke-WebRequest -Uri $Previous -UseBasicParsing).Content | ConvertFrom-Json -AsHashtable
+$index = [ordered]@{}
+foreach ($piece in 'launcher', 'bind') {
+	if (Select-Newest $piece) {
+		$index[$piece] = [ordered]@{ version = (Select-Newest $piece).version; hosts = (Select-Newest $piece).hosts }
 	}
-	catch {
-		if (-not (Test-NotFound $_)) {
-			throw
-		}
-
-		Write-Host "No previous index at $Previous"
-	}
-}
-elseif ($Previous -and (Test-Path $Previous)) {
-	$index = Get-Content $Previous -Raw | ConvertFrom-Json -AsHashtable
-}
-elseif ($Previous) {
-	Write-Host "No previous index at $Previous"
 }
 
-if (-not $index) {
-	$index = [ordered]@{ channels = [ordered]@{ stable = $null; dev = $null }; versions = [ordered]@{} }
-}
-
-$hostFiles = [ordered]@{}
-$launcher = [ordered]@{}
-foreach ($hostName in $Hosts.Keys) {
-	$asset = Get-VersionAsset -Version $version -HostName $hostName
-	$path = Join-Path $Assets $asset
-	if (-not (Test-Path $path)) {
-		throw "Missing $asset"
+$versions = [ordered]@{}
+foreach ($release in $all | Where-Object { $_.piece -eq 'celvi' }) {
+	$entry = [ordered]@{ date = $release.date; reads = $release.reads }
+	if ($release['oldestLauncher']) {
+		$entry.oldestLauncher = $release.oldestLauncher
 	}
 
-	$hostFiles[$hostName] = Get-FileEntry -Path $path -Url "$BaseUrl/$asset"
-	$launcherAsset = Get-LauncherAsset -HostName $hostName
-	$launcher[$hostName] = Get-FileEntry -Path (Join-Path $Assets $launcherAsset) -Url "$BaseUrl/$launcherAsset"
+	$entry.hosts = $release.hosts
+	$entry.llvm = $release.llvm
+	$entry.toolchains = $release.toolchains
+	$versions[$release.version] = $entry
 }
 
-$components = [ordered]@{ llvm = [ordered]@{}; toolchains = [ordered]@{} }
-foreach ($component in Get-Components | Sort-Object Kind, Name) {
-	$asset = Get-ComponentAsset $component
-	$path = Join-Path $Assets $asset
-	$file = if (Test-Path $path) {
-		Get-FileEntry -Path $path -Url "$BaseUrl/$asset"
-	}
-	elseif ($index.versions[$component.Version]) {
-		$index.versions[$component.Version][$component.Kind][$component.Name]
-	}
-	else {
-		$null
-	}
-
-	if (-not $file) {
-		throw "$($component.Kind) $($component.Name) $($component.Version) isn't built by this release or published by an earlier one"
-	}
-
-	$components[$component.Kind][$component.Name] =
-		[ordered]@{ version = $component.Version; url = $file.url; sha256 = $file.sha256; size = $file.size }
-}
-
-$manifest = [ordered]@{
-	version = $version
-	date = (Get-Date -AsUTC).ToString('yyyy-MM-dd')
-	hosts = $hostFiles
-	llvm = $components.llvm
-	toolchains = $components.toolchains
-}
-
-$manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $Assets 'celvi-manifest.json')
-$index.versions[$version] = $manifest
-if ($version -notmatch '-') {
-	$index.channels.stable = $version
-	$index['launcher'] = [ordered]@{ version = $version; hosts = $launcher }
-}
-
+$index.versions = $versions
 New-Item -ItemType Directory -Force $Site | Out-Null
 $index | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $Site 'index.json')
-Copy-Item (Join-Path $PSScriptRoot 'install/install.ps1'), (Join-Path $PSScriptRoot 'install/install.sh') $Site
-Write-Host "Wrote celvi-manifest.json and index.json for Celvi $version"
+Write-Host "Wrote index.json with $($versions.Count) Celvi versions"
+
+$launcher = Select-Newest 'launcher'
+if (-not $launcher) {
+	Write-Host 'No launcher is published, so there are no install scripts yet'
+	return
+}
+
+foreach ($script in @{ 'install.ps1' = 'win-x64'; 'install.sh' = 'linux-x64' }.GetEnumerator()) {
+	$file = $launcher.hosts[$script.Value]
+	$text = (Get-Content -Raw (Join-Path $PSScriptRoot "install/$($script.Key)")).
+		Replace('{{url}}', $file.url).Replace('{{sha256}}', $file.sha256)
+	Set-Content -Path (Join-Path $Site $script.Key) -Value $text -NoNewline
+}
+
+Write-Host "Wrote the install scripts for launcher $($launcher.version)"

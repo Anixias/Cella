@@ -58,8 +58,8 @@ object CelviProjectEdits {
 
 		val server = CelviServer.get(project)
 		val loaded = runWithProgress(project, "Reading project settings") {
-			val settings = server.await(server.requestProject { it.projectSettings(params) }, 15000)
-			val projects = server.await(server.requestProject { it.projects(JsonObject()) }, 30000)
+			val settings = server.await(server.requestProject("celvi/projectSettings") { it.projectSettings(params) }, 15000)
+			val projects = server.await(server.requestProject("celvi/projects") { it.projects(JsonObject()) }, 30000)
 			Triple(settings, projects, if (withVersions) installedVersions() else emptyList())
 		}
 
@@ -87,7 +87,7 @@ object CelviProjectEdits {
 
 		val server = CelviServer.get(project)
 		val response = runWithProgress(project, "Saving project settings") {
-			server.await(server.requestProject { it.editProject(params) }, 15000)
+			server.await(server.requestProject("celvi/editProject") { it.editProject(params) }, 15000)
 		}
 
 		val result = response?.first

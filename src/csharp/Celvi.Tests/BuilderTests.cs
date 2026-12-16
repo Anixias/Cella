@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Celvi.Compiler;
 using Celvi.Compiler.Building;
+using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Operations;
@@ -611,6 +612,34 @@ public sealed class BuilderTests : IDisposable
 		var problem = Assert.Single(result.ProjectDiagnostics);
 		Assert.Equal("'run' is defined by both 's' and 'd'", problem.Message);
 		Assert.Equal(Path.Combine(_directory, "d", "d.celp"), problem.Projects[0], ignoreCase: true);
+	}
+	
+	[Theory]
+	[InlineData("0.5.0", null)]
+	[InlineData("0.4.0", null)]
+	[InlineData("0.4.0+dev", null)]
+	[InlineData("0.3.9", "Pinned to Celvi 0.3.9, older than this compiler reads")]
+	[InlineData("0.5.1", "Pinned to Celvi 0.5.1, newer than this compiler")]
+	[InlineData("0.5.0+dev", "Pinned to Celvi 0.5.0+dev, newer than this compiler")]
+	public async Task ChecksPinsAgainstTheVersionsTheCompilerReads(string pin, string? expected)
+	{
+		await File.WriteAllTextAsync(Path.Combine(_directory, "test.celp"),
+			$"OutputType = \"Executable\"\nStandardLibrary = \"None\"\nCelviVersion = \"{pin}\"\n", Token);
+		
+		await File.WriteAllTextAsync(SourcePath, ValidSource, Token);
+		var builder = new Builder(new BuildOptions
+		{
+			Target = TargetTriple.FromHost().WithDefaultAbi(),
+			ChecksOnly = true
+		}, new RecordingOutput())
+		{
+			CompilerVersion = SemanticVersion.Parse("0.5.0")!.Value,
+			OldestRead = SemanticVersion.Parse("0.4.1")!.Value
+		};
+		
+		var result = await CheckAsync(builder);
+		string[] messages = expected is null ? [] : [expected];
+		Assert.Equal(messages, result.ProjectDiagnostics.Select(static problem => problem.Message));
 	}
 	
 	[Fact]

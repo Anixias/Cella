@@ -1,8 +1,11 @@
 <Project>
 
   <PropertyGroup>
-    <CelviVersion>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\..\version.txt').Trim())</CelviVersion>
-    <Version>$(CelviVersion)</Version>
+    <CelviVersionFile>$(MSBuildProjectDirectory)\version.txt</CelviVersionFile>
+    <CelviVersionFile Condition="!Exists('$(CelviVersionFile)')">$(MSBuildThisFileDirectory)..\..\version.txt</CelviVersionFile>
+    <CelviVersion>$([System.IO.File]::ReadAllText('$(CelviVersionFile)').Trim())</CelviVersion>
+    <Version>$(CelviVersion)+dev</Version>
+    <Version Condition="'$(CelviRelease)' == 'true'">$(CelviVersion)</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 

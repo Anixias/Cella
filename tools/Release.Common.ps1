@@ -2,15 +2,63 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $Repository = Split-Path -Parent $PSScriptRoot
-$IndexUrl = 'https://get.celvi-lang.org/index.json'
+$SiteUrl = 'https://celvi-lang.org'
+$IndexUrl = "$SiteUrl/index.json"
 $ReleaseUrl = 'https://github.com/celvi-lang/celvi/releases/download'
+$OldestLauncher = ''
 $Hosts = [ordered]@{
 	'win-x64' = @{ Archive = '.zip'; Executable = '.exe' }
 	'linux-x64' = @{ Archive = '.tar.gz'; Executable = '' }
 }
 
+$Pieces = [ordered]@{ celvi = ''; launcher = 'launcher'; bind = 'bind'; rider = 'rider'; vscode = 'vscode' }
+
+function Get-Track {
+	param([Parameter(Mandatory)] [string] $Piece)
+
+	if (-not $Pieces.Contains($Piece)) {
+		throw "Unknown piece '$Piece'"
+	}
+
+	$track = (Get-Content -Raw (Join-Path $Repository 'bubbleversion.json') | ConvertFrom-Json).tracks |
+		Where-Object { $_.name -eq $Pieces[$Piece] } | Select-Object -First 1
+	if (-not $track) {
+		throw "bubbleversion.json has no track for $Piece"
+	}
+
+	$track
+}
+
+function Get-TagPrefix {
+	param([Parameter(Mandatory)] [string] $Piece)
+
+	if ($Pieces[$Piece]) { "$($Pieces[$Piece])/v" } else { 'v' }
+}
+
+function Read-TargetVersion {
+	param([Parameter(Mandatory)] $Target)
+
+	$text = Get-Content -Raw (Join-Path $Repository $Target.file)
+	if (-not $Target.pattern) {
+		return $text.Trim()
+	}
+
+	$match = [regex]::Match($text, $Target.pattern, 'Multiline')
+	if (-not $match.Success) {
+		throw "$($Target.file) holds no version"
+	}
+
+	$match.Groups[$match.Groups.Count -gt 1 ? 1 : 0].Value
+}
+
+function Get-PieceVersion {
+	param([Parameter(Mandatory)] [string] $Piece)
+
+	Read-TargetVersion (Get-Track $Piece).targets[0]
+}
+
 function Get-CelviVersion {
-	(Get-Content (Join-Path $Repository 'version.txt') -Raw).Trim()
+	Get-PieceVersion -Piece celvi
 }
 
 function Get-CelviHome {
@@ -87,6 +135,12 @@ function Get-LauncherAsset {
 	"celvi-launcher-$HostName$($Hosts[$HostName].Executable)"
 }
 
+function Get-BindAsset {
+	param([Parameter(Mandatory)] [string] $Version, [Parameter(Mandatory)] [string] $HostName)
+
+	"celvi-bind-$Version-$HostName$($Hosts[$HostName].Archive)"
+}
+
 function Get-Tar {
 	if ($IsWindows) { Join-Path $env:SystemRoot 'System32/tar.exe' } else { 'tar' }
 }
@@ -140,4 +194,70 @@ function Get-FileEntry {
 		sha256 = (Get-FileHash -Algorithm SHA256 $Path).Hash.ToLowerInvariant()
 		size = (Get-Item $Path).Length
 	}
+}
+
+function Get-ComponentFingerprint {
+	param([Parameter(Mandatory)] $Component)
+
+	. (Join-Path $PSScriptRoot 'components/Upstream.ps1')
+	$pending = [Collections.Generic.Queue[string]]::new([string[]]@(Get-ComponentRecipe $Component))
+	$recipes = [Collections.Generic.List[string]]::new()
+	while ($pending.Count -gt 0) {
+		$path = $pending.Dequeue()
+		if ($recipes.Contains($path)) {
+			continue
+		}
+
+		$recipes.Add($path)
+		$text = Get-Content -Raw (Join-Path $Repository $path)
+		foreach ($called in [regex]::Matches($text, '\$PSScriptRoot/([\w-]+)\.ps1')) {
+			if ($called.Groups[1].Value -notin 'Common', 'Upstream') {
+				$pending.Enqueue("tools/components/$($called.Groups[1].Value).ps1")
+			}
+		}
+	}
+
+	$texts = $recipes | ForEach-Object { (Get-Content -Raw (Join-Path $Repository $_)).ReplaceLineEndings("`n") }
+	$pins = [regex]::Matches(($texts -join "`n"), 'Get-Extracted -Name (\w+)') | ForEach-Object { $_.Groups[1].Value } |
+		Sort-Object -Unique | ForEach-Object { "$_ $($Upstream[$_].Sha256)" }
+	$bytes = [Text.Encoding]::UTF8.GetBytes((@($texts) + @($pins)) -join "`n")
+	[Convert]::ToHexStringLower([Security.Cryptography.SHA256]::HashData($bytes))
+}
+
+function Read-PublishedIndex {
+	try {
+		(Invoke-WebRequest -Uri $IndexUrl -UseBasicParsing).Content | ConvertFrom-Json -AsHashtable
+	}
+	catch {
+		Write-Host "Can't read ${IndexUrl}: $($_.Exception.Message)"
+		$null
+	}
+}
+
+function Find-PublishedComponent {
+	param($Index, [Parameter(Mandatory)] $Component)
+
+	if (-not $Index -or -not $Index.ContainsKey('versions')) {
+		return $null
+	}
+
+	foreach ($release in $Index.versions.Values) {
+		$kind = $release[$Component.Kind]
+		$entry = if ($kind) { $kind[$Component.Name] } else { $null }
+		if ($entry -and $entry.version -eq $Component.Version) {
+			return $entry
+		}
+	}
+
+	$null
+}
+
+function ConvertTo-PlainVersion {
+	param([Parameter(Mandatory)] [AllowEmptyString()] [string] $Text)
+
+	if ($Text -notmatch '^(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})\.(0|[1-9]\d{0,8})$') {
+		return $null
+	}
+
+	[pscustomobject]@{ Major = [int]$Matches[1]; Minor = [int]$Matches[2]; Patch = [int]$Matches[3]; Text = $Text }
 }

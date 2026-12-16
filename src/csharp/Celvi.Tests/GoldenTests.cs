@@ -12,12 +12,20 @@ public sealed class GoldenTests
 {
 	private const string UpdateVariable = "CELVI_UPDATE_GOLDEN";
 	private const string ClangVariable = "CELVI_TEST_CLANG";
+	private const string OlderReleaseVariable = "CELVI_OLDER_RELEASE";
 	
 	private const string LibraryCategory = "std/";
-	private static readonly string _casesDirectory = Path.Combine(GetSourceDirectory(), "Cases");
 	
-	private static readonly string _libraryTestsDirectory =
-		Path.GetFullPath(Path.Combine(GetSourceDirectory(), "..", "..", "std", "tests"));
+	private static readonly string? _olderRelease =
+		Environment.GetEnvironmentVariable(OlderReleaseVariable) is { Length: > 0 } older ? older : null;
+	
+	private static readonly string _casesDirectory = _olderRelease is null
+		? Path.Combine(GetSourceDirectory(), "Cases")
+		: Path.Combine(_olderRelease, "src", "csharp", "Celvi.Tests", "Cases");
+	
+	private static readonly string _libraryTestsDirectory = Path.GetFullPath(_olderRelease is null
+		? Path.Combine(GetSourceDirectory(), "..", "..", "std", "tests")
+		: Path.Combine(_olderRelease, "src", "std", "tests"));
 	
 	private const string ProgramOutputPrefix = "test -> ";
 	private static readonly TimeSpan _runTimeout = TimeSpan.FromSeconds(10);
@@ -45,7 +53,9 @@ public sealed class GoldenTests
 	public static TheoryData<string, bool, string> Cases()
 	{
 		var cases = new TheoryData<string, bool, string>();
-		var compilerCases = NameCases(FindCases(), _casesDirectory, "");
+		var compilerCases = NameCases(FindCases(), _casesDirectory, "")
+			.Where(static found => _olderRelease is null || found.Name.StartsWith("run/", StringComparison.Ordinal));
+		
 		var libraryCases = NameCases(FindCases(_libraryTestsDirectory), _libraryTestsDirectory, LibraryCategory);
 		foreach (var (path, name) in compilerCases.Concat(libraryCases))
 		{
@@ -168,10 +178,14 @@ public sealed class GoldenTests
 		var isOwnOutput = Path.GetFileName(expectedPath).Contains($".{GetSystem(target)}.") ||
 		                  target == WindowsTarget;
 		
-		if (updating && (!isOwnOutput || release && !expectedPath.EndsWith(".release.out", StringComparison.Ordinal)))
+		if (updating && (_olderRelease is not null || !isOwnOutput ||
+		                 release && !expectedPath.EndsWith(".release.out", StringComparison.Ordinal)))
 			return;
 		
-		var actual = await RunAsync(sourcePath, name.StartsWith(LibraryCategory), release, target, cancellationToken);
+		var (compiled, program) =
+			await RunAsync(sourcePath, name.StartsWith(LibraryCategory), release, target, cancellationToken);
+		
+		var actual = Transcript(compiled, program);
 		
 		if (updating)
 		{
@@ -187,11 +201,17 @@ public sealed class GoldenTests
 			expected = _exitCodeLine.Replace(expected,
 				static match => $"[exit code {int.Parse(match.Groups[1].Value) & 0xFF}]");
 		
+		if (_olderRelease is not null)
+		{
+			Assert.True(expected.EndsWith(program, StringComparison.Ordinal), $"{name} now prints:\n\n{program}");
+			return;
+		}
+		
 		Assert.Equal(expected, actual);
 	}
 	
-	private static async Task<string> RunAsync(string sourcePath, bool usesLibrary, bool release, string target,
-		CancellationToken cancellationToken)
+	private static async Task<(string Compiled, string Program)> RunAsync(string sourcePath, bool usesLibrary,
+		bool release, string target, CancellationToken cancellationToken)
 	{
 		var caseDirectory = TestDirectory.Create("golden");
 		try
@@ -228,7 +248,7 @@ public sealed class GoldenTests
 				compileOutput = _displayedPath.Replace(compileOutput, static match => match.Value.Replace('/', '\\'));
 			
 			if (compileExitCode != 0)
-				return Transcript(compileOutput, "[compilation failed]");
+				return (compileOutput, "[compilation failed]\n");
 			
 			var argumentsPath = Path.ChangeExtension(sourcePath, ".args");
 			string[] arguments = File.Exists(argumentsPath)
@@ -246,7 +266,7 @@ public sealed class GoldenTests
 				: await ExecuteAsync(Path.Combine(programDirectory, "test.exe"), arguments, cancellationToken);
 			
 			var errorSection = error.Length > 0 ? $"[stderr]\n{error}" : "";
-			return Transcript(compileOutput, output, errorSection, $"[exit code {exitCode}]");
+			return (compileOutput, Transcript(output, errorSection, $"[exit code {exitCode}]"));
 		}
 		finally
 		{

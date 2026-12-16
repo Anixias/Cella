@@ -13,7 +13,7 @@ using Celvi.Diagnostics;
 
 namespace Celvi.LanguageServer;
 
-public sealed class Workspace(Func<JsonObject, Task> notify)
+public sealed class Workspace(Func<JsonObject, Task> notify, string? standardLibrary)
 {
 	private const int ErrorMessage = 1;
 	private const int InfoMessage = 3;
@@ -66,7 +66,8 @@ public sealed class Workspace(Func<JsonObject, Task> notify)
 	private BuildOptions buildOptions = new()
 	{
 		Target = TargetTriple.FromHost().WithDefaultAbi(),
-		ChecksOnly = true
+		ChecksOnly = true,
+		StandardLibraryDirectory = standardLibrary
 	};
 	
 	public void Initialize(JsonObject? parameters)
@@ -179,7 +180,8 @@ public sealed class Workspace(Func<JsonObject, Task> notify)
 			Target = target.WithDefaultAbi(),
 			OptimizeMode = (bool?)configuration?["release"] == true ? OptimizeMode.Release : OptimizeMode.Debug,
 			FlagOverrides = flags,
-			ChecksOnly = true
+			ChecksOnly = true,
+			StandardLibraryDirectory = standardLibrary
 		};
 		
 		lock (_lock)

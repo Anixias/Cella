@@ -1,0 +1,126 @@
+# Keywords
+
+Keywords are words with a meaning of their own: reserved keywords can never be names, and contextual keywords are names wherever the grammar doesn't expect them.
+
+## Forms
+
+Reserved keywords:
+
+```text
+alignOf  atomic   break    const    cont     default  defer    do
+drop     dyn      else     false    for      fun      if       imm
+in       is       loop     match    mut      nameOf   new      null
+own      panic    ret      self     sizeOf   true     undef    use
+val      var      when     while
+```
+
+Contextual keywords:
+
+```text
+as       copy     enum     ext      get      impl     mod      op
+prop     pub      pvt      rec      req      set      trait    union
+weak
+```
+
+Memory orderings, after `atomic`:
+
+```text
+relaxed  acquire  release  acquire release
+```
+
+## Rules
+
+- A reserved keyword can't name a variable, parameter, function, type, field or case: "'match' is a keyword".
+- A contextual keyword has its meaning only where the grammar expects it, such as at the start of a declaration or after a declaration's colon. Anywhere else it's an ordinary name.
+- The memory orderings are keywords only right after `atomic`.
+- Keywords are case-sensitive, so `Match` is an ordinary name.
+- The built-in type names and `Self` aren't keywords, but nothing can be declared with them: "Cannot use 'str' as a name".
+
+## Meanings
+
+| Keyword | Meaning |
+| --- | --- |
+| [`acquire`, `relaxed`, `release`](atomic.md) | Choose an atomic operation's memory ordering. |
+| [`alignOf`](sizeof.md) | The alignment of a type or value in bytes, as a `usize`. |
+| [`as`](as.md) | Declares an implicit conversion: `as: op(self) -> T`. |
+| [`atomic`](atomic.md) | Starts an atomic load, store, update or fence; `T: atomic` constrains a type parameter. |
+| [`break`](break.md) | Leaves a loop. |
+| [`const`](const.md) | Declares a compile-time constant; also marks [constant functions](../constant-functions.md), accessors and implementations, value parameters and constant bounds. |
+| [`cont`](break.md) | Starts a loop's next pass. |
+| [`copy`](constraints.md) | `T: copy` constrains a type parameter to types that can be copied. |
+| [`default`](new.md) | Restores zeroed construction, `new: op = default`; `T: default` constrains a type parameter. |
+| [`defer`](defer.md) | Puts a statement off until its block ends. |
+| [`do`](while.md) | Runs a loop's body once before its condition is first checked. |
+| [`drop`](drop.md) | Names destructors, `drop: op`, and destroys a value through a pointer, `drop *p`; `T: drop` constrains a type parameter. |
+| [`dyn`](dyn.md) | Names trait object types: `dyn[Shape]`. |
+| [`else`](if.md) | Runs a statement when an `if` condition is false; also a `match` arm for every other value. |
+| [`enum`](enum.md) | Declares an enum; `T: enum` and `T: enum(Tag)` constrain a type parameter. |
+| [`ext`](ext.md) | Declares C functions and globals, C function types, C-compatible enums and C names; `T: ext` constrains a type parameter. |
+| [`false`](bool.md) | One of the two `bool` values. |
+| [`for`](for.md) | Runs a statement for each element; `for: op` declares a loop operator. |
+| [`fun`](fun.md) | Declares functions, starts lambdas and names function types. |
+| [`get`](prop.md) | Declares a property's reader. |
+| [`if`](if.md) | Runs a statement when a condition is true. |
+| [`imm`](ptr.md) | Names read-only pointer types: `imm[T]`, and plain `imm`. |
+| [`impl`](impl.md) | Implements traits for a type, `Circle: impl Shape`, and adds members in `impl` blocks. |
+| [`in`](for.md) | Separates a `for` loop's variable from what it walks; `in: op` declares a loop operator. |
+| [`is`](is.md) | Tests a value against a pattern: `shape is circle(_)`. |
+| [`loop`](loop.md) | Repeats a statement until a jump leaves it. |
+| [`match`](match.md) | Picks an arm by matching a value against patterns. |
+| [`mod`](mod.md) | Starts a file's `mod` line, keeps a declaration within its module, and starts a path at the root module. |
+| [`mut`](../methods.md#receivers) | Marks a receiver that can be changed, and the left side of a compound assignment operator. |
+| [`nameOf`](sizeof.md) | The name of a declaration as a string: `nameOf(Point)`. |
+| [`new`](new.md) | Names constructors and explicit [conversions](conversions.md); `T: new(...)` constrains a type parameter. |
+| [`null`](ptr.md) | The null pointer; `T: null` constrains a type parameter. |
+| [`op`](op.md) | Declares operators, constructors, destructors and conversions. |
+| [`own`](own.md) | Declares types whose values only move, marks a receiver that [takes the value](../methods.md#consuming-the-value), and moves a value out of a place. |
+| [`panic`](panic.md) | Stops the program with a message; `panic: op` declares a module's panic operator. |
+| [`prop`](prop.md) | Declares a property. |
+| [`pub`](visibility.md) | Exports a declaration from its project. |
+| [`pvt`](visibility.md) | Keeps a declaration within its file, or a member within its type. |
+| [`rec`](rec.md) | Declares a record. |
+| [`req`](rec.md) | Marks fields that every construction must set, and lists what a [trait](trait.md) requires. |
+| [`ret`](ret.md) | Returns from a function, with or without a value. |
+| [`self`](../methods.md) | The value a method was called on. |
+| [`set`](prop.md) | Declares a property's writer; `pvt set` and `mod set` limit who can write a field. |
+| [`sizeOf`](sizeof.md) | The size of a type or value in bytes, as a `usize`. |
+| [`trait`](trait.md) | Declares a trait; `K: trait` makes a parameter that takes a trait. |
+| [`true`](bool.md) | One of the two `bool` values. |
+| [`undef`](undef.md) | A value left uninitialized on purpose. |
+| [`union`](union.md) | Declares a union. |
+| [`use`](use.md) | Imports names from other modules; `use when` keeps a file only in some builds; `@use` shares a [documentation comment](documentation-comments.md). |
+| [`val`](val.md) | Declares a binding that can't be reassigned. |
+| [`var`](val.md) | Declares a binding that can be reassigned. |
+| [`weak`](ext.md) | Marks an `ext` function as a fallback that a definition elsewhere in the program replaces. |
+| [`when`](when.md) | Keeps code only when a flag condition holds. |
+| [`while`](while.md) | Repeats a statement while a condition is true. |
+
+## Example
+
+```celvi
+~ mod example
+~
+~ ext
+~ {
+~ 	printf: fun(format: cstr, ...) -> i32
+~ }
+~
+main: fun
+{
+	val set = 3
+	val copy = set * 2
+	var counter = 0
+	atomic relaxed *@counter += copy
+	val release = atomic acquire *@counter
+	printf("%d %d\n", set, release)
+}
+```
+
+```output
+3 6
+```
+
+## See also
+
+- [Keywords](../lexical-structure.md#keywords) in the guide
+- [Names](names.md)

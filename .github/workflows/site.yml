@@ -1,0 +1,128 @@
+name: Site
+
+on:
+  workflow_dispatch:
+    inputs:
+      newest:
+        description: Newest version's documentation
+        type: choice
+        options: [as it is, from main, from its release]
+        default: as it is
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      newest: ${{ steps.plan.outputs.newest }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Find documentation changed since its release
+        id: plan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ inputs.newest }}
+        run: |
+          $newest = @{ 'from main' = 'main'; 'from its release' = 'release' }[$env:NEWEST]
+          ./tools/site.ps1 plan -Newest ($newest ?? '')
+
+  docs:
+    needs: plan
+    if: needs.plan.outputs.builds != '[]'
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJSON(needs.plan.outputs.builds) }}
+    runs-on: windows-latest
+    env:
+      CELVI_HOME: ${{ github.workspace }}/toolchain
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.build.ref }}
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: ./.github/actions/components
+
+      - name: Build the documentation
+        shell: pwsh
+        env:
+          LABEL: ${{ matrix.build.name }}
+        run: |
+          dotnet build src/csharp/Celvi.sln -c Debug
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python site/tools/docs.py --celvi . --output site-out --label $env:LABEL
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-${{ matrix.build.name }}
+          path: site-out/docs
+
+  build:
+    needs: [plan, docs]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: docs-*
+          path: built
+
+      - name: Put the website together
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ needs.plan.outputs.newest }}
+        run: |
+          Get-ChildItem built -Directory -Filter 'docs-*' -ErrorAction SilentlyContinue |
+            Rename-Item -NewName { $_.Name.Substring(5) }
+          ./tools/site.ps1 assemble -Site site-out -Built built -Newest $env:NEWEST
+          $tags = gh release list --limit 1000 --json tagName,isDraft --jq '.[] | select(.isDraft | not) | .tagName'
+          foreach ($tag in $tags | Where-Object { $_ -match '^(launcher/|bind/)?v' }) {
+            gh release download $tag --pattern manifest.json --dir "manifests/$($tag.Replace('/', '-'))"
+          }
+
+          ./tools/write-index.ps1 -Manifests manifests -Site site-out
+          ./tools/check-launchers.ps1 -Site site-out -Tags @($tags | Where-Object { $_ -like 'launcher/v*' })
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site-out
+
+  deploy:
+    needs: build
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -101,13 +101,13 @@ The language also has methods, operators and properties on records, generic cons
 Celvi installs a small launcher named `celvi`, which manages compiler versions and runs the right one for each project. On Windows, run this in PowerShell:
 
 ```
-irm https://get.celvi-lang.org/install.ps1 | iex
+irm https://celvi-lang.org/install.ps1 | iex
 ```
 
 On Linux:
 
 ```
-curl -fsSL https://get.celvi-lang.org/install.sh | sh
+curl -fsSL https://celvi-lang.org/install.sh | sh
 ```
 
 The installer puts everything in `C:\celvi` or `~/.celvi`, or in `CELVI_HOME` if it's set. It adds the folder to your PATH on Windows and links `~/.local/bin/celvi` on Linux, then installs the latest version.
@@ -131,7 +131,7 @@ The target defaults to the system you're on. Other options: `--verbose`, `--hint
 
 `celvi docs` writes a Markdown page for every module, type and trait, made from the `///` comments, to `bin/docs` or the `--output` folder. With several `--target` options, anything that exists only on some systems is marked with their names. Links to the standard library are written as `celvi-std:` followed by the page, and `docs.toml` records the Celvi version they belong to. `--rebuild` clears the folder first, if it holds nothing but documentation. It exits with 1 when a comment has a problem.
 
-`celvi bind` generates bindings from a C library's headers. It needs LLVM installed, with `clang` and `libclang`:
+`celvi bind` generates bindings from a C library's headers. Install it with `celvi install bind`. It needs LLVM installed, with `clang` and `libclang`:
 
 ```
 celvi bind <library.toml> --include <folder>
@@ -143,7 +143,9 @@ The launcher's own commands:
 
 ```
 celvi install [version]     Install a version, the latest when none is given
+celvi install bind          Install or update celvi bind
 celvi uninstall <version>   Remove a version
+celvi uninstall bind        Remove celvi bind
 celvi list                  List installed and available versions
 celvi list --installed      List installed versions, newest first
 celvi self update           Update the launcher
@@ -163,7 +165,7 @@ Path = 'geometry/geometry.celp'
 BoundsChecks = false
 ```
 
-`CelviVersion` pins the version that builds the project. Without a pin, the newest installed version builds it. `celvi +0.1.0 build` uses another installed version for one command.
+`CelviVersion` pins the version that builds the project. Without a pin, the newest installed version builds it. Editors use the newest installed version that still reads the project's code. `celvi +0.1.0 build` uses another installed version for one command.
 
 `OutputType` is `Executable`, `WindowedExecutable`, `SharedLibrary` or `StaticLibrary`. Other settings are `AssemblyName`, `SystemLinkPreference`, `BoundsChecks`, `OverflowChecks`, `DebugInfo`, `Referenceable`, `Flags`, `Lints`, `Naming`, `Imports`, `Prelude` and `StandardLibrary`. Output goes to the project's `bin` folder.
 

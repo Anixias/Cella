@@ -1,7 +1,7 @@
 <idea-plugin>
-	<id>com.anixias.celvi</id>
+	<id>org.celvi-lang.celvi</id>
 	<name>Celvi</name>
-	<vendor>Anixias</vendor>
+	<vendor url="https://celvi-lang.org">Celvi</vendor>
 	<description><![CDATA[Language support for Celvi source (.ce), project (.celp) and solution (.cels) files.]]></description>
 	
 	<depends>com.intellij.modules.platform</depends>
@@ -45,7 +45,7 @@
 		<spellchecker.bundledDictionaryProvider implementation="com.anixias.celvi.editor.CelviDictionaryProvider"/>
 		
 		<applicationConfigurable parentId="language" instance="com.anixias.celvi.server.CelviConfigurable"
-		                         id="com.anixias.celvi" displayName="Celvi"/>
+		                         id="org.celvi-lang.celvi" displayName="Celvi"/>
 		<notificationGroup id="Celvi" displayType="BALLOON"/>
 		<editorFactoryListener implementation="com.anixias.celvi.server.CelviEditorListener"/>
 		<platform.backend.documentation.targetProvider

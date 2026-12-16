@@ -25,13 +25,17 @@ class ProjectModel {
 		this.changed = new vscode.EventEmitter();
 	}
 
-	supportsProjects() {
+	supports(method) {
 		const client = this.getClient();
-		return client?.isRunning() && client.initializeResult?.capabilities?.experimental?.projects === true;
+		return client?.isRunning() === true && supportsRequest(client, method);
+	}
+
+	supportsProjects() {
+		return this.supports("celvi/projects");
 	}
 
 	async request(method, parameters) {
-		if (!this.supportsProjects())
+		if (!this.supports(method))
 			throw new Error("Celvi's language server isn't available.");
 
 		return this.getClient().sendRequest(method, parameters);
@@ -595,4 +599,8 @@ async function moduleOf(folder, project) {
 	return path.basename(project, ".celp");
 }
 
-module.exports = { register };
+function supportsRequest(client, method) {
+	return client?.initializeResult?.capabilities?.experimental?.requests?.includes(method) === true;
+}
+
+module.exports = { register, supportsRequest };

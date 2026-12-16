@@ -104,7 +104,7 @@ class CelviServer(private val project: Project) : Disposable {
 		val process: Process,
 		val server: CelviLanguageServer,
 		val legend: SemanticTokensLegend?,
-		val supportsProjects: Boolean,
+		val requests: Set<String>,
 		val libraryRoots: List<String>)
 	
 	private val sender = AppExecutorUtil.createBoundedApplicationPoolExecutor("Celvi language server", 1)
@@ -173,14 +173,14 @@ class CelviServer(private val project: Project) : Disposable {
 	val legend: SemanticTokensLegend?
 		get() = connection?.legend
 	
-	fun <T> request(call: (CelviLanguageServer) -> CompletableFuture<T>): CompletableFuture<T?> {
+	fun <T> request(method: String? = null, call: (CelviLanguageServer) -> CompletableFuture<T>): CompletableFuture<T?> {
 		val result = CompletableFuture<T?>()
 		sender.execute {
 			if (result.isDone)
 				return@execute
 			
 			val server = connect()?.server
-			if (server == null) {
+			if (server == null || method != null && connection?.requests?.contains(method) != true) {
 				result.complete(null)
 				return@execute
 			}
@@ -207,15 +207,13 @@ class CelviServer(private val project: Project) : Disposable {
 		return result
 	}
 
-	fun <T> requestProject(call: (CelviLanguageServer) -> CompletableFuture<T>): CompletableFuture<Pair<T?, String?>?> =
-		request<Pair<T?, String?>?> { server ->
-			if (connection?.supportsProjects != true)
-				CompletableFuture.completedFuture(null)
-			else
-				call(server).handle<Pair<T?, String?>?> { value, error ->
-					val cause = (error as? CompletionException)?.cause ?: error
-					value to (cause as? ResponseErrorException)?.responseError?.message
-				}
+	fun <T> requestProject(method: String, call: (CelviLanguageServer) -> CompletableFuture<T>):
+		CompletableFuture<Pair<T?, String?>?> =
+		request<Pair<T?, String?>?>(method) { server ->
+			call(server).handle<Pair<T?, String?>?> { value, error ->
+				val cause = (error as? CompletionException)?.cause ?: error
+				value to (cause as? ResponseErrorException)?.responseError?.message
+			}
 		}
 
 	fun <T> await(future: CompletableFuture<T?>, milliseconds: Long = 3000): T? {
@@ -408,10 +406,11 @@ class CelviServer(private val project: Project) : Disposable {
 			server.initialized(InitializedParams())
 			hasReportedProblem = false
 			val experimental = result.capabilities.experimental as? JsonObject
-			val supportsProjects = experimental?.get("projects")?.takeIf { it.isJsonPrimitive }?.asBoolean == true
+			val requests = experimental?.get("requests")?.takeIf { it.isJsonArray }?.asJsonArray
+				?.mapNotNull { request -> request.takeIf { it.isJsonPrimitive }?.asString }.orEmpty().toSet()
 			val libraryRoots = experimental?.get("libraryRoots")?.takeIf { it.isJsonArray }?.asJsonArray
 				?.mapNotNull { root -> root.takeIf { it.isJsonPrimitive }?.asString }.orEmpty()
-			Connection(process, server, result.capabilities.semanticTokensProvider?.legend, supportsProjects, libraryRoots)
+			Connection(process, server, result.capabilities.semanticTokensProvider?.legend, requests, libraryRoots)
 				.also {
 					connection = it
 					if (isReconnecting)
@@ -495,6 +494,9 @@ class CelviServer(private val project: Project) : Disposable {
 			
 			return CompletableFuture.completedFuture(null)
 		}
+		
+		@JsonNotification("celvi/pinChanged")
+		fun pinChanged() = restart()
 	}
 	
 	override fun dispose() {

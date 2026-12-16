@@ -1,4 +1,0 @@
-OutputType = "Executable"
-StandardLibrary = "None"
-SystemLinkPreference = "Dynamic"
-CelviVersion = "0.0.1"

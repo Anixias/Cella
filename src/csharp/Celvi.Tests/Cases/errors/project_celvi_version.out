@@ -1,4 +1,3 @@
-<case>\test.celp: Pinned to Celvi 0.0.1, older than this compiler
 <case>\newer\newer.celp: Pinned to Celvi 99.0.0, newer than this compiler
 <case>\bad\bad.celp: '1.2' is not a valid 'CelviVersion'
 <case>\number\number.celp: 'CelviVersion' must be a string

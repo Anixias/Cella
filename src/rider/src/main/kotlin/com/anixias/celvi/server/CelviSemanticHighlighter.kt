@@ -128,7 +128,7 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 	}
 	
 	private fun requestRunnables(document: Document, uri: String, version: Int) {
-		server.request { it.runnables(DocumentSymbolParams(TextDocumentIdentifier(uri))) }
+		server.request("celvi/runnables") { it.runnables(DocumentSymbolParams(TextDocumentIdentifier(uri))) }
 			.thenAccept { runnables ->
 				ApplicationManager.getApplication().invokeLater({ applyRunnables(document, uri, version, runnables.orEmpty()) },
 					project.disposed)

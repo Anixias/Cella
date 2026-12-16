@@ -1,3 +1,0 @@
-mod test
-
-main: fun -> i32 => 7

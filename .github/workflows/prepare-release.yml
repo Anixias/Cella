@@ -1,0 +1,62 @@
+name: Prepare release
+
+on:
+  workflow_dispatch:
+    inputs:
+      piece:
+        description: What to release
+        type: choice
+        options: [celvi, launcher, bind, rider, vscode]
+        required: true
+      kind:
+        description: Patch for fixes only
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+      version:
+        description: Exact version instead (optional)
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Write the version and changelog
+        id: prepare
+        shell: pwsh
+        env:
+          PIECE: ${{ inputs.piece }}
+          KIND: ${{ inputs.kind }}
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . ./tools/Release.Common.ps1
+          $prefix = Get-TagPrefix $env:PIECE
+          $waiting = gh pr list --state open --json headRefName --jq '.[].headRefName' |
+            Where-Object { $_ -match "^prepare/$([regex]::Escape($prefix))\d" }
+          if ($waiting) { throw "$waiting is still open; merge or close it first" }
+          ./tools/prepare-release.ps1 -Piece $env:PIECE -Kind $env:KIND -Version $env:VERSION -Notes notes.md
+
+      - name: Open the pull request
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          BASE: ${{ github.ref_name }}
+        run: |
+          $branch = "prepare/$env:TAG"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c $branch
+          git add -A -- . ':!notes.md'
+          git commit -m "Release $env:TAG"
+          git push origin $branch
+          gh pr create --base $env:BASE --head $branch --title "Release $env:TAG" --body-file notes.md

@@ -1,0 +1,46 @@
+{
+  "name": "Celvi",
+  "path": "",
+  "releaseBranch": "",
+  "commitMessage": "Release {tag}",
+  "changelogHeading": "## {version} - {date}",
+  "tracks": [
+    {
+      "name": "",
+      "changelog": "CHANGELOG.md",
+      "targets": [
+        { "file": "version.txt", "pattern": "" }
+      ]
+    },
+    {
+      "name": "launcher",
+      "changelog": "src/csharp/Celvi.Launcher/CHANGELOG.md",
+      "targets": [
+        { "file": "src/csharp/Celvi.Launcher/version.txt", "pattern": "" }
+      ]
+    },
+    {
+      "name": "bind",
+      "changelog": "src/csharp/Celvi.Bindings/CHANGELOG.md",
+      "targets": [
+        { "file": "src/csharp/Celvi.Bindings/version.txt", "pattern": "" }
+      ]
+    },
+    {
+      "name": "rider",
+      "changelog": "src/rider/CHANGELOG.md",
+      "targets": [
+        { "file": "src/rider/version.txt", "pattern": "" }
+      ]
+    },
+    {
+      "name": "vscode",
+      "changelog": "src/textmate/CHANGELOG.md",
+      "targets": [
+        { "file": "src/textmate/package.json", "pattern": "\"version\"\\s*:\\s*\"([^\"]*)\"" },
+        { "file": "src/textmate/package-lock.json", "pattern": "\\A\\{\\s*\"name\"\\s*:\\s*\"celvi\",\\s*\"version\"\\s*:\\s*\"([^\"]*)\"" },
+        { "file": "src/textmate/package-lock.json", "pattern": "\"\"\\s*:\\s*\\{\\s*\"name\"\\s*:\\s*\"celvi\",\\s*\"version\"\\s*:\\s*\"([^\"]*)\"" }
+      ]
+    }
+  ]
+}

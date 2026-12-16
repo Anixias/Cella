@@ -3,8 +3,9 @@ plugins {
 	id("org.jetbrains.intellij.platform") version "2.19.0"
 }
 
-group = "com.anixias.celvi"
-version = rootDir.resolve("../../version.txt").readText().trim()
+group = "org.celvi-lang"
+version = rootDir.resolve("version.txt").readText().trim() +
+	if (providers.gradleProperty("celviRelease").isPresent) "" else "+dev"
 
 val riderPath = providers.gradleProperty("riderPath")
 

@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using Celvi.Compiler.Projects;
 
 namespace Celvi.Compiler;
 
@@ -8,6 +9,8 @@ public static class Installation
 		new(static () => ComponentVersions.Load(AppContext.BaseDirectory));
 	
 	public static bool IsInstalled => _components.Value is not null;
+	
+	public static SemanticVersion OldestRead => _components.Value?.OldestRead ?? SemanticVersion.Current;
 	
 	private static string? Home => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
 	

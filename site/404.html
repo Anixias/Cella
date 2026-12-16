@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Celvi</title>
+<script>
+var place = location.pathname.match(/^\/docs\/(\d+\.\d+\/)?/);
+var target = place ? place[0] + "index.html" : "/";
+if (target === location.pathname)
+	target = place && place[1] ? "/docs/index.html" : "/";
+location.replace(target);
+</script>
+</head>
+<body></body>
+</html>

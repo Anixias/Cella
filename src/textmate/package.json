@@ -2,8 +2,8 @@
 	"name": "celvi",
 	"displayName": "Celvi",
 	"description": "Celvi language support",
-	"version": "0.1.0-dev",
-	"publisher": "anixias",
+	"version": "0.0.0",
+	"publisher": "celvi-lang",
 	"icon": "icons/celvi.png",
 	"license": "Apache-2.0 WITH LLVM-exception",
 	"repository": {

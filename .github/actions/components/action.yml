@@ -1,0 +1,33 @@
+name: Components
+description: Puts the LLVM and toolchain parts in the toolchain folder
+inputs:
+  built:
+    description: Use the parts this run built
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install archive tools
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+
+    - name: Download built components
+      if: inputs.built == 'true'
+      uses: actions/download-artifact@v5
+      with:
+        pattern: component-*
+        merge-multiple: true
+        path: built-components
+
+    - name: Restore components
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: toolchain
+        key: toolchain-${{ runner.os }}-${{ hashFiles('components.json', 'tools/components/**', 'tools/fetch-components.ps1') }}
+
+    - name: Fetch components
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      run: ./tools/fetch-components.ps1 -Output toolchain -Built built-components

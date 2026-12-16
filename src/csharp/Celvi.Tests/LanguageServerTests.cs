@@ -412,6 +412,50 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	}
 	
 	[Fact]
+	public async Task AnswersEveryRequestItLists()
+	{
+		var capabilities = await InitializeAsync();
+		var requests = ((JsonArray)capabilities["experimental"]!["requests"]!)
+			.Select(static request => (string)request!)
+			.ToList();
+		
+		Assert.Contains("celvi/describe", requests);
+		foreach (var request in requests)
+		{
+			var response = await ReadResponseAsync(await RequestAsync(request, new JsonObject()));
+			Assert.NotEqual(-32601, (int?)response["error"]?["code"]);
+		}
+		
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Theory]
+	[InlineData("0.2.0", true)]
+	[InlineData("0.1.0", false)]
+	public async Task SignalsWhenTheHighestPinChanges(string pin, bool signals)
+	{
+		await File.WriteAllTextAsync(ProjectPath, "OutputType = \"Executable\"\nCelviVersion = \"0.1.0\"\n", Token);
+		await InitializeAsync();
+		await File.WriteAllTextAsync(ProjectPath, $"OutputType = \"Executable\"\nCelviVersion = \"{pin}\"\n", Token);
+		await NotifyAsync("workspace/didChangeWatchedFiles", new JsonObject
+		{
+			["changes"] = new JsonArray(new JsonObject { ["uri"] = UriOf(ProjectPath), ["type"] = 2 })
+		});
+		
+		var shutdown = await RequestAsync("shutdown", new JsonObject());
+		var signaled = false;
+		await ReadUntilAsync(message =>
+		{
+			signaled |= (string?)message["method"] == "celvi/pinChanged";
+			return message["id"] is { } received && (int)received == shutdown;
+		});
+		
+		Assert.Equal(signals, signaled);
+		await NotifyAsync("exit", new JsonObject());
+		Assert.Equal(0, await _server.WaitAsync(TimeSpan.FromSeconds(30), Token));
+	}
+	
+	[Fact]
 	public async Task DescribesAndEditsProjects()
 	{
 		var library = Path.Combine(_directory, "geometry", "geometry.celp");
@@ -421,7 +465,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 			"OutputType = \"Executable\"\nStandardLibrary = \"None\"\n\n[When.release]\nBoundsChecks = false\n", Token);
 		
 		var capabilities = await InitializeAsync();
-		Assert.True((bool)capabilities["experimental"]!["projects"]!);
+		var requests = (JsonArray)capabilities["experimental"]!["requests"]!;
+		Assert.Contains("celvi/projects", requests.Select(static request => (string?)request));
 		
 		var listed = await ReadResponseAsync(await RequestAsync("celvi/projects", new JsonObject()));
 		var projects = (JsonArray)listed["result"]!;

@@ -290,7 +290,7 @@ class CelviEvaluator(frame: CidrStackFrame) : CidrEvaluator(frame) {
 		}
 		
 		val promise = AsyncPromise<ExpressionInfo?>()
-		server.request { it.valueAt(parameters) }.whenComplete { value, _ ->
+		server.request("celvi/valueAt") { it.valueAt(parameters) }.whenComplete { value, _ ->
 			val range = value?.range
 			promise.setResult(if (range == null) null else runReadActionBlocking { describe(document, range, value.global) })
 		}
@@ -373,7 +373,7 @@ class CelviDebuggerTypesHelper(process: CidrDebugProcess) : CidrDebuggerTypesHel
 		val parameters = TextDocumentPositionParams(TextDocumentIdentifier(CelviServer.uriOf(position.file)),
 			Position(position.line, 0))
 		
-		return server.await(server.request { it.visibleGlobals(parameters) }).orEmpty()
+		return server.await(server.request("celvi/visibleGlobals") { it.visibleGlobals(parameters) }).orEmpty()
 			.associate { it.debugName to it.name }
 	}
 	

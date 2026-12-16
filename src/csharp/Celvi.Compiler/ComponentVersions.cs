@@ -1,8 +1,14 @@
 ﻿using System.Text.Json;
+using Celvi.Compiler.Projects;
 
 namespace Celvi.Compiler;
 
-public sealed record ComponentVersions(string Llvm, IReadOnlyDictionary<string, string> Toolchains)
+public sealed record ComponentVersions
+(
+	string Llvm,
+	IReadOnlyDictionary<string, string> Toolchains,
+	SemanticVersion? OldestRead = null
+)
 {
 	public const string FileName = "components.json";
 	
@@ -14,9 +20,14 @@ public sealed record ComponentVersions(string Llvm, IReadOnlyDictionary<string, 
 		
 		using var document = JsonDocument.Parse(File.ReadAllText(path));
 		var root = document.RootElement;
+		var oldestRead = root.TryGetProperty("reads", out var reads) && reads.ValueKind == JsonValueKind.String
+			? SemanticVersion.Parse(reads.GetString()!)
+			: null;
+		
 		return new ComponentVersions(root.GetProperty("llvm").GetString()!, root.GetProperty("toolchains")
-			.EnumerateObject()
-			.ToDictionary(static toolchain => toolchain.Name, static toolchain => toolchain.Value.GetString()!));
+				.EnumerateObject()
+				.ToDictionary(static toolchain => toolchain.Name, static toolchain => toolchain.Value.GetString()!),
+			oldestRead);
 	}
 	
 	public static string GetLlvmDirectory(string home, string version) => Path.Combine(home, "llvm", version);

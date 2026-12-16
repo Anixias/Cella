@@ -42,4 +42,16 @@ internal static class Home
 	public static ComponentVersions ReadComponents(SemanticVersion version) =>
 		ComponentVersions.Load(GetVersionDirectory(version)) ??
 		throw new LauncherException($"Celvi {version} is missing its {ComponentVersions.FileName}");
+	
+	public static string BindDirectory => Path.Combine(Directory, "bind");
+	
+	public static string GetBindDirectory(SemanticVersion version) => Path.Combine(BindDirectory, version.ToString());
+	
+	public static SemanticVersion? FindInstalledBind() => System.IO.Directory.Exists(BindDirectory)
+		? System.IO.Directory.EnumerateDirectories(BindDirectory)
+			.Select(static directory => SemanticVersion.Parse(Path.GetFileName(directory)))
+			.Where(static version => version is { } found &&
+			                         File.Exists(Path.Combine(GetBindDirectory(found), Executable("celvi-bind"))))
+			.Max()
+		: null;
 }

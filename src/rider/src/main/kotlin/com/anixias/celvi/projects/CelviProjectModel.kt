@@ -131,7 +131,8 @@ class CelviProjectModel(private val project: Project) : Disposable {
 		alarm.cancelAllRequests()
 		alarm.addRequest({
 			val server = CelviServer.get(project)
-			val (result, _) = server.await(server.requestProject { it.projects(JsonObject()) }, 30000) ?: return@addRequest
+			val pending = server.requestProject("celvi/projects") { it.projects(JsonObject()) }
+			val (result, _) = server.await(pending, 30000) ?: return@addRequest
 			val hadSolution = solutionProjects.isNotEmpty()
 			projects = parse(result ?: return@addRequest)
 			ApplicationManager.getApplication().invokeLater({

@@ -5,10 +5,7 @@ param(
 
 . "$PSScriptRoot/Release.Common.ps1"
 
-$version = Get-CelviVersion
-if (-not $version.EndsWith('-dev')) {
-	throw "version.txt says $version; only -dev versions are installed from source"
-}
+$version = "$(Get-CelviVersion)+dev"
 
 $hostName = Get-HostName
 $celviHome = Get-CelviHome
@@ -33,6 +30,16 @@ foreach ($process in $running) {
 Expand-Asset -Path (Join-Path $output (Get-VersionAsset -Version $version -HostName $hostName)) `
 	-Destination $versionDirectory
 Write-Host "Installed Celvi $version into $versionDirectory"
+
+$bindVersion = "$(Get-PieceVersion -Piece bind)+dev"
+$bindHome = Join-Path $celviHome 'bind'
+if (Test-Path $bindHome) {
+	Remove-Item -Recurse -Force $bindHome
+}
+
+Expand-Asset -Path (Join-Path $output (Get-BindAsset -Version $bindVersion -HostName $hostName)) `
+	-Destination (Join-Path $bindHome $bindVersion)
+Write-Host "Installed celvi bind $bindVersion"
 
 if (Test-Path $launcherPath) {
 	Move-Item -Force $launcherPath "$launcherPath.old"

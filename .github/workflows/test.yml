@@ -17,6 +17,8 @@ jobs:
         os: [windows-latest, ubuntu-latest]
         configuration: [Debug, Release]
     runs-on: ${{ matrix.os }}
+    env:
+      CELVI_HOME: ${{ github.workspace }}/toolchain
     steps:
       - uses: actions/checkout@v5
 
@@ -24,32 +26,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Install archive tools
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libarchive-tools
-
-      - name: Download built components
-        if: inputs.built-components
-        uses: actions/download-artifact@v5
+      - uses: ./.github/actions/components
         with:
-          pattern: component-*
-          merge-multiple: true
-          path: built-components
-
-      - name: Restore components
-        id: components
-        uses: actions/cache@v4
-        with:
-          path: toolchain
-          key: toolchain-${{ runner.os }}-${{ hashFiles('components.json', 'tools/components/**', 'tools/fetch-components.ps1') }}
-
-      - name: Fetch components
-        if: steps.components.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: ./tools/fetch-components.ps1 -Output toolchain -Built built-components
+          built: ${{ inputs.built-components }}
 
       - name: Run the suites
         shell: pwsh
-        env:
-          CELVI_HOME: ${{ github.workspace }}/toolchain
         run: dotnet test --project src/csharp/Celvi.Tests -c ${{ matrix.configuration }}

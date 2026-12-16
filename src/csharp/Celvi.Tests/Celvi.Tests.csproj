@@ -24,6 +24,7 @@
     <ProjectReference Include="..\Celvi.Core\Celvi.Core.csproj"/>
     <ProjectReference Include="..\Celvi.LanguageServer\Celvi.LanguageServer.csproj"/>
     <Compile Include="..\Celvi.Launcher\Pins.cs" Link="Launcher\Pins.cs"/>
+    <Compile Include="..\Celvi.Launcher\ReleaseIndex.cs" Link="Launcher\ReleaseIndex.cs"/>
   </ItemGroup>
   
   <ItemGroup>
