@@ -1,0 +1,19 @@
+﻿mod test
+
+use std.io.printLine
+use std.random.[SysRng, Xoshiro256]
+
+main: fun
+{
+	var system = SysRng()
+	val first = system.nextU64()
+	val second = system.nextU64()
+	printLine("differ {first != second}")
+	
+	var random = Xoshiro256(system.nextU64())
+	val roll = random.between(1, 6)
+	printLine("seeded roll in range {roll >= 1 && roll <= 6}")
+	
+	val direct = system.between(10, 20)
+	printLine("direct in range {direct >= 10 && direct <= 20}")
+}

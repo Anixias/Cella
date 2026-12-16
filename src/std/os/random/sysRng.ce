@@ -1,0 +1,46 @@
+﻿mod std.random
+
+SysRng: pub rec impl Random
+{
+	nextU64: fun(mut self) -> u64
+	{
+		var value: u64 = 0
+		readSystemRandom(@value)
+		ret value
+	}
+}
+
+when windows
+{
+	pvt ext("bcrypt")
+	{
+		BCryptGenRandom: fun(algorithm: ptr, buffer: ptr[u8], length: u32, flags: u32) -> i32
+	}
+	
+	systemPreferred: pvt const u32 = 2
+	
+	readSystemRandom: pvt fun(value: ptr[u64])
+	{
+		if BCryptGenRandom(null, ptr[u8](value), 8, systemPreferred) != 0
+			panic "the system has no random numbers"
+	}
+}
+else
+{
+	pvt ext
+	{
+		getrandom: fun(buffer: ptr[u8], length: usize, flags: u32) -> isize
+		errorLocation: ext("__errno_location") fun -> ptr[i32]
+	}
+	
+	interrupted: pvt const i32 = 4
+	
+	readSystemRandom: pvt fun(value: ptr[u64])
+	{
+		while getrandom(ptr[u8](value), 8, 0) != 8
+		{
+			if *errorLocation() != interrupted
+				panic "the system has no random numbers"
+		}
+	}
+}
