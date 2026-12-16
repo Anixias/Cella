@@ -59,7 +59,7 @@ function Set-StepOutput {
 
 function Invoke-Plan {
 	$tags = @(Invoke-Git tag --list)
-	$planned = @(foreach ($piece in $Pieces.Keys) {
+	$planned = @(foreach ($piece in $PieceTracks.Keys) {
 		$version = Get-PieceVersion $piece
 		$tag = "$(Get-TagPrefix $piece)$version"
 		if ($version -eq '0.0.0' -or $tags -contains $tag) {
@@ -86,7 +86,7 @@ function Invoke-Plan {
 
 	Set-StepOutput pieces (ConvertTo-Json -InputObject $planned -Compress -Depth 3)
 	Set-StepOutput components (ConvertTo-Json -InputObject $components -Compress -Depth 3)
-	foreach ($piece in $Pieces.Keys) {
+	foreach ($piece in $PieceTracks.Keys) {
 		Set-StepOutput $piece (@($planned | Where-Object { $_.piece -eq $piece } | ForEach-Object { $_.version }) -join '')
 	}
 
@@ -114,8 +114,8 @@ function Invoke-Check {
 	$log = (Invoke-Git log '--format=%B%x00' $Range) -join "`n"
 	$markers = @([regex]::Matches($log, '\[~([^\]\s]*)\]') | ForEach-Object { $_.Groups[1].Value } |
 		Sort-Object -Unique)
-	foreach ($marker in $markers | Where-Object { $_ -notin $Pieces.Values }) {
-		$names = ($Pieces.Values | ForEach-Object { "[~$_]" }) -join ', '
+	foreach ($marker in $markers | Where-Object { $_ -notin $PieceTracks.Values }) {
+		$names = ($PieceTracks.Values | ForEach-Object { "[~$_]" }) -join ', '
 		$problems.Add("[~$marker] names no piece; use one of: $names")
 	}
 

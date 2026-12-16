@@ -1,27 +1,29 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$Repository = Split-Path -Parent $PSScriptRoot
-$SiteUrl = 'https://celvi-lang.org'
-$IndexUrl = "$SiteUrl/index.json"
-$ReleaseUrl = 'https://github.com/celvi-lang/celvi/releases/download'
-$OldestLauncher = ''
-$Hosts = [ordered]@{
+New-Variable -Option Constant -Name Repository -Value (Split-Path -Parent $PSScriptRoot)
+New-Variable -Option Constant -Name SiteUrl -Value 'https://celvi-lang.org'
+New-Variable -Option Constant -Name IndexUrl -Value "$SiteUrl/index.json"
+New-Variable -Option Constant -Name ReleaseUrl -Value 'https://github.com/celvi-lang/celvi/releases/download'
+New-Variable -Option Constant -Name OldestLauncher -Value ''
+New-Variable -Option Constant -Name Hosts -Value ([ordered]@{
 	'win-x64' = @{ Archive = '.zip'; Executable = '.exe' }
 	'linux-x64' = @{ Archive = '.tar.gz'; Executable = '' }
-}
+})
 
-$Pieces = [ordered]@{ celvi = ''; launcher = 'launcher'; bind = 'bind'; rider = 'rider'; vscode = 'vscode' }
+New-Variable -Option Constant -Name PieceTracks -Value ([ordered]@{
+	celvi = ''; launcher = 'launcher'; bind = 'bind'; rider = 'rider'; vscode = 'vscode'
+})
 
 function Get-Track {
 	param([Parameter(Mandatory)] [string] $Piece)
 
-	if (-not $Pieces.Contains($Piece)) {
+	if (-not $PieceTracks.Contains($Piece)) {
 		throw "Unknown piece '$Piece'"
 	}
 
 	$track = (Get-Content -Raw (Join-Path $Repository 'bubbleversion.json') | ConvertFrom-Json).tracks |
-		Where-Object { $_.name -eq $Pieces[$Piece] } | Select-Object -First 1
+		Where-Object { $_.name -eq $PieceTracks[$Piece] } | Select-Object -First 1
 	if (-not $track) {
 		throw "bubbleversion.json has no track for $Piece"
 	}
@@ -32,7 +34,7 @@ function Get-Track {
 function Get-TagPrefix {
 	param([Parameter(Mandatory)] [string] $Piece)
 
-	if ($Pieces[$Piece]) { "$($Pieces[$Piece])/v" } else { 'v' }
+	if ($PieceTracks[$Piece]) { "$($PieceTracks[$Piece])/v" } else { 'v' }
 }
 
 function Read-TargetVersion {
