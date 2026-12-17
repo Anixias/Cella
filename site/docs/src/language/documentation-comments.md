@@ -4,7 +4,7 @@ A `///` comment describes the declaration below it, in Markdown, and editors and
 
 ## Forms
 
-```text
+```forms
 /// Summary.
 ///
 /// More text.
@@ -18,7 +18,7 @@ declaration
 declaration
 ```
 
-```text
+```forms
 @[name]
 @[Type.member]
 @[name(Type, Type)]

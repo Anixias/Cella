@@ -388,9 +388,7 @@ public sealed partial class SignatureCollector
 		if (node.IsBlanket)
 			return ResolveBlanketTarget(impl, node);
 		
-		var symbol = node.Target is IdentifierTypeNode { Token.Type: TokenType.KeywordImm }
-			? NativeSymbols.ReadOnlyVoidPtr
-			: context.ResolveTypeName(node.Target, true);
+		var symbol = context.ResolveTypeName(node.Target, true);
 		
 		if (TypeOverloads.FindFamily(symbol) is { } family)
 		{

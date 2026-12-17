@@ -4,20 +4,20 @@
 
 ## Forms
 
-```text
+```forms
 symbol: op(a: Type, b: Type) -> Type
 symbol: op(self) -> Type
 symbol=: op(mut self, value: Type)
 ```
 
-```text
+```forms
 []: op(self, index: Type) -> imm[Element]
 []: op(mut self, index: Type) -> ptr[Element]
 *: op(self) -> imm[Target]
 *: op(mut self) -> ptr[Target]
 ```
 
-```text
+```forms
 in: op(self) -> Cursor
 for: op(mut self) -> bool
 for: op(mut self, item: ptr[Item]) -> bool

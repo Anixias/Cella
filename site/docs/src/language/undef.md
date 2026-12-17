@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 var name: Type = undef
 var name = undef[Type]
 var name = undef

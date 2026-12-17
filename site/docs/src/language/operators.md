@@ -4,7 +4,7 @@ Operators combine values into expressions; this page lists every operator and sy
 
 ## Forms
 
-```text
+```forms
 left operator right
 operator operand
 operand?

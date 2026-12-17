@@ -4,18 +4,18 @@
 
 ## Forms
 
-```text
+```forms
 name: pub declaration
 name: mod declaration
 name: pvt declaration
 ```
 
-```text
+```forms
 field: pvt set Type
 field: mod set Type
 ```
 
-```text
+```forms
 pvt
 {
 	declarations

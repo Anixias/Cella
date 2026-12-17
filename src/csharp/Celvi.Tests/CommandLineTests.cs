@@ -346,10 +346,10 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             Shapes and their sizes. Start with [`Circle`](Circle.md).
 		             
-		             | Types | |
+		             | Records | |
 		             |---|---|
 		             | [`Circle`](Circle.md) | A circle. Keep several in a [`List`](celvi-std:std/containers/List). |
-		             | [`Pair`](Pair.md) | Two values side by side. |
+		             | [`Pair[T]`](Pair.md) | Two values side by side. |
 		             
 		             | Traits | |
 		             |---|---|
@@ -372,7 +372,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `sides`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:5:variable.declaration.readonly.static,13:3:keyword.defaultLibrary
 		             sides: const i32
 		             ```
 		             
@@ -382,7 +382,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `drive`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:5:function.declaration,16:3:keyword.defaultLibrary
 		             drive: fun() -> str
 		             ```
 		             
@@ -392,7 +392,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `folder`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:6:function.declaration,17:3:keyword.defaultLibrary
 		             folder: fun() -> str
 		             ```
 		             
@@ -403,7 +403,7 @@ public sealed class CommandLineTests : IDisposable
 		Assert.Equal("""
 		             # Circle
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:6:struct.declaration,8:3:keyword,12:4:keyword,17:8:interface
 		             Circle: rec impl Measured
 		             ```
 		             
@@ -433,7 +433,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `new`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=5:2:keyword,8:6:parameter.declaration,16:3:keyword.defaultLibrary
 		             new: op(radius: f32)
 		             ```
 		             
@@ -443,7 +443,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `radius`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:6:property.declaration,8:3:keyword,12:3:keyword,16:3:keyword.defaultLibrary
 		             radius: pvt set f32
 		             ```
 		             
@@ -453,7 +453,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `area`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:4:property.declaration.accessor,6:3:keyword,19:3:keyword.defaultLibrary
 		             area: get(self) -> f32
 		             ```
 		             
@@ -463,7 +463,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             ### `grow`
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:4:method.declaration,20:6:parameter.declaration,28:3:keyword.defaultLibrary
 		             grow: fun(mut self, amount: f32 = 1.0)
 		             ```
 		             
@@ -473,7 +473,7 @@ public sealed class CommandLineTests : IDisposable
 		             
 		             - `amount`: How much to add to [`radius`](#radius).
 		             
-		             ```celvi signature
+		             ```celvi signature tokens=0:4:method.declaration,20:5:parameter.declaration,27:6:struct
 		             grow: fun(mut self, other: Circle)
 		             ```
 		             
@@ -486,17 +486,42 @@ public sealed class CommandLineTests : IDisposable
 	}
 	
 	[Fact]
-	public async Task ListsEachPageWithItsKeyword()
+	public async Task ListsEnumsAndUnions()
 	{
 		await WriteFilesAsync("notes",
 			("notes.celp", "OutputType = \"StaticLibrary\"\n"),
-			("notes.ce", "mod notes\n\nPitch: pub enum\n{\n\tlow\n\thigh\n}\n\n" +
+			("notes.ce", "mod notes\n\nReading[T: copy]: pub enum\n{\n\tnone\n\tsome(value: T)\n}\n\n" +
 			             "Sample: pub union\n{\n\tbits: u32\n\tvalue: f32\n}\n"));
 		
 		Assert.Equal(0, (await CelviAsync(Path.Combine(_directory, "notes"), "docs")).ExitCode);
-		Assert.Equal("# notes\n- [notes](notes/index.md): mod\n- [Pitch](notes/Pitch.md): enum\n" +
+		Assert.Equal("# notes\n- [notes](notes/index.md): mod\n- [Reading](notes/Reading.md): enum\n" +
 		             "- [Sample](notes/Sample.md): union\n",
 			await File.ReadAllTextAsync(Path.Combine(_directory, "notes", "bin", "docs", "index.md"), Token));
+		
+		Assert.Equal("# notes\n\n| Enums | |\n|---|---|\n| [`Reading[T]`](Reading.md) |  |\n\n" +
+		             "| Unions | |\n|---|---|\n| [`Sample`](Sample.md) |  |\n",
+			await File.ReadAllTextAsync(Path.Combine(_directory, "notes", "bin", "docs", "notes", "index.md"), Token));
+	}
+	
+	[Fact]
+	public async Task DescribesASharedModuleOnce()
+	{
+		await WriteFilesAsync(Path.Combine("shared", "core"),
+			("core.celp", "OutputType = \"StaticLibrary\"\n"),
+			("doc.ce", "/// Shared values.\nmod shared\n"),
+			("one.ce", "mod shared\n\n/// One.\none: pub const i32 = 1\n"));
+		
+		await WriteFilesAsync(Path.Combine("shared", "extra"),
+			("extra.celp", "OutputType = \"StaticLibrary\"\n\n[[ProjectReferences]]\nPath = '../core/core.celp'\n"),
+			("two.ce", "mod shared\n\n/// Two.\ntwo: pub const i32 = 2\n"));
+		
+		Assert.Equal(0, (await CelviAsync(Path.Combine(_directory, "shared"), "docs")).ExitCode);
+		var page = await File.ReadAllTextAsync(Path.Combine(_directory, "shared", "bin", "docs", "shared", "index.md"),
+			Token);
+		
+		Assert.StartsWith("# shared\n\nShared values.\n\n|", page);
+		Assert.Equal(page.IndexOf("Shared values.", StringComparison.Ordinal),
+			page.LastIndexOf("Shared values.", StringComparison.Ordinal));
 	}
 	
 	[Fact]

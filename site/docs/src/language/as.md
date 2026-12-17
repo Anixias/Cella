@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 as: op(self) -> Target => value
 as: op(mut self) -> Target => value
 as: op(own self) -> Target => value

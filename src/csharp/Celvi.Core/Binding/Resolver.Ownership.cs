@@ -165,10 +165,10 @@ public sealed partial class Resolver
 	
 	private static string DescribeOrdering(AtomicOrdering ordering) => ordering switch
 	{
-		AtomicOrdering.Relaxed => "relaxed",
-		AtomicOrdering.Acquire => "acquire",
-		AtomicOrdering.Release => "release",
-		_ => "acquire release"
+		AtomicOrdering.Relaxed => TokenType.KeywordRelaxed.Representation,
+		AtomicOrdering.Acquire => TokenType.KeywordAcquire.Representation,
+		AtomicOrdering.Release => TokenType.KeywordRelease.Representation,
+		_ => $"{TokenType.KeywordAcquire.Representation} {TokenType.KeywordRelease.Representation}"
 	};
 	
 	private static BinaryOperation? FindAtomicOperation(TokenType op) => op switch

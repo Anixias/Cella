@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using System.Text.Json;
 using Celvi.Compiler.Building;
 using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
@@ -42,7 +43,13 @@ internal static class DocsCommand
 					Severity: >= DiagnosticSeverity.Warning, Lint: Lints.Documentation or Lints.MissingDocumentation
 				});
 			
-			foreach (var row in documented.SelectMany(project => project.Documentation?.ListReference(RootOf) ?? []))
+			var classes = documented.SelectMany(static project => project.Models)
+				.SelectMany(static model => SemanticClassifier.ClassifyFile(model.Model.References, model.Syntax))
+				.DistinctBy(static token => (token.Location.Source.FilePath, token.Location.Range))
+				.ToDictionary(static token => (token.Location.Source.FilePath, token.Location.Range), ClassOf);
+			
+			foreach (var row in documented.SelectMany(project =>
+				         project.Documentation?.ListReference(RootOf, ClassAt) ?? []))
 			{
 				var found = rows.GetOrAdd(row);
 				if (!found.Contains(target.ToSystem().ToString()))
@@ -50,6 +57,9 @@ internal static class DocsCommand
 			}
 			
 			continue;
+			
+			string? ClassAt(SourceLocation location) =>
+				classes.GetValueOrDefault((location.Source.FilePath, location.Range));
 			
 			string? RootOf(Documentation documentation)
 			{
@@ -103,6 +113,12 @@ internal static class DocsCommand
 			: page.Select(static pair => pair.Key.Keyword).FirstOrDefault(static keyword => keyword is not null) ??
 			  TokenType.KeywordImpl;
 	
+	private static string ClassOf(ClassifiedToken token) => string.Join('.', Enum.GetValues<SemanticModifiers>()
+		.Where(modifier => modifier != SemanticModifiers.None && token.Modifiers.HasFlag(modifier))
+		.Select(static modifier => modifier.ToString())
+		.Prepend(token.Kind.ToString())
+		.Select(JsonNamingPolicy.CamelCase.ConvertName));
+	
 	private static string Mark(List<string> found, int systems) =>
 		found.Count == systems ? "" : string.Join(", ", found);
 	
@@ -148,7 +164,7 @@ internal static class DocsCommand
 	private static string Cell(List<(ReferenceRow Row, string Mark)> entries)
 	{
 		var (row, _) = entries[0];
-		var name = row.Link is { } link ? $"[`{row.Name}`]({link})" : $"`{row.Name}`";
+		var name = row.Link is { } link ? $"[`{row.Name}{row.Parameters}`]({link})" : $"`{row.Name}{row.Parameters}`";
 		if (HasDetails(row.Kind))
 			name = $"[`{row.Name}`](#{row.Name})";
 		
@@ -158,10 +174,11 @@ internal static class DocsCommand
 	
 	private static void Append(StringBuilder text, ReferenceRow row, string mark, string owner)
 	{
+		var tokens = row.SignatureTokens.Length > 0 ? $" tokens={row.SignatureTokens}" : "";
 		string[] blocks =
 		[
 			owner.Length > 0 ? $"`{owner}`" : "",
-			row.Signature.Length > 0 ? $"```celvi signature\n{row.Signature}\n```" : "",
+			row.Signature.Length > 0 ? $"```celvi signature{tokens}\n{row.Signature}\n```" : "",
 			row.Condition.Length > 0 ? $"When `{row.Condition}`" : "",
 			mark.Length > 0 ? $"**{mark}**" : "",
 			row.Text

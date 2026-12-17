@@ -29,6 +29,12 @@ MODIFIERS = ["declaration", "readonly", "static", "own", "defaultLibrary", "acce
 
 KIND_LETTERS = {"rec": "R", "enum": "E", "union": "U", "trait": "T", "impl": "X"}
 
+FORM_NAMES = {}
+
+PROJECT_TOKENS = {}
+
+TOML_TOKEN = re.compile(r"(#.*)|(\"(?:\\.|[^\"\\\n])*\"|'[^'\n]*'|\b(?:true|false|\d[\d_.]*)\b)")
+
 INTEGER_SUFFIX = r"(?:[iu](?:8|16|32|64|128|size)|f32|f64|u)?"
 NUMBER = re.compile(
     r"0[xX][0-9a-fA-F_]+" + INTEGER_SUFFIX + r"|0[bB][01_]+" + INTEGER_SUFFIX + r"|0[oO][0-7_]+" + INTEGER_SUFFIX +
@@ -87,7 +93,7 @@ def strip_hidden(text):
     return "\n".join(compiled), shown
 
 
-def run_examples(examples, runner, work):
+def run_examples(examples, projects, runner, work):
     manifest = []
     for number, example in enumerate(examples):
         directory = work / "examples" / str(number)
@@ -100,12 +106,18 @@ def run_examples(examples, runner, work):
         manifest.append({"directory": str(directory), "options": example.options, "arguments": example.args,
                          "runs": not example.compile_only and not example.expects_error})
     manifest_path, results_path = work / "manifest.json", work / "results.json"
-    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    manifest_path.write_text(json.dumps({"examples": manifest, "projects": [
+        {"text": text, "isSolution": is_solution} for text, is_solution in projects]}), encoding="utf-8")
     run = subprocess.run([str(runner), str(manifest_path), str(results_path)], capture_output=True)
     if run.returncode or not results_path.exists():
         output = (run.stdout + run.stderr).decode("utf-8", "replace").strip()
         raise BuildError(f"The example runner failed:\n{output}")
-    for example, result in zip(examples, json.loads(results_path.read_text(encoding="utf-8"))):
+    results = json.loads(results_path.read_text(encoding="utf-8"))
+    FORM_NAMES.update({name: "keyword" for name in results["keywords"]})
+    FORM_NAMES.update({name: "type" for name in results["builtIns"]})
+    for project, data in zip(projects, results["projects"]):
+        PROJECT_TOKENS[project] = decode_tokens(data)
+    for example, result in zip(examples, results["examples"]):
         result["tokens"] = {name: decode_tokens(data or []) for name, data in result["tokens"].items()}
         example.result = result
 
@@ -213,8 +225,6 @@ def lex(text, classes, start=0, end=None, stop_at_brace=False):
             word = match.group(0)
             if word in RESERVED:
                 mark(classes, i, match.end(), "keyword")
-            elif word == "imm":
-                mark(classes, i, match.end(), "type")
             i = match.end()
         elif stop_at_brace and c == "{":
             depth += 1
@@ -294,9 +304,14 @@ def semantic_class(kind, modifiers):
     return None
 
 
-def highlight(text, tokens):
+def lex_toml(text, classes):
+    for match in TOML_TOKEN.finditer(text):
+        mark(classes, match.start(), match.end(), "comment" if match.group(1) else "literal")
+
+
+def highlight(text, tokens, lexer=lex):
     classes = [None] * len(text)
-    lex(text, classes)
+    lexer(text, classes)
     starts = [0]
     for k, c in enumerate(text):
         if c == "\n":
@@ -310,6 +325,19 @@ def highlight(text, tokens):
             mark(classes, offset, offset + length, f"{name} doc")
         elif name and all(classes[k] != "comment" for k in range(offset, min(offset + length, len(text)))):
             mark(classes, offset, offset + length, name)
+    return render_lines(text, classes)
+
+
+def highlight_forms(text):
+    classes = [None] * len(text)
+    lex(text, classes)
+    for match in IDENTIFIER.finditer(text):
+        if classes[match.start()] is None:
+            mark(classes, match.start(), match.end(), FORM_NAMES.get(match.group(0), "placeholder"))
+    return render_lines(text, classes)
+
+
+def render_lines(text, classes):
     lines, current, line_classes = [], [], []
     for k, c in enumerate(text + "\n"):
         if c == "\n":
@@ -333,34 +361,6 @@ def render_runs(chars, classes):
         names = " ".join(f"c-{part}" for part in (name or "").split() if part != "variable")
         out.append(f'<span class="{names}">{piece}</span>' if names else piece)
         k = j
-    return "".join(out)
-
-
-def highlight_toml(text):
-    lines = []
-    for line in text.split("\n"):
-        stripped = line.strip()
-        if stripped.startswith("#"):
-            lines.append(f'<span class="c-comment">{html.escape(line, quote=False)}</span>')
-        elif stripped.startswith("["):
-            lines.append(f'<span class="c-type">{html.escape(line, quote=False)}</span>')
-        elif "=" in line:
-            key, value = line.split("=", 1)
-            lines.append(f'<span class="c-field">{html.escape(key, quote=False)}</span>='
-                         f'{toml_value(value)}')
-        else:
-            lines.append(html.escape(line, quote=False))
-    return lines
-
-
-def toml_value(value):
-    out = []
-    for piece in re.split(r"(\"[^\"]*\"|'[^']*'|\btrue\b|\bfalse\b|\b\d+\b)", value):
-        if not piece:
-            continue
-        escaped = html.escape(piece, quote=False)
-        out.append(f'<span class="c-literal">{escaped}</span>' if re.match(r"[\"'\d]|true|false", piece)
-                   else escaped)
     return "".join(out)
 
 
@@ -518,15 +518,14 @@ def find_types(pages):
     return {title: slugs[0] for title, slugs in found.items() if len(slugs) == 1}
 
 
-def link_types(text, page, types):
-    classes = [None] * len(text)
-    lex(text, classes)
-    tokens, start = [], 0
-    for number, line in enumerate(text.split("\n")):
-        for match in IDENTIFIER.finditer(line):
-            if match.group(0) in types and classes[start + match.start()] is None:
-                tokens.append((number, match.start(), len(match.group(0)), "type", []))
-        start += len(line) + 1
+def link_types(text, page, types, encoded):
+    tokens = []
+    for item in encoded.split(",") if encoded else []:
+        start, length, name = item.split(":")
+        kind, *modifiers = name.split(".")
+        offset = int(start)
+        line = text.count("\n", 0, offset)
+        tokens.append((line, offset - text.rfind("\n", 0, offset) - 1, int(length), kind, modifiers))
 
     def link(match):
         if types.get(match.group(1), page.slug) == page.slug:
@@ -534,7 +533,7 @@ def link_types(text, page, types):
         target = posixpath.relpath(types[match.group(1)], posixpath.dirname(page.slug) or ".")
         return f'<a href="{target}.html">{match.group(0)}</a>'
 
-    return [re.sub(r'<span class="c-type">(\w+)</span>', link, line) for line in highlight(text, tokens)]
+    return [re.sub(r'<span class="c-(?:type|trait)">(\w+)</span>', link, line) for line in highlight(text, tokens)]
 
 
 def render_list(items):
@@ -712,7 +711,8 @@ def render_page(page, blocks, groups, copy_counter, types):
             _, language, attributes, body, start = block
             if language == "celvi" and attributes.get("signature"):
                 copy_counter[0] += 1
-                out.append(render_block(link_types(body, page, types), "celvi", None, body, copy_counter[0]))
+                out.append(render_block(link_types(body, page, types, attributes.get("tokens")), "celvi", None, body,
+                                        copy_counter[0]))
             elif language == "celvi":
                 key = attributes.get("group")
                 if key is None:
@@ -722,9 +722,14 @@ def render_page(page, blocks, groups, copy_counter, types):
                 copy_counter[0] += 1
                 out.append(render_celvi(example, attributes.get("file", "main.ce"), body, attributes,
                                         copy_counter[0]))
-            elif language == "celp":
+            elif language == "forms":
                 copy_counter[0] += 1
-                out.append(render_block(highlight_toml(body), "toml", attributes.get("file"), body,
+                out.append(render_block(highlight_forms(body), "forms", None, body, copy_counter[0]))
+            elif language in ("celp", "cels"):
+                copy_counter[0] += 1
+                tokens = (groups[attributes["group"]].result["tokens"].get(attributes.get("file", "test.celp"), [])
+                          if attributes.get("group") else PROJECT_TOKENS.get((body, language == "cels"), []))
+                out.append(render_block(highlight(body, tokens, lex_toml), "toml", attributes.get("file"), body,
                                         copy_counter[0]))
             elif language == "output":
                 out.append(f'<div class="output"><div class="label">Output</div>'
@@ -917,12 +922,15 @@ def build(arguments, compiler, runner, version, work):
 
     parsed = {}
     examples = []
+    projects = set()
     for page in selected:
         blocks = parse_page(page)
         parsed[page.path] = (blocks, prepare_examples(page, blocks))
         examples.extend(page.examples)
+        projects.update((block[3], block[1] == "cels") for block in blocks
+                        if block[0] == "code" and block[1] in ("celp", "cels") and not block[2].get("group"))
 
-    run_examples(examples, runner, work)
+    run_examples(examples, sorted(projects), runner, work)
     for example in examples:
         problems.extend(check_example(example))
 

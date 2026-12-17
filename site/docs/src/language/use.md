@@ -4,14 +4,14 @@
 
 ## Forms
 
-```text
+```forms
 use module.name
 use module.[name, name]
 use module.*
 use module.nested
 ```
 
-```text
+```forms
 use when condition
 ```
 

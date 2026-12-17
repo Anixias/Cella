@@ -6,7 +6,7 @@
 
 Implementing traits:
 
-```text
+```forms
 Name: rec impl Trait + Trait { ... }
 Name: enum impl Trait { ... }
 Name: union impl Trait { ... }
@@ -27,7 +27,7 @@ Type: impl const Trait { ... }
 
 Adding members:
 
-```text
+```forms
 Type: impl { members }
 [T]: impl { members }
 Type[T: Constraint]: impl { members }

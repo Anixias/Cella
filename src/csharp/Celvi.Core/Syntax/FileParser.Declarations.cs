@@ -70,7 +70,7 @@ public sealed partial class FileParser
 	{
 		var declarationStart = index;
 		Token identifier;
-		if (StartsContextualName(index) || StartsReadOnlyPointerTarget(index))
+		if (StartsContextualName(index))
 			identifier = Tokens[index++];
 		else if (!Match(ref index, out identifier, _topLevelContextualKeywords, TokenType.Identifier))
 			return false;
@@ -114,7 +114,7 @@ public sealed partial class FileParser
 			return true;
 		}
 		
-		if (target is QualifiedTypeNode || identifier.Type == TokenType.KeywordImm)
+		if (target is QualifiedTypeNode)
 		{
 			ReportExpected(index, "'impl'");
 			ResyncTopLevel(ref index, insideBlock);
@@ -377,7 +377,7 @@ public sealed partial class FileParser
 	
 	private bool StartsMemberType(int index) =>
 		!AtEnd(index) && Tokens[index].Line == Tokens[index - 1].Line && Tokens[index].Type is TokenType.Identifier
-			or TokenType.KeywordFun or TokenType.KeywordImm or TokenType.KeywordDyn
+			or TokenType.KeywordFun or TokenType.KeywordDyn
 			or TokenType.KeywordVal or TokenType.KeywordVar or TokenType.KeywordConst;
 	
 	private static bool IsNarrower(Token write, Token read) =>

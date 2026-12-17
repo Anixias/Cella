@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 value is pattern
 
 match value
@@ -17,7 +17,7 @@ match value
 
 Patterns:
 
-```text
+```forms
 value
 low..high
 low..=high
@@ -34,7 +34,7 @@ Type @name
 
 Bindings, inside the parentheses of a case or record pattern:
 
-```text
+```forms
 val name
 var name
 @name

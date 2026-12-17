@@ -65,7 +65,7 @@ public static class NativeSymbols
 		Int8, Int16, Int32, Int64, Int128, IntSize,
 		UInt8, UInt16, UInt32, UInt64, UInt128, UIntSize,
 		Float32, Float64,
-		Char, Bool, Str, CStr, VoidPtr
+		Char, Bool, Str, CStr, VoidPtr, ReadOnlyVoidPtr
 	];
 	
 	private static readonly ImmutableDictionary<string, TypeSymbol> _primitiveTypes =
@@ -102,11 +102,14 @@ public static class NativeSymbols
 	public static BuiltinGenericSymbol GenericPointer { get; } =
 		new("ptr", BuiltinGenericKind.Pointer, [new("T", [])]);
 	
+	public static BuiltinGenericSymbol GenericReadOnlyPointer { get; } =
+		new("imm", BuiltinGenericKind.ReadOnlyPointer, [new("T", [])]);
+	
 	public static BuiltinGenericSymbol GenericFStr { get; } = new("fstr", BuiltinGenericKind.FStr,
 		[new("K", [new Token(TokenType.KeywordTrait, SourceLocation.None)])]);
 	
 	private static readonly ImmutableArray<BuiltinGenericSymbol> _genericTypes =
-		[GenericArray, GenericPointer, GenericFStr];
+		[GenericArray, GenericPointer, GenericReadOnlyPointer, GenericFStr];
 	
 	private static readonly ImmutableDictionary<string, BuiltinGenericSymbol> _generics =
 		_genericTypes.ToImmutableDictionary(static s => s.Name);
@@ -119,6 +122,9 @@ public static class NativeSymbols
 	
 	public const string SelfName = "Self";
 	
+	public static IEnumerable<string> BuiltInNames =>
+		_primitiveTypes.Keys.Concat(GenericNames).Append(SelfName).Append(Never.Name);
+	
 	public static bool IsBuiltInName(string name) =>
 		IsBuiltInTypeName(name) || name == SelfName || name == Never.Name;
 	
@@ -130,6 +136,7 @@ public enum BuiltinGenericKind
 {
 	Array,
 	Pointer,
+	ReadOnlyPointer,
 	FStr
 }
 

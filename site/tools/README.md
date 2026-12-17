@@ -44,7 +44,7 @@ main: fun
 - `group=name` puts several blocks in one project, each `file=name.ce` (the default is `main.ce`). A `celp group=name` block replaces the project file, and a `celp group=name file=lib/lib.celp` block adds another project file to the group. `output` and `errors` blocks apply to the last example before them, or to `group=name`.
 - An `args` block after an example lists the command-line arguments the program gets, and an `options` block lists extra arguments for `celvi build`, such as `--release` or `--flag logging`. Neither is shown on the page.
 
-Other code blocks (`sh`, `powershell`, `text`, a `celp` block without `group`) are shown as they are and never checked.
+Other code blocks (`sh`, `powershell`, `text`, a `celp` block without `group`, a `cels` solution file) are never checked. `celp` and `cels` blocks color the settings the compiler knows.
 
 A link to a standard library page is written `[List](celvi-std:std/containers/List#add)` and becomes a link to that page of the reference.
 
@@ -62,7 +62,7 @@ A link to a standard library page is written `[List](celvi-std:std/containers/Li
 
 ## The language reference
 
-Its pages are in `docs/src/language`, listed in `docs/src/language/SUMMARY.md`, and become `docs/language/`. Each page has the same order: one sentence, `## Forms`, `## Rules`, `## Example` and `## See also`, kept short. A page that lists many things, such as `keywords.md` or `operators.md`, has tables after its rules, and `project-settings.md` has a section for each setting. Its examples are checked like a chapter's. The guide links to these pages for keywords, operators, types and project settings instead of having chapters of its own.
+Its pages are in `docs/src/language`, listed in `docs/src/language/SUMMARY.md`, and become `docs/language/`. Each page has the same order: one sentence, `## Forms`, `## Rules`, `## Example` and `## See also`, kept short. A `forms` block shows a form: keywords and built-in names are colored as in code, and every other name is shown as a placeholder. A page that lists many things, such as `keywords.md` or `operators.md`, has tables after its rules, and `project-settings.md` has a section for each setting. Its examples are checked like a chapter's. The guide links to these pages for keywords, operators, types and project settings instead of having chapters of its own.
 
 The guide, the language reference and the standard library each have their own menu, with buttons at the top of the menu to switch between them.
 

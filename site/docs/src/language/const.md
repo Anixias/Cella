@@ -4,11 +4,11 @@
 
 ## Forms
 
-```text
+```forms
 name: const Type = value
 ```
 
-```text
+```forms
 const name = value
 const name: Type = value
 ```

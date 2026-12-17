@@ -4,7 +4,7 @@ Type parameters in brackets after a declaration's name make it generic: it works
 
 ## Forms
 
-```text
+```forms
 name[T]: fun(parameters) -> Type
 Name[T, U]: rec
 Name[T]: enum
@@ -15,14 +15,14 @@ Name[T: constraint]: impl
 
 Defaults, and a parameter declared inside a bound:
 
-```text
+```forms
 Name[T, U = T]: rec
 name[I: Trait[T]]: fun(parameters)
 ```
 
 Type arguments, written or inferred:
 
-```text
+```forms
 name[Type](arguments)
 name(arguments)
 Name[Type, Type]

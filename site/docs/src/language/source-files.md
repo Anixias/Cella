@@ -4,13 +4,13 @@ A program is written in `.ce` files of UTF-8 text, and each file starts with a `
 
 ## Forms
 
-```text
+```forms
 mod name
 
 declarations
 ```
 
-```text
+```forms
 mod name.part.part
 
 declarations

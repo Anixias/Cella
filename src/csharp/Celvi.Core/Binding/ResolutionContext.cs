@@ -744,8 +744,6 @@ public readonly struct ResolutionContext
 		QualifiedTypeNode n => ResolveQualifiedType(n),
 		GenericTypeNode n => ResolveGenericType(n),
 		FunctionTypeNode n => ResolveFunctionType(n),
-		ReadOnlyPointerTypeNode { Target: { } target } => ResolveReadOnlyPointer(ResolveType(target)),
-		ReadOnlyPointerTypeNode => NativeSymbols.ReadOnlyVoidPtr,
 		DynTypeNode n => ResolveDyn(n),
 		_ => NativeSymbols.Invalid
 	};
@@ -763,9 +761,6 @@ public readonly struct ResolutionContext
 		
 		return target is InvalidType ? target : TypePool.GetPointerType(target, node.MutKeyword is null);
 	}
-	
-	private TypeSymbol ResolveReadOnlyPointer(TypeSymbol target) =>
-		target is InvalidType ? target : TypePool.GetPointerType(target, true);
 	
 	private TypeSymbol ResolveFunctionDyn(DynTypeNode node, FunctionTypeNode functionNode)
 	{
@@ -1292,7 +1287,9 @@ public readonly struct ResolutionContext
 					return ReportArgumentCount(location, builtin);
 				
 				var baseType = ResolveTypeArgument(argument) ?? ReportNotType(argument);
-				return baseType is InvalidType ? baseType : TypePool.GetPointerType(baseType);
+				return baseType is InvalidType
+					? baseType
+					: TypePool.GetPointerType(baseType, builtin.Kind == BuiltinGenericKind.ReadOnlyPointer);
 		}
 	}
 	

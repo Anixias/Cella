@@ -4,7 +4,7 @@ A record groups named values, its fields, into one type, laid out like a C `stru
 
 ## Forms
 
-```text
+```forms
 Name: rec
 {
 	field: Type
@@ -21,7 +21,7 @@ Name[T]: rec { ... }
 Name: rec impl Trait { ... }
 ```
 
-```text
+```forms
 Name(value, value)
 Name()
 value.field

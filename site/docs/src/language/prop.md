@@ -4,7 +4,7 @@ A property is a member that is used like a field, but runs a getter when it's re
 
 ## Forms
 
-```text
+```forms
 name: prop Type
 {
 	get(self) => expression
@@ -15,13 +15,13 @@ name: prop Type
 }
 ```
 
-```text
+```forms
 name: get(self) -> Type => expression
 name: set(mut self, value: Type) => expression
 name: get -> Type => expression
 ```
 
-```text
+```forms
 name: const prop Type { accessors }
 name: const get(self) -> Type => expression
 ```

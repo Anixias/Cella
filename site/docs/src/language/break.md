@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 break
 cont
 break label

@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 loop
 	body
 ```

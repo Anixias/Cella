@@ -4,7 +4,7 @@ A conversion turns a value of one type into a value of another, on its own where
 
 ## Forms
 
-```text
+```forms
 Type(value)
 ```
 

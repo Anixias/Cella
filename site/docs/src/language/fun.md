@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 name: fun(parameter: Type, parameter: Type = value) -> Type
 {
 	body
@@ -20,7 +20,7 @@ name: fun
 
 In a type's body:
 
-```text
+```forms
 name: fun(self, parameters) -> Type
 name: fun(mut self, parameters) -> Type
 name: fun(own self, parameters) -> Type

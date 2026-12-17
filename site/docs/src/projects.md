@@ -368,7 +368,7 @@ With these references, `shared.one()` calls the `shared` module from `a`, and `s
 
 A folder with many projects can have a solution: a `.cels` file that lists the ones to work on.
 
-```celp
+```cels
 Projects = [
 	'game/game.celp',
 	'physics/physics.celp',

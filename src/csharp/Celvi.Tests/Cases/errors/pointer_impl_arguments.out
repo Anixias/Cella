@@ -3,4 +3,9 @@ Error at pointer_impl_arguments.ce:8:1
 8 │ ptr[A, B]: impl Hash
     ╘═╛ 'ptr' takes one generic argument
 
+Error at pointer_impl_arguments.ce:13:1
+12 │ 
+13 │ imm[A, B]: impl Hash
+     ╘═╛ 'imm' takes one generic argument
+
 [compilation failed]

@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 val name = value
 val name: Type = value
 val name: Type
@@ -14,7 +14,7 @@ var name: Type = value
 var name: Type
 ```
 
-```text
+```forms
 name: val Type = value
 name: var Type = value
 ```

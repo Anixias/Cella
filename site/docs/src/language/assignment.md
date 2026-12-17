@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 place = value
 place operator= value
 place = place = value
@@ -12,7 +12,7 @@ place = place = value
 
 Compound assignments:
 
-```text
+```forms
 +=   -=   *=   /=   %=   +%=   -%=   *%=
 &=   |=   ^=   <<=   >>=   <<<=   >>>=
 ```

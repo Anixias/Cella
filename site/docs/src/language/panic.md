@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 panic
 panic message
 module.panic message
@@ -12,7 +12,7 @@ module.panic message
 
 A module's panic operators:
 
-```text
+```forms
 panic: op(message: Type, location: str) -> never
 panic: op(location: str) -> never
 ```

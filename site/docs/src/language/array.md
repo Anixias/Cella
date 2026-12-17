@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 array[Type, length]
 [value, value, value]
 array[Type, length](make)

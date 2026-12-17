@@ -4,7 +4,7 @@ A module is a named group of declarations that can span many files, and code in 
 
 ## Forms
 
-```text
+```forms
 module.name
 module.part.name
 mod.module.name

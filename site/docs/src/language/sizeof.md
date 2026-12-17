@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 sizeOf(Type)
 sizeOf(value)
 alignOf(Type)

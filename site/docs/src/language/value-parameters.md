@@ -4,7 +4,7 @@ A value parameter, `const name: Type` in a declaration's brackets, takes a compi
 
 ## Forms
 
-```text
+```forms
 name[const length: usize]: fun(parameters)
 Name[T, const size: usize]: rec
 Name[const size: usize = value]: rec
@@ -12,7 +12,7 @@ Name[const size: usize = value]: rec
 
 Value arguments, written or inferred:
 
-```text
+```forms
 name[value](arguments)
 Name[Type, value]
 array[Type, length]

@@ -10,4 +10,9 @@ ptr[A, B]: impl Hash
 	hash: fun(self) -> u64 => 1
 }
 
+imm[A, B]: impl Hash
+{
+	hash: fun(self) -> u64 => 1
+}
+
 main: fun -> i32 => 0

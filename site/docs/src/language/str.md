@@ -4,7 +4,7 @@ A `str` is a read-only view of UTF-8 text, a pointer and a length, and a `cstr` 
 
 ## Forms
 
-```text
+```forms
 str
 cstr
 "text"

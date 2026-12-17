@@ -150,10 +150,6 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 				yield return (pointer.BaseType, (target as TypeArgumentNode)?.Type, target.SourceLocation);
 				break;
 			
-			case (PointerType pointer, ReadOnlyPointerTypeNode { Target: { } target }):
-				yield return (pointer.BaseType, target, target.SourceLocation);
-				break;
-			
 			case (NamedTypeSymbol named, GenericTypeNode generic):
 				for (var i = 0; i < generic.Arguments.Length && i < named.TypeArguments.Length; i++)
 					yield return (named.TypeArguments[i], (generic.Arguments[i] as TypeArgumentNode)?.Type,

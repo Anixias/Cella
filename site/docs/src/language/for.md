@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 for name in start..end
 	body
 

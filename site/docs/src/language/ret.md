@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 ret value
 ret
 name: fun(parameters) -> Type => expression

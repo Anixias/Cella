@@ -4,7 +4,7 @@ An enum is a type whose values come from a fixed list of cases, and a case can h
 
 ## Forms
 
-```text
+```forms
 Name: enum
 {
 	case
@@ -22,7 +22,7 @@ Name: ext enum(Tag) { ... }
 Name[T]: enum { ... }
 ```
 
-```text
+```forms
 Name.case
 Name.case(value, value)
 case

@@ -4,7 +4,7 @@ A constraint after a type parameter's name limits the types it accepts, and in r
 
 ## Forms
 
-```text
+```forms
 name[T: constraint]: fun(parameters)
 name[T: constraint + constraint]: fun(parameters)
 Name: trait req constraint + constraint
@@ -13,7 +13,7 @@ Name[T: constraint]: impl
 
 The constraints:
 
-```text
+```forms
 Trait    Trait[Type]    const Trait
 copy    drop    default    null    ext    atomic
 new    new(Type, Type)

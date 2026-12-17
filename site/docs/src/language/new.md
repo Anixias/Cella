@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 new: op(parameter: Type, parameter: Type)
 {
 	body
@@ -20,7 +20,7 @@ new: op = default
 new: op(self) -> Type => value
 ```
 
-```text
+```forms
 Name(arguments)
 Name()
 Type(value)

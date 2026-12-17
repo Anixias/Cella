@@ -21,6 +21,16 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		TokenType.CharLiteral
 	];
 	
+	private static readonly HashSet<TokenType> _orderingTypes =
+	[
+		TokenType.KeywordRelaxed,
+		TokenType.KeywordAcquire,
+		TokenType.KeywordRelease
+	];
+	
+	private static readonly Dictionary<string, TokenType> _orderingKeywords =
+		_orderingTypes.ToDictionary(static type => type.Representation);
+	
 	private static readonly HashSet<TokenType> _jumpKeywords =
 	[
 		TokenType.KeywordRet,
@@ -40,7 +50,6 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		TokenType.KeywordNameOf,
 		TokenType.KeywordMatch,
 		TokenType.KeywordOwn,
-		TokenType.KeywordImm,
 		TokenType.KeywordSelf,
 		TokenType.KeywordFun,
 		TokenType.KeywordDyn,
@@ -685,34 +694,23 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	
 	private (AtomicOrdering Ordering, SourceLocation? Location) ParseOrdering(ref int index)
 	{
-		if (AtEnd(index) || IsNextNewline(index) || Tokens[index] is not { Type: TokenType.Identifier } first)
+		if (AtEnd(index) || IsNextNewline(index) || !Match(ref index, out var first, _orderingKeywords, _orderingTypes))
 			return (AtomicOrdering.SequentiallyConsistent, null);
 		
-		switch (first.Text)
+		if (first.Type == TokenType.KeywordRelaxed)
+			return (AtomicOrdering.Relaxed, first.SourceLocation);
+		
+		if (first.Type == TokenType.KeywordRelease)
+			return (AtomicOrdering.Release, first.SourceLocation);
+		
+		if (AtEnd(index) || IsNextNewline(index) ||
+		    !Match(ref index, out var second, _orderingKeywords, TokenType.KeywordRelease))
+			return (AtomicOrdering.Acquire, first.SourceLocation);
+		
+		return (AtomicOrdering.AcquireRelease, first.SourceLocation with
 		{
-			case "relaxed":
-				ContextualKeywords.Add(Tokens[index++]);
-				return (AtomicOrdering.Relaxed, first.SourceLocation);
-			
-			case "release":
-				ContextualKeywords.Add(Tokens[index++]);
-				return (AtomicOrdering.Release, first.SourceLocation);
-			
-			case "acquire":
-				ContextualKeywords.Add(Tokens[index++]);
-				if (AtEnd(index) || IsNextNewline(index) ||
-				    Tokens[index] is not { Type: TokenType.Identifier, Text: "release" } second)
-					return (AtomicOrdering.Acquire, first.SourceLocation);
-				
-				ContextualKeywords.Add(Tokens[index++]);
-				return (AtomicOrdering.AcquireRelease, first.SourceLocation with
-				{
-					Range = first.SourceLocation.Range.Join(second.SourceLocation.Range)
-				});
-			
-			default:
-				return (AtomicOrdering.SequentiallyConsistent, null);
-		}
+			Range = first.SourceLocation.Range.Join(second.SourceLocation.Range)
+		});
 	}
 	
 	private IExpressionNode ParsePrimary(ref int index)
@@ -780,7 +778,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		}
 		else if (!Peek(index + 1, TokenType.OpOpenBracket) && Match(ref index, out var lambda, TokenType.KeywordFun))
 			return ParseLambda(ref index, lambda);
-		else if (StartsFunctionType(index) || Peek(index, TokenType.KeywordImm) || Peek(index, TokenType.KeywordDyn))
+		else if (StartsFunctionType(index) || Peek(index, TokenType.KeywordDyn))
 			node = new TypeExpressionNode(ParseType(ref index));
 		else if (Match(ref index, out var identifier, TokenType.Identifier))
 			node = new VarExpressionNode(identifier);

@@ -249,8 +249,7 @@ public sealed partial class FileParser
 		return null;
 	}
 	
-	private bool StartsType(int index) => Peek(index, TokenType.Identifier) || Peek(index, TokenType.KeywordImm) ||
-	                                      Peek(index, TokenType.KeywordDyn) ||
+	private bool StartsType(int index) => Peek(index, TokenType.Identifier) || Peek(index, TokenType.KeywordDyn) ||
 	                                      Peek(index, TokenType.KeywordFun);
 	
 	private ITypeNode? ParseConstraintType(ref int index, List<TypeParameterNode>? declared = null)

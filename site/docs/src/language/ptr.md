@@ -4,7 +4,7 @@ A pointer holds the address of a value stored somewhere else: `ptr[T]` can read 
 
 ## Forms
 
-```text
+```forms
 ptr[Type]
 imm[Type]
 ptr

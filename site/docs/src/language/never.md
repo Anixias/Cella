@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 name: fun(parameters) -> never
 fun[Type -> never]
 ```

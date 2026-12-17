@@ -4,7 +4,7 @@ A call runs a function, a method or a function value, passing it arguments in pa
 
 ## Forms
 
-```text
+```forms
 function(argument, argument)
 function()
 module.function(arguments)

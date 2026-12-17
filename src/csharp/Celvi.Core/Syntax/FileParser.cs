@@ -528,13 +528,8 @@ public sealed partial class FileParser
 	}
 	
 	private bool StartsUnnamedType(int index) =>
-		Tokens[index].Type is TokenType.KeywordImm && !StartsReadOnlyPointerTarget(index) ||
 		Tokens[index].Type is TokenType.KeywordDyn or TokenType.KeywordFun ||
 		Tokens[index].Text == "ext" && Peek(index + 1, TokenType.KeywordFun);
-	
-	private bool StartsReadOnlyPointerTarget(int index) =>
-		Tokens[index].Type is TokenType.KeywordImm && !AtEnd(index + 1) && IsOnSameLine(index + 1) &&
-		(Peek(index + 1, TokenType.OpColon) || Peek(index + 1, TokenType.OpOpenBracket));
 	
 	private bool StartsUse(int index) => Peek(index, TokenType.KeywordUse) && !Peek(index + 1, TokenType.OpColon);
 	

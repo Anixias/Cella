@@ -50,7 +50,6 @@ public enum TokenType
 	KeywordIs,
 	KeywordMut,
 	KeywordOwn,
-	KeywordImm,
 	KeywordSelf,
 	KeywordFun,
 	KeywordDyn,
@@ -81,6 +80,9 @@ public enum TokenType
 	KeywordTrait,
 	KeywordImpl,
 	KeywordAs,
+	KeywordRelaxed,
+	KeywordAcquire,
+	KeywordRelease,
 	
 	// Operators
 	OpLessLessLessEqual,
@@ -204,7 +206,6 @@ public static class TokenTypeInfo
 			[TokenType.KeywordIs] = new("is", IsKeyword: true),
 			[TokenType.KeywordMut] = new("mut", IsKeyword: true),
 			[TokenType.KeywordOwn] = new("own", IsKeyword: true),
-			[TokenType.KeywordImm] = new("imm", IsKeyword: true),
 			[TokenType.KeywordSelf] = new("self", IsKeyword: true),
 			[TokenType.KeywordFun] = new("fun", IsKeyword: true),
 			[TokenType.KeywordDyn] = new("dyn", IsKeyword: true),
@@ -234,6 +235,9 @@ public static class TokenTypeInfo
 			[TokenType.KeywordTrait] = new("trait", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordImpl] = new("impl", IsKeyword: true, IsContextual: true),
 			[TokenType.KeywordAs] = new("as", IsKeyword: true, IsContextual: true),
+			[TokenType.KeywordRelaxed] = new("relaxed", IsKeyword: true, IsContextual: true),
+			[TokenType.KeywordAcquire] = new("acquire", IsKeyword: true, IsContextual: true),
+			[TokenType.KeywordRelease] = new("release", IsKeyword: true, IsContextual: true),
 			
 			[TokenType.OpLessLessLessEqual] = new("<<<=", IsOperator: true),
 			[TokenType.OpGreaterGreaterGreaterEqual] = new(">>>=", IsOperator: true),

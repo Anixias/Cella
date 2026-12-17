@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 fstr[Trait]
 "text {value} text {value:spec}"
 fstr[Trait]("text {value}")

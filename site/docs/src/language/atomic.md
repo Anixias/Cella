@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 atomic place
 atomic place = value
 atomic place += value
@@ -16,7 +16,7 @@ atomic
 
 The orderings:
 
-```text
+```forms
 relaxed
 acquire
 release

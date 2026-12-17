@@ -2,6 +2,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Celvi.Compiler.Building;
+using Celvi.Compiler.Projects;
+using Celvi.Core.Binding;
 using Celvi.LanguageServer;
 
 namespace Celvi.ExampleRunner;
@@ -26,6 +28,11 @@ internal sealed class ExampleWorker
 		}
 	}
 	
+	public static JsonNode EncodeProject(string text, bool isSolution, IEnumerable<SymbolReference> references) =>
+		SemanticTokens.EncodeProject(text,
+			SettingKeys.Find(text, isSolution ? CelviSolution.IsSettingPath : CelviProject.IsSettingPath),
+			references)["data"]!.DeepClone();
+	
 	private static JsonObject Failed(string log) => new()
 	{
 		["built"] = false,
@@ -48,8 +55,12 @@ internal sealed class ExampleWorker
 		var tokens = new JsonObject();
 		foreach (var model in checkedBuild.Projects.SelectMany(static project => project.Models))
 		{
-			if (model.Syntax is { } syntax && checkOutput.NameInside(model.Path) is { } name &&
-			    !tokens.ContainsKey(name))
+			if (checkOutput.NameInside(model.Path) is not { } name || tokens.ContainsKey(name))
+				continue;
+			
+			if (CelviProject.IsProjectFile(model.Path))
+				tokens[name] = EncodeProject(await File.ReadAllTextAsync(model.Path), false, model.Model.References);
+			else if (model.Syntax is { } syntax)
 				tokens[name] = SemanticTokens.Encode(model.Model.References, syntax)["data"]!.DeepClone();
 		}
 		

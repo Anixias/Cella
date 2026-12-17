@@ -4,7 +4,7 @@ A `char` is one Unicode character, stored as its code point.
 
 ## Forms
 
-```text
+```forms
 'a'
 '\n'
 'é'

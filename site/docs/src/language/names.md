@@ -4,7 +4,7 @@ A name starts with a letter or `_` and goes on with letters, digits and `_`.
 
 ## Forms
 
-```text
+```forms
 count
 Count
 _offset

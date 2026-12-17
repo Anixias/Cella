@@ -760,7 +760,6 @@ public sealed partial class SignatureCollector
 			TypeArgumentNode typeArgument => FindTypeNames(typeArgument.Type),
 			_ => []
 		}).Prepend(generic.Identifier),
-		ReadOnlyPointerTypeNode { Target: { } target } => FindTypeNames(target),
 		DynTypeNode dyn => FindTypeNames(dyn.Trait),
 		FunctionTypeNode function => function.ParameterTypes.Append(function.ReturnType).OfType<ITypeNode>()
 			.SelectMany(FindTypeNames),
@@ -953,7 +952,6 @@ public sealed partial class SignatureCollector
 			TypeArgumentNode typeArgument => FindSelfTypes(typeArgument.Type),
 			_ => []
 		}),
-		ReadOnlyPointerTypeNode { Target: { } target } => FindSelfTypes(target),
 		DynTypeNode dyn => FindSelfTypes(dyn.Trait),
 		FunctionTypeNode function => function.ParameterTypes.Append(function.ReturnType).OfType<ITypeNode>()
 			.SelectMany(FindSelfTypes),

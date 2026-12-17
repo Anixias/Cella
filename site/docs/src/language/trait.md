@@ -4,7 +4,7 @@ A trait names a set of members that several types can provide, so that generic c
 
 ## Forms
 
-```text
+```forms
 Name: trait
 {
 	method: fun(self, parameter: Type) -> Type
@@ -23,7 +23,7 @@ Name: trait req Trait
 Name[T]: trait { ... }
 ```
 
-```text
+```forms
 [T: Trait]
 T.constant
 Trait(value).member()

@@ -4,7 +4,7 @@ A literal writes a value directly in the source: a number, a `bool`, a character
 
 ## Forms
 
-```text
+```forms
 42   1_000_000   0xFF   0b1010_0101   0o755   300u16   4usize   5u
 1.5   1e10   2.5E-3   1_000.000_5   0.5f32   2f64
 true   false

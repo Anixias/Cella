@@ -4,14 +4,14 @@
 
 ## Forms
 
-```text
+```forms
 own place
 own place = value
 ```
 
 A receiver that takes the value, and types that only move:
 
-```text
+```forms
 name: fun(own self) -> Type
 Name: own rec { fields }
 Name: own enum { cases }

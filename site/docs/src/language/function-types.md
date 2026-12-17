@@ -4,7 +4,7 @@ A function type, `fun[Parameters -> Result]`, holds a function that takes those 
 
 ## Forms
 
-```text
+```forms
 fun[Type, Type -> Result]
 fun[Type]
 fun[-> Result]
@@ -13,14 +13,14 @@ fun[]
 
 C function pointers:
 
-```text
+```forms
 ext fun[Type, Type -> Result]
 ext fun[Type, ... -> Result]
 ```
 
 Any function or closure with a signature, behind a pointer:
 
-```text
+```forms
 dyn[fun[Type -> Result]]
 ```
 

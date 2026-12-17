@@ -4,7 +4,7 @@ A `bool` is `true` or `false`, the type of every condition.
 
 ## Forms
 
-```text
+```forms
 true
 false
 ```

@@ -11,7 +11,9 @@ public enum ReferenceKind
 {
 	Description,
 	Modules,
-	Types,
+	Records,
+	Enums,
+	Unions,
 	Traits,
 	Extensions,
 	Cases,
@@ -35,7 +37,9 @@ public readonly record struct ReferencePage(string Module, string? Type = null)
 
 public sealed record ReferenceRow(ReferencePage Page, ReferenceKind Kind, string Name)
 {
+	public string Parameters { get; init; } = "";
 	public string Signature { get; init; } = "";
+	public string SignatureTokens { get; init; } = "";
 	public string Owner { get; init; } = "";
 	public string Condition { get; init; } = "";
 	public string Summary { get; init; } = "";
@@ -49,11 +53,12 @@ public sealed partial class Documentation
 	[GeneratedRegex("^( *`{3,})celvi *$", RegexOptions.Multiline)]
 	private static partial Regex CelviBlock { get; }
 	
-	public IEnumerable<ReferenceRow> ListReference(Func<Documentation, string?> rootOf)
+	public IEnumerable<ReferenceRow> ListReference(Func<Documentation, string?> rootOf,
+		Func<SourceLocation, string?> classify)
 	{
 		var listed = _entries.Values.Where(IsListed).ToList();
 		var modules = listed.Concat(_modules).Select(static entry => entry.File.Module.ModuleName.Text).ToHashSet();
-		return listed.SelectMany(entry => ListRows(entry, rootOf))
+		return listed.SelectMany(entry => ListRows(entry, rootOf, classify))
 			.Concat(ListConformances(rootOf))
 			.Concat(modules.Order(StringComparer.Ordinal).SelectMany(module => ListModule(module, rootOf)));
 	}
@@ -65,21 +70,25 @@ public sealed partial class Documentation
 	                                             (entry.Owner is null ||
 	                                              GetVisibility(entry.Owner) == Visibility.Public);
 	
-	private IEnumerable<ReferenceRow> ListRows(Entry entry, Func<Documentation, string?> rootOf)
+	private IEnumerable<ReferenceRow> ListRows(Entry entry, Func<Documentation, string?> rootOf,
+		Func<SourceLocation, string?> classify)
 	{
 		var page = PageOf(entry);
 		var module = entry.File.Module.ModuleName.Text;
 		var index = new ReferencePage(module);
 		var comment = Read(entry);
-		var signature = SemanticModel.FindDeclaration(entry.Symbol) is { } name
-			? CopyHeader(name, FindVisibility(entry.Symbol))
-			: "";
+		var (signature, signatureTokens) = SemanticModel.FindDeclaration(entry.Symbol) is { } name
+			? CopyHeader(name, FindVisibility(entry.Symbol), classify: classify)
+			: ("", "");
 		
 		if (entry.Owner == entry.Symbol)
 		{
-			yield return new(index, entry.Symbol is TraitSymbol ? ReferenceKind.Traits : ReferenceKind.Types,
-				NameOf(entry.Symbol))
+			var (kind, keyword, parameters) = DescribeType(entry.Symbol);
+			yield return new(index, kind, NameOf(entry.Symbol))
 			{
+				Parameters = parameters.IsEmpty
+					? ""
+					: $"[{string.Join(", ", parameters.Select(static parameter => parameter.Identifier.Text))}]",
 				Summary = Summarize(comment, index, rootOf),
 				Link = LinkPage(index, page)
 			};
@@ -87,8 +96,9 @@ public sealed partial class Documentation
 			yield return new(page, ReferenceKind.Description, NameOf(entry.Symbol))
 			{
 				Signature = signature,
+				SignatureTokens = signatureTokens,
 				Text = Describe(comment, page, module, rootOf),
-				Keyword = KeywordOf(entry.Symbol)
+				Keyword = keyword
 			};
 			
 			yield break;
@@ -100,8 +110,9 @@ public sealed partial class Documentation
 		yield return new(page, KindOf(entry), NameOf(entry.Symbol))
 		{
 			Signature = signature,
+			SignatureTokens = signatureTokens,
 			Owner = entry.Owner is { } type && SemanticModel.FindDeclaration(type) is { } at
-				? CopyHeader(at, isName: true)
+				? CopyHeader(at, isName: true).Text
 				: "",
 			Condition = ConditionOf(entry.Declaration as ImplSymbol),
 			Summary = Summarize(comment, page, rootOf),
@@ -109,12 +120,15 @@ public sealed partial class Documentation
 		};
 	}
 	
-	private static TokenType KeywordOf(Symbol type) => type switch
+	private static (ReferenceKind Kind, TokenType Keyword, ImmutableArray<TypeParameterNode> Parameters) DescribeType(
+		Symbol type) => type switch
 	{
-		TraitSymbol => TokenType.KeywordTrait,
-		EnumSymbol => TokenType.KeywordEnum,
-		RecordSymbol { IsUnion: true } => TokenType.KeywordUnion,
-		_ => TokenType.KeywordRec
+		TraitSymbol trait => (ReferenceKind.Traits, TokenType.KeywordTrait, trait.Node.TypeParameters),
+		EnumSymbol enumType => (ReferenceKind.Enums, TokenType.KeywordEnum, enumType.Node.TypeParameters),
+		RecordSymbol { IsUnion: true } union =>
+			(ReferenceKind.Unions, TokenType.KeywordUnion, union.Node.TypeParameters),
+		RecordSymbol record => (ReferenceKind.Records, TokenType.KeywordRec, record.Node.TypeParameters),
+		_ => throw new InvalidOperationException()
 	};
 	
 	private static ReferenceKind KindOf(Entry entry) => entry.Symbol switch
@@ -249,7 +263,7 @@ public sealed partial class Documentation
 		                                                           !parameter.Keywords.IsEmpty ||
 		                                                           !parameter.Constructors.IsEmpty ||
 		                                                           parameter.EnumTag is not null))
-		.Select(static parameter => CopyHeader(parameter.SourceLocation)));
+		.Select(static parameter => CopyHeader(parameter.SourceLocation).Text));
 	
 	private static Token? FindVisibility(Symbol symbol) => symbol switch
 	{
@@ -265,7 +279,8 @@ public sealed partial class Documentation
 		_ => null
 	};
 	
-	private static string CopyHeader(SourceLocation name, Token? visibility = null, bool isName = false)
+	private static (string Text, string Tokens) CopyHeader(SourceLocation name, Token? visibility = null,
+		bool isName = false, Func<SourceLocation, string?>? classify = null)
 	{
 		var source = name.Source;
 		var scanner = new Scanner(source);
@@ -276,6 +291,7 @@ public sealed partial class Documentation
 		var indentation = source.GetText(new(lineStart, name.Range.Start)).ToString();
 		indentation = indentation[..^indentation.TrimStart().Length];
 		var text = new StringBuilder();
+		var tokens = new List<string>();
 		var depth = 0;
 		var skipsSpace = false;
 		for (var position = name.Range.Start;;)
@@ -284,7 +300,7 @@ public sealed partial class Documentation
 			var opens = token.Type is TokenType.OpOpenParen or TokenType.OpOpenBracket;
 			var closes = token.Type is TokenType.OpCloseParen or TokenType.OpCloseBracket;
 			if (token.Type == TokenType.EndOfFile || depth == 0 && (closes || EndsHeader(token.Type, isName)))
-				return text.ToString().TrimEnd();
+				return (text.ToString().TrimEnd(), string.Join(',', tokens));
 			
 			depth += opens ? 1 : closes ? -1 : 0;
 			var written = token.SourceLocation.GetText().ToString();
@@ -293,9 +309,14 @@ public sealed partial class Documentation
 			if (token.Type == TokenType.Newline)
 				text.Append('\n');
 			else if (!isSkipped && !skipsSpace)
+			{
+				if (classify?.Invoke(token.SourceLocation) is { } kind)
+					tokens.Add($"{text.Length}:{written.Length}:{kind}");
+				
 				text.Append(text.Length > 0 && text[^1] == '\n' && written.StartsWith(indentation)
 					? written[indentation.Length..]
 					: written);
+			}
 			
 			position = next;
 		}

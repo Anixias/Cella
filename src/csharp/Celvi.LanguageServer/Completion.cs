@@ -42,11 +42,11 @@ public static partial class Completion
 	
 	private static readonly string[] _expressionKeywords =
 	[
-		"true", "false", "null", "undef", "default", "new", "self", "imm", "own", "if", "match", "sizeOf",
+		"true", "false", "null", "undef", "default", "new", "self", "own", "if", "match", "sizeOf",
 		"alignOf", "nameOf"
 	];
 	
-	private static readonly string[] _typeKeywords = ["dyn", "fun", "imm", ..NativeSymbols.GenericNames];
+	private static readonly string[] _typeKeywords = ["dyn", "fun", ..NativeSymbols.GenericNames];
 	
 	private static readonly string[] _requirementKeywords =
 		["copy", "default", "ext", "drop", "null", "atomic", "new", "fun"];

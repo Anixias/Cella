@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 dyn[Trait]
 dyn[mut Trait]
 dyn[fun[Type -> Result]]

@@ -4,7 +4,7 @@ A lambda is a function without a name, written in the middle of an expression; o
 
 ## Forms
 
-```text
+```forms
 fun(name, name) => expression
 fun(name: Type) -> Type => expression
 fun(name)

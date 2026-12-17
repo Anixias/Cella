@@ -6,17 +6,17 @@ Keywords are words with a meaning of their own: reserved keywords can never be n
 
 Reserved keywords:
 
-```text
+```forms
 alignOf  atomic   break    const    cont     default  defer    do
-drop     dyn      else     false    for      fun      if       imm
-in       is       loop     match    mut      nameOf   new      null
-own      panic    ret      self     sizeOf   true     undef    use
-val      var      when     while
+drop     dyn      else     false    for      fun      if       in
+is       loop     match    mut      nameOf   new      null     own
+panic    ret      self     sizeOf   true     undef    use      val
+var      when     while
 ```
 
 Contextual keywords:
 
-```text
+```forms
 as       copy     enum     ext      get      impl     mod      op
 prop     pub      pvt      rec      req      set      trait    union
 weak
@@ -24,8 +24,17 @@ weak
 
 Memory orderings, after `atomic`:
 
-```text
+```forms
 relaxed  acquire  release  acquire release
+```
+
+Built-in names:
+
+```forms
+i8       i16      i32      i64      i128     isize
+u8       u16      u32      u64      u128     usize
+f32      f64      bool     char     str      cstr
+ptr      imm      array    fstr     never    Self
 ```
 
 ## Rules
@@ -34,7 +43,7 @@ relaxed  acquire  release  acquire release
 - A contextual keyword has its meaning only where the grammar expects it, such as at the start of a declaration or after a declaration's colon. Anywhere else it's an ordinary name.
 - The memory orderings are keywords only right after `atomic`.
 - Keywords are case-sensitive, so `Match` is an ordinary name.
-- The built-in type names and `Self` aren't keywords, but nothing can be declared with them: "Cannot use 'str' as a name".
+- The built-in names aren't keywords, but nothing can be declared with them: "Cannot use 'str' as a name".
 
 ## Meanings
 
@@ -61,7 +70,6 @@ relaxed  acquire  release  acquire release
 | [`fun`](fun.md) | Declares functions, starts lambdas and names function types. |
 | [`get`](prop.md) | Declares a property's reader. |
 | [`if`](if.md) | Runs a statement when a condition is true. |
-| [`imm`](ptr.md) | Names read-only pointer types: `imm[T]`, and plain `imm`. |
 | [`impl`](impl.md) | Implements traits for a type, `Circle: impl Shape`, and adds members in `impl` blocks. |
 | [`in`](for.md) | Separates a `for` loop's variable from what it walks; `in: op` declares a loop operator. |
 | [`is`](is.md) | Tests a value against a pattern: `shape is circle(_)`. |
@@ -94,6 +102,23 @@ relaxed  acquire  release  acquire release
 | [`weak`](ext.md) | Marks an `ext` function as a fallback that a definition elsewhere in the program replaces. |
 | [`when`](when.md) | Keeps code only when a flag condition holds. |
 | [`while`](while.md) | Repeats a statement while a condition is true. |
+
+## Built-in names
+
+| Name | Meaning |
+| --- | --- |
+| [`i8`, `i16`, `i32`, `i64`, `i128`, `isize`](integers.md) | Signed integers, from 8 to 128 bits wide or as wide as a pointer. |
+| [`u8`, `u16`, `u32`, `u64`, `u128`, `usize`](integers.md) | Unsigned integers, from 8 to 128 bits wide or as wide as a pointer. |
+| [`f32`, `f64`](floats.md) | Single and double precision floating-point numbers. |
+| [`bool`](bool.md) | `true` or `false`. |
+| [`char`](char.md) | One Unicode character, stored as its code point. |
+| [`str`, `cstr`](str.md) | A read-only view of UTF-8 text, and a pointer to zero-terminated text. |
+| [`ptr`](ptr.md) | Pointer types that can read and write: `ptr[T]`, and plain `ptr`. |
+| [`imm`](ptr.md) | Read-only pointer types: `imm[T]`, and plain `imm`. |
+| [`array`](array.md) | Fixed-length arrays: `array[T, length]`. |
+| [`fstr`](fstr.md) | String templates: `fstr[Trait]`. |
+| [`never`](never.md) | The result type of a function that never returns. |
+| [`Self`](trait.md) | The implementing type, inside a trait. |
 
 ## Example
 

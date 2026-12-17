@@ -19,7 +19,6 @@ class CelviScanner {
 				put(word, CelviToken.VALUE_KEYWORD)
 			for (word in listOf("new", "drop", "sizeOf", "alignOf", "nameOf", "as"))
 				put(word, CelviToken.OPERATOR_KEYWORD)
-			put("imm", CelviToken.BUILTIN_TYPE)
 		}
 		
 		private fun isIdentifierStart(codePoint: Int) = codePoint == '_'.code ||
@@ -40,13 +39,13 @@ class CelviScanner {
 		
 		val reservedWords = setOf(
 			"alignOf", "atomic", "break", "const", "cont", "default", "defer", "do", "drop", "dyn", "else", "false", "for",
-			"fun", "if", "imm", "in", "is", "loop", "match", "mut", "nameOf", "new", "null", "own", "panic",
+			"fun", "if", "in", "is", "loop", "match", "mut", "nameOf", "new", "null", "own", "panic",
 			"ret", "self", "sizeOf", "true", "undef", "use", "val", "var", "when", "while"
 		)
 		
 		private val builtinTypes = setOf(
 			"i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64",
-			"char", "bool", "str", "cstr", "fstr", "ptr", "array", "never", "Self"
+			"char", "bool", "str", "cstr", "fstr", "ptr", "imm", "array", "never", "Self"
 		)
 		
 		private val operators = setOf(

@@ -75,7 +75,7 @@ public sealed partial class Documentation
 		foreach (var entry in _entries.Values.Concat(_modules))
 			Read(entry);
 		
-		foreach (var entry in _modules.Where(entry => FindModule(entry.File.Module).Count() > 1))
+		foreach (var entry in _modules.Where(entry => FindModule(entry.File.Module.ModuleName.Text).Count() > 1))
 			Report(entry, entry.Node!.SourceLocation, $"'{entry.File.Module.ModuleName}' is documented more than once");
 		
 		if (reportsMissing)
@@ -86,8 +86,7 @@ public sealed partial class Documentation
 	public ImmutableArray<DocumentationText> Find(Symbol symbol)
 	{
 		if (symbol is ModulePathSymbol module)
-			return Merge(_signatures.Modules.GetModules(module).Distinct().SelectMany(FindModule)
-				.SelectMany(entry => Read(entry)));
+			return Merge(FindModule(module.Path).SelectMany(entry => Read(entry)));
 		
 		if (FindEntry(symbol) is { } entry)
 			return Read(entry);
@@ -121,9 +120,9 @@ public sealed partial class Documentation
 		return describing;
 	}
 	
-	private IEnumerable<Entry> FindModule(ModuleSymbol module) => _projects
+	private IEnumerable<Entry> FindModule(string name) => _projects
 		.SelectMany(static project => project._modules)
-		.Where(entry => entry.File.Module.ModuleName == module.ModuleName)
+		.Where(entry => entry.File.Module.ModuleName.Text == name)
 		.OrderBy(static entry => Path.GetFileName(entry.File.FullPath), StringComparer.Ordinal)
 		.ThenBy(static entry => entry.File.FullPath, StringComparer.Ordinal);
 	

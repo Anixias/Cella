@@ -4,7 +4,7 @@ A string literal with holes in braces is either a template, which hands its piec
 
 ## Forms
 
-```text
+```forms
 "text {expression} text"
 "text {expression:spec} text"
 "\{ text }"

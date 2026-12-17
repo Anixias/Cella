@@ -4,14 +4,14 @@ Integers are whole numbers, signed or unsigned, from 8 to 128 bits wide, plus tw
 
 ## Forms
 
-```text
+```forms
 i8    i16   i32   i64   i128   isize
 u8    u16   u32   u64   u128   usize
 ```
 
 Literals:
 
-```text
+```forms
 42   1_000   0xFF   0b1010   0o755
 42u8   -128i8   4usize   5u
 ```

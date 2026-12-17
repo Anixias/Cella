@@ -4,7 +4,7 @@ A union stores all of its members in the same memory, so writing one member and 
 
 ## Forms
 
-```text
+```forms
 Name: union
 {
 	member: Type
@@ -16,7 +16,7 @@ Name: union impl Trait { ... }
 Name[T: ext + default]: union { ... }
 ```
 
-```text
+```forms
 Name()
 Name(value)
 value.member

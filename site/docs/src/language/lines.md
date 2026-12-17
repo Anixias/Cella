@@ -4,7 +4,7 @@ A new line ends a statement, and the members of a list in braces are separated b
 
 ## Forms
 
-```text
+```forms
 statement
 statement statement
 

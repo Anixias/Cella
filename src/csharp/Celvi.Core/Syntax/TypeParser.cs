@@ -22,9 +22,6 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 	private ITypeNode ParseType(ref int index)
 	{
 		EnsureStack(index);
-		if (Match(ref index, out var immKeyword, TokenType.KeywordImm))
-			return ParseReadOnlyPointerType(ref index, immKeyword);
-		
 		if (Match(ref index, out var dynKeyword, TokenType.KeywordDyn))
 			return ParseDynType(ref index, dynKeyword);
 		
@@ -94,20 +91,6 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		{
 			Qualifiers = qualified is null ? [] : qualified.Parts[..^1]
 		};
-	}
-	
-	private ReadOnlyPointerTypeNode ParseReadOnlyPointerType(ref int index, Token keyword)
-	{
-		if (!Peek(index, TokenType.OpOpenBracket) || Tokens[index].Line != keyword.Line)
-			return new ReadOnlyPointerTypeNode(keyword, null, keyword.SourceLocation);
-		
-		var openBracket = MatchOpenBracket(ref index);
-		var target = ParseType(ref index);
-		if (!Match(ref index, out var closeBracket, TokenType.OpCloseBracket))
-			throw ExpectedClose(index, openBracket);
-		
-		var (source, range) = keyword.SourceLocation;
-		return new ReadOnlyPointerTypeNode(keyword, target, new(source, range.Join(closeBracket.SourceLocation.Range)));
 	}
 	
 	private DynTypeNode ParseDynType(ref int index, Token keyword)
@@ -236,7 +219,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 			return new DeclaredArgumentNode(parameter.Identifier);
 		}
 		
-		if (Peek(index, TokenType.KeywordImm) || Peek(index, TokenType.KeywordDyn))
+		if (Peek(index, TokenType.KeywordDyn))
 			return new TypeArgumentNode(ParseType(ref index));
 		
 		if (TryParseFunctionType(ref index) is { } functionType)

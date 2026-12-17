@@ -148,10 +148,10 @@ Keywords are words with a meaning of their own. Reserved keywords can never be n
 
 ```text
 alignOf  atomic   break    const    cont     default  defer    do
-drop     dyn      else     false    for      fun      if       imm
-in       is       loop     match    mut      nameOf   new      null
-own      panic    ret      self     sizeOf   true     undef    use
-val      var      when     while
+drop     dyn      else     false    for      fun      if       in
+is       loop     match    mut      nameOf   new      null     own
+panic    ret      self     sizeOf   true     undef    use      val
+var      when     while
 ```
 
 ```celvi error

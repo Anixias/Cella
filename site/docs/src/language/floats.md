@@ -4,13 +4,13 @@
 
 ## Forms
 
-```text
+```forms
 f32   f64
 ```
 
 Literals:
 
-```text
+```forms
 1.5   1.5e3   2.5E-3   1e10   0.5f32   2f64
 ```
 

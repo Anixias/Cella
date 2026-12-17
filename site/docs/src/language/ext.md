@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 ext
 {
 	name: fun(parameter: Type, parameter: Type) -> Type
@@ -24,7 +24,7 @@ ext("library")
 pvt ext { ... }
 ```
 
-```text
+```forms
 name: ext fun(parameter: Type) -> Type => body
 name: pub ext("cName") fun(parameter: Type) -> Type => body
 name: pub ext("cName") var Type = value

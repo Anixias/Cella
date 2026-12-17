@@ -4,7 +4,7 @@
 
 ## Forms
 
-```text
+```forms
 Name: own rec
 {
 	fields
