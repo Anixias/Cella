@@ -388,6 +388,7 @@ public sealed partial class TypePool
 			(FunctionType a, FunctionType b) => a.IsExternal == b.IsExternal &&
 			                                    a.IsVariadic == b.IsVariadic &&
 			                                    a.HasVariadicParameter == b.HasVariadicParameter &&
+			                                    ReturnsAlike(a, b) &&
 			                                    TryUnify([..a.ParameterTypes, a.ReturnType],
 				                                    [..b.ParameterTypes, b.ReturnType], variables, bindings),
 			(TraitType a, TraitType b) => a.Trait == b.Trait && TryUnify(a.Arguments, b.Arguments, variables, bindings),
@@ -397,6 +398,9 @@ public sealed partial class TypePool
 			_ => false
 		};
 	}
+	
+	private static bool ReturnsAlike(FunctionType first, FunctionType second) =>
+		first.ReturnType == NativeSymbols.Void == (second.ReturnType == NativeSymbols.Void);
 	
 	private FunctionType SubstituteFunctionType(FunctionType function,
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) => GetFunctionType(function.IsExternal,

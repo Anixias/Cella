@@ -10,7 +10,7 @@ counter: var i32 = 2147483647
 main: fun -> i32
 {
 	val a = atomic *@counter += 1
-	printf("%d\n", a)
+	printf("%d %d\n", a, atomic *@counter)
 	ret 0
 }
 

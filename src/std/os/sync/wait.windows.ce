@@ -1,0 +1,22 @@
+﻿mod std.sync
+
+use when windows
+
+pvt ext("synchronization")
+{
+	WaitOnAddress: fun(address: imm, compare: imm, size: usize, milliseconds: u32) -> i32
+	WakeByAddressSingle: fun(address: imm)
+	WakeByAddressAll: fun(address: imm)
+}
+
+forever: pvt const u32 = 0xFFFFFFFF
+
+waitWhile: mod fun(address: imm[u32], expected: u32)
+{
+	val compare = expected
+	WaitOnAddress(address, @compare, 4, forever)
+}
+
+wakeOne: mod fun(address: imm[u32]) => WakeByAddressSingle(address)
+
+wakeAll: mod fun(address: imm[u32]) => WakeByAddressAll(address)

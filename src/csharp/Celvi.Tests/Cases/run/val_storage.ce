@@ -11,7 +11,7 @@ Cell[T: atomic]: own rec
 
 	load: fun(self) -> T => atomic acquire *@self.value
 
-	store: fun(self, value: T)
+	store: fun(mut self, value: T)
 	{
 		atomic release *@self.value = value
 	}
@@ -23,10 +23,10 @@ Cell[T: atomic]: own rec
 
 Stats: rec
 {
-	hits: val Cell[i32] = Cell[i32](0)
+	hits: var Cell[i32] = Cell[i32](0)
 }
 
-counter: val Cell[i32] = Cell[i32](0)
+counter: var Cell[i32] = Cell[i32](0)
 
 table: val array[i32, 3] = [10, 20, 30]
 

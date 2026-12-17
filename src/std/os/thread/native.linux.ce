@@ -1,0 +1,66 @@
+﻿mod std.thread
+
+use when linux
+
+pvt ext
+{
+	pthread_create: fun(thread: ptr[usize], attributes: ptr, start: ext fun[ptr -> ptr], argument: ptr) -> i32
+	pthread_join: fun(thread: usize, result: ptr) -> i32
+	pthread_detach: fun(thread: usize) -> i32
+	sched_getaffinity: fun(process: i32, size: usize, mask: ptr[u64]) -> i32
+}
+
+maskWords: pvt const usize = 16
+
+threadMain: pvt ext("celviStdThreadMain") fun(parameter: ptr) -> ptr
+{
+	runJob(parameter)
+	ret null
+}
+
+NativeThread: mod rec
+{
+	id: usize
+
+	start: fun(parameter: ptr) -> NativeThread
+	{
+		var id: usize = 0
+		if pthread_create(@id, null, threadMain, parameter) != 0
+			panic "cannot start a thread"
+
+		ret NativeThread(id)
+	}
+
+	join: fun(self)
+	{
+		pthread_join(self.id, null)
+	}
+
+	detach: fun(self)
+	{
+		pthread_detach(self.id)
+	}
+}
+
+processorCount: pub fun -> usize
+{
+	var mask: array[u64, maskWords]
+	if sched_getaffinity(0, maskWords * 8, @mask[0]) != 0
+		ret 1
+
+	var count: usize = 0
+	for word in mask
+	{
+		var bits = word
+		while bits != 0
+		{
+			bits &= bits - 1
+			count += 1
+		}
+	}
+
+	if count == 0
+		ret 1
+
+	ret count
+}

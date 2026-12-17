@@ -1,0 +1,71 @@
+Hint at atomic_places.ce:15:2
+14 │ 
+15 │ bump: fun(self) -> i32 => atomic self.value += 1
+     ╘══╛ 'bump' is never used
+
+Error at atomic_places.ce:15:35
+14 │ 
+15 │ bump: fun(self) -> i32 => atomic self.value += 1
+                                      ╘════════╛ Cannot reassign read-only parameters
+
+Hint at atomic_places.ce:16:2
+15 │ bump: fun(self) -> i32 => atomic self.value += 1
+16 │ read: fun(self) -> i32 => atomic acquire self.value
+     ╘══╛ 'read' is never used
+
+Error at atomic_places.ce:30:17
+29 │ {
+30 │     val a = atomic limit
+                        ╘═══╛ Cannot access constants atomically
+
+Error at atomic_places.ce:31:17
+30 │ val a = atomic limit
+31 │ val b = atomic five()
+                    ╘════╛ Cannot access unstored values atomically
+
+Error at atomic_places.ce:33:17
+32 │ var point = Point(1, 2)
+33 │ val c = atomic point
+                    ╘═══╛ Cannot access 'Point' values atomically
+
+Error at atomic_places.ce:34:17
+33 │ val c = atomic point
+34 │ val d = atomic 5
+                    ^ Cannot access unstored values atomically
+
+Error at atomic_places.ce:36:9
+35 │ val fixed = 6
+36 │ atomic fixed = 7
+            ╘═══╛ Cannot reassign values
+
+Error at atomic_places.ce:37:17
+36 │ atomic fixed = 7
+37 │ val e = atomic fixed == 6 = 8
+                    ╘═══╛ Cannot reassign values
+
+Error at atomic_places.ce:40:17
+39 │ val q: imm[i32] = @point.x
+40 │ atomic release *q = 9
+                    ╘╛ Cannot write through read-only pointers
+
+Error at atomic_places.ce:41:17
+40 │ atomic release *q = 9
+41 │ val g = atomic q[0] += 1
+                    ╘══╛ Cannot write through read-only pointers
+
+Error at atomic_places.ce:43:17
+42 │ val shape = Point(3, 4)
+43 │ val h = atomic shape.y -= 1
+                    ╘═════╛ Cannot reassign values
+
+Error at atomic_places.ce:45:9
+44 │ val viewer = Viewer(q)
+45 │ atomic *viewer = 10
+            ╘═════╛ Cannot write through read-only pointers
+
+Error at atomic_places.ce:46:9
+45 │ atomic *viewer = 10
+46 │ atomic *@fixed = 11
+            ╘═════╛ Cannot write through read-only pointers
+
+[compilation failed]

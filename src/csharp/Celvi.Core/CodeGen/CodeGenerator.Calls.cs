@@ -99,6 +99,9 @@ public sealed unsafe partial class CodeGenerator
 			[], [..args]);
 		
 		var expected = Substitute(v.Type);
+		if (expected == NativeSymbols.Void)
+			DropDiscarded(lambdaType.ReturnType, result, builder);
+		
 		return lambdaType.ReturnType is NeverType && expected is not NeverType && expected != NativeSymbols.Void
 			? MapValueType(expected).Undef
 			: result;
@@ -226,9 +229,27 @@ public sealed unsafe partial class CodeGenerator
 		return builder.BuildInsertValue(value, environment, 1, "function");
 	}
 	
-	private LLVMValueRef GetExternalCallThunk(FunctionType external) =>
-		GetCallThunk($"call${Mangling.MangleTypeName(external, _modules)}", external, external.ReturnType,
+	private LLVMValueRef GetExternalCallThunk(FunctionType external, FunctionType signature)
+	{
+		var name = $"call${Mangling.MangleTypeName(external, _modules)}";
+		if (signature.ReturnType != external.ReturnType)
+			name += $"${Mangling.MangleTypeName(signature, _modules)}";
+		
+		return GetCallThunk(name, signature, external.ReturnType,
 			(builder, environment, args) => EmitExternalCall(external, environment, args, builder));
+	}
+	
+	private LLVMValueRef GetCallEntry(ClosureType closure, FunctionType target)
+	{
+		var code = GetFunctionValue(closure.Function);
+		var returned = closure.Signature.ReturnType;
+		if (!FunctionType.DiscardsResult(returned, target))
+			return code;
+		
+		var known = current.Functions[closure.Function];
+		return GetCallThunk($"{code.Name}$discard", target, returned, (builder, environment, args) =>
+			BuildInternalCall(builder, known.FunctionType, code, returned, [environment], args));
+	}
 	
 	private LLVMValueRef GetStoredCallThunk(FunctionType signature, FunctionType stored) => GetCallThunk(
 		$"call${Mangling.MangleTypeName(signature, _modules)}${Mangling.MangleTypeName(stored, _modules)}", signature,

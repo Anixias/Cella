@@ -460,12 +460,14 @@ public sealed partial class Resolver
 			FunctionCallable callable => new FunctionCallable(callable.Info, form)
 			{
 				IsGeneric = callable.IsGeneric,
-				StandInCount = callable.StandInCount
+				StandInCount = callable.StandInCount,
+				DiscardCount = callable.DiscardCount
 			},
 			ReceiverCallable callable => new ReceiverCallable(callable.Info, callable.ReturnType, form)
 			{
 				IsGeneric = callable.IsGeneric,
-				StandInCount = callable.StandInCount
+				StandInCount = callable.StandInCount,
+				DiscardCount = callable.DiscardCount
 			},
 			FunctionTypeCallable callable => new FunctionTypeCallable(callable.Type, form),
 			_ => candidate

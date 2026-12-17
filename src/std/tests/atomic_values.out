@@ -1,0 +1,8 @@
+load 9 9 9
+add 9 subtract 10
+swap 7 now 20
+compare true false 21
+and 12 or 4 xor 5
+flag false true
+counter 400000
+[exit code 0]

@@ -1,0 +1,43 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Color: enum(u8)
+{
+	red
+	green
+	blue
+}
+
+main: fun -> i32
+{
+	var count = 3
+	val pc: ptr[i32] = @count
+	val first = atomic *pc = 4
+	val second = atomic acquire *pc = 5
+	val third = atomic acquire release *pc = 6
+	val fourth = atomic relaxed *pc = 7
+	atomic acquire *pc = 8
+	printf("i32 %d %d %d %d %d\n", first, second, third, fourth, atomic *pc)
+	var flag = false
+	val pf: ptr[bool] = @flag
+	val wasSet = atomic *pf = true
+	val again = atomic *pf = true
+	printf("bool %d %d\n", i32(wasSet), i32(again))
+	var target = 9
+	var slot: ptr[i32] = @target
+	val ps: ptr[ptr[i32]] = @slot
+	val taken = atomic acquire *ps = ptr[i32](null)
+	printf("ptr %d %d\n", *taken, i32(atomic *ps == ptr[i32](null)))
+	var color = Color.red
+	val pk: ptr[Color] = @color
+	val old = atomic release *pk = Color.blue
+	printf("enum %d %d\n", i32(old), i32(atomic *pk))
+	var real = 1.25
+	val pr: ptr[f64] = @real
+	printf("f64 %.2f %.2f\n", atomic *pr = 2.5, atomic *pr)
+	ret 0
+}

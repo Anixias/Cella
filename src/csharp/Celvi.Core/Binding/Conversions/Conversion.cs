@@ -89,6 +89,9 @@ public sealed class CallableConversion(TypeSymbol from, FunctionType to)
 public sealed class ExternalFunctionConversion(FunctionType from, FunctionType to)
 	: Conversion(from, to, ConversionKind.Implicit, 1, false);
 
+public sealed class DiscardConversion(FunctionType from, FunctionType to)
+	: Conversion(from, to, ConversionKind.Implicit, 1, false);
+
 // TODO Detect constant functions
 public sealed class FunctionConversion(FunctionInfo function, ConversionKind kind, int cost)
 	: Conversion(function.Signature.ParameterTypes[0], function.Signature.ReturnType, kind, cost, false)

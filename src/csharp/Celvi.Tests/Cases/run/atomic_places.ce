@@ -1,0 +1,52 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+counter: var i32 = 10
+
+Cell[T: atomic]: rec
+{
+	value: T
+
+	load: fun(self) -> T => atomic acquire self.value
+	swap: fun(mut self, value: T) -> T => atomic acquire release self.value = value
+}
+
+Holder: rec
+{
+	target: ptr[i32]
+
+	*: op(self) -> ptr[i32] => self.target
+}
+
+Pair: rec
+{
+	left: i32
+	right: i32
+}
+
+main: fun -> i32
+{
+	var local = 1
+	val old = atomic local += 2
+	val bumped = atomic relaxed counter += 5
+	var cell = Cell[i64](7)
+	val swapped = cell.swap(8)
+	var numbers = [1, 2, 3]
+	val element = atomic numbers[1] = 20
+	val p: ptr[i32] = @local
+	val viaPointer = atomic *p
+	val holder = Holder(@local)
+	val viaOperator = atomic *holder += 100
+	var pair = Pair(4, 5)
+	val pp = @pair
+	val field = atomic pp.right == 5 = 50
+	val readOnly: imm[i32] = @local
+	val cast = atomic *ptr[i32](readOnly) += 1000
+	printf("%d %d %d %d %d %d %d %d\n", old, bumped, swapped, element, viaPointer, viaOperator, i32(field), cast)
+	printf("%d %d %d %d %d\n", local, counter, i32(cell.load()), numbers[1], pair.right)
+	ret 0
+}

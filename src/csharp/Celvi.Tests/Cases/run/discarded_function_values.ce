@@ -1,0 +1,47 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	abs: fun(value: i32) -> i32
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+five: fun -> i32
+{
+	printf("five\n")
+	ret 5
+}
+
+token: fun -> Token => Token(6)
+shout: ext fun(value: i32) -> i32 => printf("shout %d\n", value)
+
+quiet: fun(work: fun[-> i32]) -> fun[] => work
+quietToken: fun(work: fun[-> Token]) -> fun[] => work
+quietValue: fun(work: fun[i32 -> i32]) -> fun[i32] => work
+
+main: fun -> i32
+{
+	val a = quiet(five)
+	val b = quietToken(token)
+	val c = quietValue(abs)
+	val d = quietValue(shout)
+	val e: fun[i32 -> i32] = shout
+	val f: fun[i32] = e
+	a()
+	b()
+	c(-1)
+	d(7)
+	f(8)
+	printf("end\n")
+	ret 0
+}

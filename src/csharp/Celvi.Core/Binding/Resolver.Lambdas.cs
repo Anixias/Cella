@@ -87,9 +87,9 @@ public sealed partial class Resolver
 		
 		var frame = EnterLambda(outer, info);
 		IResolvedNode body = node.ExpressionBody is { } expression
-			? VisitNode(new ExpressionStatementNode(returnType == NativeSymbols.Void
-				? expression
-				: new ReturnExpressionNode(expression.SourceLocation, expression)))
+			? VisitNode(returnType == NativeSymbols.Void
+				? new ExpressionStatementNode(expression) { DiscardsValue = true }
+				: new ExpressionStatementNode(new ReturnExpressionNode(expression.SourceLocation, expression)))
 			: VisitNode(node.BlockBody!);
 		
 		ExitLambda(frame);

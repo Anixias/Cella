@@ -1,0 +1,7 @@
+count 400000
+tally 2000 2000
+plain 4000
+try while held false
+try while free true
+gate try while held false
+[exit code 0]

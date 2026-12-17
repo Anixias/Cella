@@ -24,6 +24,7 @@ public sealed partial class Resolver
 				continue;
 			
 			var conversionCost = candidate.StandInCount;
+			var discardCount = candidate.DiscardCount;
 			var distance = 0;
 			var materializationCost = 0;
 			var argumentConversions = new Conversion?[args.Count];
@@ -50,6 +51,8 @@ public sealed partial class Resolver
 				}
 				
 				argumentConversions[i] = conversion;
+				if (Discards(args[i], candidate.ParameterTypes[i]))
+					discardCount++;
 			}
 			
 			if (!valid)
@@ -75,7 +78,7 @@ public sealed partial class Resolver
 				resultConversion = conversion;
 			}
 			
-			var totalCost = new CallableCost(resultRank,
+			var totalCost = new CallableCost(resultRank, discardCount,
 				conversionCost, distance, materializationCost, resultCost,
 				candidate.IsGeneric ? 1 : 0);
 			
@@ -94,6 +97,14 @@ public sealed partial class Resolver
 			_ => ResolutionSet.Ambiguous(winners)
 		};
 	}
+	
+	private static bool Discards(IResolvedExpressionNode argument, TypeSymbol parameter) =>
+		parameter is FunctionType target && argument.Type switch
+		{
+			FunctionGroupType group => group.Discards(target),
+			FunctionType function => FunctionType.DiscardsResult(function, target),
+			_ => false
+		};
 	
 	private List<IResolvedExpressionNode> ApplyArgumentResolution(IReadOnlyList<IResolvedExpressionNode> args,
 		CallableResolution resolution)

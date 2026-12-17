@@ -464,7 +464,7 @@ public sealed class FunctionGroupType(string functionName, IEnumerable<FunctionI
 		       signature.HasVariadicParameter == type.HasVariadicParameter &&
 		       signature.ParameterTypes.Length == type.ParameterTypes.Length &&
 		       (signature.ReturnType == type.ReturnType ||
-		        adapts && (signature.ReturnType is NeverType ||
+		        adapts && (signature.ReturnType is NeverType || type.ReturnType == NativeSymbols.Void ||
 		                   FunctionType.CanAdapt(signature.ReturnType, type.ReturnType))) &&
 		       Enumerable.Range(0, type.ParameterTypes.Length).All(i => ParameterMatches(signature, type, i, adapts));
 	}
@@ -475,6 +475,9 @@ public sealed class FunctionGroupType(string functionName, IEnumerable<FunctionI
 		return parameter == type.ParameterTypes[index] ||
 		       adapts && FunctionType.CanAdapt(type.ParameterTypes[index], parameter);
 	}
+	
+	public bool Discards(FunctionType type) =>
+		Find(type) is { Signature.ReturnType: var returned } && FunctionType.DiscardsResult(returned, type);
 	
 	public override int MaterializationCost(TypeSymbol target, MaterializationMode mode) =>
 		target is FunctionType type && Find(type) is { } function
@@ -517,7 +520,18 @@ public sealed class FunctionType : TypeSymbol
 		ReturnStandsIn(source, target) && source.ParameterTypes.SequenceEqual(target.ParameterTypes);
 	
 	public static bool ReturnStandsIn(FunctionType source, FunctionType target) =>
-		source.ReturnType == target.ReturnType || source.ReturnType is NeverType && !target.IsExternal;
+		source.ReturnType == target.ReturnType || !target.IsExternal &&
+		(source.ReturnType is NeverType || target.ReturnType == NativeSymbols.Void);
+	
+	public static bool DiscardsResult(FunctionType source, FunctionType target) =>
+		SignatureStandsIn(source, target) && DiscardsResult(source.ReturnType, target);
+	
+	public static bool DiscardsResult(TypeSymbol returned, FunctionType target) =>
+		!target.IsExternal && target.ReturnType == NativeSymbols.Void && returned != NativeSymbols.Void &&
+		returned is not NeverType;
+	
+	public static bool ReturnFits(FunctionType expected, FunctionType actual) =>
+		expected.ReturnType == NativeSymbols.Void || actual.ReturnType != NativeSymbols.Void;
 	
 	private static string BuildName(bool isExternal, ImmutableArray<TypeSymbol> parameterTypes, TypeSymbol returnType,
 		bool isVariadic, bool hasVariadicParameter)

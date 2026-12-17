@@ -29,13 +29,23 @@ public sealed unsafe partial class CodeGenerator
 				return FromAtomic(load, valueType, builder);
 			}
 			
-			case AtomicAccess.Store:
+			case AtomicAccess.Store when v.IsDiscarded &&
+			                             v.Ordering is not (AtomicOrdering.Acquire or AtomicOrdering.AcquireRelease):
 			{
 				var value = EmitValue(v.Operand!, builder);
 				var store = builder.BuildStore(ToAtomic(value, valueType, builder), address);
 				store.Alignment = (uint)_targetData.ABISizeOfType(atomicType);
 				LLVM.SetOrdering(store, ordering);
 				return value;
+			}
+			
+			case AtomicAccess.Store:
+			{
+				var value = ToAtomic(EmitValue(v.Operand!, builder), valueType, builder);
+				var replaced = builder.BuildAtomicRMW(LLVMAtomicRMWBinOp.LLVMAtomicRMWBinOpXchg, address, value,
+					ordering, false);
+				
+				return FromAtomic(replaced, valueType, builder);
 			}
 			
 			case AtomicAccess.CompareSwap:
@@ -64,26 +74,22 @@ public sealed unsafe partial class CodeGenerator
 		};
 		
 		var old = builder.BuildAtomicRMW(operation, address, operand, ordering, false);
-		var result = v.Operation switch
+		switch (v.Operation)
 		{
-			BinaryOperation.Addition or BinaryOperation.Subtraction when valueType is CharType =>
-				EmitCharUpdate(v.Operation.Value, old, operand, v.SourceLocation, builder),
-			BinaryOperation.Addition or BinaryOperation.Subtraction when valueType is IntegerType integer &&
-			                                                             checks.Overflow =>
-				EmitCheckedArithmetic(v.Operation.Value, old, operand, integer.IsSigned, v.SourceLocation, builder),
-			BinaryOperation.Addition when isFloat => builder.BuildFAdd(old, operand, "new"),
-			BinaryOperation.Addition or BinaryOperation.WrappingAddition => builder.BuildAdd(old, operand, "new"),
-			BinaryOperation.Subtraction when isFloat => builder.BuildFSub(old, operand, "new"),
-			BinaryOperation.Subtraction or BinaryOperation.WrappingSubtraction => builder.BuildSub(old, operand, "new"),
-			BinaryOperation.BitwiseAnd => builder.BuildAnd(old, operand, "new"),
-			BinaryOperation.BitwiseOr => builder.BuildOr(old, operand, "new"),
-			_ => builder.BuildXor(old, operand, "new")
-		};
+			case BinaryOperation.Addition or BinaryOperation.Subtraction when valueType is CharType && checks.Overflow:
+				CheckCharUpdate(v.Operation.Value, old, operand, v.SourceLocation, builder);
+				break;
+			
+			case BinaryOperation.Addition or BinaryOperation.Subtraction
+				when valueType is IntegerType integer && checks.Overflow:
+				EmitCheckedArithmetic(v.Operation.Value, old, operand, integer.IsSigned, v.SourceLocation, builder);
+				break;
+		}
 		
-		return FromAtomic(result, valueType, builder);
+		return FromAtomic(old, valueType, builder);
 	}
 	
-	private LLVMValueRef EmitCharUpdate(BinaryOperation operation, LLVMValueRef old, LLVMValueRef amount,
+	private void CheckCharUpdate(BinaryOperation operation, LLVMValueRef old, LLVMValueRef amount,
 		SourceLocation location, LLVMBuilderRef builder)
 	{
 		var current = builder.BuildZExt(old, _context.Int64Type, "wide");
@@ -92,10 +98,7 @@ public sealed unsafe partial class CodeGenerator
 			? builder.BuildAdd(current, delta, "char.add")
 			: builder.BuildSub(current, delta, "char.sub");
 		
-		if (checks.Overflow)
-			PanicIf(builder.BuildNot(IsScalarValue(result, builder), "invalid"), "char overflow", location, builder);
-		
-		return builder.BuildTrunc(result, _context.Int32Type, "char");
+		PanicIf(builder.BuildNot(IsScalarValue(result, builder), "invalid"), "char overflow", location, builder);
 	}
 	
 	private LLVMTypeRef GetAtomicType(TypeSymbol type) => type switch

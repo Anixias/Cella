@@ -385,6 +385,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private readonly record struct CallableCost
 	(
 		int ResultRank,
+		int DiscardCount,
 		int ConversionCost,
 		int Distance,
 		int MaterializationCost,
@@ -397,6 +398,10 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 			var voidComparison = (ResultRank == VoidResultRank).CompareTo(other.ResultRank == VoidResultRank);
 			if (voidComparison != 0)
 				return voidComparison;
+			
+			var discardComparison = DiscardCount.CompareTo(other.DiscardCount);
+			if (discardComparison != 0)
+				return discardComparison;
 			
 			var conversionCostComparison = ConversionCost.CompareTo(other.ConversionCost);
 			if (conversionCostComparison != 0)
@@ -556,6 +561,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public CallForm? Form { get; } = form;
 		public bool IsGeneric { get; init; }
 		public int StandInCount { get; init; }
+		public int DiscardCount { get; init; }
 		public ImmutableArray<TypeSymbol> ParameterTypes { get; } = Expand(info.Signature.ParameterTypes, form);
 		public TypeSymbol ReturnType => Info.Signature.ReturnType;
 		public bool IsVariadic => Info.Signature.IsVariadic;
@@ -600,6 +606,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 		public CallForm? Form { get; } = form;
 		public bool IsGeneric { get; init; }
 		public int StandInCount { get; init; }
+		public int DiscardCount { get; init; }
 		
 		public ImmutableArray<TypeSymbol> ParameterTypes { get; } =
 			Expand([..info.Signature.ParameterTypes.Skip(1)], form); // Skip implicit self
@@ -623,6 +630,7 @@ public interface ICallable
 	bool HasVariadicParameter => false;
 	bool IsGeneric => false;
 	int StandInCount => 0;
+	int DiscardCount => 0;
 	bool Accepts(IReadOnlyList<IResolvedExpressionNode> arguments) => true;
 	ParameterMode GetMode(int index) => ParameterMode.Value;
 	string? GetParameterName(int index) => null;

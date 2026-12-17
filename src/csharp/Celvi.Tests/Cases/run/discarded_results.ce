@@ -1,0 +1,120 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+	malloc: fun(size: usize) -> ptr
+	free: fun(memory: ptr)
+	abs: fun(value: i32) -> i32
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Big: rec
+{
+	a: i64
+	b: i64
+	c: i64
+	d: i64
+}
+
+Boxed[K: trait]: own rec
+{
+	object: pvt ptr[dyn[K]]
+
+	of[T: K]: fun(value: T) -> Boxed[K]
+	{
+		val memory = ptr[T](malloc(sizeOf(T)))
+		own *memory = value
+		ret Boxed[K](memory)
+	}
+
+	*: op(self) -> imm[dyn[K]] => @*self.object
+
+	drop: op
+	{
+		drop *self.object
+		free(self.object)
+	}
+}
+
+five: fun -> i32
+{
+	printf("five\n")
+	ret 5
+}
+
+token: fun -> Token => Token(1)
+big: fun -> Big => Big(1, 2, 3, 4)
+negate: fun(x: i32) -> i32 => -x
+
+ignore[F: fun[]]: fun(work: F)
+{
+	work()
+}
+
+each[T, F: fun[T]]: fun(value: T, visit: F)
+{
+	visit(value)
+}
+
+run[F: fun[]]: fun(work: F) -> i32
+{
+	work()
+	ret 0
+}
+
+run[R, F: fun[-> R]]: fun(work: F) -> R => work()
+
+pick: fun(work: fun[]) -> i32
+{
+	work()
+	ret 0
+}
+
+pick: fun(work: fun[-> i32]) -> i32 => work()
+
+forward: fun(work: fun[-> Token])
+{
+	ignore(work)
+	var stored = work
+	val callback: imm[dyn[fun[]]] = @stored
+	(*callback)()
+}
+
+main: fun -> i32
+{
+	ignore(five)
+	ignore(token)
+	ignore(big)
+	val made = fun -> Token => Token(2)
+	ignore(made)
+	val id = 3
+	ignore(fun -> Token => Token(id))
+	each(4, negate)
+	printf("run %d %d\n", run(five), pick(five))
+	val f: fun[] = five
+	f()
+	val g: fun[] = made
+	g()
+	val h: fun[] = token
+	h()
+	val e: fun[i32] = abs
+	e(-3)
+	val boxed = Boxed[fun[]].of(token)
+	boxed()
+	val k = 7
+	val closure = Boxed[fun[]].of(fun -> Token => Token(k))
+	closure()
+	forward(token)
+	printf("end\n")
+	ret 0
+}

@@ -1,0 +1,69 @@
+﻿mod test
+
+use std.containers.List
+use std.io.printLine
+use std.sync.Mutex
+use std.thread.[Thread, spawn]
+
+Tally: rec
+{
+	hits: i32
+	misses: i32
+}
+
+main: fun
+{
+	var count = Mutex[i32](0)
+	var tally = Mutex[Tally](Tally(0, 0))
+	var gate = Mutex()
+	var plain = 0
+	val pcount = @count
+	val ptally = @tally
+	val pgate = @gate
+	val pplain = @plain
+	{
+		var workers = List[Thread]()
+		for i in 0..4
+		{
+			workers.add(spawn(fun
+			{
+				for j in 0..100000
+				{
+					val value = pcount.lock()
+					*value += 1
+				}
+
+				for j in 0..1000
+				{
+					val both = ptally.lock()
+					if j % 2 == 0
+						both.hits += 1
+					else
+						both.misses += 1
+				}
+
+				for j in 0..1000
+				{
+					val held = pgate.lock()
+					*pplain += 1
+				}
+			}))
+		}
+	}
+
+	val total = count.lock()
+	printLine("count {*total}")
+
+	{
+		val both = tally.lock()
+		printLine("tally {both.hits} {both.misses}")
+	}
+	
+	printLine("plain {plain}")
+	
+	printLine("try while held {count.tryLock().hasValue}")
+	printLine("try while free {tally.tryLock().hasValue}")
+	
+	val held = gate.lock()
+	printLine("gate try while held {gate.tryLock().hasValue}")
+}

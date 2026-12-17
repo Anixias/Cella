@@ -435,7 +435,8 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedExpressionStatementNode node)
 	{
-		if (!IsAllowedAsStatement(node.Expression))
+		if (node.Syntax is not ExpressionStatementNode { DiscardsValue: true } &&
+		    !IsAllowedAsStatement(node.Expression))
 		{
 			if (isLeftover)
 				isStatementBroken = true;
@@ -813,6 +814,9 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedAtomicExpressionNode node)
 	{
+		if (node.Access is not (AtomicAccess.Load or AtomicAccess.Fence) && FindAtomicWriteError(node) is { } error)
+			Diagnostics.Add(error);
+		
 		if (node.Pointer is { } pointer)
 			VisitNode(pointer);
 		
@@ -821,6 +825,20 @@ public sealed class TypeChecker
 		
 		if (node.Value is { } value)
 			VisitNode(value);
+	}
+	
+	private Diagnostic? FindAtomicWriteError(ResolvedAtomicExpressionNode node)
+	{
+		if (node is not { Pointer: { } pointer, Syntax: AtomicExpressionNode { Place: { } place } })
+			return null;
+		
+		if (pointer is ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpAt, Operand: var target } &&
+		    pointer.Syntax == place)
+			return FindWriteError(target, false);
+		
+		return pointer.Type is PointerType { IsReadOnly: true }
+			? WriteError(place, "Cannot write through read-only pointers")
+			: null;
 	}
 	
 	public void Visit(ResolvedInterpolatedStringExpressionNode node)
@@ -850,23 +868,8 @@ public sealed class TypeChecker
 		if (_returns.TryPeek(out var writer))
 			_keptAddresses.RecordStore(writer.Function, node, currentDiagnostics);
 		
-		if (node.Left is ResolvedAccessExpressionNode { Member: PropertySymbol { Setter: null } })
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				"Cannot reassign read-only properties"));
-		else if (!IsLValue(node.Left))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				$"Cannot assign to {DescribeUnstored(node.Left)}"));
-		else if (ReportUnwritable(node.Left) is { } unwritable)
-			Diagnostics.Add(unwritable);
-		else if (IsThroughReadOnlyPointer(node.Left))
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				"Cannot write through read-only pointers"));
-		else if (FindIndexedString(node.Left) is { } text)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				$"Cannot write through '{text.Name}'"));
-		else if (!IsDeferredWrite(node) && FindImmutableBinding(node.Left) is { } binding)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Left.Syntax.SourceLocation,
-				DescribeImmutableWrite(node.Left, binding)));
+		if (FindWriteError(node.Left, IsDeferredWrite(node)) is { } error)
+			Diagnostics.Add(error);
 		else if (node.IsOwnStore)
 			CheckOwnStore(node);
 		
@@ -880,6 +883,31 @@ public sealed class TypeChecker
 		
 		CheckConsumed(node.Right);
 	}
+	
+	private Diagnostic? FindWriteError(IResolvedExpressionNode place, bool isDeferredWrite)
+	{
+		if (place is ResolvedAccessExpressionNode { Member: PropertySymbol { Setter: null } })
+			return WriteError(place.Syntax, "Cannot reassign read-only properties");
+		
+		if (!IsLValue(place))
+			return WriteError(place.Syntax, $"Cannot assign to {DescribeUnstored(place)}");
+		
+		if (ReportUnwritable(place) is { } unwritable)
+			return unwritable;
+		
+		if (IsThroughReadOnlyPointer(place))
+			return WriteError(place.Syntax, "Cannot write through read-only pointers");
+		
+		if (FindIndexedString(place) is { } text)
+			return WriteError(place.Syntax, $"Cannot write through '{text.Name}'");
+		
+		return !isDeferredWrite && FindImmutableBinding(place) is { } binding
+			? WriteError(place.Syntax, DescribeImmutableWrite(place, binding))
+			: null;
+	}
+	
+	private static Diagnostic WriteError(IExpressionNode place, string message) =>
+		new(DiagnosticSeverity.Error, place.SourceLocation, message);
 	
 	public void Visit(ResolvedPropertyExpressionNode node) => throw new InvalidOperationException();
 	

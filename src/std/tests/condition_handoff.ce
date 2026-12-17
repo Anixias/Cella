@@ -1,0 +1,99 @@
+﻿mod test
+
+use std.containers.List
+use std.io.printLine
+use std.sync.[Condition, Mutex]
+use std.thread.spawn
+
+Queue: own rec
+{
+	items: List[i32]
+	closed: bool
+}
+
+main: fun
+{
+	var queue = Mutex[Queue](Queue(List[i32](), false))
+	var changed = Condition()
+	val pqueue = @queue
+	val pchanged = @changed
+
+	val consumers = [
+		spawn(fun -> i64
+		{
+			var sum: i64 = 0
+			loop
+			{
+				val locked = pqueue.lock()
+				while locked.items.isEmpty && !locked.closed
+					pchanged.wait(@locked)
+
+				if locked.items.isEmpty
+					ret sum
+
+				sum += i64(locked.items.removeAt(locked.items.count - 1))
+			}
+		}),
+		spawn(fun -> i64
+		{
+			var sum: i64 = 0
+			loop
+			{
+				val locked = pqueue.lock()
+				while locked.items.isEmpty && !locked.closed
+					pchanged.wait(@locked)
+
+				if locked.items.isEmpty
+					ret sum
+
+				sum += i64(locked.items.removeAt(locked.items.count - 1))
+			}
+		})
+	]
+
+	for i in 1..=1000
+	{
+		{
+			val locked = queue.lock()
+			locked.items.add(i)
+		}
+
+		changed.notifyOne()
+	}
+
+	{
+		val locked = queue.lock()
+		locked.closed = true
+	}
+
+	changed.notifyAll()
+
+	var total: i64 = 0
+	for consumer in consumers
+		total += consumer.join()
+
+	printLine("sum {total}")
+
+	var gate = Mutex()
+	var ready = Condition()
+	var flag = false
+	val pgate = @gate
+	val pready = @ready
+	val pflag = @flag
+	val waiter = spawn(fun -> i32
+	{
+		val held = pgate.lock()
+		while !*pflag
+			pready.wait(@held)
+
+		ret 7
+	})
+
+	{
+		val held = gate.lock()
+		flag = true
+	}
+
+	ready.notifyAll()
+	printLine("woken {waiter.join()}")
+}

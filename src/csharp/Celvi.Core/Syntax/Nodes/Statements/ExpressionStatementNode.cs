@@ -7,4 +7,5 @@ public sealed class ExpressionStatementNode(IExpressionNode expressionNode)
 {
 	public IExpressionNode ExpressionNode { get; } = expressionNode;
 	public SourceLocation SourceLocation { get; } = expressionNode.SourceLocation;
+	public bool DiscardsValue { get; init; }
 }

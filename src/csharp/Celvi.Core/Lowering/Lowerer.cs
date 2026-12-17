@@ -424,9 +424,12 @@ public sealed partial class Lowerer
 			}
 			
 			BeginScope(node.Syntax.SourceLocation, ScopeKind.Statement);
-			var expression = node.Expression is ResolvedAssignmentExpressionNode assignment
-				? LowerAssignment(assignment, false)
-				: VisitNode(node.Expression);
+			var expression = node.Expression switch
+			{
+				ResolvedAssignmentExpressionNode assignment => LowerAssignment(assignment, false),
+				ResolvedAtomicExpressionNode atomic => LowerAtomic(atomic, true),
+				_ => VisitNode(node.Expression)
+			};
 			
 			if (currentBlock is not null && !IsPlaceValue(expression) && expression is not UndefValue)
 			{

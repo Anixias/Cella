@@ -1,0 +1,28 @@
+﻿mod std.sync
+
+use when linux
+
+pvt ext
+{
+	syscall: fun(number: i64, ...) -> i64
+}
+
+futex: pvt const i64 = 202
+waitPrivate: pvt const i32 = 128
+wakePrivate: pvt const i32 = 129
+everyone: pvt const i32 = 0x7FFFFFFF
+
+waitWhile: mod fun(address: imm[u32], expected: u32)
+{
+	syscall(futex, address, waitPrivate, expected, null)
+}
+
+wakeOne: mod fun(address: imm[u32])
+{
+	syscall(futex, address, wakePrivate, 1)
+}
+
+wakeAll: mod fun(address: imm[u32])
+{
+	syscall(futex, address, wakePrivate, everyone)
+}

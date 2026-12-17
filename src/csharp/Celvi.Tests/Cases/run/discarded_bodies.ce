@@ -1,0 +1,59 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Token: own rec
+{
+	id: i32
+
+	drop: op
+	{
+		printf("drop %d\n", self.id)
+	}
+}
+
+Counter: rec
+{
+	count: i32
+
+	clear: fun(mut self) => self.count = 0
+	peek: fun(self) => self.count
+}
+
+six: fun => 6
+sixValue: fun -> i32 => 6
+made: fun => Token(1)
+
+ignore[F: fun[]]: fun(work: F)
+{
+	work()
+}
+
+main: fun -> i32
+{
+	six()
+	made()
+	var counter = Counter(3)
+	counter.peek()
+	counter.clear()
+	val f = fun(x: i32) => x * 2
+	f(3)
+	val k = 4
+	ignore(fun => 6)
+	ignore(fun => Token(k))
+	ignore(fun => k)
+	ignore(fun { })
+	val nothing = fun { }
+	nothing()
+	val total = fun(x: i32) -> i32
+	{
+		val doubled = x * 2
+		ret doubled + 1
+	}
+	printf("block %d\n", total(4))
+	printf("%d %d\n", sixValue(), counter.count)
+	ret 0
+}

@@ -1,0 +1,16 @@
+Error at callbacks_without_results.ce:17:2
+16 │ {
+17 │     call(hello)
+         ╘══╛ Cannot infer 'R' for 'call'
+
+Error at callbacks_without_results.ce:18:7
+17 │ call(hello)
+18 │ call(fun { printf("block\n") })
+          ╘═══════════════════════╛ Cannot infer the return type
+
+Error at callbacks_without_results.ce:19:23
+18 │ call(fun { printf("block\n") })
+19 │ val f: fun[-> i32] = hello
+                          ╘═══╛ Cannot convert type 'fun[]' to 'fun[-> i32]'
+
+[compilation failed]

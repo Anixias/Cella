@@ -1,0 +1,39 @@
+﻿mod test
+
+use std.containers.List
+use std.io.printLine
+use std.sync.Atomic
+use std.thread.[Thread, spawn]
+
+main: fun
+{
+	var number = Atomic[i32](5)
+	number.store(8)
+	number.store(9, release)
+	printLine("load {number.load()} {number.load(acquire)} {number.load(relaxed)}")
+	printLine("add {number.add(1)} subtract {number.subtract(3, relaxed)}")
+	printLine("swap {number.swap(20)} now {number.load()}")
+	printLine("compare {number.compareSwap(20, 21)} {number.compareSwap(20, 22, acquireRelease)} {number.load()}")
+
+	var bits = Atomic[u8](0b1100)
+	printLine("and {bits.and(0b0110)} or {bits.or(0b0001, acquire)} xor {bits.xor(0b1111, release)}")
+
+	var flag = Atomic[bool](false)
+	printLine("flag {flag.swap(true)} {flag.load()}")
+
+	var counter = Atomic[u64](0)
+	val pcounter = @counter
+	{
+		var workers = List[Thread]()
+		for i in 0..4
+		{
+			workers.add(spawn(fun
+			{
+				for j in 0..100000
+					pcounter.add(1, relaxed)
+			}))
+		}
+	}
+
+	printLine("counter {counter.load()}")
+}

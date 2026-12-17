@@ -1,0 +1,11 @@
+Error at discarded_results.ce:12:9
+11 │ {
+12 │     atexit(five)
+                ╘══╛ Cannot convert type 'fun[-> i32]' to 'ext fun[]'
+
+Error at discarded_results.ce:13:28
+12 │ atexit(five)
+13 │ val callback: ext fun[] = five
+                               ╘══╛ Cannot convert type 'fun[-> i32]' to 'ext fun[]'
+
+[compilation failed]

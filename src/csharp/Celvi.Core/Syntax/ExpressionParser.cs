@@ -676,14 +676,11 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	private AtomicExpressionNode ParseAtomic(ref int index, Token keyword)
 	{
 		var (ordering, orderingLocation) = ParseOrdering(ref index);
-		if (!IsNextNewline(index) && Peek(index, TokenType.OpStar))
-			return new AtomicExpressionNode(keyword, ordering, orderingLocation, ParseUnary(ref index), null, null,
-				null);
+		var place = AtEnd(index) || IsNextNewline(index) || Peek(index, TokenType.OpCloseBrace)
+			? null
+			: ParseUnary(ref index);
 		
-		if (!AtEnd(index) && !IsNextNewline(index) && !Peek(index, TokenType.OpCloseBrace))
-			throw Expected(index, "'*'");
-		
-		return new AtomicExpressionNode(keyword, ordering, orderingLocation, null, null, null, null);
+		return new AtomicExpressionNode(keyword, ordering, orderingLocation, place, null, null, null);
 	}
 	
 	private (AtomicOrdering Ordering, SourceLocation? Location) ParseOrdering(ref int index)

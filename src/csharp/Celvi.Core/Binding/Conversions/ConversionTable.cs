@@ -62,7 +62,7 @@ public sealed class ConversionTable
 			return null;
 		
 		Conversion? conversion = FunctionType.CanStandIn(source, target)
-			? new FreeConversion(from, to, ConversionKind.Implicit)
+			? FindStandIn(source, target)
 			: source.IsExternal && !target.IsExternal && FunctionType.SignatureStandsIn(source, target)
 				? new ExternalFunctionConversion(source, target)
 				: null;
@@ -72,6 +72,11 @@ public sealed class ConversionTable
 		
 		return conversion;
 	}
+	
+	private static Conversion FindStandIn(FunctionType source, FunctionType target) =>
+		FunctionType.DiscardsResult(source, target)
+			? new DiscardConversion(source, target)
+			: new FreeConversion(source, target, ConversionKind.Implicit);
 	
 	public static ConversionTable CreateNative()
 	{

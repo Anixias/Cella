@@ -1,0 +1,114 @@
+﻿mod std.sync
+
+LoadOrder: pub enum
+{
+	relaxed
+	acquire
+	sequential
+}
+
+StoreOrder: pub enum
+{
+	relaxed
+	release
+	sequential
+}
+
+UpdateOrder: pub enum
+{
+	relaxed
+	acquire
+	release
+	acquireRelease
+	sequential
+}
+
+Atomic[T: atomic]: pub own rec
+{
+	value: pvt T
+
+	new: op(value: T)
+	{
+		self.value = value
+	}
+
+	load: fun(self, order: LoadOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value
+		acquire => atomic acquire self.value
+		sequential => atomic self.value
+	}
+
+	store: fun(mut self, value: T, order: StoreOrder = sequential)
+	{
+		match order
+		{
+			relaxed => atomic relaxed self.value = value
+			release => atomic release self.value = value
+			sequential => atomic self.value = value
+		}
+	}
+
+	swap: fun(mut self, value: T, order: UpdateOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value = value
+		acquire => atomic acquire self.value = value
+		release => atomic release self.value = value
+		acquireRelease => atomic acquire release self.value = value
+		sequential => atomic self.value = value
+	}
+
+	compareSwap: fun(mut self, expected: T, desired: T, order: UpdateOrder = sequential) -> bool => match order
+	{
+		relaxed => atomic relaxed self.value == expected = desired
+		acquire => atomic acquire self.value == expected = desired
+		release => atomic release self.value == expected = desired
+		acquireRelease => atomic acquire release self.value == expected = desired
+		sequential => atomic self.value == expected = desired
+	}
+
+	add: fun(mut self, amount: T, order: UpdateOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value += amount
+		acquire => atomic acquire self.value += amount
+		release => atomic release self.value += amount
+		acquireRelease => atomic acquire release self.value += amount
+		sequential => atomic self.value += amount
+	}
+
+	subtract: fun(mut self, amount: T, order: UpdateOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value -= amount
+		acquire => atomic acquire self.value -= amount
+		release => atomic release self.value -= amount
+		acquireRelease => atomic acquire release self.value -= amount
+		sequential => atomic self.value -= amount
+	}
+
+	and: fun(mut self, bits: T, order: UpdateOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value &= bits
+		acquire => atomic acquire self.value &= bits
+		release => atomic release self.value &= bits
+		acquireRelease => atomic acquire release self.value &= bits
+		sequential => atomic self.value &= bits
+	}
+
+	or: fun(mut self, bits: T, order: UpdateOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value |= bits
+		acquire => atomic acquire self.value |= bits
+		release => atomic release self.value |= bits
+		acquireRelease => atomic acquire release self.value |= bits
+		sequential => atomic self.value |= bits
+	}
+
+	xor: fun(mut self, bits: T, order: UpdateOrder = sequential) -> T => match order
+	{
+		relaxed => atomic relaxed self.value ^= bits
+		acquire => atomic acquire self.value ^= bits
+		release => atomic release self.value ^= bits
+		acquireRelease => atomic acquire release self.value ^= bits
+		sequential => atomic self.value ^= bits
+	}
+}

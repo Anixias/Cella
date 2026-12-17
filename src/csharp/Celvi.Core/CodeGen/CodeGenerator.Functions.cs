@@ -452,6 +452,15 @@ public sealed partial class CodeGenerator
 		return slot;
 	}
 	
+	private void DropDiscarded(TypeSymbol type, LLVMValueRef result, LLVMBuilderRef builder)
+	{
+		type = Substitute(type);
+		if (type == NativeSymbols.Void || type is NeverType || !_typePool.NeedsDrop(type))
+			return;
+		
+		EmitDropCall(type, IsLarge(type) ? result : SpillValue(builder, type, result, "discarded"), builder);
+	}
+	
 	private void EmitThunkReturn(LLVMValueRef thunk, TypeSymbol type, TypeSymbol calledType, LLVMValueRef result,
 		LLVMBuilderRef builder)
 	{
@@ -466,6 +475,7 @@ public sealed partial class CodeGenerator
 		}
 		else if (MapTypeSymbol(type).Kind == LLVMTypeKind.LLVMVoidTypeKind)
 		{
+			DropDiscarded(calledType, result, builder);
 			builder.BuildRetVoid();
 		}
 		else

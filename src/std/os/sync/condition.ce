@@ -1,0 +1,36 @@
+﻿mod std.sync
+
+Condition: pub own rec
+{
+	sequence: pvt u32
+
+	new: op = default
+
+	wait: fun(self, locked: imm[Locked])
+	{
+		val seen = atomic relaxed self.sequence
+		locked.word.release()
+		waitWhile(@self.sequence, seen)
+		locked.word.acquire()
+	}
+
+	wait[T]: fun(self, locked: imm[Locked[T]])
+	{
+		val seen = atomic relaxed self.sequence
+		locked.mutex.word.release()
+		waitWhile(@self.sequence, seen)
+		locked.mutex.word.acquire()
+	}
+
+	notifyOne: fun(mut self)
+	{
+		atomic relaxed self.sequence += 1
+		wakeOne(@self.sequence)
+	}
+
+	notifyAll: fun(mut self)
+	{
+		atomic relaxed self.sequence += 1
+		wakeAll(@self.sequence)
+	}
+}

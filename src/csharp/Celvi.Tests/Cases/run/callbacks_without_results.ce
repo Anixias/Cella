@@ -1,0 +1,32 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+run[F: fun[]]: fun(work: F) -> i32
+{
+	work()
+	ret 0
+}
+
+run[R, F: fun[-> R]]: fun(work: F) -> R => work()
+
+hello: fun
+{
+	printf("hello\n")
+}
+
+five: fun -> i32 => 5
+
+main: fun -> i32
+{
+	val a = run(hello)
+	val b = run(five)
+	val c = run(fun => 7)
+	val d = run(fun { printf("block\n") })
+	val e = run(fun -> f64 => 2.5)
+	printf("%d %d %d %d %.1f\n", a, b, c, d, e)
+	ret 0
+}

@@ -1,0 +1,49 @@
+mod test
+
+limit: const i32 = 3
+
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+Counter: rec
+{
+	value: i32
+
+	bump: fun(self) -> i32 => atomic self.value += 1
+	read: fun(self) -> i32 => atomic acquire self.value
+}
+
+Viewer: rec
+{
+	target: imm[i32]
+
+	*: op(self) -> imm[i32] => self.target
+}
+
+five: fun -> i32 => 5
+
+main: fun -> i32
+{
+	val a = atomic limit
+	val b = atomic five()
+	var point = Point(1, 2)
+	val c = atomic point
+	val d = atomic 5
+	val fixed = 6
+	atomic fixed = 7
+	val e = atomic fixed == 6 = 8
+	val f = atomic fixed
+	val q: imm[i32] = @point.x
+	atomic release *q = 9
+	val g = atomic q[0] += 1
+	val shape = Point(3, 4)
+	val h = atomic shape.y -= 1
+	val viewer = Viewer(q)
+	atomic *viewer = 10
+	atomic *@fixed = 11
+	val i = atomic *viewer
+	ret 0
+}

@@ -263,6 +263,7 @@ public sealed class AtomicValue
 	public BinaryOperation? Operation { get; } = operation;
 	public Value? Expected { get; } = expected;
 	public Value? Operand { get; } = value;
+	public bool IsDiscarded { get; init; }
 }
 
 public sealed class FStrPartValue

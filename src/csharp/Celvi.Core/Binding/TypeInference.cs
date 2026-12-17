@@ -193,8 +193,12 @@ public sealed class TypeInference(TypePool typePool)
 					var expected = (FunctionType)typePool.Substitute(bound, GetKnown(parameters, inferred, owner));
 					progress |= Settle(parameters, inferred, [..expected.ParameterTypes, expected.ReturnType],
 						typePool.GetCallableSignatures(type)
-							.Select(static signature => (ImmutableArray<TypeSymbol>)
-								[..signature.ParameterTypes, signature.ReturnType]));
+							.Where(signature => FunctionType.ReturnFits(expected, signature))
+							.Select(signature => (ImmutableArray<TypeSymbol>)
+							[
+								..signature.ParameterTypes,
+								expected.ReturnType == NativeSymbols.Void ? expected.ReturnType : signature.ReturnType
+							]));
 				}
 			}
 		}
@@ -397,7 +401,8 @@ public sealed class TypeInference(TypePool typePool)
 					Unify(parameter, signature, exact);
 					break;
 				
-				case (FunctionType p, FunctionType a) when p.ParameterTypes.Length == a.ParameterTypes.Length:
+				case (FunctionType p, FunctionType a) when p.ParameterTypes.Length == a.ParameterTypes.Length &&
+				                                           FunctionType.ReturnFits(p, a):
 					for (var i = 0; i < p.ParameterTypes.Length; i++)
 						Unify(p.ParameterTypes[i], a.ParameterTypes[i], true);
 					

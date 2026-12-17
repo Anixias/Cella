@@ -290,8 +290,8 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	
 	public void Visit(ResolvedConversionExpressionNode node)
 	{
-		if (node.Conversion is CallableConversion or ExternalFunctionConversion or DynConversion or
-		    DynUpcastConversion or DynTestConversion or DynLayoutConversion or DynCastConversion)
+		if (node.Conversion is CallableConversion or ExternalFunctionConversion or DiscardConversion or
+		    DynConversion or DynUpcastConversion or DynTestConversion or DynLayoutConversion or DynCastConversion)
 			Report(node.Syntax.SourceLocation, $"Cannot convert to '{node.Type.Name}' in constant functions");
 		
 		VisitNode(node.Source);

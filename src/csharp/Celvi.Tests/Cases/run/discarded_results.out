@@ -1,0 +1,21 @@
+Hint at discarded_results.ce:88:6
+87 │ ignore(work)
+88 │ var stored = work
+         ╘════╛ 'stored' is never changed
+
+five
+drop 1
+drop 2
+drop 3
+five
+five
+run 5 5
+five
+drop 2
+drop 1
+drop 1
+drop 7
+drop 1
+drop 1
+end
+[exit code 0]

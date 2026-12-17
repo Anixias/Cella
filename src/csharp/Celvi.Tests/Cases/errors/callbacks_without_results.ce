@@ -1,0 +1,21 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+call[R, F: fun[-> R]]: fun(work: F) -> R => work()
+
+hello: fun
+{
+	printf("hello\n")
+}
+
+main: fun -> i32
+{
+	call(hello)
+	call(fun { printf("block\n") })
+	val f: fun[-> i32] = hello
+	ret 0
+}

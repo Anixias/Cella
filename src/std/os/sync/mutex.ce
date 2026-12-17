@@ -1,0 +1,87 @@
+﻿mod std.sync
+
+use std.Option
+
+LockWord: mod rec
+{
+	state: pvt u32
+
+	acquire: fun(mut self)
+	{
+		if atomic acquire self.state == 0 = 1
+			ret
+
+		while (atomic acquire self.state = 2) != 0
+			waitWhile(@self.state, 2)
+	}
+
+	tryAcquire: fun(mut self) -> bool => atomic acquire self.state == 0 = 1
+
+	release: fun(mut self)
+	{
+		if (atomic release self.state = 0) == 2
+			wakeOne(@self.state)
+	}
+}
+
+Mutex: pub own rec
+{
+	word: mod LockWord
+
+	new: op = default
+
+	lock: fun(mut self) -> Locked
+	{
+		self.word.acquire()
+		ret Locked(@self.word)
+	}
+
+	tryLock: fun(mut self) -> Option[Locked]
+	{
+		if !self.word.tryAcquire()
+			ret none
+
+		ret some(Locked(@self.word))
+	}
+}
+
+Mutex[T]: pub own rec
+{
+	word: mod LockWord
+	value: mod T
+
+	new: op(value: T)
+	{
+		self.value = value
+	}
+
+	lock: fun(mut self) -> Locked[T]
+	{
+		self.word.acquire()
+		ret Locked[T](@self)
+	}
+
+	tryLock: fun(mut self) -> Option[Locked[T]]
+	{
+		if !self.word.tryAcquire()
+			ret none
+
+		ret some(Locked[T](@self))
+	}
+}
+
+Locked: pub own rec
+{
+	word: mod ptr[LockWord]
+
+	drop: op => self.word.release()
+}
+
+Locked[T]: pub own rec
+{
+	mutex: mod ptr[Mutex[T]]
+
+	*: op(self) -> ptr[T] => @self.mutex.value
+
+	drop: op => self.mutex.word.release()
+}

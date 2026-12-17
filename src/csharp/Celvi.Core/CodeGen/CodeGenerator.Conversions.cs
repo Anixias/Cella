@@ -1,4 +1,5 @@
 ﻿using System.Numerics;
+using Celvi.Core.Binding;
 using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Operations;
 using Celvi.Core.Lowering;
@@ -29,9 +30,38 @@ public sealed partial class CodeGenerator
 		DynCastConversion => builder.BuildExtractValue(EmitValue(v.Source, builder), 0, "object"),
 		CallableConversion c => EmitCallableConversion(c, v, builder),
 		ExternalFunctionConversion c => BuildFunctionValue(MapTypeSymbol(c.To),
-			GetExternalCallThunk((FunctionType)Substitute(c.From)), EmitValue(v.Source, builder), builder),
+			GetExternalCallThunk((FunctionType)Substitute(c.From), (FunctionType)Substitute(c.To)),
+			EmitValue(v.Source, builder), builder),
+		DiscardConversion c => EmitDiscardConversion(c, v, builder),
 		_ => throw new InvalidOperationException()
 	};
+	
+	private LLVMValueRef EmitDiscardConversion(DiscardConversion conversion, ConversionValue v,
+		LLVMBuilderRef builder)
+	{
+		var value = EmitValue(v.Source, builder);
+		var source = (FunctionType)Substitute(conversion.From);
+		var target = (FunctionType)Substitute(conversion.To);
+		if (source.Lambda is { } lambda)
+			return EmitFunctionReference(lambda, target);
+		
+		var type = MapTypeSymbol(target);
+		var code = builder.BuildExtractValue(value, 0, "code");
+		var environment = builder.BuildExtractValue(value, 1, "env");
+		var discard = GetCallThunk($"discard${Mangling.MangleTypeName(source, _modules)}", target, source.ReturnType,
+			(thunkBuilder, inner, args) => BuildInternalCall(thunkBuilder,
+				CreateInternalFunctionType(source.ReturnType, [OpaquePointer], MapCallParameters(source)), inner,
+				source.ReturnType, [LLVMValueRef.CreateConstPointerNull(OpaquePointer)], args));
+		
+		if (!new ExtSignatureTypes(_typePool).Allows(source))
+			return BuildFunctionValue(type, discard, code, builder);
+		
+		var external = _typePool.GetFunctionType(true, source.ParameterTypes, source.ReturnType);
+		var plain = builder.BuildIsNull(environment, "plain");
+		return BuildFunctionValue(type,
+			builder.BuildSelect(plain, discard, GetExternalCallThunk(external, target), "code"),
+			builder.BuildSelect(plain, code, environment, "env"), builder);
+	}
 	
 	private LLVMValueRef EmitCallableConversion(CallableConversion conversion, ConversionValue v,
 		LLVMBuilderRef builder)
@@ -42,11 +72,17 @@ public sealed partial class CodeGenerator
 		switch (Substitute(conversion.From))
 		{
 			case ClosureType closure:
-				return BuildFunctionValue(type, GetFunctionValue(closure.Function), address, builder);
+				return BuildFunctionValue(type, GetCallEntry(closure, target), address, builder);
+			
+			case FunctionType { Lambda: { } lambda } source when FunctionType.DiscardsResult(source, target):
+				return EmitFunctionReference(lambda, target);
 			
 			case FunctionType { IsExternal: true } external:
-				return BuildFunctionValue(type, GetExternalCallThunk(external),
+				return BuildFunctionValue(type, GetExternalCallThunk(external, target),
 					builder.BuildLoad2(OpaquePointer, address, "function"), builder);
+			
+			case FunctionType stored when FunctionType.DiscardsResult(stored, target):
+				return BuildFunctionValue(type, GetStoredCallThunk(target, stored), address, builder);
 			
 			case FunctionType:
 				return builder.BuildLoad2(type, address, "function");

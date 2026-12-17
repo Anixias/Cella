@@ -82,6 +82,13 @@ public sealed class ExtSignatureTypes(TypePool typePool)
 			_ => []
 		});
 	
+	public bool Allows(FunctionType function) =>
+		!function.IsVariadic && !function.HasVariadicParameter &&
+		function.ParameterTypes.All(static type => type is not ArrayType) &&
+		function.ParameterTypes.Append(function.ReturnType).All(type => !HasPlainEnum(type) && !IsForeign(type) &&
+		                                                                FindUnconstrained(type) is null &&
+		                                                                !HasDestructor(type));
+	
 	private bool HasDestructor(TypeSymbol type) => typePool.FindDestructor(type) is not null;
 	
 	private bool HasPlainEnum(TypeSymbol type) => typePool.FindPlainEnum(type) is not null;

@@ -141,7 +141,7 @@ public sealed partial class CodeGenerator
 	
 	private LLVMValueRef GetDynCallEntry(FunctionType function, TypeSymbol objectType) => objectType switch
 	{
-		ClosureType closure => GetFunctionValue(closure.Function),
+		ClosureType closure => GetCallEntry(closure, function),
 		FunctionType stored => GetStoredCallThunk(function, stored),
 		_ => throw new InvalidOperationException()
 	};

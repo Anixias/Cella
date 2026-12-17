@@ -1,0 +1,119 @@
+﻿mod std.thread
+
+use std.mem.[Alloc, Layout]
+
+Job: mod trait
+{
+	run: fun(mut self)
+}
+
+Launch[F: fun[]]: pvt own rec impl Job
+{
+	job: ptr[dyn[Job]]
+	work: F
+
+	run: fun(mut self)
+	{
+		(self.work)()
+		val memory = ptr[Launch[F]](@self)
+		drop *memory
+		Alloc().release(memory, Layout.of[Launch[F]]())
+	}
+}
+
+Outcome[R]: mod rec
+{
+	owners: u32
+	value: R
+}
+
+Thread: pub own rec
+{
+	native: mod NativeThread
+
+	join: fun(own self)
+	{
+		val native = own self.native
+		native.join()
+	}
+
+	detach: fun(own self)
+	{
+		val native = own self.native
+		native.detach()
+	}
+
+	drop: op => self.native.join()
+}
+
+Thread[R]: pub own rec
+{
+	native: mod NativeThread
+	outcome: mod ptr[Outcome[R]]
+
+	join: fun(own self) -> R
+	{
+		val native = own self.native
+		val outcome = own self.outcome
+		native.join()
+		val value = own outcome.value
+		Alloc().release(outcome, Layout.of[Outcome[R]]())
+		ret value
+	}
+
+	detach: fun(own self)
+	{
+		val native = own self.native
+		val outcome = own self.outcome
+		native.detach()
+		leave(outcome)
+	}
+
+	drop: op
+	{
+		self.native.join()
+		drop self.outcome.value
+		Alloc().release(self.outcome, Layout.of[Outcome[R]]())
+	}
+}
+
+spawn[F: fun[]]: pub fun(work: F) -> Thread => Thread(launch(work))
+
+spawn[R, F: fun[-> R]]: pub fun(work: F) -> Thread[R]
+{
+	val outcome = ptr[Outcome[R]](Alloc().allocate(Layout.of[Outcome[R]]()))
+	if outcome == null
+		panic "out of memory"
+
+	outcome.owners = 2
+	ret Thread[R](launch(fun
+	{
+		own outcome.value = work()
+		leave(outcome)
+	}), outcome)
+}
+
+launch[F: fun[]]: pvt fun(work: F) -> NativeThread
+{
+	val memory = ptr[Launch[F]](Alloc().allocate(Layout.of[Launch[F]]()))
+	if memory == null
+		panic "out of memory"
+
+	own *memory = Launch[F](memory, work)
+	ret NativeThread.start(memory)
+}
+
+leave[R]: pvt fun(outcome: ptr[Outcome[R]])
+{
+	if (atomic acquire release outcome.owners -= 1) != 1
+		ret
+
+	drop outcome.value
+	Alloc().release(outcome, Layout.of[Outcome[R]]())
+}
+
+runJob: mod fun(parameter: ptr)
+{
+	val job = *ptr[ptr[dyn[Job]]](parameter)
+	job.run()
+}

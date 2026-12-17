@@ -1,12 +1,7 @@
-Error at atomic_targets.ce:31:18
-30 │ val h = Holder[i32](@x)
-31 │ val b = atomic *h
-                     ^ Cannot access values atomically through 'Holder[i32]'
-
-Error at atomic_targets.ce:33:18
+Error at atomic_targets.ce:33:17
 32 │ val v: ptr = ptr(@x)
 33 │ val c = atomic *v
-                     ^ Cannot access values atomically through 'ptr'
+                    ╘╛ Cannot dereference untyped pointers
 
 Error at atomic_targets.ce:36:17
 35 │ val pp: ptr[Point] = @point

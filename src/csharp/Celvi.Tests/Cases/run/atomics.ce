@@ -41,7 +41,7 @@ main: fun -> i32
 	val g = atomic release *p |= 0x100
 	val h = atomic acquire release *p ^= 1
 	val i = atomic *p == 0 = 99
-	val j = atomic *p == h = 7
+	val j = atomic *p == 280 = 7
 	atomic acquire
 	atomic release
 	atomic acquire release

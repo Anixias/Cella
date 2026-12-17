@@ -38,11 +38,6 @@ Error at property_declarations.ce:34:3
 34 │ set(mut self, value) => 0
      ╘═╛ Cannot combine static and instance accessors
 
-Error at property_declarations.ce:40:23
-39 │ get(self) => 1
-40 │ set(self, value) => 0
-                         ^ Cannot use values as statements
-
 Error at property_declarations.ce:45:16
 44 │ {
 45 │     get(self) -> i64 => 1

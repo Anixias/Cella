@@ -132,9 +132,9 @@ public sealed partial class FileParser
 		try
 		{
 			var expression = ParseExpression(ref index);
-			body = new ExpressionStatementNode(discardsValue
-				? expression
-				: new ReturnExpressionNode(expression.SourceLocation, expression));
+			body = discardsValue
+				? new ExpressionStatementNode(expression) { DiscardsValue = true }
+				: new ExpressionStatementNode(new ReturnExpressionNode(expression.SourceLocation, expression));
 		}
 		catch (ParseException e)
 		{

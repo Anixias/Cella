@@ -123,17 +123,21 @@ public sealed partial class Resolver
 		}
 		
 		var instantiated = InstantiateDeclared(info, arguments);
-		var standInCount = _typePool.CountStandIns(candidate.ParameterTypes, TypePool.CreateMap(open, arguments));
+		var map = TypePool.CreateMap(open, arguments);
+		var standInCount = _typePool.CountStandIns(candidate.ParameterTypes, map);
+		var discardCount = _typePool.CountDiscards(candidate.ParameterTypes, map);
 		ICallable specialized = candidate is FunctionCallable
 			? new FunctionCallable(instantiated, Repack(candidate, instantiated))
 			{
 				IsGeneric = true,
-				StandInCount = standInCount
+				StandInCount = standInCount,
+				DiscardCount = discardCount
 			}
 			: new ReceiverCallable(instantiated, instantiated.Signature.ReturnType, Repack(candidate, instantiated))
 			{
 				IsGeneric = true,
-				StandInCount = standInCount
+				StandInCount = standInCount,
+				DiscardCount = discardCount
 			};
 		
 		RecordGenericUses(args, specialized);

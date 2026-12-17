@@ -1,0 +1,55 @@
+﻿mod std.thread
+
+use when windows
+
+pvt ext
+{
+	beginThread: ext("_beginthreadex") fun(security: ptr, stackSize: u32, start: ext fun[ptr -> u32], argument: ptr,
+		flags: u32, id: ptr[u32]) -> ptr
+	WaitForSingleObject: fun(handle: ptr, milliseconds: u32) -> u32
+	CloseHandle: fun(handle: ptr) -> i32
+	GetActiveProcessorCount: fun(group: u16) -> u32
+}
+
+forever: pvt const u32 = 0xFFFFFFFF
+allGroups: pvt const u16 = 0xFFFF
+
+threadMain: pvt ext("celviStdThreadMain") fun(parameter: ptr) -> u32
+{
+	runJob(parameter)
+	ret 0
+}
+
+NativeThread: mod rec
+{
+	handle: ptr
+
+	start: fun(parameter: ptr) -> NativeThread
+	{
+		val handle = beginThread(null, 0, threadMain, parameter, 0, null)
+		if handle == null
+			panic "cannot start a thread"
+
+		ret NativeThread(handle)
+	}
+
+	join: fun(self)
+	{
+		WaitForSingleObject(self.handle, forever)
+		CloseHandle(self.handle)
+	}
+
+	detach: fun(self)
+	{
+		CloseHandle(self.handle)
+	}
+}
+
+processorCount: pub fun -> usize
+{
+	val count = GetActiveProcessorCount(allGroups)
+	if count == 0
+		ret 1
+
+	ret usize(count)
+}

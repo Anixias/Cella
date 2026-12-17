@@ -126,6 +126,17 @@ public sealed partial class TypePool
 				.Any(signature => FunctionType.SignatureStandsIn(signature, bound) &&
 				                  signature.ReturnType == bound.ReturnType)));
 	
+	public int CountDiscards(IEnumerable<TypeSymbol> parameters,
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) => parameters
+		.OfType<TypeParameterSymbol>()
+		.Where(map.ContainsKey)
+		.Sum(parameter => GetFunctionBounds(parameter)
+			.Select(bound => SubstituteFunctionType(bound, map))
+			.Count(bound => GetCallableSignatures(map[parameter]) is var signatures &&
+			                signatures.Any(signature => FunctionType.DiscardsResult(signature, bound)) &&
+			                !signatures.Any(signature => FunctionType.SignatureStandsIn(signature, bound) &&
+			                                             !FunctionType.DiscardsResult(signature, bound))));
+	
 	public static bool IsTraitArgument(TypeSymbol type) => type is TraitType or TypeParameterSymbol { IsTrait: true };
 	
 	public static bool IsFunctionTrait(TypeSymbol type) => type is FunctionType { IsExternal: false };

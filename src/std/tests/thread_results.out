@@ -1,0 +1,12 @@
+answer 42
+moved list sum 55
+squares 5 last 25
+no result 5
+dropped thread joined 6
+unjoined result dropped 1
+joined result kept 1
+detached result dropped 2
+detached thread ran 16
+eight threads 140
+processors true
+[exit code 0]

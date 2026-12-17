@@ -101,8 +101,10 @@ public sealed partial class Resolver
 		return (null, Error(node, DiagnosticReporter.ReportUndefinedSymbol(labelNode, name, [labels]), null));
 	}
 	
-	public IResolvedStatementNode Visit(ExpressionStatementNode node) =>
-		new ResolvedExpressionStatementNode(VisitDiscarded(node.ExpressionNode), node);
+	public IResolvedStatementNode Visit(ExpressionStatementNode node) => new ResolvedExpressionStatementNode(
+		node.DiscardsValue
+			? MaterializeAsDefault(VisitDiscarded(node.ExpressionNode))
+			: VisitDiscarded(node.ExpressionNode), node);
 	
 	public IResolvedStatementNode Visit(DropStatementNode node) =>
 		new ResolvedDropStatementNode(VisitNode(node.Target, null), node);

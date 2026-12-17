@@ -1,0 +1,100 @@
+﻿mod test
+
+use std.containers.List
+use std.io.printLine
+use std.sync.Atomic
+use std.thread.[Thread, processorCount, spawn]
+use std.time.[Duration, sleep]
+
+Tracked: own rec
+{
+	drops: ptr[Atomic[i32]]
+
+	drop: op
+	{
+		self.drops.add(1)
+	}
+}
+
+waitFor: fun(counter: imm[Atomic[i32]], value: i32)
+{
+	while counter.load() < value
+		sleep(Duration.fromMilliseconds(1))
+}
+
+main: fun
+{
+	val answer = spawn(fun => 6 * 7)
+	printLine("answer {answer.join()}")
+
+	var numbers = List[i32]()
+	for i in 1..=10
+		numbers.add(i)
+
+	val summed = spawn(fun -> i32
+	{
+		var total = 0
+		for i in 0..numbers.count
+			total += numbers[i]
+
+		ret total
+	})
+	printLine("moved list sum {summed.join()}")
+
+	val built = spawn(fun -> List[i32]
+	{
+		var squares = List[i32]()
+		for i in 1..=5
+			squares.add(i * i)
+
+		ret squares
+	})
+	val squares = built.join()
+	printLine("squares {squares.count} last {squares[4]}")
+
+	var ran = Atomic[i32](0)
+	val pran = @ran
+	val plain = spawn(fun { pran.add(5) })
+	plain.join()
+	printLine("no result {ran.load()}")
+
+	{
+		val slow = spawn(fun
+		{
+			sleep(Duration.fromMilliseconds(20))
+			pran.add(1)
+		})
+	}
+	printLine("dropped thread joined {ran.load()}")
+
+	var drops = Atomic[i32](0)
+	val pdrops = @drops
+	{
+		val unjoined = spawn(fun => Tracked(pdrops))
+	}
+	printLine("unjoined result dropped {drops.load()}")
+
+	val kept = spawn(fun => Tracked(pdrops)).join()
+	printLine("joined result kept {drops.load()}")
+
+	spawn(fun => Tracked(pdrops)).detach()
+	waitFor(@drops, 2)
+	printLine("detached result dropped {drops.load()}")
+
+	spawn(fun { pran.add(10) }).detach()
+	while ran.load() < 16
+		sleep(Duration.fromMilliseconds(1))
+
+	printLine("detached thread ran {ran.load()}")
+
+	var workers = List[Thread[i32]]()
+	for i in 0..8
+		workers.add(spawn(fun => i * i))
+
+	var total = 0
+	while workers.count > 0
+		total += workers.removeAt(workers.count - 1).join()
+
+	printLine("eight threads {total}")
+	printLine("processors {processorCount() >= 1}")
+}

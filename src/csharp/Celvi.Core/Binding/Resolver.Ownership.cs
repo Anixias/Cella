@@ -72,29 +72,29 @@ public sealed partial class Resolver
 	
 	public IResolvedExpressionNode Visit(AtomicExpressionNode node)
 	{
-		if (node.Place is not UnaryOpExpressionNode { Operand: var operand })
+		if (node.Place is not { } placeSyntax)
 			return node.Ordering == AtomicOrdering.Relaxed
 				? Error(node, "Cannot use 'relaxed' on fences", null, node.OrderingLocation!.Value)
 				: new ResolvedAtomicExpressionNode(AtomicAccess.Fence, node.Ordering, null, null, null, null,
 					NativeSymbols.Void, node);
 		
-		var resolved = VisitNode(operand, null);
-		var pointer = AsPlace(resolved.Type is UntypedType ? MaterializeAsDefault(resolved) : resolved);
-		if (IsInvalid(pointer))
+		var outerTarget = placeTarget;
+		placeTarget = placeSyntax;
+		var visited = VisitNode(placeSyntax, null);
+		placeTarget = outerTarget;
+		var place = AsPlace(visited.Type is UntypedType ? MaterializeAsDefault(visited) : visited);
+		if (IsInvalid(place))
 			return RejectAtomic(node, new ResolvedInvalidExpressionNode(node));
 		
-		if (pointer.Type is not PointerType { BaseType: var type } || type == NativeSymbols.Void)
-			return RejectAtomic(node, Error(node, $"Cannot access values atomically through '{resolved.Type.Name}'",
-				null, operand));
-		
+		var type = place.Type;
 		if (!_typePool.IsAtomic(type))
-			return RejectAtomic(node, Error(node, $"Cannot access '{type.Name}' values atomically", null, node.Place));
+			return RejectAtomic(node, Error(node, $"Cannot access '{type.Name}' values atomically", null, placeSyntax));
 		
+		var pointer = FindAtomicPointer(place, placeSyntax);
 		if (pointer is ResolvedUnaryOpExpressionNode { Operand: ResolvedTemporaryExpressionNode { Value: var copied } })
-		{
-			var target = TypeChecker.IsConstantPlace(copied) ? "constants" : "unstored values";
-			return RejectAtomic(node, Error(node, $"Cannot access {target} atomically", null, operand));
-		}
+			return RejectAtomic(node, Error(node,
+				$"Cannot access {(TypeChecker.IsConstantPlace(copied) ? "constants" : "unstored values")} atomically",
+				null, placeSyntax));
 		
 		var access = node.Op?.Type switch
 		{
@@ -140,6 +140,11 @@ public sealed partial class Resolver
 		return new ResolvedAtomicExpressionNode(access, node.Ordering, pointer, operation, null, amount, type, node);
 	}
 	
+	private IResolvedExpressionNode FindAtomicPointer(IResolvedExpressionNode place, IExpressionNode syntax) =>
+		place is ResolvedUnaryOpExpressionNode { Operation.Op: TokenType.OpStar, Operand: { Type: PointerType } target }
+			? target
+			: TakeAddress(place, syntax);
+	
 	private ResolvedInvalidExpressionNode RejectAtomic(AtomicExpressionNode node, ResolvedInvalidExpressionNode error)
 	{
 		if (node.Expected is { } expected)
@@ -155,8 +160,6 @@ public sealed partial class Resolver
 	{
 		(AtomicAccess.Load, AtomicOrdering.Release or AtomicOrdering.AcquireRelease) =>
 			$"Cannot use '{DescribeOrdering(ordering)}' on atomic loads",
-		(AtomicAccess.Store, AtomicOrdering.Acquire or AtomicOrdering.AcquireRelease) =>
-			$"Cannot use '{DescribeOrdering(ordering)}' on atomic stores",
 		_ => null
 	};
 	

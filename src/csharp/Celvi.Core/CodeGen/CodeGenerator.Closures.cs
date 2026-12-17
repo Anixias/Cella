@@ -59,9 +59,10 @@ public sealed partial class CodeGenerator
 		GetFunctionValue(function);
 		var target = current.Functions[function];
 		var actual = function.Signature;
-		var adapts = FunctionType.CanAdapt(actual.ReturnType, type.ReturnType) || actual.ParameterTypes
-			.Where((parameter, i) => FunctionType.CanAdapt(type.ParameterTypes[i], parameter))
-			.Any();
+		var adapts = FunctionType.CanAdapt(actual.ReturnType, type.ReturnType) ||
+		             FunctionType.DiscardsResult(actual.ReturnType, type) || actual.ParameterTypes
+			             .Where((parameter, i) => FunctionType.CanAdapt(type.ParameterTypes[i], parameter))
+			             .Any();
 		
 		var name = adapts
 			? $"{target.FunctionValue.Name}$fun${Mangling.MangleTypeName(type, _modules)}"
@@ -99,7 +100,8 @@ public sealed partial class CodeGenerator
 	
 	private LLVMValueRef AdaptFunction(TypeSymbol from, TypeSymbol to, LLVMValueRef value, LLVMBuilderRef builder) =>
 		Substitute(from) is FunctionType source && Substitute(to) is var target && FunctionType.CanAdapt(source, target)
-			? BuildFunctionValue(MapTypeSymbol(target), GetExternalCallThunk(source), value, builder)
+			? BuildFunctionValue(MapTypeSymbol(target), GetExternalCallThunk(source, (FunctionType)target), value,
+				builder)
 			: value;
 	
 	private LLVMValueRef GetExternalThunk(FunctionInfo function)

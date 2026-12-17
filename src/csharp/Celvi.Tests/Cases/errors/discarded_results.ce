@@ -1,0 +1,15 @@
+mod test
+
+ext
+{
+	atexit: fun(callback: ext fun[]) -> i32
+}
+
+five: fun -> i32 => 5
+
+main: fun -> i32
+{
+	atexit(five)
+	val callback: ext fun[] = five
+	ret 0
+}
