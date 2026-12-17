@@ -1,8 +1,25 @@
 # `is` and patterns
 
-`value is pattern` is `true` when the value fits the pattern, and the same patterns choose the arms of a [`match`](match.md).
+`value is pattern` is `true` when the value fits the pattern. The same patterns choose the arms of a [`match`](match.md).
 
-## Forms
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+main: fun
+{
+	val n = 7
+	val c = 'k'
+	printLine("{n is 1..10} {n is > 7} {n is != 3} {c is 'a'..='z'}")
+}
+```
+
+```output
+true false true true
+```
+
+## Syntax
 
 ```forms
 value is pattern
@@ -22,7 +39,6 @@ value
 low..high
 low..=high
 < value   <= value   > value   >= value   != value
-_
 case
 case(pattern, pattern)
 Enum.case(pattern)
@@ -32,9 +48,10 @@ Type name
 Type @name
 ```
 
-Bindings, inside the parentheses of a case or record pattern:
+Inside the parentheses of a case or record pattern:
 
 ```forms
+_
 val name
 var name
 @name
@@ -43,38 +60,39 @@ Type(val field)
 Type(field: val name)
 ```
 
-## Rules
+## Where patterns appear
 
-- Patterns appear after `is` and in the arms of a `match`, nowhere else. Several patterns separated by commas and `if` guards exist only in `match` arms; with `is`, use `||` and `&&`.
-- A value pattern is any expression, and fits when the input is `==` to it. It works for every type whose `==` resolves, built in or declared: "No operation defined for '==' between 'Size' and 'Size'". A name in a pattern is always a value, such as a constant, a local, a parameter or a case, never a new variable.
-- A value pattern ends before a comparison, `is`, `&&` or `||`, so such an expression needs parentheses: `flag is (x > 3)`. `|` in a pattern is bitwise or, so `x is 2 | 4` compares with 6.
-- `low..high` fits values from `low` up to but not including `high`, and `low..=high` includes `high`. A range works for any type with `<=` and `<`, such as integers, `char` and floats: "No operation defined for '<=' between 'W' and 'W'".
-- `< x`, `<= x`, `> x`, `>= x` and `!= x` fit the values that compare that way. There is no `== x`; a value pattern does that.
-- A float compared exactly, by a value pattern or `!=`, gets the `FloatPattern` warning "Float patterns compare exactly".
-- `_` fits anything and binds nothing.
-- A case name fits values of that case, bare or with its enum's name. A case with values takes one pattern for each, in order, and any pattern fits there, other cases included. The mistakes are "'Hit.hit' holds 1 value: amount", "'Hit.miss' holds no values", "Expected a case of 'Hit'" and "'Hit' has no case 'fly'". Payload values are positional: "Cannot name payload values".
-- A record pattern is the type's name with `field: pattern` pairs in parentheses, and fields left out aren't checked: "Type 'Point' has no member 'z'", "'secret' is private to its type", "Expected 'Point'". Parentheses with no field names and no bindings, as in `Point(1, 1)`, are a value pattern compared with `==`. Values without field names next to a binding are "Expected a field name".
-- On a [trait object](dyn.md), `Type` tests which type it holds, `Type name` binds a read-only pointer to it as that type, and `Type @name` binds one that can write when the trait object is a `dyn[mut K]`. A record pattern checks its fields as well. On any other value a type name isn't a pattern: "Cannot use types as values".
-- Bindings go inside the parentheses of a case or record pattern:
-  - `val name` takes the part by value: a copy if it copies, and moved out otherwise.
-  - `var name` does the same, and can be changed without changing the input.
-  - `@name` is a pointer to the part, so writing through it changes the input. It's a `ptr` when the input can change and an `imm` otherwise.
-- `val field` in a record pattern binds the field under its own name, and `field: val name` under another. A pattern followed by a binding tests and binds at once: `hit(1..10 val n)`.
-- Outside parentheses only type tests bind, so `x is val n` and a `1..10 val n =>` arm are errors. A name can be bound once per pattern: "'n' is bound more than once". An arm with several patterns can't bind: "Cannot bind names in arms with several patterns". A `val` binding can't be assigned: "Cannot reassign read-only pattern bindings".
-- A binding that moves a part out takes the whole input, which must be a value the function owns, such as a local, a parameter or a temporary. The parts left unbound are destroyed at the end of the arm, or of the body of the `if` with the `is`. Through a pointer it's "Cannot copy 'Buffer'", and in an arm with a guard "Cannot move values in arms with 'if'".
-- An `@` binding into a temporary input, such as the result of a call, keeps the temporary until the end of the block.
-- The bindings of a `match` arm exist in its guard and its body. Those of `is` exist where the test is known to have passed: on the right of `&&`, in the body of the `if` or `while` whose condition holds it, and in the `match` arm whose guard holds it, which can't bind a name of the arm's pattern again: "'n' is bound more than once". Not in an `else`, after `||`, under `!`, or after the statement: "Symbol 'n' not found in this scope".
-- The input is evaluated once. A pattern's values are evaluated only when it's tried, from left to right, and a `match` tries its arms from top to bottom.
+Patterns appear after `is` and in the arms of a `match`, nowhere else. Several patterns separated by commas, and `if` guards, exist only in `match` arms. With `is`, `||` and `&&` combine tests instead.
 
-## Example
+The input is evaluated once. A pattern's values are evaluated only when it is tried, from left to right. A `match` tries its arms from top to bottom.
+
+## Values and ranges
+
+| Pattern | Fits |
+| --- | --- |
+| `value` | Values `==` to it |
+| `low..high` | Values from `low` up to but not including `high` |
+| `low..=high` | Values from `low` to `high`, `high` included |
+| `< x`, `<= x`, `> x`, `>= x`, `!= x` | Values that compare that way with `x` |
+
+A value pattern is any expression. It works for every type whose `==` resolves, built in or declared. A name in a pattern is always a value, such as a constant, a local, a parameter, or a case, never a new variable. There is no `== x` pattern, since a value pattern does that.
+
+A value pattern ends before a comparison, `is`, `&&`, or `||`, so such an expression needs parentheses, as in `flag is (x > 3)`. `|` in a pattern is bitwise or, so `x is 2 | 4` compares with 6.
+
+A range works for any type with `<=` and `<`, such as integers, `char`, and floats. A float compared exactly, by a value pattern or `!=`, gets a warning.
+
+## Cases and records
+
+A case name fits values of that case, bare or with its enum's name. A case with values takes one pattern for each, in order, and any pattern fits there, other cases included. Payload values are positional and cannot be named.
+
+A record pattern is the type's name with `field: pattern` pairs in parentheses. Fields left out are not checked.
+
+`_` fits any value and binds nothing. It goes only inside the parentheses of a case or record pattern, in place of a payload value or a field's pattern. A field left out already fits anything, so `field: _` is redundant. On its own, `_` is an error, and a `match` arm that fits every other value is `else`. Parentheses with no field names and no bindings, as in `Point(1, 1)`, are a value pattern compared with `==`.
 
 ```celvi
 ~ mod example
 ~
-~ ext
-~ {
-~ 	printf: fun(format: cstr, ...) -> i32
-~ }
+~ use std.io.printLine
 ~
 Point: rec
 {
@@ -88,31 +106,112 @@ Shot: enum
 	hit(at: Point, damage: i32)
 }
 
-Node: enum
-{
-	end
-	link(value: i32, next: ptr[Node])
-}
-
 score: fun(shot: Shot) -> i32 => match shot
 {
 	hit(Point(x: 0), > 50) => 3
-	hit(Point(val x) val at, 1..=50 val damage) if x > 0 => at.y + damage
+	hit(_, 1..=50) => 2
 	hit(_, _) => 1
 	miss => 0
 }
 
 main: fun
 {
-	val n = 7
-	val c = 'k'
-	printf("%d %d %d %d\n", n is 1..10, n is > 7, n is != 3, c is 'a'..='z')
+	val hits = [Shot.hit(Point(0, 4), 60), Shot.hit(Point(2, 5), 10), Shot.hit(Point(2, 5), 90), Shot.miss]
+	for shot in hits
+		printLine("{score(shot)}")
+}
+```
 
+```output
+3
+2
+1
+0
+```
+
+## Type tests
+
+On a [trait object](dyn.md), `Type` tests which type it holds. `Type name` binds a read-only pointer to it as that type, and `Type @name` binds one that can write when the trait object is a `dyn[mut K]`. A record pattern checks its fields as well. On any other value, a type name is not a pattern.
+
+## Bindings
+
+Bindings go inside the parentheses of a case or record pattern.
+
+| Binding | Binds |
+| --- | --- |
+| `val name` | The part by value, a copy if it copies and moved out otherwise |
+| `var name` | The same, and it can change without changing the input |
+| `@name` | A pointer to the part, a `ptr` when the input can change and an `imm` otherwise |
+| `Type(val field)` | The field, under its own name |
+| `Type(field: val name)` | The field, under another name |
+| `pattern val name` | The part, once it fits the pattern, as in `hit(1..10 val n)` |
+
+Writing through an `@` binding changes the input. A `val` binding cannot be assigned. Values without field names next to a binding are an error.
+
+Outside parentheses, only type tests bind, so `x is val n` and a `1..10 val n =>` arm are errors. A name can be bound once per pattern. An arm with several patterns cannot bind.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+~ Point: rec
+~ {
+~ 	x: i32
+~ 	y: i32
+~ }
+~
+~ Shot: enum
+~ {
+~ 	miss
+~ 	hit(at: Point, damage: i32)
+~ }
+~
+bonus: fun(shot: Shot) -> i32 => match shot
+{
+	hit(Point(val x) val at, 1..=50 val damage) if x > 0 => at.y + damage
+	else => 0
+}
+
+main: fun
+{
 	val shot = Shot.hit(Point(2, 5), 10)
-	printf("%d %d\n", score(shot), score(Shot.hit(Point(0, 0), 60)))
+	printLine("{bonus(shot)}")
 	if shot is hit(_, val damage) && damage > 5
-		printf("damage %d\n", damage)
+		printLine("damage {damage}")
+}
+```
 
+```output
+15
+damage 10
+```
+
+## Moving parts out
+
+A binding that moves a part out takes the whole input. The input must be a value the function owns, such as a local, a parameter, or a temporary. The parts left unbound are destroyed at the end of the arm, or at the end of the body of the `if` with the `is`. A binding cannot move a part out through a pointer, or in an arm with a guard.
+
+An `@` binding into a temporary input, such as the result of a call, keeps the temporary until the end of the block.
+
+## Scope of bindings
+
+The bindings of a `match` arm exist in its guard and its body.
+
+The bindings of an `is` exist where the test is known to have passed. That is on the right of `&&`, in the body of the `if` or `while` whose condition holds it, and in the `match` arm whose guard holds it. Such a guard cannot bind a name of the arm's pattern again. The bindings do not exist in an `else`, after `||`, under `!`, or after the statement.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Node: enum
+{
+	end
+	link(value: i32, next: ptr[Node])
+}
+
+main: fun
+{
 	var last = Node.end
 	var middle = Node.link(2, @last)
 	var current = Node.link(1, @middle)
@@ -123,16 +222,39 @@ main: fun
 		current = *next
 	}
 
-	printf("total %d\n", total)
+	printLine("total {total}")
 }
 ```
 
 ```output
-1 0 1 1
-15 3
-damage 10
 total 3
 ```
+
+## Diagnostics
+
+| Message | Cause |
+| --- | --- |
+| No operation defined for '==' between 'Size' and 'Size' | A value pattern's type has no `==`. |
+| No operation defined for '<=' between 'W' and 'W' | A range's type has no `<=` or `<`. |
+| Float patterns compare exactly | A float is compared exactly, by a value pattern or `!=`. This is a warning. |
+| 'Hit.hit' holds 1 value: amount | A case pattern has the wrong number of patterns. |
+| 'Hit.miss' holds no values | A case without values has patterns. |
+| Expected a case of 'Hit' | A case pattern names a case of another enum. |
+| 'Hit' has no case 'fly' | A case pattern names a case the enum does not have. |
+| Cannot name payload values | A case pattern names its values. |
+| Type 'Point' has no member 'z' | A record pattern names a field the type does not have. |
+| 'secret' is private to its type | A record pattern names a private field. |
+| Expected 'Point' | A record pattern names a type other than the input's. |
+| Expected a field name | A record pattern has values without field names next to a binding. |
+| Cannot use types as values | A type name is a pattern on a value that is not a trait object. |
+| 'n' is bound more than once | A pattern binds a name twice, or a guard binds a name of its arm's pattern again. |
+| Cannot bind names in arms with several patterns | An arm with several patterns binds a name. |
+| Cannot reassign read-only pattern bindings | A `val` binding is assigned. |
+| Cannot copy 'Buffer' | A binding moves a part out through a pointer. |
+| Cannot move values in arms with 'if' | A binding moves a part out in an arm with a guard. |
+| Symbol 'n' not found in this scope | A binding is used where its test is not known to have passed. |
+| Cannot use '_' as a value | `_` is a whole pattern instead of a part inside parentheses. |
+| Redundant 'y: _' | A record pattern gives a field `_`, which leaving the field out already means. This is a hint. |
 
 ## See also
 

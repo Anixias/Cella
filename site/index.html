@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Celvi Programming Language</title>
 <link rel="icon" type="image/x-icon" href="img/favicon.ico">
-<link rel="stylesheet" href="docs/docs.css?v=8">
+<link rel="stylesheet" href="css/docs.css?v=8">
 <link rel="stylesheet" href="css/main.css?v=2.0">
 <script>
 try {
@@ -30,8 +30,8 @@ try {
 	<section class="hero">
 		<div>
 			<span class="status">In development</span>
-			<h1>Systems programming one level above C</h1>
-			<p>Celvi works at the level of C: raw pointers, no garbage collector and no runtime. On top of that it adds ownership, read-only pointers, enums with payloads, generics and traits.</p>
+			<h1>Ownership, generics, and traits. No runtime.</h1>
+			<p>Celvi is a systems language with raw pointers and no garbage collector. Programs compile with LLVM to native executables and libraries.</p>
 			<div class="actions">
 				<a class="button primary" href="docs/hello-world.html">Get started</a>
 				<a class="button" href="docs/index.html">Read the guide</a>
@@ -68,17 +68,17 @@ main: fun
 		</div>
 		<div>
 			<h3>Calls C directly</h3>
-			<p>Declare C functions in an <code>ext</code> block, or generate bindings from headers with <code>celvi bind</code>.</p>
+			<p><code>ext</code> blocks declare C functions, and <code>celvi bind</code> generates them from C headers.</p>
 		</div>
 		<div>
 			<h3>Windows and Linux</h3>
-			<p>LLVM builds executables and shared or static libraries for 64-bit Windows and Linux, from either system.</p>
+			<p>Builds executables and shared or static libraries for 64-bit Windows and Linux, from either system.</p>
 		</div>
 	</section>
 	<section class="example">
 		<div>
 			<h2>Ownership</h2>
-			<p><code>Areas</code> owns memory from the heap and releases it in its <code>drop</code> operator when <code>main</code> ends. Functions use it through a pointer: <code>ptr</code> can change what it points to, and <code>imm</code> can only read it.</p>
+			<p><code>Areas</code> owns memory from the heap and releases it in its <code>drop</code> operator when <code>main</code> ends. Functions take it by pointer. <code>ptr</code> can change what it points to, and <code>imm</code> can only read it.</p>
 		</div>
 		<div>
 			<div class="code celvi"><button class="copy" type="button" aria-label="Copy code" data-copy="shapes"></button><textarea hidden id="shapes">mod shapes

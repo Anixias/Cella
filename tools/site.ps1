@@ -100,6 +100,7 @@ function Invoke-Assemble {
 	foreach ($name in 'index.html', '404.html', 'css', 'fonts', 'img') {
 		Copy-Item -Recurse -Force (Join-Path $Repository "site/$name") $Site
 	}
+	Copy-Item -Force (Join-Path $Repository 'site/docs/docs.css') (Join-Path $Site 'css/docs.css')
 
 	$lines = @(Get-Lines)
 	if ($lines.Count -eq 0) {

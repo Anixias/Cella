@@ -1,0 +1,26 @@
+Error at discard_patterns.ce:20:19
+19 │ val point = Point(1, 2)
+20 │ val a = count is _
+                      ^ Cannot use '_' as a value
+
+Error at discard_patterns.ce:21:18
+20 │ val a = count is _
+21 │ val b = shot is _
+                     ^ Cannot use '_' as a value
+
+Error at discard_patterns.ce:22:19
+21 │ val b = shot is _
+22 │ val c = point is _
+                      ^ Cannot use '_' as a value
+
+Error at discard_patterns.ce:23:32
+22 │ val c = point is _
+23 │ val d = match count { 1 => 1, _ => 2 }
+                                   ^ Cannot use '_' as a value
+
+Error at discard_patterns.ce:24:34
+23 │ val d = match count { 1 => 1, _ => 2 }
+24 │ val e = match shot { miss => 1, _ => 2 }
+                                     ^ Cannot use '_' as a value
+
+[compilation failed]

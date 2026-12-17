@@ -2,15 +2,37 @@
 
 A value parameter, `const name: Type` in a declaration's brackets, takes a compile-time integer instead of a type.
 
-## Forms
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+sum[const length: usize]: fun(values: array[i32, length]) -> i32
+{
+	var total = 0
+	for value in values
+		total += value
+
+	ret total
+}
+
+main: fun
+{
+	printLine("{sum([1, 2, 3])} {sum([10, 20, 30, 40, 50])}")
+}
+```
+
+```output
+6 150
+```
+
+## Syntax
 
 ```forms
 name[const length: usize]: fun(parameters)
 Name[T, const size: usize]: rec
 Name[const size: usize = value]: rec
 ```
-
-Value arguments, written or inferred:
 
 ```forms
 name[value](arguments)
@@ -19,32 +41,23 @@ array[Type, length]
 array[Type, T.constant]
 ```
 
-## Rules
+## Declarations
 
-- A value parameter is declared with `const` before its name and an integer type after it. Any other type is an error: "Value parameters need an integer type".
-- Functions, methods, records, enums, unions, traits and `impl` blocks take value parameters, mixed with type parameters in any order.
-- Inside the declaration it's a constant of its type. It can appear in expressions and other constants, size an array, as in `array[i32, length]`, or be passed on as another generic's value argument, which needs a lossless conversion to that parameter's type: "Cannot convert type 'i32' to 'usize'".
-- It isn't a type, and a type isn't a value: "'count' is not a type", "'i32' is not a constant".
-- A written argument is any constant expression that fits the parameter's type, such as `capacity * 2` for a constant `capacity`: "'300' doesn't fit in 'u8'". A variable isn't one: "'size' is not a constant".
-- In a generic argument, a value parameter must stand alone: `array[i32, length]` works, but `array[i32, length + 1]` doesn't: "Cannot use arithmetic on value parameters in generic arguments".
-- Value arguments are inferred like type arguments: from the arguments, such as an array's length, then from the expected type, or from a type's trait implementation, as in `[T: Sized[n], const n: usize]`.
-- Each value gets its own compiled copy, as each type does.
-- `= value` gives a default, following the rules for [type parameters' defaults](type-parameters.md).
-- A trait constant read through a type parameter, such as `T.bytes`, can be a value argument too, standing alone like a value parameter: `array[u8, T.bytes]`.
-- A position that takes a value and one that takes a type tell [same-named types](type-parameters.md) apart, so `Grid[T]` and `Grid[const count: usize]` can both exist, and `Grid[3]` names the second. Two positions that both take values overlap, whatever their types.
+A value parameter has `const` before its name and an integer type after it. Functions, methods, records, enums, unions, traits, and `impl` blocks take value parameters, mixed with type parameters in any order.
 
-## Example
+`= value` gives a default, following the rules for [type parameters' defaults](type-parameters.md).
+
+## Inside the declaration
+
+A value parameter is a constant of its type. It can appear in expressions and other constants, and size an array, as in `array[i32, length]`. It can also be passed on as another generic's value argument, which needs a lossless conversion to that parameter's type.
+
+A value parameter is not a type, and a type is not a value.
 
 ```celvi
 ~ mod example
 ~
-~ ext
-~ {
-~ 	printf: fun(format: cstr, ...) -> i32
-~ }
+~ use std.io.printLine
 ~
-capacity: const usize = 4
-
 Stack[T, const size: usize]: rec
 {
 	items: array[T, size]
@@ -59,14 +72,35 @@ Stack[T, const size: usize]: rec
 	isFull: get(self) -> bool => self.count == size
 }
 
-sum[const length: usize]: fun(values: array[i32, length]) -> i32
+main: fun
 {
-	var total = 0
-	for value in values
-		total += value
-
-	ret total
+	var stack = Stack[i32, 2]()
+	stack.push(1)
+	stack.push(2)
+	printLine("{stack.isFull} {sizeOf(Stack[u8, 8])}")
 }
+```
+
+```output
+true 16
+```
+
+In a generic argument, a value parameter must stand alone. `array[i32, length]` works, but `array[i32, length + 1]` does not. A trait constant read through a type parameter, such as `T.bytes`, can be a value argument too, standing alone in the same way, as in `array[u8, T.bytes]`.
+
+## Value arguments
+
+A written argument is any constant expression that fits the parameter's type, such as `capacity * 2` for a constant `capacity`. A variable is not a constant expression.
+
+Value arguments are inferred like type arguments. They come from the arguments, such as an array's length, then from the expected type. They can also come from a type's trait implementation, as in `[T: Sized[n], const n: usize]`.
+
+Each value gets its own compiled copy, as each type does.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+capacity: const usize = 4
 
 zeros[const length: usize = 3]: fun -> array[i32, length]
 {
@@ -76,52 +110,31 @@ zeros[const length: usize = 3]: fun -> array[i32, length]
 
 main: fun
 {
-	var small = Stack[i32, 2]()
-	small.push(1)
-	small.push(2)
-	val large = Stack[f64, capacity * 2]()
-	printf("%d %d %zu\n", small.isFull, large.isFull, sizeOf(Stack[u8, 8]))
 	val two: array[i32, 2] = zeros()
-	printf("%d %d %zu %zu\n", sum([1, 2, 3]), sum([10, 20, 30, 40, 50]), zeros().length, two.length)
+	val eight = zeros[capacity * 2]()
+	printLine("{zeros().length} {two.length} {eight.length}")
 }
 ```
 
 ```output
-1 0 16
-6 150 3 2
+3 2 8
 ```
 
-```celvi error
-~ mod example
-~
-grow[const length: usize]: fun(values: array[i32, length]) -> array[i32, length + 1] => [0]
+## Types that share a name
 
-Ratio[const scale: f64]: rec
-{
-	value: i32
-}
+A position that takes a value and one that takes a type tell [same-named types](type-parameters.md) apart. `Grid[T]` and `Grid[const count: usize]` can both exist, and `Grid[3]` names the second. Two positions that both take values overlap, whatever their types.
 
-Small[const count: u8]: rec
-{
-	items: array[i32, count]
-}
+## Diagnostics
 
-main: fun
-{
-	val size: u8 = 4
-	val a = Small[300]()
-	val b = Small[size]()
-	val c = Small[i32]()
-}
-```
-
-```errors
-Cannot use arithmetic on value parameters in generic arguments
-Value parameters need an integer type
-'300' doesn't fit in 'u8'
-'size' is not a constant
-'i32' is not a constant
-```
+| Message | Cause |
+| --- | --- |
+| Value parameters need an integer type | A value parameter has a type that is not an integer type. |
+| Cannot convert type 'i32' to 'usize' | A value parameter is passed on as a value argument whose type it does not convert to without loss. |
+| 'count' is not a type | A value parameter is used as a type. |
+| 'i32' is not a constant | A type is given as a value argument. |
+| '300' doesn't fit in 'u8' | A value argument does not fit the parameter's type. |
+| 'size' is not a constant | A variable is given as a value argument. |
+| Cannot use arithmetic on value parameters in generic arguments | A value parameter in a generic argument does not stand alone. |
 
 ## See also
 

@@ -97,6 +97,14 @@ public sealed partial class Resolver
 		if (pattern.TypePath.Length > 0 && !IsEnumName(pattern.TypePath, enumType))
 			return null;
 		
+		if (pattern.CaseName.IsDiscard)
+		{
+			Diagnostics.Add(new(DiagnosticSeverity.Error, pattern.CaseName.SourceLocation,
+				"Cannot use '_' as a value"));
+			
+			return null;
+		}
+		
 		if (FindCase(enumType, pattern.CaseName) is not { } enumCase)
 			return null;
 		
@@ -397,6 +405,17 @@ public sealed partial class Resolver
 			{
 				failed = true;
 				continue;
+			}
+			
+			if (element is { Kind: PatternKind.Binding, Mode: null, CaseName.IsDiscard: true, Field: { } named })
+			{
+				var location = new SourceLocation(named.SourceLocation.Source,
+					named.SourceLocation.Range.Join(element.SourceLocation.Range));
+				
+				Diagnostics.Add(new(DiagnosticSeverity.Hint, location, $"Redundant '{location.GetText()}'")
+				{
+					Lint = Lints.Redundant
+				});
 			}
 			
 			var fieldType = GetMemberType(field);

@@ -15,9 +15,9 @@
 | [`use`](use.md) | Imports names from other modules. |
 | [Visibility](visibility.md) | Decides where declarations and members can be used. |
 | [`const`](const.md) | Declares values worked out while compiling. |
-| [`val` and `var`](val.md) | Declare variables that can't change, and ones that can. |
-| [`fun`](fun.md) | Declares functions, methods and `main`. |
-| [`op`](op.md) | Declares operators, indexers and loop operators for a type. |
+| [`val` and `var`](val.md) | Declare variables that cannot change, and ones that can. |
+| [`fun`](fun.md) | Declares functions, methods, and `main`. |
+| [`op`](op.md) | Declares operators, indexers, and loop operators for a type. |
 | [`prop`, `get` and `set`](prop.md) | Declare members that are used like fields but run code. |
 | [`rec`](rec.md) | Declares a record, a type made of named fields. |
 | [`enum`](enum.md) | Declares a type whose values come from a list of cases. |
@@ -31,7 +31,7 @@
 
 | Type parameters | |
 | --- | --- |
-| [Type parameters](type-parameters.md) | Make declarations work for any type, with arguments written, inferred or defaulted. |
+| [Type parameters](type-parameters.md) | Make declarations work for any type, with arguments written, inferred, or defaulted. |
 | [Value parameters](value-parameters.md) | Take compile-time integers in a declaration's brackets. |
 | [Constraints](constraints.md) | Limit which types a type parameter accepts, and what generic code can do with them. |
 
@@ -62,11 +62,11 @@
 
 | Expressions | |
 | --- | --- |
-| [Literals](literals.md) | Write numbers, characters, strings, arrays and `null` directly. |
+| [Literals](literals.md) | Write numbers, characters, strings, arrays, and `null` directly. |
 | [Operators and precedence](operators.md) | Lists every operator, how tightly it binds, and which ones types can declare. |
-| [Calls](calls.md) | Run functions, methods and function values, and pick among overloads. |
+| [Calls](calls.md) | Run functions, methods, and function values, and pick among overloads. |
 | [Assignment](assignment.md) | Stores values in places with `=` and compound assignments. |
-| [`is` and patterns](is.md) | Tests a value against a pattern; describes every kind of pattern. |
+| [`is` and patterns](is.md) | Tests a value against a pattern, and lists every kind of pattern. |
 | [`?`](question.md) | Unwraps a value or returns early from the function. |
 | [`@` and `*`](address.md) | Take addresses, and reach the place a pointer points to. |
 | [`own`](own.md) | Moves a value out of a place, and marks receivers and types that take values over. |
@@ -74,7 +74,7 @@
 | [Templates](templates.md) | Put values into strings with holes, for a function to write out or the compiler to join. |
 | [Conversions](conversions.md) | Turn a value of one type into another, on its own or as `Type(value)`. |
 | [`sizeOf`, `alignOf` and `nameOf`](sizeof.md) | Give a type's size and alignment, or a declaration's name. |
-| [`undef`](undef.md) | Leaves a variable without a value until it's filled. |
+| [`undef`](undef.md) | Leaves a variable without a value until it is filled. |
 | [`panic`](panic.md) | Stops the program, with or without a message. |
 | [`atomic`](atomic.md) | Accesses memory as one indivisible step, or orders accesses with a fence. |
 | [`ret`](ret.md) | Returns from a function, with or without a value. |

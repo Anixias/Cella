@@ -872,7 +872,7 @@ Expected '=>'
 
 ## Ignoring values with `_`
 
-`_` fits any value and binds nothing. It stands in for payload values and fields an arm doesn't care about:
+`_` fits any value and binds nothing. It stands in for payload values an arm doesn't care about:
 
 ```celvi
 ~ mod example
@@ -903,6 +903,8 @@ main: fun
 ```output
 1 0
 ```
+
+`_` only goes inside parentheses. A `_` arm is an error, since `else` already fits every value, and a record pattern leaves out the fields it doesn't check rather than giving them `_`.
 
 ## The is operator
 

@@ -1,8 +1,28 @@
 # Assignment
 
-`=` stores a new value in a place, and a compound assignment such as `+=` combines the value already there with another one.
+`=` stores a new value in a place. A compound assignment such as `+=` combines the value already there with another one.
 
-## Forms
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+main: fun
+{
+	var a = 0
+	var b = 0
+	a = b = 3
+	a += 4
+	b <<= 2
+	printLine("{a} {b}")
+}
+```
+
+```output
+7 12
+```
+
+## Syntax
 
 ```forms
 place = value
@@ -17,35 +37,33 @@ Compound assignments:
 &=   |=   ^=   <<=   >>=   <<<=   >>>=
 ```
 
-## Rules
+## Places
 
-- A place is a `var`, local or module-level, a function's parameter, a field or element of one, a place reached through a `ptr` (`*p`, `p.field`, `p[i]`), a property with a setter, or the place behind the `ptr` that a type's `[]` or `*` operator returns.
-- These aren't places that can be assigned:
-  - a `val`, a constant, or a field or element of either: "Cannot reassign values";
-  - a plain `self` receiver, an operator's operands, and their fields: "Cannot reassign read-only parameters";
-  - anything reached through an `imm`: "Cannot write through read-only pointers";
-  - a property without a setter: "Cannot reassign read-only properties";
-  - a value that isn't stored, such as a literal, a call or an operator's result: "Cannot assign to unstored values";
-  - a function: "Cannot reassign functions".
-- The value must convert to the place's type: "Cannot convert type 'float literal' to 'i32'".
-- `x += y` works like `x = x + y` with `x` evaluated once, and so do the other compound forms. The right side must convert to the left side's type without loss, except a shift or rotation amount, which can be any integer type: "Cannot convert type 'i32' to 'u8'". It's checked for overflow and division by zero like the operator.
-- A type declares its compound assignments one by one, as `+=: op(mut self, value: T)`; declaring `+` doesn't give `+=`: "No operation defined for '+=' between 'Point' and 'Point'". `=` itself can't be declared.
-- An assignment is an expression, and its value is the place's new value, except for a property, whose assignment gives no value: "'hero.health = 5' doesn't return a value". For example, `x = y = 10` stores 10 in `y` and then in `x`, and `count += 4` can be passed as an argument. It binds loosest of all operators.
-- A `val` declared without a value takes it from one later assignment, made exactly once on every path before it's read. Another one is "Cannot reassign values", and a read before it is "Cannot use uninitialized values".
-- The parts of an assignment run in this order: first the expressions inside the place, such as indices and the pointer in `*p`, from left to right; then the right side; then the access to the place, which runs bounds checks, `[]` and `*` operators, a property's getter for a compound assignment, the read of the old value and the write. So in `counter += bump()`, a change `bump` makes to `counter` counts.
-- Assigning to a place whose old value has a destructor destroys the old value after the right side has run. Assigning a value that can't be copied moves it.
-- `*p = value` replaces the whole value a pointer points to, and `p.field = value` changes one field of it; `.` looks through one pointer.
-- `_` can't be assigned: "Cannot use '_' as a value". To run an expression and drop its value, write `val _ = expression`.
+Only some places can be assigned.
 
-## Example
+| Place | Can be assigned |
+| --- | --- |
+| A `var`, local or module-level, and its fields and elements | Yes |
+| A function's parameter, and its fields and elements | Yes |
+| A place reached through a `ptr`, such as `*p`, `p.field`, or `p[i]` | Yes |
+| A property with a setter | Yes |
+| The place behind the `ptr` that a type's `[]` or `*` operator returns | Yes |
+| A `val`, a constant, or a field or element of either | No |
+| A plain `self` receiver, an operator's operands, and their fields | No |
+| Anything reached through an `imm` | No |
+| A property without a setter | No |
+| A value that is not stored, such as a literal, a call, or an operator's result | No |
+| A function | No |
+| `_` | No |
+
+`*p = value` replaces the whole value a pointer points to, and `p.field = value` changes one field of it. `.` looks through one pointer.
+
+`val _ = expression` runs an expression and drops its value.
 
 ```celvi
 ~ mod example
 ~
-~ ext
-~ {
-~ 	printf: fun(format: cstr, ...) -> i32
-~ }
+~ use std.io.printLine
 ~
 Gauge: rec
 {
@@ -61,6 +79,82 @@ Gauge: rec
 	}
 }
 
+empty: fun(gauge: ptr[Gauge])
+{
+	gauge.level = 0
+}
+
+main: fun
+{
+	var gauge = Gauge(1)
+	gauge.percent += 250
+	printLine("{gauge.level}")
+	empty(@gauge)
+	printLine("{gauge.level}")
+}
+```
+
+```output
+3
+0
+```
+
+## Values
+
+The value must convert to the place's type. A value that cannot be copied moves.
+
+When the old value of a place has a destructor, assigning to the place destroys the old value after the right side has run.
+
+## Compound assignment
+
+`x += y` works like `x = x + y` with `x` evaluated once, and so do the other compound forms. The right side must convert to the left side's type without loss. A shift or rotation amount is the exception, and can be any integer type. A compound assignment is checked for overflow and division by zero like its operator.
+
+A type declares its compound assignments one by one, as `+=: op(mut self, value: T)`. Declaring `+` does not give `+=`. `=` itself cannot be declared.
+
+## Assignments as values
+
+An assignment is an expression, and its value is the place's new value. An assignment to a property is the exception, and gives no value.
+
+`x = y = 10` stores 10 in `y` and then in `x`, and `count += 4` can be passed as an argument. Assignment binds loosest of all operators.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+twice: fun(n: i32) -> i32 => n * 2
+
+main: fun
+{
+	var count = 1
+	val doubled = twice(count += 4)
+	printLine("{count} {doubled}")
+}
+```
+
+```output
+5 10
+```
+
+## Setting a `val` later
+
+A `val` declared without a value takes it from one later assignment. That assignment is made exactly once on every path before the `val` is read.
+
+## Evaluation order
+
+The parts of an assignment run in this order:
+
+1. The expressions inside the place, such as indices and the pointer in `*p`, from left to right.
+2. The right side.
+3. The access to the place. It runs bounds checks, `[]` and `*` operators, a property's getter for a compound assignment, the read of the old value, and the write.
+
+So in `total += bump()`, a change that `bump` makes to `total` counts.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
 total: var i32 = 1
 
 bump: fun -> i32
@@ -69,39 +163,33 @@ bump: fun -> i32
 	ret 5
 }
 
-empty: fun(gauge: ptr[Gauge])
-{
-	gauge.level = 0
-}
-
 main: fun
 {
-	var a = 0
-	var b = 0
-	a = b = 3
-	a += 4
-	b <<= 2
-	printf("%d %d\n", a, b)
-	printf("%d\n", a -= 1)
-
 	total += bump()
-	printf("%d\n", total)
-
-	var gauge = Gauge(1)
-	gauge.percent += 250
-	printf("%d\n", gauge.level)
-	empty(@gauge)
-	printf("%d\n", gauge.level)
+	printLine("{total}")
 }
 ```
 
 ```output
-7 12
-6
 105
-3
-0
 ```
+
+## Diagnostics
+
+| Message | Cause |
+| --- | --- |
+| Cannot reassign values | A `val`, a constant, or a field or element of either is assigned, or a `val` declared without a value is assigned a second time. |
+| Cannot reassign read-only parameters | A plain `self` receiver, an operator's operand, or one of their fields is assigned. |
+| Cannot write through read-only pointers | Something reached through an `imm` is assigned. |
+| Cannot reassign read-only properties | A property without a setter is assigned. |
+| Cannot assign to unstored values | A value that is not stored is assigned. |
+| Cannot reassign functions | A function is assigned. |
+| Cannot use '_' as a value | `_` is assigned. |
+| Cannot convert type 'float literal' to 'i32' | The value does not convert to the place's type. |
+| Cannot convert type 'i32' to 'u8' | The right side of a compound assignment does not convert without loss. |
+| No operation defined for '+=' between 'Point' and 'Point' | A type declares `+` but not `+=`. |
+| 'hero.health = 5' doesn't return a value | An assignment to a property is used as a value. |
+| Cannot use uninitialized values | A `val` declared without a value is read before its assignment. |
 
 ## See also
 

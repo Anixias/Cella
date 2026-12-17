@@ -1,36 +1,11 @@
 # `while` and `do`
 
-`while` repeats a statement as long as a condition is true, and `do` does the same but checks the condition after each pass, so its body always runs at least once.
-
-## Forms
-
-```forms
-while condition
-	body
-
-do
-	body
-while condition
-```
-
-## Rules
-
-- The condition is a `bool` expression, written without parentheses. `while` checks it before each pass, so its body may never run. `do` checks it after each pass.
-- A body is one statement or a block, but not a declaration.
-- After a block, `do` usually has `while` on the closing brace's line: `} while n < 3`. After a single statement, `while` goes on its own line.
-- `break` leaves the loop, and `cont` goes straight to the condition. A label before `while` or `do` lets a jump in an inner loop name this one.
-- A `while true` that nothing leaves never ends, so a function needs no `ret` after it.
-- Names bound by an `is` test in the condition of `while` exist in its body.
-
-## Example
+`while` repeats a statement as long as a condition is true. `do` checks the condition after each pass instead, so its body always runs at least once.
 
 ```celvi
 ~ mod example
 ~
-~ ext
-~ {
-~ 	printf: fun(format: cstr, ...) -> i32
-~ }
+~ use std.io.printLine
 ~
 main: fun
 {
@@ -46,21 +21,64 @@ main: fun
 		steps += 1
 	}
 
+	printLine("{steps} steps")
+}
+```
+
+```output
+8 steps
+```
+
+## Syntax
+
+```forms
+while condition
+	body
+
+do
+	body
+while condition
+```
+
+## Conditions
+
+The condition is a `bool` expression, written without parentheses. `while` checks it before each pass, so its body may never run. `do` checks it after each pass.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+main: fun
+{
 	var tries = 10
 	do
 	{
-		printf("try %d\n", tries)
+		printLine("try {tries}")
 		tries += 1
 	} while tries < 3
-
-	printf("%d steps\n", steps)
 }
 ```
 
 ```output
 try 10
-8 steps
 ```
+
+Names bound by an [`is`](is.md) test in the condition of `while` exist in its body.
+
+## Bodies
+
+A body is one statement or a block, but not a declaration.
+
+After a block, `do` usually has `while` on the closing brace's line, as in `} while n < 3`. After a single statement, `while` goes on its own line.
+
+## Leaving early
+
+`break` leaves the loop, and `cont` goes straight to the condition. A label before `while` or `do` lets a jump in an inner loop name this one, as [`break` and `cont`](break.md) describes.
+
+## Endless loops
+
+A `while true` that nothing leaves never ends, so a function needs no `ret` after it.
 
 ## See also
 

@@ -376,7 +376,8 @@ public sealed partial class Lowerer
 		}
 		
 		private static bool IsSimpleTest(ResolvedPattern pattern) =>
-			!pattern.HasBindings && !pattern.IsConditional;
+			(pattern.Case is not null || pattern.TestedType is not null) && !pattern.HasBindings &&
+			!pattern.IsConditional;
 		
 		private void BindPattern(Value subject, ResolvedPattern pattern, bool ownsValue, bool holdsRecords = false)
 		{

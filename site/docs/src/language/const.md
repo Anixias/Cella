@@ -2,7 +2,27 @@
 
 `const` declares a constant, a named value worked out while compiling.
 
-## Forms
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+side: const i32 = 4
+cells: const i32 = side * side
+
+main: fun
+{
+	const rows = 3
+	var grid: array[i32, rows * 2]
+	printLine("{cells} {grid.length}")
+}
+```
+
+```output
+16 6
+```
+
+## Syntax
 
 ```forms
 name: const Type = value
@@ -13,41 +33,60 @@ const name = value
 const name: Type = value
 ```
 
-## Rules
+## Declarations
 
-- At module level and in a type's body, a constant needs a type and a value: "Expected a type", "Expected '=' and an initial value". In a function, it needs a value, "Cannot declare constants without values", and its type can be inferred like a variable's (see [`val` and `var`](val.md)).
-- The value must be a constant: "The initial value of 'total' must be a constant". Literals, other constants, enum cases, `null`, function names and `sizeOf` are constants, and so are operators on constants, arrays and records built from them, and calls to [constant functions](../constant-functions.md) and constant constructors. A `val` isn't, even when its value is a literal, and neither is `undef`.
-- A constant can be used where a value must be known while compiling, such as the length of an array type. A `val` can't: "'rows' is not a constant".
-- Constant expressions are computed while compiling, so overflow and division by zero are errors there: "Addition overflows 'i8'", "Division by zero".
-- A constant's type can't have a destructor: "Cannot store values with destructors in constants".
-- A constant can't be assigned: "Cannot reassign values".
-- Module-level constants can use each other in any order, but not in a circle; each constant in the circle is reported: "'first' depends on its own value".
-- A constant is a value, not a place in memory, so each use is the value itself. `@` on one gives the address of a read-only copy that lasts until the end of the block. A copy of more than 256 bytes gets the warning "Copies 320 bytes", from the `LargeConstantCopy` lint; a module-level `val` is stored once instead.
-- A constant in a type's body belongs to the type. It's named through the type, as `Board.width`, or by its bare name inside the type, and never through a value: "Cannot use static fields through values".
-- A module-level constant takes a [visibility](visibility.md) like other declarations.
-- `const` also marks other things that are known while compiling:
-  - constant functions and operators, `const fun` and `const op` ([Constant functions](../constant-functions.md));
-  - constant accessors, `const get`, `const set` and `const prop` ([`prop`, `get` and `set`](prop.md));
-  - value parameters, `const length: usize` ([Value parameters](value-parameters.md));
-  - constant implementations and bounds, `impl const Trait` and `T: const Trait` ([`impl`](impl.md), [Constraints](constraints.md));
-  - constants that a trait requires, `bits: const u32` ([`trait`](trait.md)).
+At module level and in a type's body, a constant needs a type and a value. In a function, it needs a value, and its type can be inferred like a variable's, as [`val` and `var`](val.md) describes.
 
-## Example
+A module-level constant takes a [visibility](visibility.md) like other declarations.
+
+## Constant values
+
+The value must be a constant. Literals, other constants, enum cases, `null`, function names, and `sizeOf` are constants. So are operators on constants, arrays and records built from them, and calls to [constant functions](../constant-functions.md) and constant constructors. A `val` is not a constant, even when its value is a literal, and neither is `undef`.
+
+Module-level constants can use each other in any order, but not in a circle. Each constant in the circle is reported.
 
 ```celvi
 ~ mod example
 ~
-~ ext
-~ {
-~ 	printf: fun(format: cstr, ...) -> i32
-~ }
+~ use std.io.printLine
 ~
+Point: rec { x: i32, y: i32 }
+
 square: const fun(x: i32) -> i32 => x * x
 
-cells: const i32 = square(side)
+area: const i32 = square(side)
 side: const i32 = 4
-greeting: const cstr = "hello"
+corner: const Point = Point(side, area)
 
+main: fun
+{
+	printLine("{area} {corner.x} {corner.y}")
+}
+```
+
+```output
+16 4 16
+```
+
+A constant can be used where a value must be known while compiling, such as the length of an array type. A `val` cannot.
+
+Constant expressions are computed while compiling, so overflow and division by zero in them are compile errors.
+
+## Constants are values
+
+A constant is a value, not a place in memory, so each use is the value itself. `@` on a constant gives the address of a read-only copy that lasts until the end of the block. A copy of more than 256 bytes gets a warning from the `LargeConstantCopy` lint. A module-level `val` is stored once instead.
+
+A constant cannot be assigned, and its type cannot have a destructor.
+
+## Constants in types
+
+A constant in a type's body belongs to the type. It is named through the type, as `Board.width`, or by its bare name inside the type, and never through a value.
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
 Board: rec
 {
 	width: const usize = 8
@@ -57,31 +96,42 @@ Board: rec
 
 main: fun
 {
-	const rows = 3
-	val grid: array[i32, rows * 2]
-	printf("%d %s %zu %zu\n", cells, greeting, grid.length, sizeOf(Board))
+	printLine("{Board.width} {sizeOf(Board)}")
 }
 ```
 
 ```output
-16 hello 6 64
+8 64
 ```
 
-```celvi error
-~ mod example
-~
-main: fun
-{
-	val rows = 3
-	const cells = rows * 2
-	val grid: array[i32, rows]
-}
-```
+## Other uses of `const`
 
-```errors
-The initial value of 'cells' must be a constant
-'rows' is not a constant
-```
+`const` also marks other things that are known while compiling.
+
+| Form | Marks | Page |
+| --- | --- | --- |
+| `const fun`, `const op` | constant functions and operators | [Constant functions](../constant-functions.md) |
+| `const get`, `const set`, `const prop` | constant accessors | [`prop`, `get` and `set`](prop.md) |
+| `const length: usize` | value parameters | [Value parameters](value-parameters.md) |
+| `impl const Trait`, `T: const Trait` | constant implementations and bounds | [`impl`](impl.md), [Constraints](constraints.md) |
+| `bits: const u32` | constants that a trait requires | [`trait`](trait.md) |
+
+## Diagnostics
+
+| Message | Cause |
+| --- | --- |
+| Expected a type | A constant at module level or in a type has no type. |
+| Expected '=' and an initial value | A constant at module level or in a type has no value. |
+| Cannot declare constants without values | A constant in a function has no value. |
+| The initial value of 'total' must be a constant | A constant's value is not a constant. |
+| 'rows' is not a constant | A value that is not a constant is used where a value must be known while compiling. |
+| Addition overflows 'i8' | A constant expression overflows. |
+| Division by zero | A constant expression divides by zero. |
+| Cannot store values with destructors in constants | A constant's type has a destructor. |
+| Cannot reassign values | A constant is assigned. |
+| 'first' depends on its own value | Module-level constants use each other in a circle. |
+| Copies 320 bytes | A use of a constant copies more than 256 bytes. This is a warning. |
+| Cannot use static fields through values | A type's constant is named through a value. |
 
 ## See also
 

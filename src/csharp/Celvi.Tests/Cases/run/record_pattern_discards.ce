@@ -1,0 +1,29 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+main: fun -> i32
+{
+	val point = Point(1, 2)
+	printf("%d\n", i32(point is Point(x: _, y: _)))
+	if point is Point(x: _)
+		printf("if\n")
+
+	val arm = match point
+	{
+		Point(x: 2, y: _) => 1
+		Point(x: _) => 2
+	}
+
+	printf("%d %d\n", arm, i32(point is Point(x: 1, y: _)))
+	ret 0
+}

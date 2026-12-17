@@ -1,0 +1,26 @@
+mod test
+
+Shot: enum
+{
+	miss
+	hit(amount: i32)
+}
+
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+main: fun -> i32
+{
+	val count = 3
+	val shot = Shot.miss
+	val point = Point(1, 2)
+	val a = count is _
+	val b = shot is _
+	val c = point is _
+	val d = match count { 1 => 1, _ => 2 }
+	val e = match shot { miss => 1, _ => 2 }
+	ret 0
+}

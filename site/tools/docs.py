@@ -957,6 +957,7 @@ def copy_static(site):
         shutil.copy2(SITE / name, site / name)
     for name in ("css", "fonts", "img"):
         shutil.copytree(SITE / name, site / name, dirs_exist_ok=True)
+    shutil.copy2(SITE / "docs" / "docs.css", site / "css" / "docs.css")
 
 
 def check_links(pages):
