@@ -1,12 +1,12 @@
 # Trait objects
 
-A trait object, written `dyn[Shape]`, is a value of some type that implements `Shape`, where the type is only known when the program runs. Calls on it look up the right member at run time. A trait object is always reached through a pointer. This chapter covers making those pointers, what can be called through them, testing which type one holds, and owning a trait object.
+A trait object, written `dyn[Shape]`, reaches a value of some type that implements `Shape`, where the type is only known when the program runs. Calls on it look up the right member at run time. This chapter covers making trait objects, what can be called through them, testing which type one holds, and owning the value behind one.
 
 ## From generics to trait objects
 
 A function with a [trait bound](traits.md), like `report[T: Shape]`, is compiled once for each type it's called with, and each copy calls that type's members directly. That works when the type is known where the code is compiled. A trait object handles the other case: one compiled function that works on any `Shape`, whichever type it turns out to be.
 
-A pointer to a `dyn[Shape]` holds two addresses: the value's, and that of a table of the value's `Shape` members. A call like `shape.area()` reads the table to find the member to call:
+A `dyn[Shape]` holds two addresses: the value's, and that of a table of the value's `Shape` members, so it takes 16 bytes. A call like `shape.area()` reads the table to find the member to call:
 
 ```celvi
 ~ mod example
@@ -41,12 +41,12 @@ Square: rec impl Shape
 	scale: fun(mut self, factor: f64) => self.side *= factor
 }
 
-report: fun(shape: imm[dyn[Shape]])
+report: fun(shape: dyn[Shape])
 {
 	printf("%s %.2f\n", shape.name(), shape.area())
 }
 
-double: fun(shape: ptr[dyn[Shape]]) => shape.scale(2.0)
+double: fun(shape: dyn[mut Shape]) => shape.scale(2.0)
 
 main: fun
 {
@@ -65,11 +65,11 @@ square 4.00
 square 16.00
 ```
 
-`report` and `double` are each compiled once. The two pointer types mean what they do for any other target ([Pointers](pointers.md)): `imm[dyn[Shape]]` only reads the value, and `ptr[dyn[Shape]]` can change it, so `double` changes `square` itself.
+`report` and `double` are each compiled once. The two forms work like `imm` and `ptr` ([Pointers](pointers.md)): `dyn[Shape]` only reads the value, and `dyn[mut Shape]` can change it, so `double` changes `square` itself.
 
 ## Making a trait object
 
-A pointer to a value converts to a pointer to a `dyn[Shape]` when the value's type implements `Shape`. It happens on its own wherever one is expected: in a call, a declaration with a type, a field, a result or an array. `imm[dyn[Shape]](p)` and `ptr[dyn[Shape]](p)` write the conversion out.
+A pointer to a value converts to a `dyn[Shape]` when the value's type implements `Shape`. It happens on its own wherever one is expected: in a call, a declaration with a type, a field, a result or an array. `dyn[Shape](p)` and `dyn[mut Shape](p)` write the conversion out. A `dyn[mut Shape]` converts to a `dyn[Shape]` on its own, and `dyn[mut Shape](shape)` turns one back.
 
 ```celvi
 ~ mod example
@@ -103,10 +103,10 @@ Square: rec impl Shape
 
 Scene: rec
 {
-	focus: imm[dyn[Shape]]
+	focus: dyn[Shape]
 }
 
-larger: fun(a: imm[dyn[Shape]], b: imm[dyn[Shape]]) -> imm[dyn[Shape]]
+larger: fun(a: dyn[Shape], b: dyn[Shape]) -> dyn[Shape]
 {
 	if a.area() > b.area()
 		ret a
@@ -118,10 +118,10 @@ main: fun
 {
 	var circle = Circle(1.0)
 	val square = Square(2.0)
-	val grow: ptr[dyn[Shape]] = @circle
+	val grow: dyn[mut Shape] = @circle
 	grow.scale(2.0)
 	val scene = Scene(@square)
-	val shapes: array[imm[dyn[Shape]], 2] = [@circle, @square]
+	val shapes: array[dyn[Shape], 2] = [@circle, @square]
 	printf("%.1f %.1f %.1f\n", scene.focus.area(), larger(@circle, @square).area(), shapes[0].area())
 }
 ```
@@ -130,7 +130,7 @@ main: fun
 4.0 12.0 12.0
 ```
 
-These pointers follow the rules of all pointers. They can be null, they don't own the value, and nothing checks that it's still there.
+Trait objects follow the rules of pointers. They can be null, they don't own the value, and nothing checks that it's still there.
 
 Built-in types can implement traits too, and `@` works on a value that isn't stored, so a literal can become a trait object:
 
@@ -157,7 +157,7 @@ cstr: impl Show
 	show: fun(self) => printf("<%s>", self)
 }
 
-display: fun(value: imm[dyn[Show]]) => value.show()
+display: fun(value: dyn[Show]) => value.show()
 
 main: fun
 {
@@ -173,7 +173,7 @@ main: fun
 <5><5><text>
 ```
 
-A type that doesn't implement the trait doesn't convert. Neither does the value itself without `@`, and an `imm` pointer can't reach the members that change the value:
+A type that doesn't implement the trait doesn't convert. Neither does the value itself without `@`, and a `dyn[Shape]` can't reach the members that change the value:
 
 ```celvi error
 ~ mod example
@@ -197,9 +197,9 @@ Point: rec
 	x: f64
 }
 
-report: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area()
+report: fun(shape: dyn[Shape]) -> f64 => shape.area()
 
-shrink: fun(shape: imm[dyn[Shape]]) => shape.scale(0.5)
+shrink: fun(shape: dyn[Shape]) => shape.scale(0.5)
 
 main: fun
 {
@@ -212,13 +212,13 @@ main: fun
 
 ```errors
 Cannot write through read-only pointers
-Cannot convert type 'imm[Point]' to 'imm[dyn[Shape]]'
-Cannot convert type 'Circle' to 'imm[dyn[Shape]]'
+Cannot convert type 'imm[Point]' to 'dyn[Shape]'
+Cannot convert type 'Circle' to 'dyn[Shape]'
 ```
 
 ## What can be called through one
 
-Code can call the trait's methods and use its properties through a trait object, default bodies included. Some members can't go through the table: static functions, which have no value to look up; members that take or return `Self` in other places, since the type is unknown; generic methods, which have no single compiled copy; and members that take `own self`, since the pointer doesn't own the value:
+Code can call the trait's methods and use its properties through a trait object, default bodies included. Some members can't go through the table: static functions, which have no value to look up; members that take or return `Self` in other places, since the type is unknown; generic methods, which have no single compiled copy; and members that take `own self`, since the trait object doesn't own the value:
 
 ```celvi error
 ~ mod example
@@ -232,7 +232,7 @@ Shape: trait
 	take: fun(own self) -> i32
 }
 
-describe: fun(shape: imm[dyn[Shape]])
+describe: fun(shape: dyn[Shape])
 {
 	shape.label()
 	shape.same(*shape)
@@ -278,7 +278,7 @@ Console: rec impl Write[i32]
 	}
 }
 
-emit: fun(out: ptr[dyn[Write[i32]]], value: i32) => out.write(value)
+emit: fun(out: dyn[mut Write[i32]], value: i32) => out.write(value)
 
 main: fun
 {
@@ -295,9 +295,9 @@ main: fun
 2
 ```
 
-## Trait objects aren't values
+## The value behind a trait object
 
-A `dyn[Shape]` has no fixed size, since the value can be of any type. So it can't be stored, passed, returned, copied or put in an array on its own, only through a pointer. `*p` on a `ptr[dyn[Shape]]` is still useful for calls and for the type tests below, but not as a value. A pointer to a trait object can't be used in an `ext` signature either, since C has no such type:
+`*shape` is the value a trait object reaches. Its type is only known when the program runs, so it has no fixed size, and messages write it as `*dyn[Shape]`. It's useful for calls and for the type tests below, but it can't be copied, stored or put in an array. A trait object can't be used in an `ext` signature either, since C has no such type:
 
 ```celvi error
 ~ mod example
@@ -307,22 +307,15 @@ Shape: trait
 	area: fun(self) -> f64
 }
 
-Scene: rec
-{
-	focus: dyn[Shape]
-}
-
 ext
 {
-	show: fun(shape: ptr[dyn[Shape]])
+	show: fun(shape: dyn[mut Shape])
 }
 
-describe: fun(shape: dyn[Shape]) -> f64 => shape.area()
-
-copy: fun(shape: imm[dyn[Shape]])
+copy: fun(shape: dyn[Shape])
 {
 	val kept = *shape
-	val n = sizeOf(dyn[Shape])
+	val items = [*shape]
 }
 ~
 ~ main: fun
@@ -331,14 +324,12 @@ copy: fun(shape: imm[dyn[Shape]])
 ```
 
 ```errors
-Cannot use 'dyn[Shape]' by value
-Cannot use 'dyn[Shape]' in 'ext' signatures
-Cannot use 'dyn[Shape]' by value
-Cannot use 'dyn[Shape]' by value
-Cannot use 'dyn[Shape]' by value
+Cannot use 'dyn[mut Shape]' in 'ext' signatures
+Cannot use '*dyn[Shape]' by value
+Cannot use '*dyn[Shape]' by value
 ```
 
-`sizeOf(*p)` and `alignOf(*p)` do work. They give the size and alignment of the value the pointer points to, read from the table when the program runs. Since that size isn't known before then, the pointer can't be indexed and has no arithmetic:
+`sizeOf(*p)` and `alignOf(*p)` do work. They give the size and alignment of the value, read from the table when the program runs, while `sizeOf(p)` is the trait object's own 16 bytes. Since the value's size isn't known before then, a trait object can't be indexed and has no arithmetic:
 
 ```celvi
 ~ mod example
@@ -371,7 +362,7 @@ main: fun
 {
 	val circle = Circle(1.0)
 	val dot = Dot(3)
-	var p: imm[dyn[Shape]] = @circle
+	var p: dyn[Shape] = @circle
 	printf("%.1f %zu %zu\n", p.area(), sizeOf(*p), alignOf(*p))
 	p = @dot
 	printf("%.1f %zu %zu\n", p.area(), sizeOf(*p), alignOf(*p))
@@ -383,7 +374,7 @@ main: fun
 0.0 1 1
 ```
 
-A generic function with a bound, like `measure[T: Shape]`, can pass a pointer to its `T` on as a trait object. The other way doesn't work: a `dyn[Shape]` can't be its `T`, since that would make `T` a type without a size:
+A generic function with a bound, like `measure[T: Shape]`, can pass a pointer to its `T` on as a trait object. The other way doesn't work: the value behind a `dyn[Shape]` can't be its `T`, since that would make `T` a type without a size:
 
 ```celvi error
 ~ mod example
@@ -393,13 +384,13 @@ Shape: trait
 	area: fun(self) -> f64
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area()
+describe: fun(shape: dyn[Shape]) -> f64 => shape.area()
 
 erase[T: Shape]: fun(value: imm[T]) -> f64 => describe(value)
 
 measure[T: Shape]: fun(value: imm[T]) -> f64 => value.area()
 
-again: fun(shape: imm[dyn[Shape]]) -> f64 => measure(shape)
+again: fun(shape: dyn[Shape]) -> f64 => measure(shape)
 ~
 ~ main: fun
 ~ {
@@ -407,14 +398,14 @@ again: fun(shape: imm[dyn[Shape]]) -> f64 => measure(shape)
 ```
 
 ```errors
-Cannot use 'dyn[Shape]' by value
+Cannot use '*dyn[Shape]' by value
 ```
 
-Two pointers to trait objects compare by the address of the value, like other pointers, and compare with `null`.
+Two trait objects compare by the address of the value, like pointers, and compare with `null`.
 
 ## Required traits
 
-When a trait requires another, as `Shape: trait req Named` does, a `dyn[Shape]` reaches `Named`'s members too, and a pointer to one converts to a pointer to a `dyn[Named]`:
+When a trait requires another, as `Shape: trait req Named` does, a `dyn[Shape]` reaches `Named`'s members too, and converts to a `dyn[Named]`:
 
 ```celvi
 ~ mod example
@@ -443,9 +434,9 @@ Circle: rec impl Shape
 	area: fun(self) -> f64 => self.radius * self.radius * 3.0
 }
 
-greet: fun(item: imm[dyn[Named]]) => printf("hello, %s\n", item.name())
+greet: fun(item: dyn[Named]) => printf("hello, %s\n", item.name())
 
-show: fun(shape: imm[dyn[Shape]])
+show: fun(shape: dyn[Shape])
 {
 	shape.label()
 	greet(shape)
@@ -477,9 +468,9 @@ Shape: trait req Named
 	area: fun(self) -> f64
 }
 
-narrow: fun(item: imm[dyn[Named]]) -> f64
+narrow: fun(item: dyn[Named]) -> f64
 {
-	val shape: imm[dyn[Shape]] = item
+	val shape: dyn[Shape] = item
 	ret shape.area()
 }
 ~
@@ -489,14 +480,14 @@ narrow: fun(item: imm[dyn[Named]]) -> f64
 ```
 
 ```errors
-Cannot convert type 'imm[dyn[Named]]' to 'imm[dyn[Shape]]'
+Cannot convert type 'dyn[Named]' to 'dyn[Shape]'
 ```
 
 To find out what type a trait object holds, test for the type itself, as the next section shows.
 
 ## Testing the type
 
-`is` and `match` on `*shape` test which type a trait object holds. The test can look at fields as well, as `Circle(radius: > 10.0)` does, and can bind the value as that type. `Circle c` binds a read-only pointer to it, and `Circle @c` a pointer that can write when the trait object was reached through a `ptr`. A `match` on a trait object needs an `else` arm, since any number of types can implement the trait:
+`is` and `match` on `*shape` test which type a trait object holds. The test can look at fields as well, as `Circle(radius: > 10.0)` does, and can bind the value as that type. `Circle c` binds a read-only pointer to it, and `Circle @c` a pointer that can write when the trait object is a `dyn[mut Shape]`. A `match` on a trait object needs an `else` arm, since any number of types can implement the trait:
 
 ```celvi
 ~ mod example
@@ -533,7 +524,7 @@ Triangle: rec impl Shape
 	area: fun(self) -> f64 => self.base * self.height / 2.0
 }
 
-kind: fun(shape: imm[dyn[Shape]]) -> cstr => match *shape
+kind: fun(shape: dyn[Shape]) -> cstr => match *shape
 {
 	Circle(radius: > 10.0) => "big circle"
 	Circle => "circle"
@@ -541,7 +532,7 @@ kind: fun(shape: imm[dyn[Shape]]) -> cstr => match *shape
 	else => "other"
 }
 
-describe: fun(shape: imm[dyn[Shape]])
+describe: fun(shape: dyn[Shape])
 {
 	if *shape is Circle c
 		printf("circle of radius %.1f\n", c.radius)
@@ -549,7 +540,7 @@ describe: fun(shape: imm[dyn[Shape]])
 		printf("%s with area %.1f\n", kind(shape), shape.area())
 }
 
-stretch: fun(shape: ptr[dyn[Shape]])
+stretch: fun(shape: dyn[mut Shape])
 {
 	match *shape
 	{
@@ -581,7 +572,7 @@ big circle 12.0 4.0
 
 A tested type can be a generic instantiation, as in `*shape is Box[Circle]`, or a type parameter, as in `*shape is T`. Testing works through required traits too: a `dyn[Named]` made from a `Circle` is still a `Circle`. Patterns are covered in full in [Pattern matching](pattern-matching.md).
 
-A type that doesn't implement the trait can never match, and a trait object can't be tested for another trait object type:
+A type that doesn't implement the trait can never match:
 
 ```celvi error
 ~ mod example
@@ -603,14 +594,12 @@ Point: rec
 	x: f64
 }
 
-kind: fun(shape: imm[dyn[Shape]]) -> i32 => match *shape
+kind: fun(shape: dyn[Shape]) -> i32 => match *shape
 {
 	Circle => 1
 }
 
-test: fun(shape: imm[dyn[Shape]]) -> bool => *shape is Point
-
-again: fun(shape: imm[dyn[Shape]]) -> bool => *shape is dyn[Shape]
+test: fun(shape: dyn[Shape]) -> bool => *shape is Point
 ~
 ~ main: fun
 ~ {
@@ -618,14 +607,13 @@ again: fun(shape: imm[dyn[Shape]]) -> bool => *shape is dyn[Shape]
 ```
 
 ```errors
-This match doesn't handle every value of 'dyn[Shape]'
+This match doesn't handle every value of '*dyn[Shape]'
 'Point' doesn't implement 'Shape'
-Cannot test for 'dyn[Shape]'
 ```
 
 ## Owning a trait object
 
-A pointer to a trait object doesn't own the value. To own one, a record puts the value in memory of its own and destroys it when it's done. `drop *p` runs the destructor of the value a `ptr[dyn[Shape]]` points to, found through its table, and a `ptr[dyn[Shape]]` converts to a plain `ptr`, so it can be freed. `Boxed` below works for any trait: `K: trait` makes `K` a trait parameter, and `of[T: K]` takes any value whose type implements it:
+A trait object doesn't own the value. To own one, a record puts the value in memory of its own and destroys it when it's done. `drop *p` runs the destructor of the value a `dyn[mut Shape]` reaches, found through its table, and a `dyn[mut Shape]` converts to a plain `ptr`, so it can be freed. `Boxed` below works for any trait: `K: trait` makes `K` a trait parameter, and `of[T: K]` takes any value whose type implements it:
 
 ```celvi
 ~ mod example
@@ -643,7 +631,7 @@ A pointer to a trait object doesn't own the value. To own one, a record puts the
 ~
 Boxed[K: trait]: own rec
 {
-	object: pvt ptr[dyn[K]]
+	object: pvt dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -652,8 +640,8 @@ Boxed[K: trait]: own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => self.object
-	*: op(mut self) -> ptr[dyn[K]] => self.object
+	*: op(self) -> dyn[K] => self.object
+	*: op(mut self) -> dyn[mut K] => self.object
 
 	drop: op
 	{
@@ -751,11 +739,11 @@ Square: rec impl Shape + Named
 
 Pair[K: trait]: rec
 {
-	first: imm[dyn[K]]
-	second: imm[dyn[K]]
+	first: dyn[K]
+	second: dyn[K]
 }
 
-holds[K: trait, T: K]: fun(item: imm[dyn[K]]) -> bool => *item is T
+holds[K: trait, T: K]: fun(item: dyn[K]) -> bool => *item is T
 
 main: fun
 {
@@ -790,7 +778,7 @@ Circle: rec impl Shape
 
 Cell[K: trait]: rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 }
 
 first[K: trait + copy]: fun -> i32 => 0
@@ -812,4 +800,4 @@ Cannot use 'dyn' types as constraints
 
 A bound is written with the trait itself, as `T: Shape`; `dyn[Shape]` is a type, not a constraint.
 
-`dyn` also takes a function type. `imm[dyn[fun[i32 -> i32]]]` points to any function or closure with that signature, including closures that captured values; see [Function values and closures](closures.md).
+`dyn` also takes a function type. `dyn[fun[i32 -> i32]]` reaches any function or closure with that signature, including closures that captured values, and is called like one; see [Function values and closures](closures.md).

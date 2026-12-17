@@ -30,7 +30,7 @@ fstr[Trait]("text {value}")
 | `holes` | `usize` | the number of holes |
 | `piece(i)` | `str` | the text before hole `i`; `piece(holes)` is the text after the last hole |
 | `spec(i)` | `str` | the format spec of hole `i`, empty when it has none |
-| `value(i)` | `imm[dyn[K]]` | a pointer to hole `i`'s value |
+| `value(i)` | `dyn[K]` | a trait object for hole `i`'s value |
 
 ## Example
 

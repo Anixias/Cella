@@ -52,7 +52,7 @@ relaxed  acquire  release  acquire release
 | [`defer`](defer.md) | Puts a statement off until its block ends. |
 | [`do`](while.md) | Runs a loop's body once before its condition is first checked. |
 | [`drop`](drop.md) | Names destructors, `drop: op`, and destroys a value through a pointer, `drop *p`; `T: drop` constrains a type parameter. |
-| [`dyn`](dyn.md) | Names trait object types: `dyn[Shape]`. |
+| [`dyn`](dyn.md) | Names trait object types: `dyn[Shape]`, `dyn[mut Shape]`. |
 | [`else`](if.md) | Runs a statement when an `if` condition is false; also a `match` arm for every other value. |
 | [`enum`](enum.md) | Declares an enum; `T: enum` and `T: enum(Tag)` constrain a type parameter. |
 | [`ext`](ext.md) | Declares C functions and globals, C function types, C-compatible enums and C names; `T: ext` constrains a type parameter. |
@@ -68,7 +68,7 @@ relaxed  acquire  release  acquire release
 | [`loop`](loop.md) | Repeats a statement until a jump leaves it. |
 | [`match`](match.md) | Picks an arm by matching a value against patterns. |
 | [`mod`](mod.md) | Starts a file's `mod` line, keeps a declaration within its module, and starts a path at the root module. |
-| [`mut`](../methods.md#receivers) | Marks a receiver that can be changed, and the left side of a compound assignment operator. |
+| [`mut`](../methods.md#receivers) | Marks a receiver that can be changed, the left side of a compound assignment operator, and a [trait object](dyn.md) that can change its value. |
 | [`nameOf`](sizeof.md) | The name of a declaration as a string: `nameOf(Point)`. |
 | [`new`](new.md) | Names constructors and explicit [conversions](conversions.md); `T: new(...)` constrains a type parameter. |
 | [`null`](ptr.md) | The null pointer; `T: null` constrains a type parameter. |

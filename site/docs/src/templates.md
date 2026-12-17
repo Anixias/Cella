@@ -65,7 +65,7 @@ An `fstr[K]` has four members:
 | `holes` | `usize` | the number of holes |
 | `piece(i)` | `str` | the literal text before hole `i`; `piece(holes)` is the text after the last hole |
 | `spec(i)` | `str` | the format spec of hole `i`, empty when it has none |
-| `value(i)` | `imm[dyn[K]]` | a read-only pointer to hole `i`'s value |
+| `value(i)` | `dyn[K]` | a read-only trait object for hole `i`'s value |
 
 There is always one more piece than there are holes, and a piece can be empty. This function prints a template's parts instead of its text:
 
@@ -443,7 +443,7 @@ template, holes: 2
 
 ## Templates and traits
 
-`value(i)` gives a pointer to each hole's value as a [trait object](trait-objects.md), so the receiving code can call the trait's members on it, and the members of the traits it requires. A record takes part by implementing the trait, and its implementation can use a template itself:
+`value(i)` gives each hole's value as a [trait object](trait-objects.md), so the receiving code can call the trait's members on it, and the members of the traits it requires. A record takes part by implementing the trait, and its implementation can use a template itself:
 
 ```celvi
 ~ mod example
@@ -489,7 +489,7 @@ Point: rec impl Display
 
 log[T: Display]: fun(label: str, value: T) => say("{label}: {value}\n")
 
-relay: fun(value: imm[dyn[Display]]) => say("relayed {*value}\n")
+relay: fun(value: dyn[Display]) => say("relayed {*value}\n")
 
 main: fun
 {
@@ -508,7 +508,7 @@ number: 5
 relayed (3, 4)
 ```
 
-A hole can hold a generic value whose bound is the template's trait, as in `log`, or what a pointer to a trait object points to, as in `relay`. The pointer itself doesn't implement the trait, so the hole dereferences it.
+A hole can hold a generic value whose bound is the template's trait, as in `log`, or the value behind a trait object, as in `relay`. The trait object itself doesn't implement the trait, so the hole dereferences it.
 
 The argument of `fstr` must be a trait, exactly one:
 

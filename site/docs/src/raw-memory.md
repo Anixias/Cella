@@ -315,7 +315,7 @@ Cannot assign with 'own' except through pointers
 Cannot use 'own' on compound assignments
 ```
 
-A generic function can do the same with a `ptr[T]` for any `T`, as in `drop *memory` on a `memory: ptr[T]` parameter. `drop *p` on a pointer to a trait object is covered in [Trait objects](trait-objects.md).
+A generic function can do the same with a `ptr[T]` for any `T`, as in `drop *memory` on a `memory: ptr[T]` parameter. `drop *p` on a trait object is covered in [Trait objects](trait-objects.md).
 
 ## Filling `undef` storage
 

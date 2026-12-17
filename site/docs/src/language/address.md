@@ -16,7 +16,7 @@ pointer[index]
 ## Rules
 
 - `@` takes the address of a variable, a parameter, a field, an array element, or a place behind a pointer, such as `@p.y` or `@*p`. In a method, `@self` is the address of the receiver.
-- The address of a place that can be assigned, such as a `var`, a parameter or a field of one, is a `ptr[T]`. Any other address, such as that of a `val`, a module `val` or the receiver of a `self` method, is an `imm[T]`. Writing through an `imm` is "Cannot write through read-only pointers", except with an [`atomic`](atomic.md) store or update.
+- The address of a place that can be assigned, such as a `var`, a parameter or a field of one, is a `ptr[T]`. Any other address, such as that of a `val`, a module `val` or the receiver of a `self` method, is an `imm[T]`. Writing through an `imm` is "Cannot write through read-only pointers", [`atomic`](atomic.md) writes included.
 - Postfix operators bind tighter than `@` and `*`: `@p.y` is the address of the field `y`, `@values[i]` that of an element, and `*p.next` reads through the field `next`. `(*p).x` reads a field of the target.
 - The address of a whole array, `@values`, points to the array. It converts to a pointer to the first element where one is expected, as in `val first: ptr[i32] = @values`.
 - `@` on a value that isn't stored, such as `@Rect(1, 2)`, a literal or the result of a call, stores it in a variable without a name, as if a `val` on the line before held it. The pointer is an `imm`, and the value lives until the end of the block, when its destructor runs. The body of an `if`, an `else` or a loop counts as a block even without braces. Returning such an address is "Cannot return addresses of locals", as for a local.

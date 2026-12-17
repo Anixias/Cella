@@ -14,7 +14,7 @@ Type(value)
   - a number to a numeric type that holds every value of its type exactly, such as `i32` to `i64`, `u8` to `i16`, `u32` to `usize` or `i32` to `f64`;
   - `ptr[T]` to `imm[T]`, `ptr` and `imm`, `imm[T]` and `ptr` to `imm`, and a pointer to an array to a pointer to its first element;
   - `cstr` to `imm`, `imm[u8]` and `imm[i8]`;
-  - a pointer to a value to a pointer to a trait object it implements, such as `imm[Square]` to `imm[dyn[Shape]]`, and a pointer to a trait object to one of a trait it requires, or to an untyped pointer as above (see [`dyn`](dyn.md));
+  - a pointer to a value to a trait object of a trait its type implements, such as `imm[Square]` to `dyn[Shape]`, a `dyn[mut K]` to a `dyn[K]`, and a trait object to one of a trait it requires, or to an untyped pointer as above (see [`dyn`](dyn.md));
   - `null` to any pointer, an `ext fun` to the matching `fun`, and a `str` to a [template](templates.md).
 - Whether a value converts on its own depends on its type only, never on the value it holds. A constant of type `i32` doesn't become a `usize`, even when it would fit.
 - Literals are the exception: a literal has no type until it's used, and takes the expected one when its value fits. "'300' doesn't fit in 'u8'", "Cannot convert type 'float literal' to 'i32'". A character literal is a `char`, not a number.

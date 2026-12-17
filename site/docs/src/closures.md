@@ -391,7 +391,7 @@ hi there
 25 6
 ```
 
-`triple` gets its type from `apply`, the one place it's used. When nothing gives a parameter its type, or a lambda without `-> R` has a value as its body, that's an error:
+`triple` gets its type from `apply`, the one place it's used. When nothing gives a parameter its type, that's an error:
 
 ```celvi error
 ~ mod example
@@ -401,11 +401,6 @@ loose: fun
 	val identity = fun(x) => x
 }
 
-valued: fun
-{
-	val add = fun(x: i32) => x + 1
-}
-
 main: fun
 {
 }
@@ -413,7 +408,6 @@ main: fun
 
 ```errors
 Cannot infer the type of 'x'
-Cannot use values as statements
 ```
 
 ### Lambdas and generic functions
@@ -710,7 +704,7 @@ There are three ways to take a callback. Which one fits depends on what it must 
 | --- | --- | --- |
 | `f: F`, with `F: fun[i32 -> i32]` | anything that can be called that way | nothing extra |
 | `f: fun[i32 -> i32]` | functions, and lambdas without captures | a call through an address |
-| `f: imm[dyn[fun[i32 -> i32]]]` | a pointer to anything that can be called that way | a call through a table |
+| `f: dyn[fun[i32 -> i32]]` | the address of anything that can be called that way | a call through a table |
 
 ### A function type as a constraint
 
@@ -787,7 +781,7 @@ main: fun
 
 ### Closures of different types together
 
-A function type also works as a trait, so `dyn[fun[i32]]` is a [trait object](trait-objects.md) for any function or closure with that signature. Pointers to it all have one type, whatever they point to, so closures of different types fit in one array, or in a variable that changes:
+A function type also works as a trait, so `dyn[fun[i32]]` is a [trait object](trait-objects.md) for any function or closure with that signature. These trait objects all have one type, whatever they reach, so closures of different types fit in one array, or in a variable that changes:
 
 ```celvi
 ~ mod example
@@ -803,9 +797,9 @@ main: fun
 	val target = @sum
 	val add = fun(x: i32) { *target += x }
 	val show = fun(x: i32) { printf("got %d\n", x) }
-	val handlers: array[imm[dyn[fun[i32]]], 2] = [@add, @show]
+	val handlers: array[dyn[fun[i32]], 2] = [@add, @show]
 	for handler in handlers
-		(*handler)(5)
+		handler(5)
 
 	printf("%d\n", sum)
 }
@@ -816,7 +810,7 @@ got 5
 5
 ```
 
-A call through a pointer needs the `*`, as in `(*handler)(5)`. The pointers don't own the closures, so `add` and `show` must live as long as `handlers` is used.
+A trait object is called like the closure it reaches, as in `handler(5)`. It doesn't own the closure, so `add` and `show` must live as long as `handlers` is used.
 
 ## Calling through `*`
 
@@ -870,7 +864,7 @@ This is how a box type that owns a closure on the heap is called like the closur
 ~
 Boxed[K: trait]: own rec
 {
-	object: pvt ptr[dyn[K]]
+	object: pvt dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -879,7 +873,7 @@ Boxed[K: trait]: own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => self.object
+	*: op(self) -> dyn[K] => self.object
 
 	drop: op
 	{

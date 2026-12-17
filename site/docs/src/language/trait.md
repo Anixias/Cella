@@ -44,7 +44,7 @@ Trait(Type).function()
 - `req` before `fun` or `op` in such a redeclaration removes the default instead: "'Point' needs 'Eq.!='".
 - When a type has members of the same name from two traits, a call by that name is ambiguous: "Call to 'size' is ambiguous". `Area(s).size()` calls `Area`'s method, and `Area(Square).unit()` its static function. A trait on its own isn't a value: "Cannot use traits as values".
 - A trait can take type parameters, whose defaults can use `Self`, as in `Combine[Rhs = Self]: trait`.
-- A `K: trait` parameter takes a trait instead of a type; see [Constraints](constraints.md). `dyn[Trait]` is a value of any type that implements it, chosen at run time; see [`dyn`](dyn.md).
+- A `K: trait` parameter takes a trait instead of a type; see [Constraints](constraints.md). `dyn[Trait]` reaches a value of any type that implements it, chosen at run time; see [`dyn`](dyn.md).
 
 ## Example
 

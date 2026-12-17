@@ -1,12 +1,12 @@
 # Atomics
 
-An atomic operation reads or changes a value in memory as one indivisible step. When several threads use the same value, an atomic operation never sees half of another thread's write and never loses another thread's update. Celvi has no atomic types. Instead, the `atomic` keyword goes in front of a pointer dereference, and turns that one access into an atomic load, store, update or compare-and-swap. Atomic types such as a counter or a flag are ordinary records built on top of it.
+An atomic operation reads or changes a value in memory as one indivisible step. When several threads use the same value, an atomic operation never sees half of another thread's write and never loses another thread's update. Celvi has no atomic types. Instead, the `atomic` keyword goes in front of a place, such as a variable, a field or a pointer dereference, and turns that one access into an atomic load, store, update or compare-and-swap. Atomic types such as a counter or a flag are ordinary records built on top of it.
 
 The examples in this chapter run on one thread, so their output is the same every time. The operations behave the same way when other threads use the memory at the same time.
 
 ## Loads and stores
 
-`atomic *p` reads the value `p` points to atomically, and `atomic *p = v` writes it:
+`atomic place` reads a place atomically, and `atomic place = v` writes it:
 
 ```celvi
 ~ mod example
@@ -21,10 +21,10 @@ total: var i32 = 0
 
 main: fun
 {
-	atomic *@total = 42
-	atomic *@ready = true
-	if atomic *@ready
-		printf("total %d\n", atomic *@total)
+	atomic total = 42
+	atomic ready = true
+	if atomic ready
+		printf("total %d\n", atomic total)
 }
 ```
 
@@ -32,44 +32,119 @@ main: fun
 total 42
 ```
 
-The pointer can be any `ptr[T]` value, such as `@total` for a global or a local, or a pointer held in a variable or a field. The keyword covers only the dereference after it, so `atomic *p * 2` loads `*p` atomically and then multiplies the result as usual.
+The place can be anything that has an address: a local or module variable, a field, an array element, `*p` for a pointer `p`, or a type's own `*` or `[]` operator. `atomic` accesses the place where it is, the way `@` would find it:
 
-Like any assignment, an atomic store gives the value it stored. Something other than a dereference after `atomic` is an error:
+```celvi
+~ mod example
+~
+~ ext
+~ {
+~ 	printf: fun(format: cstr, ...) -> i32
+~ }
+~
+Stats: rec
+{
+	hits: i32
+	misses: i32
+}
+
+main: fun
+{
+	var stats = Stats(0, 0)
+	var slots = [0, 0, 0]
+	val p = @stats
+	atomic stats.hits = 3
+	atomic slots[1] = 5
+	atomic p.misses = 2
+	printf("%d %d %d\n", atomic stats.hits, atomic slots[1], atomic *@stats.misses)
+}
+```
+
+```output
+3 5 2
+```
+
+The keyword covers only the place after it, so `atomic count * 2` loads `count` atomically and then multiplies the result as usual.
+
+A store gives back the value it replaced, which makes it an atomic exchange. When nothing uses that value, the store is a plain atomic store:
+
+```celvi
+~ mod example
+~
+~ ext
+~ {
+~ 	printf: fun(format: cstr, ...) -> i32
+~ }
+~
+main: fun
+{
+	var owner = 1
+	val previous = atomic owner = 2
+	printf("%d %d\n", previous, owner)
+}
+```
+
+```output
+1 2
+```
+
+Constants and computed values have no place to access:
 
 ```celvi error
 ~ mod example
 ~
+limit: const i32 = 3
+
+five: fun -> i32 => 5
+
 main: fun
 {
-	var count = 1
-	val copy = atomic count
+	val a = atomic limit
+	val b = atomic five()
 }
 ```
 
 ```errors
-Expected '*'
+Cannot access constants atomically
+Cannot access unstored values atomically
 ```
 
-The pointer has to be a typed one, `ptr[T]` or `imm[T]`. An untyped `ptr` and a library pointer type with its own `*` operator can't be dereferenced atomically:
+## Writable places
+
+A store, update or compare-and-swap writes the place, so the place has to be one that can be assigned. A `val`, the fields of `self` in a method that takes a plain `self`, and anything reached through an `imm[T]` can only be loaded:
 
 ```celvi error
 ~ mod example
 ~
+Counter: rec
+{
+	value: i32
+
+	bump: fun(self) -> i32 => atomic self.value += 1
+}
+
 main: fun
 {
+	val fixed = 6
+	atomic fixed = 7
 	var count = 1
-	val raw: ptr = ptr(@count)
-	val b = atomic *raw
+	val view: imm[i32] = @count
+	atomic *view += 1
+	val seen = atomic *view
 }
 ```
 
 ```errors
-Cannot access values atomically through 'ptr'
+Cannot reassign read-only parameters
+Cannot reassign values
+Cannot write through read-only pointers
 ```
+
+These are the same errors a plain assignment gives. To write through an `imm[T]` on purpose, convert it to a `ptr[T]` first: `atomic *ptr[i32](view) += 1`.
 
 ## Updates
 
-A compound assignment after `atomic` reads the value, combines it and writes the result back in one step. Its value is the new value:
+A compound assignment after `atomic` reads the value, combines it and writes the result back in one step. Like a store, its value is the value before the update:
 
 ```celvi
 ~ mod example
@@ -82,18 +157,17 @@ A compound assignment after `atomic` reads the value, combines it and writes the
 main: fun
 {
 	var count = 10
-	val p = @count
-	val a = atomic *p += 5
-	val b = atomic *p -= 3
-	val c = atomic *p &= 0b1100
-	val d = atomic *p |= 0b0001
-	val e = atomic *p ^= 0b1000
-	printf("%d %d %d %d %d\n", a, b, c, d, e)
+	val a = atomic count += 5
+	val b = atomic count -= 3
+	val c = atomic count &= 0b1100
+	val d = atomic count |= 0b0001
+	val e = atomic count ^= 0b1000
+	printf("%d %d %d %d %d %d\n", a, b, c, d, e, count)
 }
 ```
 
 ```output
-15 12 12 13 5
+10 15 12 12 13 5
 ```
 
 The operators that can be atomic are `+=`, `-=`, `&=`, `|=`, `^=` and the wrapping `+%=` and `-%=`. Others, such as `*=` and `<<=`, are errors:
@@ -104,9 +178,8 @@ The operators that can be atomic are `+=`, `-=`, `&=`, `|=`, `^=` and the wrappi
 main: fun
 {
 	var count = 3
-	val p = @count
-	atomic *p *= 2
-	atomic *p <<= 1
+	atomic count *= 2
+	atomic count <<= 1
 }
 ```
 
@@ -130,9 +203,9 @@ Which operators work depends on the type:
 main: fun
 {
 	var flag = true
-	atomic *@flag += true
+	atomic flag += true
 	var scale = 1.5
-	atomic *@scale &= 2.0
+	atomic scale &= 2.0
 }
 ```
 
@@ -154,24 +227,24 @@ Atomic `+=` and `-=` on integers and `char` are checked for overflow like the pl
 main: fun
 {
 	var small: u8 = 250
-	val p = @small
-	printf("%d\n", atomic *p +%= 10)
+	atomic small +%= 10
+	printf("%d\n", small)
 	var letter = 'a'
-	atomic *@letter += 2
-	printf("%c\n", atomic *@letter)
-	printf("%d\n", atomic *p -= 5)
+	atomic letter += 2
+	printf("%c\n", atomic letter)
+	atomic small -= 5
 }
 ```
 
 ```output
 4
 c
-Panic at main.ce:16:17: subtraction overflow
+Panic at main.ce:16:2: subtraction overflow
 ```
 
 ## Compare and swap
 
-`atomic *p == expected = desired` stores `desired` only if the value is `expected` at that moment. Its value is a `bool` that says whether it stored:
+`atomic place == expected = desired` stores `desired` only if the value is `expected` at that moment. Its value is a `bool` that says whether it stored:
 
 ```celvi
 ~ mod example
@@ -184,9 +257,8 @@ Panic at main.ce:16:17: subtraction overflow
 main: fun
 {
 	var owner = 0
-	val p = @owner
-	val first = atomic *p == 0 = 7
-	val second = atomic *p == 0 = 9
+	val first = atomic owner == 0 = 7
+	val second = atomic owner == 0 = 9
 	printf("%d %d %d\n", i32(first), i32(second), owner)
 }
 ```
@@ -213,10 +285,10 @@ record: fun(value: i32)
 {
 	loop
 	{
-		val seen = atomic relaxed *@largest
+		val seen = atomic relaxed largest
 		if value <= seen
 			ret
-		if atomic *@largest == seen = value
+		if atomic largest == seen = value
 			ret
 	}
 }
@@ -247,7 +319,7 @@ Compare-and-swap compares bit patterns, not values, so for floats a NaN matches 
 main: fun
 {
 	var negative = -0.0
-	val swapped = atomic *@negative == 0.0 = 1.0
+	val swapped = atomic negative == 0.0 = 1.0
 	printf("%d %.1f\n", i32(swapped), negative)
 }
 ```
@@ -256,7 +328,7 @@ main: fun
 0 -0.0
 ```
 
-Without `= desired`, `==` is an ordinary comparison: `atomic *p == 7` loads `*p` atomically and compares it with `7`. Parentheses end the atomic expression, so `(atomic *p) = 5` isn't a store but an assignment to the loaded value, which is an error:
+Without `= desired`, `==` is an ordinary comparison: `atomic count == 7` loads `count` atomically and compares it with `7`. Parentheses end the atomic expression, so `(atomic target) = 5` isn't a store but an assignment to the loaded value, which is an error:
 
 ```celvi error
 ~ mod example
@@ -265,8 +337,7 @@ target: var i32 = 1
 
 main: fun
 {
-	val p = @target
-	(atomic *p) = 5
+	(atomic target) = 5
 }
 ```
 
@@ -276,7 +347,7 @@ Cannot assign to unstored values
 
 ## Memory orderings
 
-On its own, an atomic operation only guarantees that the access itself is indivisible. A memory ordering also says how the operation orders the thread's other reads and writes, which is what makes a value written by one thread safe to read in another. The ordering goes between `atomic` and the dereference:
+On its own, an atomic operation only guarantees that the access itself is indivisible. A memory ordering also says how the operation orders the thread's other reads and writes, which is what makes a value written by one thread safe to read in another. The ordering goes between `atomic` and the place:
 
 | Ordering | Meaning |
 | --- | --- |
@@ -302,12 +373,12 @@ ready: var bool = false
 publish: fun(value: i32)
 {
 	message = value
-	atomic release *@ready = true
+	atomic release ready = true
 }
 
 consume: fun -> i32
 {
-	if atomic acquire *@ready
+	if atomic acquire ready
 		ret message
 	ret -1
 }
@@ -325,7 +396,7 @@ main: fun
 25
 ```
 
-Loads take `relaxed` or `acquire`, stores take `relaxed` or `release`, and updates and compare-and-swap take any of them. With no ordering, every operation is sequentially consistent, the strongest and safest choice. Other combinations are errors:
+Loads take `relaxed` or `acquire`. Stores, updates and compare-and-swap take any of them; a store with `acquire` or `acquire release` reads the value it replaces, so it is always an exchange. With no ordering, every operation is sequentially consistent, the strongest and safest choice. A load with `release` is an error:
 
 ```celvi error
 ~ mod example
@@ -333,20 +404,17 @@ Loads take `relaxed` or `acquire`, stores take `relaxed` or `release`, and updat
 main: fun
 {
 	var count = 1
-	val p = @count
-	val a = atomic release *p
-	atomic acquire *p = 2
-	atomic acquire release *p = 3
+	val a = atomic release count
+	val b = atomic acquire release count
 }
 ```
 
 ```errors
 Cannot use 'release' on atomic loads
-Cannot use 'acquire' on atomic stores
-Cannot use 'acquire release' on atomic stores
+Cannot use 'acquire release' on atomic loads
 ```
 
-`acquire release` is always written in that order; `release acquire` is a syntax error.
+`acquire release` is always written in that order. Right after `atomic`, `relaxed`, `acquire` and `release` are always orderings, never names of places.
 
 ## Fences
 
@@ -367,8 +435,8 @@ main: fun
 {
 	data = 7
 	atomic release
-	atomic relaxed *@flag = true
-	if atomic relaxed *@flag
+	atomic relaxed flag = true
+	if atomic relaxed flag
 	{
 		atomic acquire
 		printf("%d\n", data)
@@ -406,12 +474,12 @@ These types can be accessed atomically:
 
 - integers up to 64 bits, `bool` and `char`
 - `f32` and `f64`
-- typed and untyped pointers, other than pointers to trait objects
+- typed and untyped pointers, but not trait objects
 - `cstr` and `ext fun` values
 - enums without payloads, unless their tag is `i128` or `u128`
 - tagless enums (`enum match`) over one of the types above
 
-Records, `str`, `i128`, `u128`, enums with payloads, pointers to trait objects and `fun` values can't be:
+Records, `str`, `i128`, `u128`, enums with payloads, trait objects and `fun` values can't be:
 
 ```celvi error
 ~ mod example
@@ -425,11 +493,11 @@ Point: rec
 main: fun
 {
 	var point = Point(1, 2)
-	val a = atomic *@point
+	val a = atomic point
 	var text = "hi"
-	val b = atomic *@text
+	val b = atomic text
 	var big: i128 = 1
-	val c = atomic *@big
+	val c = atomic big
 }
 ```
 
@@ -459,13 +527,13 @@ Phase: enum
 main: fun
 {
 	var phase = Phase.idle
-	val started = atomic *@phase == Phase.idle = Phase.running
-	printf("%d %d\n", i32(started), i32(atomic *@phase))
+	val started = atomic phase == Phase.idle = Phase.running
+	printf("%d %d\n", i32(started), i32(atomic phase))
 
 	var first = 1
 	var second = 2
 	var current = @first
-	atomic *@current == @first = @second
+	atomic current == @first = @second
 	printf("%d\n", *current)
 }
 ```
@@ -486,7 +554,7 @@ Slot[T]: rec
 {
 	value: T
 
-	load: fun(self) -> T => atomic *@self.value
+	load: fun(self) -> T => atomic self.value
 }
 
 main: fun
@@ -507,7 +575,7 @@ Slot[T: atomic]: rec
 {
 	value: T
 
-	load: fun(self) -> T => atomic acquire *@self.value
+	load: fun(self) -> T => atomic acquire self.value
 }
 
 Point: rec
@@ -570,7 +638,7 @@ Cannot combine 'atomic' and 'drop'
 
 ## An atomic counter type
 
-Atomic types are records that hold the value and do every access to it through `atomic`. Methods take a plain `self`, even the ones that change the value, because many threads share one counter and none of them has it to itself. That works because an atomic write is allowed through an `imm[T]`, which is what `@self.value` is here:
+Atomic types are records that hold the value and do every access to it through `atomic`. Like any method that changes its record, a method that writes the value takes `mut self`. Threads share one counter through a pointer to it, and each thread calls the methods through that pointer:
 
 ```celvi
 ~ mod example
@@ -589,36 +657,29 @@ Atomic[T: atomic]: rec
 		self.value = value
 	}
 
-	load: fun(self) -> T => atomic acquire *@self.value
+	load: fun(self) -> T => atomic acquire self.value
 
-	store: fun(self, value: T)
+	store: fun(mut self, value: T)
 	{
-		atomic release *@self.value = value
+		atomic release self.value = value
 	}
 
-	add: fun(self, amount: T) -> T => atomic *@self.value += amount
+	swap: fun(mut self, value: T) -> T => atomic self.value = value
 
-	compareSwap: fun(self, expected: T, desired: T) -> bool => atomic *@self.value == expected = desired
+	add: fun(mut self, amount: T) -> T => atomic self.value += amount
 
-	swap: fun(self, value: T) -> T
-	{
-		loop
-		{
-			val seen = atomic relaxed *@self.value
-			if atomic *@self.value == seen = value
-				ret seen
-		}
-	}
+	compareSwap: fun(mut self, expected: T, desired: T) -> bool => atomic self.value == expected = desired
 }
 
 main: fun
 {
-	val hits = Atomic[u64](0)
-	hits.store(3)
-	hits.add(4)
+	var hits = Atomic[u64](0)
+	val shared = @hits
+	shared.store(3)
+	shared.add(4)
 	printf("%llu\n", hits.load())
 
-	val busy = Atomic[bool](false)
+	var busy = Atomic[bool](false)
 	printf("%d %d\n", i32(busy.compareSwap(false, true)), i32(busy.compareSwap(false, true)))
 	printf("%d %d\n", i32(busy.swap(false)), i32(busy.load()))
 }
@@ -630,6 +691,6 @@ main: fun
 1 0
 ```
 
-`hits` is a `val`, and `add` still changes it. That is the point of an atomic type: the value inside changes, but the record itself is shared, never reassigned or moved.
+`shared` is a `ptr[Atomic[u64]]`, the kind of pointer each thread would hold. `load` only reads, so it takes a plain `self` and also works on a `val` or through an `imm` pointer.
 
 `Atomic[bool]` is fine as long as nothing calls its `add`, since updates are checked where they're used. Adding `busy.add(true)` to the program would be "Cannot use '+=' atomically on 'bool'".

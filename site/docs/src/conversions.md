@@ -47,7 +47,7 @@ The built-in conversions cover:
 - `char` to and from integer types;
 - enums without payloads to and from integer types (see [Enums](enums.md));
 - pointers to other pointer types, `cstr` to and from `ptr` (see [Raw memory](raw-memory.md#converting-pointers));
-- pointers to values to pointers to trait objects, as in `imm[dyn[Shape]](@circle)` (see [Trait objects](trait-objects.md)).
+- pointers to values to trait objects, as in `dyn[Shape](@circle)` (see [Trait objects](trait-objects.md)).
 
 A conversion that can lose information, like `u8(x)` for an `i32` `x`, is checked. A constant that doesn't fit is a compile error, and other values are checked when the program runs; [Numbers and arithmetic](numbers.md) and [Checks and panics](panics.md) cover both.
 
@@ -83,7 +83,7 @@ Only conversions that can't lose anything happen on their own. Among the built-i
 - a number to a numeric type that holds every value of its type exactly, like `i32` to `i64`, `u8` to `i16`, `i32` to `f64` or `f32` to `f64` ([Numbers and arithmetic](numbers.md#implicit-numeric-conversions) lists them all);
 - `ptr[T]` to `imm[T]`, `ptr` and `imm`, `imm[T]` and `ptr` to `imm`, and a pointer to an array to a pointer to its first element;
 - `cstr` to `imm`, `imm[u8]` and `imm[i8]`;
-- a pointer to a value to a pointer to a trait object its type implements, as in `imm[Square]` to `imm[dyn[Shape]]`;
+- a pointer to a value to a trait object of a trait its type implements, as in `imm[Square]` to `dyn[Shape]`;
 - `null` to any pointer.
 
 Everything else has to be written as `T(x)`:

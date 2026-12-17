@@ -1276,7 +1276,7 @@ This match doesn't handle every value of 'Point'
 
 ## Type tests
 
-When the input is a trait object, a `dyn` value, a pattern can test which type it holds and bind it: `Circle c` fits when the value is a `Circle`. These patterns are covered in [Trait objects](trait-objects.md). On any other value, a type name alone isn't a pattern:
+When the input is the value behind a trait object, as in `match *shape`, a pattern can test which type it holds and bind it: `Circle c` fits when the value is a `Circle`. These patterns are covered in [Trait objects](trait-objects.md). On any other value, a type name alone isn't a pattern:
 
 ```celvi error
 ~ mod example

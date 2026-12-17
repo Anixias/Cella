@@ -54,7 +54,7 @@ Type(field: val name)
 - `_` fits anything and binds nothing.
 - A case name fits values of that case, bare or with its enum's name. A case with values takes one pattern for each, in order, and any pattern fits there, other cases included. The mistakes are "'Hit.hit' holds 1 value: amount", "'Hit.miss' holds no values", "Expected a case of 'Hit'" and "'Hit' has no case 'fly'". Payload values are positional: "Cannot name payload values".
 - A record pattern is the type's name with `field: pattern` pairs in parentheses, and fields left out aren't checked: "Type 'Point' has no member 'z'", "'secret' is private to its type", "Expected 'Point'". Parentheses with no field names and no bindings, as in `Point(1, 1)`, are a value pattern compared with `==`. Values without field names next to a binding are "Expected a field name".
-- On a [trait object](dyn.md), `Type` tests which type it holds, `Type name` binds a read-only pointer to it as that type, and `Type @name` binds one that can write when the object was reached through a `ptr`. A record pattern checks its fields as well. On any other value a type name isn't a pattern: "Cannot use types as values".
+- On a [trait object](dyn.md), `Type` tests which type it holds, `Type name` binds a read-only pointer to it as that type, and `Type @name` binds one that can write when the trait object is a `dyn[mut K]`. A record pattern checks its fields as well. On any other value a type name isn't a pattern: "Cannot use types as values".
 - Bindings go inside the parentheses of a case or record pattern:
   - `val name` takes the part by value: a copy if it copies, and moved out otherwise.
   - `var name` does the same, and can be changed without changing the input.

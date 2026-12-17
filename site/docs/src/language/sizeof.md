@@ -17,7 +17,7 @@ nameOf(name.name)
 
 - `sizeOf` and `alignOf` take a type or an expression. For an expression they use its type, and the expression isn't run.
 - Their result is a `usize` constant, so it can size an array, set a `const` and be used as a value argument. Like any `usize`, it doesn't convert on its own to a narrower type such as `i32`: "Cannot convert type 'usize' to 'i32'". In a generic function, `sizeOf(T)` is a constant in each instance.
-- For a value behind a pointer to a trait object, as in `sizeOf(*shape)` with a `shape: imm[dyn[Shape]]`, they give the size and alignment of the value the pointer points to, found when the program runs. A trait object type on its own has no size: "Cannot use 'dyn[Shape]' by value".
+- For the value behind a trait object, as in `sizeOf(*shape)` with a `shape: dyn[Shape]`, they give the size and alignment of that value, found when the program runs. `sizeOf(shape)` is the trait object's own 16 bytes.
 - `never` has no size, "'never' can only be a return type", and neither has a call that returns nothing: "'greet' doesn't return a value".
 - `nameOf` takes a name or a path of names, and gives the last name as it's written, without its qualifiers or type arguments: `nameOf(geometry.area)` is `"area"`, `nameOf(Option[i32].none)` is `"none"`. Anything else: "Expected a name".
 - It takes anything with a name: a module, type, function, variable, parameter, field, method, property, enum case or label, and `self`.

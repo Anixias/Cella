@@ -724,7 +724,7 @@ C knows nothing about Celvi's ownership, traits or closures, so types that depen
 - Celvi function types (`fun[...]`) and closures, trait objects (`dyn[...]`) and templates (`fstr[...]`)
 - arrays by value
 
-A pointer to any of these can cross, since C sees only an address, except a pointer to a trait object, which holds two.
+A pointer to any of these can cross, since C sees only an address, except a pointer to a trait object or a template.
 
 ```celvi error
 ~ mod example
