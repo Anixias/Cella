@@ -43,7 +43,7 @@ public static partial class Completion
 	private static readonly string[] _expressionKeywords =
 	[
 		"true", "false", "null", "undef", "default", "new", "self", "own", "if", "match", "sizeOf",
-		"alignOf", "nameOf"
+		"alignOf", "nameOf", "typeOf"
 	];
 	
 	private static readonly string[] _typeKeywords = ["dyn", "fun", ..NativeSymbols.GenericNames];

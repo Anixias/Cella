@@ -330,6 +330,10 @@ public sealed partial class Lowerer
 						LowerBranch(node.Operand, falseBlock, trueBlock);
 						return;
 					
+					case ResolvedIsExpressionNode node when IsMetadataTest(node.Pattern):
+						LowerMetadataBranch(node, trueBlock, falseBlock);
+						return;
+					
 					case ResolvedIsExpressionNode node when !IsSimpleTest(node.Pattern):
 					{
 						var scrutinee = node.Pattern.TestedType is not null

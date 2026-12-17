@@ -655,6 +655,8 @@ public sealed class TypeChecker
 		VisitLoopBody(node.Body, node.Label);
 	}
 	
+	public void Visit(ResolvedFieldLoopStatementNode node) => VisitLoopBody(node.Body, node.Label);
+	
 	public void Visit(ResolvedCursorForStatementNode node)
 	{
 		VisitNode(node.Cursor.Value);
@@ -1366,6 +1368,15 @@ public sealed class TypeChecker
 	{
 	}
 	
+	public void Visit(ResolvedMetadataExpressionNode node)
+	{
+	}
+	
+	public void Visit(ResolvedTypeOfExpressionNode node) => ReportRunTimeMetadata(node);
+	
+	private void ReportRunTimeMetadata(IResolvedExpressionNode node) => Diagnostics.Add(
+		new(DiagnosticSeverity.Error, node.Syntax.SourceLocation, $"Cannot use '{node.Type.Name}' at run time"));
+	
 	public void Visit(ResolvedValueParameterExpressionNode node)
 	{
 	}
@@ -1424,6 +1435,8 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedVarExpressionNode node)
 	{
+		if (TypePool.IsMetadataType(node.Type))
+			ReportRunTimeMetadata(node);
 	}
 	
 	public void Visit(ResolvedGlobalExpressionNode node)

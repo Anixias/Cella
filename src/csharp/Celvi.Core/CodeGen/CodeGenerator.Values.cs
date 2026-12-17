@@ -316,7 +316,8 @@ public sealed unsafe partial class CodeGenerator
 			NativeMemberIntrinsic.FStrHoles => FStrHolesSlot,
 			_ => throw new InvalidOperationException()
 		}
-		: (uint)_typePool.GetFieldIndex(Substitute(v.Target.Type), v.Member);
+		: (uint)_typePool.GetFieldIndex(Substitute(v.Target.Type),
+			v.Member is LoopFieldSymbol loopField ? _activeFields[loopField.Loop].Field : v.Member);
 	
 	private bool ReadsThroughUnion(Value value) => value switch
 	{

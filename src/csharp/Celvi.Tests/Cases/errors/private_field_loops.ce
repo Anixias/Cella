@@ -1,0 +1,59 @@
+mod test
+
+Count: trait
+{
+	count: fun(self) -> i32
+	{
+		var total = 0
+		for field in typeOf(Self).fields
+		{
+			if field.of(self) is Count counted
+				total += counted.count()
+		}
+
+		ret total
+	}
+}
+
+i32: impl Count
+{
+	count: fun(self) -> i32 => self
+}
+
+Player: rec impl Count
+{
+	health: i32
+	cooldown: pvt i32
+
+	listed: fun(self) -> usize
+	{
+		var listed: usize = 0
+		for field in typeOf(Player).fields
+			listed += 1
+
+		ret listed
+	}
+}
+
+names[T]: fun(value: T) -> usize
+{
+	var listed: usize = 0
+	for field in typeOf(T).fields
+		listed += 1
+
+	ret listed
+}
+
+forward[U]: fun(value: U) -> usize => names(value)
+
+main: fun
+{
+	val player = Player()
+	val counted = player.count() + i32(player.listed())
+	for field in typeOf(Player).fields
+	{
+	}
+
+	val named = names(player)
+	val forwarded = forward(player)
+}

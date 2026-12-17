@@ -108,6 +108,7 @@ public sealed partial class FileParser
 	private int attributedErrors;
 	private int droppedMembers;
 	private readonly List<Token> _droppedNames = [];
+	private readonly OrderedDictionary<SourceLocation, string> _misplacedAttributes = [];
 	private readonly List<IncompleteHeaderNode> _incompleteHeaders = [];
 	private readonly List<TextRange> _inactiveRanges = [];
 	
@@ -194,6 +195,9 @@ public sealed partial class FileParser
 	{
 		var file = ParseFile(ref index);
 		ReportLexicalErrors(0, Tokens.Length);
+		foreach (var (location, message) in _misplacedAttributes)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, location, message));
+		
 		return file;
 	}
 	

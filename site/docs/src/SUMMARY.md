@@ -32,6 +32,7 @@
 - [Operators](operators.md)
 - [Conversions](conversions.md)
 - [Constant functions](constant-functions.md)
+- [Type metadata](type-metadata.md)
 - [Function values and closures](closures.md)
 - [Variadic functions](variadics.md)
 - [String templates](templates.md)

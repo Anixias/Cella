@@ -401,6 +401,13 @@ public sealed class SemanticModel
 				
 				break;
 			
+			case ResolvedFieldLoopStatementNode n:
+				AddLocal(n.Variable);
+				if (n.Index is { } fieldIndex)
+					AddLocal(fieldIndex);
+				
+				break;
+			
 			case ResolvedCursorForStatementNode { Syntax: ForStatementNode loop } n:
 				if (n.Index is { } cursorIndex)
 					AddLocal(cursorIndex);
@@ -519,6 +526,7 @@ public sealed class SemanticModel
 			ResolvedLoopStatementNode n => (n.Label, n.Label?.Identifier),
 			ResolvedRangeForStatementNode n => (n.Label, n.Label?.Identifier),
 			ResolvedCursorForStatementNode n => (n.Label, n.Label?.Identifier),
+			ResolvedFieldLoopStatementNode n => (n.Label, n.Label?.Identifier),
 			ResolvedBreakExpressionNode { Syntax: BreakExpressionNode { Label: { } target } } n =>
 				(n.Label, FindName(target)),
 			ResolvedContinueExpressionNode { Syntax: ContinueExpressionNode { Label: { } target } } n =>

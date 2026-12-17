@@ -15,6 +15,9 @@ public sealed partial class Resolver
 	public IResolvedExpressionNode Visit(IsExpressionNode node)
 	{
 		var (value, _) = ResolveMatchedValue(node.Value);
+		if (TryResolveMetadataTest(node, value) is { } metadataTest)
+			return metadataTest;
+		
 		value = HoldForBindings(value, [node.Pattern]);
 		var isMut = BindsPointers(node.Pattern) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut, [node.Pattern]);
@@ -98,6 +101,9 @@ public sealed partial class Resolver
 	public IResolvedStatementNode Visit(MatchStatementNode node)
 	{
 		var (value, enumType) = ResolveMatchedValue(node.Value);
+		if (TypePool.IsMetadataType(value.Type))
+			return RejectMetadataMatch(node, value);
+		
 		value = HoldForBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
 		var isMut = node.Arms.SelectMany(static arm => arm.Patterns).Any(BindsPointers) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut,
@@ -129,6 +135,9 @@ public sealed partial class Resolver
 		var target = CurrentTargetType;
 		var hint = target is null ? ExpectedType : null;
 		var (value, enumType) = ResolveMatchedValue(node.Value);
+		if (TypePool.IsMetadataType(value.Type))
+			return Error(node, $"Cannot use 'match' on '{value.Type.Name}'", target, node.Value);
+		
 		value = HoldForBindings(value, node.Arms.SelectMany(static arm => arm.Patterns));
 		var isMut = node.Arms.SelectMany(static arm => arm.Patterns).Any(BindsPointers) && IsWritableSource(value);
 		value = TakeOwnership(value, node.Value, isMut,

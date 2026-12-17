@@ -217,6 +217,9 @@ public sealed partial class Resolver
 			case UntypedStringType when node is ResolvedLiteralExpressionNode literal:
 				return MaterializeStr(literal);
 			
+			case UntypedStringType when node is ResolvedMetadataExpressionNode name:
+				return name.WithType(NativeSymbols.Str);
+			
 			case InterpolatedStringType when node is ResolvedInterpolatedStringExpressionNode interpolation:
 				return MaterializeAsDefault(FoldInterpolation(interpolation));
 			
@@ -317,6 +320,9 @@ public sealed partial class Resolver
 				StringType => MaterializeExpression(FoldInterpolation(interpolation), target),
 				_ => node
 			};
+		
+		if (node is ResolvedMetadataExpressionNode { Type: UntypedStringType } name)
+			return target is StringType ? name.WithType(target) : node;
 		
 		if (node is not ResolvedLiteralExpressionNode literal)
 			return node;

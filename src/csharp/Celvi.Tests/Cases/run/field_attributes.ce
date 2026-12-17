@@ -1,0 +1,105 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Range: rec
+{
+	low: f32
+	high: f32
+}
+
+Tooltip: rec
+{
+	text: cstr
+}
+
+Hidden: rec
+
+Layer: enum
+{
+	world
+	ui
+}
+
+Hint: rec
+{
+	hasRange: bool
+	low: f32
+	high: f32
+}
+
+Inspect: trait
+{
+	inspect: fun(mut self, label: cstr, hint: Hint)
+	{
+		printf("begin %s\n", label)
+		for field in typeOf(Self).fields
+		{
+			if field is Hidden
+				cont
+
+			var fieldHint = Hint()
+			if field is Range r
+				fieldHint = Hint(true, r.low, r.high)
+
+			if field is Tooltip tip
+				printf("tooltip %s\n", tip.text)
+
+			if field is Layer layer
+				printf("layer %d\n", i32(layer))
+
+			if field.of(self) is Inspect @value
+				value.inspect(field.name, fieldHint)
+		}
+
+		printf("end %s\n", label)
+	}
+}
+
+i32: impl Inspect
+{
+	inspect: fun(mut self, label: cstr, hint: Hint)
+	{
+		if hint.hasRange
+			printf("slider %s %d in %.0f..%.0f\n", label, self, f64(hint.low), f64(hint.high))
+		else
+			printf("number %s %d\n", label, self)
+
+		self += 1
+	}
+}
+
+f32: impl Inspect
+{
+	inspect: fun(mut self, label: cstr, hint: Hint) => printf("number %s %.1f\n", label, f64(self))
+}
+
+Vec2: rec impl Inspect
+{
+	x: f32
+	y: f32
+}
+
+Player: rec impl Inspect
+{
+	#Range(0, 100)
+	#Tooltip("Hit points")
+	health: i32
+	position: Vec2
+
+	#Hidden
+	cooldown: f32
+
+	#Layer.ui
+	score: i32
+}
+
+main: fun
+{
+	var player = Player(100, Vec2(1.5, 2), 3, 7)
+	player.inspect("player", Hint())
+	printf("%d %d\n", player.health, player.score)
+}

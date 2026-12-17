@@ -31,6 +31,7 @@ public enum TokenType
 	KeywordSizeOf,
 	KeywordAlignOf,
 	KeywordNameOf,
+	KeywordTypeOf,
 	
 	// Global keywords
 	KeywordRet,
@@ -142,6 +143,7 @@ public enum TokenType
 	OpGreater,
 	OpLess,
 	OpAt,
+	OpHash,
 }
 
 public static class TokenTypeInfo
@@ -188,6 +190,7 @@ public static class TokenTypeInfo
 			[TokenType.KeywordSizeOf] = new("sizeOf", IsKeyword: true),
 			[TokenType.KeywordAlignOf] = new("alignOf", IsKeyword: true),
 			[TokenType.KeywordNameOf] = new("nameOf", IsKeyword: true),
+			[TokenType.KeywordTypeOf] = new("typeOf", IsKeyword: true),
 			
 			[TokenType.KeywordRet] = new("ret", IsKeyword: true),
 			[TokenType.KeywordVar] = new("var", IsKeyword: true),
@@ -296,6 +299,7 @@ public static class TokenTypeInfo
 			[TokenType.OpGreater] = new(">", IsOperator: true),
 			[TokenType.OpLess] = new("<", IsOperator: true),
 			[TokenType.OpAt] = new("@", IsOperator: true),
+			[TokenType.OpHash] = new("#", IsOperator: true),
 		}.ToImmutableDictionary();
 		
 		_keywords = _metadata.Where(static kvp => kvp.Value is { IsKeyword: true, IsContextual: false })

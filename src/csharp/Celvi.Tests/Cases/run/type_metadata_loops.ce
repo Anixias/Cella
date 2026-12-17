@@ -1,0 +1,222 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Save: trait
+{
+	save: fun(self, depth: i32)
+	{
+		printf("%*s%s\n", depth * 2, "", typeOf(Self).name)
+		for field, i in typeOf(Self).fields
+		{
+			if field.of(self) is Save value
+			{
+				printf("%*s%zu %s:\n", depth * 2 + 2, "", i, field.name)
+				value.save(depth + 2)
+			}
+			else
+				printf("%*s%s skipped\n", depth * 2 + 2, "", field.name)
+		}
+	}
+}
+
+i32: impl Save
+{
+	save: fun(self, depth: i32) => printf("%*s%d\n", depth * 2, "", self)
+}
+
+f64: impl Save
+{
+	save: fun(self, depth: i32) => printf("%*s%.1f\n", depth * 2, "", self)
+}
+
+Texture: rec
+{
+	handle: usize
+}
+
+Vec2: rec impl Save
+{
+	x: f64
+	y: f64
+}
+
+Player: rec impl Save
+{
+	health: i32
+	position: Vec2
+	sprite: Texture
+}
+
+Box[T]: rec impl Save
+{
+	value: T
+	count: i32
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+i32: impl Show
+{
+	show: fun(self) -> i32 => self
+}
+
+total[T]: fun(value: imm[T]) -> i32
+{
+	var sum = 0
+	for field in typeOf(T).fields
+	{
+		if field.of(value) is Show s
+			sum += s.show()
+	}
+
+	ret sum
+}
+
+firstAbove[T]: fun(value: imm[T], limit: i32) -> cstr
+{
+	for field in typeOf(T).fields
+	{
+		if field.of(value) is Show s
+		{
+			if s.show() > limit
+				ret field.name
+		}
+	}
+
+	ret "none"
+}
+
+Pair: rec
+{
+	left: i32
+	stop: i32
+	right: i32
+}
+
+grid[A, B]: fun
+{
+	outer: for row in typeOf(A).fields
+	{
+		for column, c in typeOf(B).fields
+		{
+			if c == 1
+				cont outer
+
+			printf("%s.%s x %s.%s\n", typeOf(A).name, row.name, typeOf(B).name, column.name)
+		}
+	}
+}
+
+Reset: trait
+{
+	reset: fun(mut self)
+}
+
+i32: impl Reset
+{
+	reset: fun(mut self) => self = 0
+}
+
+clear[T]: fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.of(value) is Reset @s
+			s.reset()
+	}
+}
+
+Same: trait
+{
+	same: fun(self, other: Self) -> bool
+	{
+		for field in typeOf(Self).fields
+		{
+			if field.of(self) is Same value
+			{
+				if !value.same(field.of(other))
+					ret false
+			}
+		}
+
+		ret true
+	}
+}
+
+i32: impl Same
+{
+	same: fun(self, other: i32) -> bool => self == other
+}
+
+f64: impl Same
+{
+	same: fun(self, other: f64) -> bool => self == other
+}
+
+Vec2: impl Same
+
+sameFields[T]: fun(left: T, right: T) -> i32
+{
+	var count = 0
+	for field in typeOf(T).fields
+	{
+		if field.of(left) is Same && field.of(left).same(field.of(right))
+			count += 1
+	}
+
+	ret count
+}
+
+Name: own rec
+{
+	id: i32
+
+	drop: op => printf("drop %d\n", self.id)
+}
+
+Holder: own rec
+{
+	name: Name
+	level: i32
+}
+
+Shape: rec
+{
+	width: i32
+
+	area: prop i32
+	{
+		get(self) => self.width * 2
+		set(mut self, value)
+		{
+			self.width = value / 2
+		}
+	}
+}
+
+main: fun
+{
+	Player(100, Vec2(1.5, 2), Texture(7)).save(0)
+	Box(5, 6).save(0)
+	printf("%d %d %s %zu\n", total(@Box(5, 6)), total(@Box[bool](true, 4)), typeOf(Box[f64]).name,
+		typeOf(Box[f64]).fields.length)
+
+	printf("%s %s\n", firstAbove(@Box(1, 9), 3), firstAbove(@Box(1, 2), 3))
+	grid[Box[i32], Pair]()
+	var holder = Holder(Name(1), 3)
+	printf("%d\n", total(@holder))
+	clear(@holder)
+	printf("%d %d\n", holder.name.id, holder.level)
+	printf("%d %d\n", Vec2(1, 2).same(Vec2(1, 2)), Vec2(1, 2).same(Vec2(1, 3)))
+	printf("%d\n", sameFields(Player(1, Vec2(1, 2), Texture(3)), Player(1, Vec2(1, 3), Texture(4))))
+	printf("%zu\n", typeOf(Shape).fields.length)
+	for field in typeOf(Shape).fields
+		printf("%s\n", field.name)
+}

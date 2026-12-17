@@ -272,6 +272,9 @@ public sealed partial class SignatureCollector
 					if (fieldSymbol.IsRequired)
 						_requiredFields.Add((field, fieldType));
 					
+					if (!field.Attributes.IsEmpty)
+						_attributedFields.Add((field, context));
+					
 					ReportHiddenType(field.Type, fieldType, GetEffectiveVisibility(fieldSymbol.Visibility, record),
 						field.Identifier.Text);
 					

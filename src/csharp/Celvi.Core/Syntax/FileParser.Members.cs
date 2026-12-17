@@ -8,6 +8,48 @@ public sealed partial class FileParser
 {
 	private IDeclarationNode? ParseMember(ref int index, Token? block)
 	{
+		var attributes = ParseAttributes(ref index);
+		var member = ParseMemberBody(ref index, block);
+		if (attributes.Count == 0)
+			return member;
+		
+		if (member is FieldNode field)
+			return new FieldNode(field.Identifier, field.Type, field.Modifiers)
+			{
+				Visibility = field.Visibility,
+				WriteVisibility = field.WriteVisibility,
+				Attributes = [..attributes]
+			};
+		
+		if (member is not null)
+			_misplacedAttributes[attributes[0].Hash.SourceLocation] =
+				$"Cannot give attributes to {DescribeAttributeTarget(member)}";
+		
+		return member;
+	}
+	
+	private List<AttributeNode> ParseAttributes(ref int index)
+	{
+		var attributes = new List<AttributeNode>();
+		while (Match(ref index, out var hash, TokenType.OpHash))
+			attributes.Add(new(hash, ParseExpression(ref index)));
+		
+		return attributes;
+	}
+	
+	private static string DescribeAttributeTarget(IDeclarationNode member) => member switch
+	{
+		FunctionNode => "functions",
+		PropertyNode => "properties",
+		ConstructorNode => "constructors",
+		DestructorNode => "destructors",
+		GlobalNode { IsConstant: true } => "constants",
+		GlobalNode => "static fields",
+		_ => "these declarations"
+	};
+	
+	private IDeclarationNode? ParseMemberBody(ref int index, Token? block)
+	{
 		if (Match(ref index, out var lifecycleKeyword, _lifecycleKeywords))
 			return ParseLifecycleMember(ref index, lifecycleKeyword, block);
 		

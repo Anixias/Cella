@@ -84,6 +84,15 @@ public sealed class FoldedValue(Constant constant, SourceLocation sourceLocation
 	public Constant Constant { get; } = constant;
 }
 
+public sealed class MetadataValue(MetadataKind kind, TypeSymbol type, SourceLocation sourceLocation)
+	: Value(type, false, sourceLocation)
+{
+	public MetadataKind Kind { get; } = kind;
+	public TypeSymbol? Described { get; init; }
+	public FieldLoop? Loop { get; init; }
+	public TypeSymbol? Tested { get; init; }
+}
+
 public sealed class TypeConstantValue(TypeConstantUse use, TypeSymbol type, SourceLocation sourceLocation)
 	: Value(type, false, sourceLocation)
 {

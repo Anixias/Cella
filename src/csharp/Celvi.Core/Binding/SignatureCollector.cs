@@ -196,6 +196,7 @@ public sealed partial class SignatureCollector
 		LinkRefinedDefaults(files);
 		CheckConformances();
 		CompleteDeferredGlobals();
+		EvaluateAttributes();
 		CheckImplBlocks();
 		ReportVariadicTypes();
 		_typePool.TypeCompleter = null;

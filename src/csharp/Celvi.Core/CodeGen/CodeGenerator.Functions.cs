@@ -237,21 +237,29 @@ public sealed partial class CodeGenerator
 		var allocaBlock = _context.AppendBasicBlock(functionValue, "allocas");
 		
 		// Create blocks
+		var regions = FindOutermostRegions(function.FieldLoops);
+		var regionBlocks = regions.SelectMany(static region => region.Blocks).ToHashSet();
 		var blockMap = new Dictionary<BasicBlock, LLVMBasicBlockRef>();
-		foreach (var block in function.Blocks)
+		foreach (var block in function.Blocks.Where(block =>
+			         !regionBlocks.Contains(block) || regions.Any(region => region.Head == block)))
 			blockMap.Add(block, _context.AppendBasicBlock(functionValue, block.Label));
 		
 		// Build blocks
 		using var builder = current.Module.Context.CreateBuilder();
 		builder.PositionAtEnd(allocaBlock);
-		foreach (var local in function.Blocks.SelectMany(static b => b.Instructions).OfType<LocalVarInstruction>())
-			current.Variables[new(local.Symbol, local.Symbol.Type)] = IsStoredConstant(local)
-				? GetConstantStorage(local.Symbol.Type, ((FoldedValue)local.Initializer).Constant)
-				: BuildEntryAlloca(builder, MapTypeSymbol(local.Symbol.Type), local.Symbol.Name);
+		AllocateLocals(function.Blocks.Where(block => !regionBlocks.Contains(block)), builder);
 		
 		for (var i = 0; i < function.Blocks.Count; i++)
 		{
 			var block = function.Blocks[i];
+			if (regionBlocks.Contains(block))
+			{
+				if (regions.FirstOrDefault(region => region.Head == block) is { } region)
+					EmitFieldLoop(function, region, blockMap, builder);
+				
+				continue;
+			}
+			
 			var llvmBlock = blockMap[block];
 			builder.PositionAtEnd(llvmBlock);
 			EnterBlock(block);

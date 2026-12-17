@@ -65,6 +65,13 @@ public sealed partial class Resolver
 		if (IsInvalid(target))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
+		if (TypePool.IsMetadataType(target.Type))
+		{
+			var metadataType = target.Type;
+			ProbeMember(node, () => GetValueMemberCandidates(metadataType));
+			return ResolveMetadataMember(node, target);
+		}
+		
 		target = AsPlace(target);
 		var valueType = target.Type;
 		ProbeMember(node, () => GetValueMemberCandidates(valueType));

@@ -48,6 +48,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		TokenType.KeywordSizeOf,
 		TokenType.KeywordAlignOf,
 		TokenType.KeywordNameOf,
+		TokenType.KeywordTypeOf,
 		TokenType.KeywordMatch,
 		TokenType.KeywordOwn,
 		TokenType.KeywordSelf,
@@ -794,6 +795,8 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 			node = ParseAlignOf(ref index, alignOf);
 		else if (Match(ref index, out var nameOf, TokenType.KeywordNameOf))
 			node = ParseNameOf(ref index, nameOf);
+		else if (Match(ref index, out var typeOf, TokenType.KeywordTypeOf))
+			node = ParseTypeOf(ref index, typeOf);
 		else if (Match(ref index, out var match, TokenType.KeywordMatch))
 			node = ParseMatch(ref index, match);
 		else if (Match(ref index, out var jump, _jumpKeywords))
@@ -1121,6 +1124,22 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 			throw Expected(index, "'}'", open);
 		
 		return value;
+	}
+	
+	private TypeOfExpressionNode ParseTypeOf(ref int index, Token token)
+	{
+		if (!Match(ref index, out var openParen, TokenType.OpOpenParen))
+			throw Expected(index, "'('");
+		
+		if (Peek(index, TokenType.OpCloseParen))
+			throw Expected(index, "a type");
+		
+		var target = ParseType(ref index);
+		if (!Match(ref index, out var closeParen, TokenType.OpCloseParen))
+			throw Expected(index, "')'", openParen);
+		
+		var (source, range) = token.SourceLocation;
+		return new TypeOfExpressionNode(target, new(source, range.Join(closeParen.SourceLocation.Range)));
 	}
 	
 	private NameOfExpressionNode ParseNameOf(ref int index, Token token)

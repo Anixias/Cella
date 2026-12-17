@@ -30,6 +30,9 @@ public sealed class ResolvedPattern(EnumCaseSymbol? enumCase, IEnumerable<LocalV
 	public PatternNode? Syntax { get; init; }
 	public TypeSymbol? TestedType { get; init; }
 	public LocalVariableSymbol? TypeBinding { get; init; }
+	public FieldLoop? AttributeLoop { get; init; }
+	public FieldLoop? TraitLoop { get; init; }
+	public TypeParameterSymbol? NarrowedType { get; init; }
 	public TypeSymbol? Record { get; init; }
 	public ImmutableArray<FieldSymbol> Fields { get; init; } = [];
 	public ImmutableArray<LocalVariableSymbol?> Bindings { get; } = bindings.ToImmutableArray();

@@ -37,6 +37,7 @@ public sealed class FieldNode
 	public ImmutableArray<Token> Modifiers { get; } = modifiers.ToImmutableArray();
 	public Token? Visibility { get; init; }
 	public Token? WriteVisibility { get; init; }
+	public ImmutableArray<AttributeNode> Attributes { get; init; } = [];
 	public SourceLocation SourceLocation { get; } = identifier.SourceLocation;
 }
 

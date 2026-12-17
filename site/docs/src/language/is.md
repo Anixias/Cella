@@ -259,5 +259,5 @@ total 3
 ## See also
 
 - [Pattern matching](../pattern-matching.md) and [The `is` operator](../pattern-matching.md#the-is-operator) in the guide
-- [`match`](match.md), [`if`](if.md), [`while` and `do`](while.md), [`dyn`](dyn.md)
+- [`match`](match.md), [`if`](if.md), [`while` and `do`](while.md), [`dyn`](dyn.md), [`typeOf`](typeof.md)
 - [Testing the type](../trait-objects.md#testing-the-type) and [Moving parts out](../pattern-matching.md#moving-parts-out) in the guide

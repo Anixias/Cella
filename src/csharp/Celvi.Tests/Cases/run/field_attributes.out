@@ -1,0 +1,12 @@
+begin player
+tooltip Hit points
+slider health 100 in 0..100
+begin position
+number x 1.5
+number y 2.0
+end position
+layer 1
+number score 7
+end player
+101 8
+[exit code 0]

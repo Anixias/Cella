@@ -267,7 +267,7 @@
 				},
 				{
 					"name": "keyword.operator.expression.celvi",
-					"match": "\\b(?:sizeOf|alignOf|nameOf)\\b"
+					"match": "\\b(?:sizeOf|alignOf|nameOf|typeOf)\\b"
 				},
 				{
 					"name": "storage.type.function.celvi",

@@ -1,0 +1,79 @@
+mod test
+
+Range: rec
+{
+	low: f32
+	high: f32
+}
+
+Shape: union
+{
+	whole: i32
+	half: f32
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+i32: impl Show
+{
+	show: fun(self) -> i32 => self
+}
+
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+Other: rec
+{
+	value: i32
+}
+
+count: const fun -> i32
+{
+	var n = 0
+	for field in typeOf(Point).fields
+		n += 1
+
+	ret n
+}
+
+main: fun
+{
+	val point = Point(1, 2)
+	val info = typeOf(Point)
+	val size = typeOf(Shape).fields.length
+	for field in typeOf(Shape).fields
+	{
+	}
+
+	for field in typeOf(Point).fields
+	{
+		val copy = field
+		val wrong = field.of(Other(1))
+		val method = field.of
+		if field is Range(low: 0)
+		{
+		}
+
+		if field is Range @range
+		{
+		}
+
+		match field
+		{
+			Range range => {}
+			else => {}
+		}
+
+		val later = fun => field.name
+		if field.of(point) is Show shown
+		{
+			val kept = fun => shown.show()
+		}
+	}
+}

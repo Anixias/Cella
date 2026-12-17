@@ -100,6 +100,10 @@ main: fun
 
 The loop variable and the count are new on each pass, read-only, and exist only in the body. A loop variable named `_` is one the body does not use. The count cannot be `_`.
 
+## Fields
+
+A loop over `typeOf(Type).fields` runs once per field of the type, while compiling the program; [`typeOf`](typeof.md) covers it.
+
 ## Leaving early
 
 `break` leaves the loop, and `cont` goes on with the next value. A label before `for` names the loop, as [`break` and `cont`](break.md) describes.
@@ -108,4 +112,4 @@ The loop variable and the count are new on each pass, read-only, and exist only 
 
 - [`for` over ranges](../control-flow.md#for-over-ranges) and [Counting passes](../control-flow.md#counting-passes) in the guide
 - [Looping over arrays](../arrays.md#looping-over-arrays)
-- [`break` and `cont`](break.md)
+- [`break` and `cont`](break.md), [`typeOf`](typeof.md)

@@ -294,7 +294,7 @@ public sealed partial class Resolver
 			{
 				Commit(leftTrial);
 				right = isConjunction
-					? AsPlace(VisitInScope(node.Right, GetTrueBindings(left)))
+					? AsPlace(WithNarrowings(left, () => VisitInScope(node.Right, GetTrueBindings(left))))
 					: VisitRightOperand(node.Right, op, left);
 			}
 			

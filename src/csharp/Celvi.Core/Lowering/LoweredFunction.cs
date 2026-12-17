@@ -5,6 +5,8 @@ using Celvi.Core.Text;
 
 namespace Celvi.Core.Lowering;
 
+public sealed record FieldLoopRegion(FieldLoop Loop, BasicBlock Head, HashSet<BasicBlock> Blocks);
+
 public sealed record StatementStart
 (
 	SourceLocation Location,
@@ -23,6 +25,7 @@ public sealed class LoweredFunction(FunctionInfo info)
 	public List<SourceLocation> SkippedCode { get; } = [];
 	public List<SourceLocation> InlinedBodies { get; } = [];
 	public List<SourceLocation> InlineReturns { get; } = [];
+	public List<FieldLoopRegion> FieldLoops { get; } = [];
 	
 	public bool IsInlined(SourceLocation location) =>
 		InlinedBodies.Any(body => Contains(body, location)) && !InlineReturns.Any(value => Contains(value, location));

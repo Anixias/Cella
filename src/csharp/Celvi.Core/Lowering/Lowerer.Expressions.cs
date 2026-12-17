@@ -101,6 +101,9 @@ public sealed partial class Lowerer
 		
 		public Value Visit(ResolvedIsExpressionNode node)
 		{
+			if (IsMetadataTest(node.Pattern))
+				return LowerMetadataTest(node);
+			
 			var location = node.Syntax.SourceLocation;
 			var pattern = node.Pattern;
 			var scrutinee = pattern.TestedType is not null ? LowerDynAddress(node.Value) : LowerScrutinee(node.Value);

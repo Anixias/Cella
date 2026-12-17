@@ -273,6 +273,12 @@ public sealed partial class Resolver
 		if (captured is null)
 			return null;
 		
+		if (GetValueType(captured) is { } capturedType && DependsOnField(capturedType))
+		{
+			Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, $"Cannot use '{name}' in lambdas"));
+			return null;
+		}
+		
 		var binding = new LocalVariableSymbol(node.Identifier, _typePool.GetPointerType(GetValueType(captured)!), false)
 		{
 			IsAlias = true,

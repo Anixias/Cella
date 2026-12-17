@@ -110,6 +110,9 @@ public sealed partial class Resolver
 		
 		var source = VisitNode(node.Source);
 		placeTarget = outerTarget;
+		if (ResolveFieldLoop(node, source) is { } fieldLoop)
+			return fieldLoop;
+		
 		if (!IsInvalid(source) && source.Type is UntypedType)
 			source = MaterializeAsDefault(source);
 		

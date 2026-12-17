@@ -1,0 +1,63 @@
+Error at type_metadata_errors.ce:39:2
+38 │ var n = 0
+39 │ for field in typeOf(Point).fields
+     ╘═══════════════════════════════╛
+40 │     n += 1
+         ╘════╛ Cannot loop over fields in constant functions
+
+Error at type_metadata_errors.ce:48:13
+47 │ val point = Point(1, 2)
+48 │ val info = typeOf(Point)
+                ╘═══════════╛ Cannot use 'typeOf(Point)' at run time
+
+Error at type_metadata_errors.ce:49:13
+48 │ val info = typeOf(Point)
+49 │ val size = typeOf(Shape).fields.length
+                ╘═════════════════════════╛ Cannot list the fields of unions
+
+Error at type_metadata_errors.ce:50:15
+49 │ val size = typeOf(Shape).fields.length
+50 │ for field in typeOf(Shape).fields
+                  ╘══════════════════╛ Cannot list the fields of unions
+
+Error at type_metadata_errors.ce:56:14
+55 │ {
+56 │     val copy = field
+                    ╘═══╛ Cannot use 'typeOf(Point).fields[i]' at run time
+
+Error at type_metadata_errors.ce:57:24
+56 │ val copy = field
+57 │ val wrong = field.of(Other(1))
+                          ╘══════╛ Cannot convert type 'Other' to 'Point'
+
+Error at type_metadata_errors.ce:58:22
+57 │ val wrong = field.of(Other(1))
+58 │ val method = field.of
+                        ╘╛ Cannot use methods as values
+
+Error at type_metadata_errors.ce:59:15
+58 │ val method = field.of
+59 │ if field is Range(low: 0)
+                 ╘═══════════╛ Expected a type
+
+Error at type_metadata_errors.ce:63:21
+62 │ 
+63 │ if field is Range @range
+                       ^ Cannot change attributes
+
+Error at type_metadata_errors.ce:67:9
+66 │ 
+67 │ match field
+           ╘═══╛ Cannot use 'match' on 'typeOf(Point).fields[i]'
+
+Error at type_metadata_errors.ce:73:22
+72 │ 
+73 │ val later = fun => field.name
+                        ╘═══╛ Cannot use 'field' in lambdas
+
+Error at type_metadata_errors.ce:76:22
+75 │ {
+76 │     val kept = fun => shown.show()
+                           ╘═══╛ Cannot use 'shown' in lambdas
+
+[compilation failed]

@@ -1,0 +1,68 @@
+﻿using Xunit;
+
+namespace Celvi.Tests;
+
+public sealed partial class LanguageServerTests
+{
+	[Fact]
+	public async Task HoversTypeMetadata()
+	{
+		await File.WriteAllTextAsync(SourcePath, """
+		                                         mod test
+		                                         
+		                                         Range: rec
+		                                         {
+		                                         	low: f32
+		                                         	high: f32
+		                                         }
+		                                         
+		                                         Player: rec
+		                                         {
+		                                         	#Range(0, 10)
+		                                         	speed: f32
+		                                         }
+		                                         
+		                                         main: fun
+		                                         {
+		                                         	val player = Player(1)
+		                                         	for field in typeOf(Player).fields
+		                                         	{
+		                                         		if field is Range r
+		                                         		{
+		                                         			val low = r.low
+		                                         		}
+		                                         
+		                                         		val name = field.name
+		                                         	}
+		                                         }
+		                                         """, Token);
+		
+		await InitializeAsync();
+		Assert.Equal(Code("val field: typeOf(Player).fields[i]"), await HoverAsync(17, 6));
+		Assert.Equal(Code("val field: typeOf(Player).fields[i]"), await HoverAsync(19, 6));
+		Assert.Equal(Code("Range: rec"), await HoverAsync(19, 15));
+		Assert.Equal(Code("val r: Range"), await HoverAsync(19, 21));
+		Assert.Equal(Code("Range: rec"), await HoverAsync(10, 3));
+		Assert.Equal(Code("fields: prop"), await HoverAsync(17, 31));
+		Assert.Equal(Code("name: prop"), await HoverAsync(24, 20));
+		Assert.Equal(2, (int)(await DefinitionAsync(10, 3))!["range"]!["start"]!["line"]!);
+		
+		var lines = (await File.ReadAllTextAsync(SourcePath, Token)).Split('\n');
+		lines[24] = "\t\tval name = field.";
+		await SetTextAsync(string.Join('\n', lines));
+		Assert.Equal(["name", "of"], ItemsOf(await AskAsync("textDocument/completion", 24, 19)).Keys.Order());
+		
+		lines[24] = "\t\tval name = typeOf(Player).";
+		await SetTextAsync(string.Join('\n', lines));
+		Assert.Equal(["fields", "name"], ItemsOf(await AskAsync("textDocument/completion", 24, 28)).Keys.Order());
+		
+		lines[24] = "\t\tval count = typeOf(Player).fields.";
+		await SetTextAsync(string.Join('\n', lines));
+		Assert.Equal(["length"], ItemsOf(await AskAsync("textDocument/completion", 24, 36)).Keys.Order());
+		
+		lines[10] = "\t#Ra";
+		await SetTextAsync(string.Join('\n', lines));
+		Assert.Contains("Range", ItemsOf(await AskAsync("textDocument/completion", 10, 4)).Keys);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+}

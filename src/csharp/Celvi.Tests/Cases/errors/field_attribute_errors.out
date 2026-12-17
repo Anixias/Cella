@@ -1,0 +1,41 @@
+Error at field_attribute_errors.ce:26:3
+25 │ {
+26 │     #Range(0, 100)
+          ╘═══════════╛ 'Range' is given more than once
+
+Error at field_attribute_errors.ce:27:3
+26 │ #Range(0, 100)
+27 │ #Range(1, 2)
+      ╘═════════╛ 'Range' is given more than once
+
+Hint at field_attribute_errors.ce:30:9
+29 │ 
+30 │ #Hidden()
+            ╘╛ Redundant '()'
+
+Error at field_attribute_errors.ce:31:3
+30 │ #Hidden()
+31 │ #Token(1)
+      ╘══════╛ Cannot use 'own' types as attributes
+
+Error at field_attribute_errors.ce:32:3
+31 │ #Token(1)
+32 │ #Shape(4i32)
+      ╘═════════╛ Cannot use unions as attributes
+
+Error at field_attribute_errors.ce:33:3
+32 │ #Shape(4i32)
+33 │ #5
+      ^ Cannot use 'integer literal' as an attribute
+
+Error at field_attribute_errors.ce:34:3
+33 │ #5
+34 │ #Range(limit, 1)
+      ╘═════════════╛ Attributes must be constants
+
+Error at field_attribute_errors.ce:37:2
+36 │ 
+37 │ #Hidden
+     ^ Cannot give attributes to functions
+
+[compilation failed]

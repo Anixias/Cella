@@ -878,7 +878,7 @@ public sealed class EnumCaseSymbol(EnumCaseNode node, int index, IEnumerable<Fie
 public abstract class MemberSymbol(string name) : Symbol(name);
 public abstract class TypedMemberSymbol(string name) : MemberSymbol(name);
 
-public sealed class FieldSymbol(string name, FieldNode? node, bool isMutable) : TypedMemberSymbol(name)
+public class FieldSymbol(string name, FieldNode? node, bool isMutable) : TypedMemberSymbol(name)
 {
 	public FieldNode? Node { get; } = node;
 	public bool IsMutable { get; } = isMutable;
@@ -987,6 +987,11 @@ public sealed class AmbiguousSymbol(string name, IEnumerable<Symbol> candidates)
 public enum NativeMemberIntrinsic
 {
 	ArrayLength,
+	TypeName,
+	TypeFields,
+	FieldCount,
+	FieldName,
+	FieldOf,
 	StrByteLength,
 	StrData,
 	StrNew,

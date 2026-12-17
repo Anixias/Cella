@@ -1,0 +1,46 @@
+mod test
+
+Range: rec
+{
+	low: f32
+	high: f32
+}
+
+Hidden: rec
+
+Token: own rec
+{
+	id: i32
+}
+
+Shape: union
+{
+	whole: i32
+	half: f32
+}
+
+limit: var f32 = 3
+
+Player: rec
+{
+	#Range(0, 100)
+	#Range(1, 2)
+	health: i32
+
+	#Hidden()
+	#Token(1)
+	#Shape(4i32)
+	#5
+	#Range(limit, 1)
+	speed: f32
+
+	#Hidden
+	run: fun(self)
+	{
+	}
+}
+
+main: fun
+{
+	Player().run()
+}

@@ -150,6 +150,9 @@ public sealed partial class Resolver
 		if (RejectOverloadedType(node) is { } overloaded)
 			return overloaded;
 		
+		if (TryVisitFieldOf(node) is { } fieldOf)
+			return fieldOf;
+		
 		if (node.Target is VarExpressionNode callee && ResolveTargetCase(callee.Identifier, node) is { } targetCase)
 			return targetCase;
 		
@@ -175,7 +178,7 @@ public sealed partial class Resolver
 		var condition = VisitNode(node.Condition, NativeSymbols.Bool);
 		
 		ReportWholeBody(node.Then);
-		var then = VisitInScope(node.Then, GetTrueBindings(condition));
+		var then = WithNarrowings(condition, () => VisitInScope(node.Then, GetTrueBindings(condition)));
 		
 		if (node.Else is { } elseNode)
 			ReportWholeBody(elseNode);

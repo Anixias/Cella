@@ -1,0 +1,27 @@
+Player
+  0 health:
+    100
+  1 position:
+    Vec2
+      0 x:
+        1.5
+      1 y:
+        2.0
+  sprite skipped
+Box[i32]
+  0 value:
+    5
+  1 count:
+    6
+11 4 Box[f64] 2
+count none
+Box[i32].value x Pair.left
+Box[i32].count x Pair.left
+3
+1 0
+1 0
+1
+1
+width
+drop 1
+[exit code 0]
