@@ -5,9 +5,12 @@ use std.mem.swap
 
 array[T, const length: usize]: pub impl
 {
+	/// Converts to a @[View] of the elements. Only valid until the array is dropped.
 	as: op(self) -> View[T] => View[T](@self, length)
+	/// Converts to a @[Span] of the elements. Only valid until the array is dropped.
 	as: op(mut self) -> Span[T] => Span[T](@self, length)
 	
+	/// Reverses the order of the elements.
 	reverse: fun(mut self)
 	{
 		for i in 0..length / 2

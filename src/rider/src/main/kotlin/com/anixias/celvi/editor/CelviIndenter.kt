@@ -10,7 +10,8 @@ object CelviIndenter {
 	private val ifKeywords = setOf("if", "else")
 	private val blockKeywords = setOf("match", "when")
 	private val continuingWords = setOf("is", "in", "as")
-	private val skipped = setOf(CelviToken.WHITESPACE, CelviToken.LINE_COMMENT, CelviToken.BLOCK_COMMENT)
+	private val skipped =
+		setOf(CelviToken.WHITESPACE, CelviToken.LINE_COMMENT, CelviToken.DOC_COMMENT, CelviToken.BLOCK_COMMENT)
 	
 	private val openers = mapOf(
 		CelviToken.RIGHT_BRACE to CelviToken.LEFT_BRACE,

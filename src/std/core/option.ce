@@ -1,41 +1,57 @@
 ﻿mod std
 
+/// A value that may be absent.
+/// @T The type of the value.
 Option[T]: pub enum
 {
+	/// The value is absent.
 	none
+	/// The value is present.
 	some(value: T)
 	
+	/// Whether a value is present.
 	hasValue: get(self) -> bool => self is some(_)
 	
+	/// Gets the value.
+	/// @panic If the option is @[none].
 	unwrap: fun(own self) -> T => match self
 	{
 		some(val value) => value
 		none => panic "called '{nameOf(unwrap)}' on '{nameOf(none)}'"
 	}
 	
+	/// Gets the value.
+	/// @message The message to panic with.
+	/// @panic If the option is @[none].
 	expect: fun(own self, message: str) -> T => match self
 	{
 		some(val value) => value
 		none => panic message
 	}
 	
+	/// Gets the value, or @[fallback] if the option is @[none].
 	valueOr: fun(own self, fallback: T) -> T => match self
 	{
 		some(val value) => value
 		none => fallback
 	}
 	
+	/// Converts the value with @[selector].
+	/// @U The type of the converted value.
+	/// @ret The converted value, or @[none] if the option is @[none].
 	map[U, F: fun[T -> U]]: fun(own self, selector: F) -> Option[U] => match self
 	{
 		some(val value) => some(selector(value))
 		none => none
 	}
 	
+	/// Gets the value, or returns @[none] from the calling function.
 	?: op(own self) -> T => match self
 	{
 		some(val value) => value
 		none => ret none
 	}
 	
+	/// Converts @[value] to an option that holds it.
 	as: op(value: T) -> Option[T] => some(value)
 }

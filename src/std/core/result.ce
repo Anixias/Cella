@@ -1,37 +1,54 @@
 ﻿mod std
 
+/// The result of an operation that can fail, holding a value or an error.
+/// @T The type of the value.
+/// @E The type of the error.
 Result[T, E]: pub enum
 {
+	/// The operation succeeded.
 	ok(value: T)
+	/// The operation failed.
 	err(error: E)
 	
+	/// Whether the operation succeeded.
 	isOk: get(self) -> bool => self is ok(_)
+	/// Whether the operation failed.
 	isErr: get(self) -> bool => self is err(_)
 	
+	/// Gets the value.
+	/// @panic If the result is @[err].
 	unwrap: fun(own self) -> T => match self
 	{
 		ok(val value) => value
 		err(_) => panic "called '{nameOf(unwrap)}' on '{nameOf(err)}'"
 	}
 	
+	/// Gets the value.
+	/// @message The message to panic with.
+	/// @panic If the result is @[err].
 	expect: fun(own self, message: str) -> T => match self
 	{
 		ok(val value) => value
 		err(_) => panic message
 	}
 	
+	/// Gets the value, or @[fallback] if the result is @[err].
 	valueOr: fun(own self, fallback: T) -> T => match self
 	{
 		ok(val value) => value
 		err(_) => fallback
 	}
 	
+	/// Converts the value with @[selector].
+	/// @U The type of the converted value.
+	/// @ret The converted value, or the error if the result is @[err].
 	map[U, F: fun[T -> U]]: fun(own self, selector: F) -> Result[U, E] => match self
 	{
 		ok(val value) => ok(selector(value))
 		err(val error) => err(error)
 	}
 	
+	/// Gets the value, or returns the error from the calling function.
 	?: op(own self) -> T => match self
 	{
 		ok(val value) => value
@@ -39,26 +56,38 @@ Result[T, E]: pub enum
 	}
 }
 
+/// The result of an operation that can fail, holding nothing or an error.
+/// @E The type of the error.
 Result[E]: pub enum
 {
+	/// The operation succeeded.
 	ok
+	/// The operation failed.
 	err(error: E)
 	
+	/// Whether the operation succeeded.
 	isOk: get(self) -> bool => self is ok
+	/// Whether the operation failed.
 	isErr: get(self) -> bool => self is err(_)
 	
+	/// Checks that the operation succeeded.
+	/// @panic If the result is @[err].
 	unwrap: fun(own self)
 	{
 		if self is err(_)
 			panic "called '{nameOf(unwrap)}' on '{nameOf(err)}'"
 	}
 	
+	/// Checks that the operation succeeded.
+	/// @message The message to panic with.
+	/// @panic If the result is @[err].
 	expect: fun(own self, message: str)
 	{
 		if self is err(_)
 			panic message
 	}
 	
+	/// Returns the error from the calling function if the result is @[err].
 	?: op(own self)
 	{
 		if self is err(val error)

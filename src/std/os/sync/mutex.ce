@@ -24,18 +24,23 @@ LockWord: mod rec
 	}
 }
 
+/// A lock that only one thread can hold at a time.
 Mutex: pub own rec
 {
 	word: mod LockWord
 
+	/// Creates an unlocked mutex.
 	new: op = default
 
+	/// Locks the mutex, waiting while another thread holds it. Waits forever if the calling thread holds it.
 	lock: fun(mut self) -> Locked
 	{
 		self.word.acquire()
 		ret Locked(@self.word)
 	}
 
+	/// Locks the mutex if no thread holds it, without waiting.
+	/// @ret The lock, or @[Option.none] if the mutex is locked.
 	tryLock: fun(mut self) -> Option[Locked]
 	{
 		if !self.word.tryAcquire()
@@ -45,22 +50,28 @@ Mutex: pub own rec
 	}
 }
 
+/// A value that only one thread at a time can access, by locking the mutex. Owns and automatically drops its value on drop.
+/// @T The type of the value.
 Mutex[T]: pub own rec
 {
 	word: mod LockWord
 	value: mod T
 
+	/// Creates an unlocked mutex that holds @[value].
 	new: op(value: T)
 	{
 		self.value = value
 	}
 
+	/// Locks the mutex, waiting while another thread holds it. Waits forever if the calling thread holds it.
 	lock: fun(mut self) -> Locked[T]
 	{
 		self.word.acquire()
 		ret Locked[T](@self)
 	}
 
+	/// Locks the mutex if no thread holds it, without waiting.
+	/// @ret The lock, or @[Option.none] if the mutex is locked.
 	tryLock: fun(mut self) -> Option[Locked[T]]
 	{
 		if !self.word.tryAcquire()
@@ -70,6 +81,7 @@ Mutex[T]: pub own rec
 	}
 }
 
+/// A lock on a @[Mutex]. Unlocks the mutex on drop. Only valid until the mutex moves or is dropped.
 Locked: pub own rec
 {
 	word: mod ptr[LockWord]
@@ -77,10 +89,13 @@ Locked: pub own rec
 	drop: op => self.word.release()
 }
 
+/// A lock on a mutex with a value. Unlocks the mutex on drop. Only valid until the mutex moves or is dropped.
+/// @T The type of the value.
 Locked[T]: pub own rec
 {
 	mutex: mod ptr[Mutex[T]]
 
+	/// Accesses the value the mutex holds. Only valid until the lock is dropped.
 	*: op(self) -> ptr[T] => @self.mutex.value
 
 	drop: op => self.mutex.word.release()

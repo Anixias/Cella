@@ -546,6 +546,7 @@ moveAcrossDevices: pvt fun(source: ptr[u8], target: ptr[u8], replace: bool) -> R
 	ret ok
 }
 
+/// The attributes of a file system entry, which differ by system. Changes apply to the entry only through @[setAttributes].
 Attributes: pub rec
 {
 	mode: pvt u32
@@ -555,6 +556,7 @@ Attributes: pub rec
 		self.mode = mode & permissionBits
 	}
 	
+	/// Whether the entry is read-only. On Linux, whether nobody has permission to write to it, and setting it to @[$false] gives the owner that permission.
 	readOnly: prop bool
 	{
 		get(self) => (self.mode & writePermissions) == 0
@@ -567,72 +569,84 @@ Attributes: pub rec
 		}
 	}
 	
+	/// Whether the owner can read the entry.
 	ownerRead: prop bool
 	{
 		get(self) => self.has(ownerReadBit)
 		set(mut self, value) => self.change(ownerReadBit, value)
 	}
 	
+	/// Whether the owner can write to the entry.
 	ownerWrite: prop bool
 	{
 		get(self) => self.has(ownerWriteBit)
 		set(mut self, value) => self.change(ownerWriteBit, value)
 	}
 	
+	/// Whether the owner can run the file or search the directory.
 	ownerExecute: prop bool
 	{
 		get(self) => self.has(ownerExecuteBit)
 		set(mut self, value) => self.change(ownerExecuteBit, value)
 	}
 	
+	/// Whether the entry's group can read it.
 	groupRead: prop bool
 	{
 		get(self) => self.has(groupReadBit)
 		set(mut self, value) => self.change(groupReadBit, value)
 	}
 	
+	/// Whether the entry's group can write to it.
 	groupWrite: prop bool
 	{
 		get(self) => self.has(groupWriteBit)
 		set(mut self, value) => self.change(groupWriteBit, value)
 	}
 	
+	/// Whether the entry's group can run the file or search the directory.
 	groupExecute: prop bool
 	{
 		get(self) => self.has(groupExecuteBit)
 		set(mut self, value) => self.change(groupExecuteBit, value)
 	}
 	
+	/// Whether users other than the owner and group can read the entry.
 	othersRead: prop bool
 	{
 		get(self) => self.has(othersReadBit)
 		set(mut self, value) => self.change(othersReadBit, value)
 	}
 	
+	/// Whether users other than the owner and group can write to the entry.
 	othersWrite: prop bool
 	{
 		get(self) => self.has(othersWriteBit)
 		set(mut self, value) => self.change(othersWriteBit, value)
 	}
 	
+	/// Whether users other than the owner and group can run the file or search the directory.
 	othersExecute: prop bool
 	{
 		get(self) => self.has(othersExecuteBit)
 		set(mut self, value) => self.change(othersExecuteBit, value)
 	}
 	
+	/// Whether the file runs with the permissions of its owner instead of the user who starts it.
 	setUserId: prop bool
 	{
 		get(self) => self.has(setUserIdBit)
 		set(mut self, value) => self.change(setUserIdBit, value)
 	}
 	
+	/// Whether the file runs with the permissions of its group instead of the user's group. On a directory, whether new entries in it get its group.
 	setGroupId: prop bool
 	{
 		get(self) => self.has(setGroupIdBit)
 		set(mut self, value) => self.change(setGroupIdBit, value)
 	}
 	
+	/// Whether entries in the directory can be removed or renamed only by their owners or the directory's owner.
 	sticky: prop bool
 	{
 		get(self) => self.has(stickyBit)

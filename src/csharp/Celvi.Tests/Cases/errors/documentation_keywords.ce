@@ -1,0 +1,19 @@
+mod test
+
+/// Returns @[$true] or @[$false], never @[$null]. Works for @[$copy] and @[$own] types and on @[$drop].
+///
+/// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+/// @ret Whether @[value] is set.
+check: pub fun(value: i32) -> bool => value != 0
+
+/// @use [$true]
+other: pub fun {}
+
+/// A box.
+Box: pub own rec
+{
+	/// Frees it, see @[$drop] and @[drop].
+	drop: op {}
+}
+
+main: fun -> i32 => 0

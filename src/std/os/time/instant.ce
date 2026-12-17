@@ -43,15 +43,23 @@ else
 	}
 }
 
+/// A point in time on the system's monotonic clock, with nanosecond precision. Unrelated to the time of day.
 Instant: pub rec
 {
 	nanoseconds: pvt u64
 	
+	/// Reads the current instant from the clock.
 	now: fun -> Instant => Instant(readClock())
+	/// Measures how much time has passed since the instant.
+	/// @panic If the instant is later than now and overflow checks are on.
 	elapsed: fun(self) -> Duration => now() - self
 	
+	/// Finds the instant @[length] after @[time].
+	/// @panic If the result is out of range and overflow checks are on.
 	+: op(time: Instant, length: Duration) -> Instant => Instant(time.nanoseconds + length.nanoseconds)
 	
+	/// Finds the time from @[earlier] to @[later].
+	/// @panic If @[earlier] is later than @[later] and overflow checks are on.
 	-: op(later: Instant, earlier: Instant) -> Duration =>
 		Duration.fromNanoseconds(later.nanoseconds - earlier.nanoseconds)
 }

@@ -20,6 +20,8 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.colors.EditorColorsListener
+import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
@@ -118,6 +120,9 @@ class CelviServer(private val project: Project) : Disposable {
 	private val painter = CelviDiagnosticsPainter(project)
 	
 	init {
+		ApplicationManager.getApplication().messageBus.connect(this)
+			.subscribe(EditorColorsManager.TOPIC, EditorColorsListener { repaint() })
+		
 		project.messageBus.connect(this).subscribe(RunManagerListener.TOPIC, object : RunManagerListener {
 			override fun runConfigurationSelected(settings: RunnerAndConfigurationSettings?) = configure()
 			
@@ -333,6 +338,11 @@ class CelviServer(private val project: Project) : Disposable {
 		open(document, file)
 	}
 	
+	private fun repaint() {
+		for ((uri, entry) in documents)
+			highlighter.request(entry.first, uri, entry.second)
+	}
+	
 	private fun languageOf(uri: String) = if (CelviProjects.isProjectOrSolution(uri)) "celvi-project" else "celvi"
 	
 	private fun reopenDocuments(server: CelviLanguageServer) {
@@ -489,9 +499,7 @@ class CelviServer(private val project: Project) : Disposable {
 		}
 		
 		override fun refreshSemanticTokens(): CompletableFuture<Void?> {
-			for ((uri, entry) in documents)
-				highlighter.request(entry.first, uri, entry.second)
-			
+			repaint()
 			return CompletableFuture.completedFuture(null)
 		}
 		

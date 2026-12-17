@@ -16,6 +16,7 @@ when windows
 	allTimerAccess: pvt const u32 = 0x1F0003
 	infinite: pvt const u32 = 0xFFFFFFFF
 	
+	/// Pauses the current thread for at least @[length].
 	sleep: pub fun(length: Duration)
 	{
 		if length.nanoseconds == 0
@@ -74,6 +75,7 @@ else
 	monotonicClock: pvt const i32 = 1
 	interrupted: pvt const i32 = 4
 	
+	/// Pauses the current thread for at least @[length].
 	sleep: pub fun(length: Duration)
 	{
 		var request = TimeSpec(i64(length.nanoseconds / 1_000_000_000), i64(length.nanoseconds % 1_000_000_000))

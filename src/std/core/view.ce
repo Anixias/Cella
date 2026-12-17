@@ -1,12 +1,18 @@
 ﻿mod std
 
+/// A contiguous range of elements that can be read. Does not own its elements.
+/// @T The type of the elements.
 View[T]: pub rec
 {
+	/// A pointer to the first element.
 	data: pvt set imm[T]
+	/// The number of elements in the view.
 	length: pvt set usize
 	
+	/// Whether the view has no elements.
 	isEmpty: get(self) -> bool => self.length == 0
 	
+	/// Creates a view of @[length] elements starting at @[data].
 	new: op(data: imm[T], length: usize)
 	{
 		self.data = data
@@ -14,6 +20,10 @@ View[T]: pub rec
 	}
 	
 	// TODO Accept ranges like v[a..b]
+	/// Creates a view of the elements from @[start] to @[end].
+	/// @start The index of the first element.
+	/// @end The index after the last element.
+	/// @panic If @[start] is greater than @[end] or @[end] is greater than @[length].
 	slice: fun(self, start: usize, end: usize) -> View[T]
 	{
 		if start > end || end > self.length
@@ -22,6 +32,8 @@ View[T]: pub rec
 		ret View[T](self.data + start, end - start)
 	}
 	
+	/// Accesses the element at @[index].
+	/// @panic If no element is at @[index].
 	[]: op(self, index: usize) -> imm[T]
 	{
 		if index >= self.length
@@ -30,15 +42,18 @@ View[T]: pub rec
 		ret @self.data[index]
 	}
 	
+	/// Loops over the elements to read them.
 	in: op(self) -> ViewCursor[T] => ViewCursor[T](self.data, self.length)
 }
 
+/// Reads the elements of a @[View] in a @[$for] loop.
 ViewCursor[T]: pub rec impl ElementCursor[T]
 {
 	data: pvt imm[T]
 	length: pvt usize
 	position: pvt usize
 	
+	/// Creates a cursor over @[length] elements starting at @[data].
 	new: op(data: imm[T], length: usize)
 	{
 		self.data = data

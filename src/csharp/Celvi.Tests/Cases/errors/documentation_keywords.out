@@ -1,0 +1,42 @@
+Warning at documentation_keywords.ce:5:19
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                      ╘══╛ 'ture' is not a keyword
+                         | Did you mean 'true'?
+
+Warning at documentation_keywords.ce:5:29
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                                ╘═╛ 'Box' is not a keyword
+
+Warning at documentation_keywords.ce:5:38
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                                         ^ Expected a keyword
+
+Warning at documentation_keywords.ce:5:44
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                                               ^ Expected a keyword
+
+Warning at documentation_keywords.ce:5:55
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                                                          ^ Expected ']'
+
+Warning at documentation_keywords.ce:5:66
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                                                                     ^ Expected ']'
+
+Warning at documentation_keywords.ce:5:79
+4 │ ///
+5 │ /// @value Not @[$ture], @[$Box], @[$], @[$1], @[$true.x], @[$fun(i32)] or @[ $true].
+                                                                                  ^ Expected a name
+
+Warning at documentation_keywords.ce:9:11
+8 │ 
+9 │ /// @use [$true]
+              ^ Expected a name
+
+[exit code 0]

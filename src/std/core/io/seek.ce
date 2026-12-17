@@ -2,15 +2,23 @@
 
 use std.Result
 
+/// A position to seek to, as an offset from the start, the current position, or the end.
 SeekFrom: pub enum
 {
+	/// The position @[offset] bytes after the start.
 	start(offset: u64)
+	/// The position @[offset] bytes from the current position, backward if negative.
 	current(offset: i64)
+	/// The position @[offset] bytes from the end, backward if negative.
 	end(offset: i64)
 }
 
+/// A type whose position for reading and writing can be moved. @[position] defaults to using @[seek].
 Seek: pub trait
 {
+	/// Moves the position to @[target].
+	/// @ret The new position, in bytes from the start.
 	seek: fun(mut self, target: SeekFrom) -> Result[u64, IoError]
+	/// Gets the current position, in bytes from the start.
 	position: fun(mut self) -> Result[u64, IoError] => self.seek(current(0))
 }

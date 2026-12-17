@@ -129,7 +129,7 @@ celvi docs [project, solution or folder] [--output <folder>] [--target <target>]
 
 The target defaults to the system you're on. Other options: `--verbose`, `--hints`, `--flag <name>[=true|false]`, `--entry <module.function>`, `--emit-ir`, `--emit-asm`.
 
-`celvi docs` writes a Markdown page for every module, type and trait, made from the `///` comments, to `bin/docs` or the `--output` folder. With several `--target` options, anything that exists only on some systems is marked with their names. Links to the standard library are written as `celvi-std:` followed by the page, and `docs.toml` records the Celvi version they belong to. `--rebuild` clears the folder first, if it holds nothing but documentation. It exits with 1 when a comment has a problem.
+`celvi docs` writes a Markdown page for every module, type and trait, made from the `///` comments, to `bin/docs` or the `--output` folder. With several `--target` options, anything that exists only on some systems is marked with their names. Links to the standard library are written as `celvi-std:` followed by the page, and `docs.toml` records the Celvi version they belong to. `index.md` lists the pages by module, each followed by the keyword of what it documents, such as `rec` or `trait`. `--rebuild` clears the folder first, if it holds nothing but documentation. It exits with 1 when a comment has a problem.
 
 `celvi bind` generates bindings from a C library's headers. Install it with `celvi install bind`. It needs LLVM installed, with `clang` and `libclang`:
 

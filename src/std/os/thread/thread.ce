@@ -27,16 +27,19 @@ Outcome[R]: mod rec
 	value: R
 }
 
+/// A thread started by @[spawn] whose function returns nothing. Waits for the thread to finish on drop.
 Thread: pub own rec
 {
 	native: mod NativeThread
 
+	/// Waits for the thread to finish.
 	join: fun(own self)
 	{
 		val native = own self.native
 		native.join()
 	}
 
+	/// Lets the thread finish without waiting for it. The thread still ends when the program does.
 	detach: fun(own self)
 	{
 		val native = own self.native
@@ -46,11 +49,14 @@ Thread: pub own rec
 	drop: op => self.native.join()
 }
 
+/// A thread started by @[spawn] whose function returns a result. Waits for the thread to finish and drops the result on drop.
+/// @R The type of the result.
 Thread[R]: pub own rec
 {
 	native: mod NativeThread
 	outcome: mod ptr[Outcome[R]]
 
+	/// Waits for the thread to finish and returns its result.
 	join: fun(own self) -> R
 	{
 		val native = own self.native
@@ -61,6 +67,7 @@ Thread[R]: pub own rec
 		ret value
 	}
 
+	/// Lets the thread finish without waiting for it. Drops the result once the thread finishes. The thread still ends when the program does.
 	detach: fun(own self)
 	{
 		val native = own self.native
@@ -77,8 +84,12 @@ Thread[R]: pub own rec
 	}
 }
 
+/// Starts a thread that runs @[work]. The thread owns @[work] and drops it after the call.
+/// @panic If the thread cannot be started.
 spawn[F: fun[]]: pub fun(work: F) -> Thread => Thread(launch(work))
 
+/// Starts a thread that runs @[work] and keeps its result. The thread owns @[work] and drops it after the call.
+/// @panic If the thread cannot be started.
 spawn[R, F: fun[-> R]]: pub fun(work: F) -> Thread[R]
 {
 	val outcome = ptr[Outcome[R]](Alloc().allocate(Layout.of[Outcome[R]]()))

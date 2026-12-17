@@ -23,6 +23,8 @@ class CelviColorSettingsPage : ColorSettingsPage {
 		AttributesDescriptor("Literals//Format", CelviColors.FORMAT_SPEC),
 		AttributesDescriptor("Comments//Line comment", CelviColors.LINE_COMMENT),
 		AttributesDescriptor("Comments//Block comment", CelviColors.BLOCK_COMMENT),
+		AttributesDescriptor("Comments//Documentation comment", CelviColors.DOC_COMMENT),
+		AttributesDescriptor("Comments//Documentation tag", CelviColors.DOC_TAG),
 		AttributesDescriptor("Identifier", CelviColors.IDENTIFIER),
 		AttributesDescriptor("Module", CelviColors.MODULE),
 		AttributesDescriptor("Label", CelviColors.LABEL),
@@ -74,7 +76,8 @@ class CelviColorSettingsPage : ColorSettingsPage {
 		"declaration" to CelviColors.DECLARATION_KEYWORD,
 		"modifier" to CelviColors.MODIFIER_KEYWORD,
 		"module" to CelviColors.MODULE,
-		"label" to CelviColors.LABEL
+		"label" to CelviColors.LABEL,
+		"docTag" to CelviColors.DOC_TAG
 	)
 	
 	override fun getDisplayName() = "Celvi"
@@ -131,6 +134,10 @@ class CelviColorSettingsPage : ColorSettingsPage {
 		<global>count</global>: var i32 = 0
 
 		// Scales a point
+		/// Scales <docTag>@[</docTag>target<docTag>]</docTag> by <docTag>@[</docTag>factor<docTag>]</docTag>.
+		///
+		/// <docTag>@</docTag>factor How much.
+		/// <docTag>@ret</docTag> <docTag>@[$</docTag>true<docTag>]</docTag> if it changed.
 		<function>scale</function>[<typeParameter>T</typeParameter>: <modifier>copy</modifier> + <modifier>ext</modifier>]: <modifier>pub</modifier> fun(<parameter>target</parameter>: ptr[<record>Point</record>], <parameter>factor</parameter>: i32) -> bool
 		{
 			val <val>label</val> = "x = {<parameter>target</parameter>.<field>x</field>:4}\n"

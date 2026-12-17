@@ -3,19 +3,29 @@
 use std.[Option, Span, View]
 use std.cmp.Eq
 
+/// What @[transcode] does at a malformed sequence.
 Malformed: pub enum
 {
+	/// Each malformed sequence becomes U+FFFD.
 	replace
+	/// Transcoding stops at the first malformed sequence.
 	stop
 }
 
+/// The result of transcoding text.
 TranscodeResult: pub rec
 {
+	/// How many code units were read from the source.
 	read: usize
+	/// How many code units were written to the destination.
 	written: usize
+	/// Whether transcoding stopped at a malformed sequence, which starts at @[read].
 	isMalformed: bool
 }
 
+/// Converts the text in @[src] from @[From] to @[To] and writes it to @[dest]. Stops before the first character that does not fit in @[dest].
+/// @isFinal Whether @[src] ends the input. If @[$false], a malformed sequence at the end of @[src] is left unread for the next call.
+/// @ret How many code units were read and written, and whether a malformed sequence stopped it.
 transcode[From: Encoding[S], To: Encoding[D]]: pub fun(src: View[S], dest: Span[D], malformed: Malformed = replace,
 	isFinal: bool = true) -> TranscodeResult
 {
@@ -46,6 +56,7 @@ transcode[From: Encoding[S], To: Encoding[D]]: pub fun(src: View[S], dest: Span[
 	ret TranscodeResult(read, written, false)
 }
 
+/// Counts the code units in @[To] that @[src] takes when converted from @[From]. Counts each malformed sequence as U+FFFD.
 measure[From: Encoding[S], To: Encoding[D]]: pub fun(src: View[S]) -> usize
 {
 	var total = 0
@@ -62,6 +73,8 @@ measure[From: Encoding[S], To: Encoding[D]]: pub fun(src: View[S]) -> usize
 	ret total
 }
 
+/// Creates a view of the values from @[start] to the first zero, not including it.
+/// @start Cannot be @[$null].
 untilZero[T: Eq + default]: pub fun(start: ptr[T]) -> View[T]
 {
 	val zero = T()
@@ -72,6 +85,8 @@ untilZero[T: Eq + default]: pub fun(start: ptr[T]) -> View[T]
 	ret View[T](start, length)
 }
 
+/// Finds the first malformed sequence in @[src], decoded as @[E].
+/// @ret The index of its first code unit, or @[Option.none] if @[src] is valid.
 findMalformed[E: Encoding[T]]: pub fun(src: View[T]) -> Option[usize]
 {
 	var read: usize = 0

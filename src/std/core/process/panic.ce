@@ -10,9 +10,17 @@ panicHook: pvt weak ext("celviStdPanic") fun(_: imm[u8], _: usize) -> never => a
 panicMessageHook: pvt weak ext("celviStdPanicMsg") fun(_: imm[u8], _: usize, _: imm[u8], _: usize) -> never =>
 	abort()
 
+/// Ends the program for a @[$panic] without a message by calling the @[$ext] function `celviStdPanic`.
+///
+/// With `StandardLibrary = "Core"`, aborts the program without output.
+/// @location Where the panic is in the source, such as `main.ce:11:3`.
 panic: pub op(location: str) -> never =>
 	panicHook(location.data, location.byteLength)
 
 // TODO allow fstr for messages
+/// Ends the program for a @[$panic] with a message by calling the @[$ext] function `celviStdPanicMsg`.
+///
+/// With `StandardLibrary = "Core"`, aborts the program without output.
+/// @location Where the panic is in the source, such as `main.ce:11:3`.
 panic: pub op(message: str, location: str) -> never =>
 	panicMessageHook(message.data, message.byteLength, location.data, location.byteLength)

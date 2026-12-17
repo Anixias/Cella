@@ -53,11 +53,20 @@ class CelviCompletionContributor : CompletionContributor() {
 		
 		val list = server.await(future, 3000) ?: return
 		val items = if (list.isLeft) list.left else list.right.items
-		val sorted = result.withRelevanceSorter(CompletionSorter.defaultSorter(parameters, result.prefixMatcher)
+		val named = result.withPrefixMatcher(namePrefix(editor.document.charsSequence, parameters.offset))
+		val sorted = named.withRelevanceSorter(CompletionSorter.defaultSorter(parameters, named.prefixMatcher)
 			.weighBefore("priority", SortTextWeigher))
 		
 		for (item in items)
 			sorted.addElement(toLookup(item))
+	}
+	
+	private fun namePrefix(text: CharSequence, offset: Int): String {
+		var start = offset
+		while (start > 0 && CelviScanner.isIdentifierContinue(Character.codePointBefore(text, start)))
+			start -= Character.charCount(Character.codePointBefore(text, start))
+		
+		return text.substring(start, offset)
 	}
 	
 	private fun toLookup(item: CompletionItem): LookupElement {
@@ -283,7 +292,7 @@ class CelviTypedHandler : TypedHandlerDelegate() {
 		
 		when (charTyped) {
 			'.' -> AutoPopupController.getInstance(project).scheduleAutoPopup(editor)
-			'@', '[' -> if (isInDocumentation(editor, editor.caretModel.offset))
+			'@', '[', '$' -> if (isInDocumentation(editor, editor.caretModel.offset))
 				AutoPopupController.getInstance(project).scheduleAutoPopup(editor)
 			' ' -> if (followsCompletionKeyword(editor, file) || followsOperator(editor, file))
 				AutoPopupController.getInstance(project).scheduleAutoPopup(editor)

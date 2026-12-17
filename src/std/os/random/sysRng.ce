@@ -1,7 +1,10 @@
 ﻿mod std.random
 
+/// A source of random numbers from the operating system, suitable for cryptography.
 SysRng: pub rec impl Random
 {
+	/// @use [Random.nextU64]
+	/// @panic If the operating system cannot provide random numbers.
 	nextU64: fun(mut self) -> u64
 	{
 		var value: u64 = 0

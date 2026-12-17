@@ -4,18 +4,27 @@ use std.Result
 use std.io.IoError
 use std.path.Path
 
+/// The kind of a file system entry.
 EntryKind: pub enum
 {
+	/// A regular file.
 	file
+	/// A directory.
 	directory
+	/// A symbolic link. On Windows, also a junction.
 	symbolicLink
+	/// Anything else, such as a device, pipe, or socket. Never given on Windows.
 	other
 }
 
+/// Information about a file system entry.
 Metadata: pub rec
 {
+	/// The kind of entry.
 	kind: pvt set EntryKind
+	/// The size in bytes, or 0 if the entry is not a file.
 	size: pvt set u64
+	/// The attributes of the entry.
 	attributes: pvt set Attributes
 	device: pvt u64
 	node: pvt u64
@@ -33,8 +42,16 @@ Metadata: pub rec
 	sameEntry: mod fun(self, other: Metadata) -> bool => self.device == other.device && self.node == other.node
 }
 
+/// Gets the metadata of the entry at @[path].
+/// @followLinks Whether a symbolic link at @[path] is followed.
+/// @ret Fails with @[ErrorKind.notFound] if nothing is at @[path] or a followed link points to nothing.
 metadata: pub fun(path: Path, followLinks: bool = true) -> Result[Metadata, IoError] => pathMetadata(path, followLinks)
 
+/// Changes the attributes of the entry at @[path].
+/// @ret Fails with @[ErrorKind.notFound] if nothing is at @[path].
 setAttributes: pub fun(path: Path, attributes: Attributes) -> Result[IoError] => setPathAttributes(path, attributes)
 
+/// Checks whether anything is at @[path], following symbolic links.
+///
+/// Returns @[$false] if its metadata cannot be read, as for a link that points to nothing.
 exists: pub fun(path: Path) -> bool => metadata(path) is ok(_)

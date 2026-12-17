@@ -5,10 +5,16 @@ use std.io.IoError
 use std.mem.Alloc
 use std.text.[String, StringBuffer]
 
+/// Formats @[text] and writes it to @[out]. Stops at the first failure.
+/// @text Each hole follows its @[Spec].
 format: pub fun(out: dyn[mut TextWrite], text: fstr[Display]) -> Result[IoError] => writeTemplate(out, text, true)
 
+/// Formats @[text] into a new @[String]. Keeps going after a value that fails to display.
+/// @text Each hole follows its @[Spec].
 format: pub fun(text: fstr[Display]) -> String => format(text, Alloc())
 
+/// @use [format(fstr[Display])]
+/// @alloc Where the memory for the result comes from.
 format: pub fun(text: fstr[Display], alloc: Alloc) -> String
 {
 	var buffer = StringBuffer(alloc)
@@ -16,10 +22,15 @@ format: pub fun(text: fstr[Display], alloc: Alloc) -> String
 	ret String(buffer)
 }
 
+/// Formats @[value] into a new @[String].
+/// @spec How to format @[value], read as a @[Spec].
 format[T: Display]: pub fun(value: imm[T], spec: str = "") -> String => format(value, spec, Alloc())
 
+/// @use [format(imm[T], str)]
 format[T: Display + copy]: pub fun(value: T, spec: str = "") -> String => format(value, spec, Alloc())
 
+/// @use [format(imm[T], str)]
+/// @alloc Where the memory for the result comes from.
 format[T: Display]: pub fun(value: imm[T], spec: str, alloc: Alloc) -> String
 {
 	var buffer = StringBuffer(alloc)
@@ -27,6 +38,7 @@ format[T: Display]: pub fun(value: imm[T], spec: str, alloc: Alloc) -> String
 	ret String(buffer)
 }
 
+/// @use [format(imm[T], str, Alloc)]
 format[T: Display + copy]: pub fun(value: T, spec: str, alloc: Alloc) -> String =>
 	format(@value, spec, alloc)
 

@@ -10,8 +10,11 @@ inputCapacity: mod const usize = 4096
 chunkCapacity: pvt const usize = 1024
 
 // TODO reconsider exposing the console handles as variables
+/// The program's standard input.
 stdin: pub var Stdin = Stdin()
+/// The program's standard output.
 stdout: pub var Stdout = Stdout()
+/// The program's standard error.
 stderr: pub var Stderr = Stderr()
 
 input: pvt var InputBuffer = InputBuffer()
@@ -23,12 +26,15 @@ Stream: mod enum
 	error
 }
 
+/// The type of @[stdin], which reads from the program's standard input.
 Stdin: pub rec impl Read
 {
 	new: mod op = default
 	
+	/// @use [std.io.readLine()]
 	readLine: fun(self) -> Result[Option[String], IoError] => self.readLine(Alloc())
 	
+	/// @use [std.io.readLine(Alloc)]
 	readLine: fun(self, alloc: Alloc) -> Result[Option[String], IoError]
 	{
 		var line = List[u8]()
@@ -76,11 +82,14 @@ Stdin: pub rec impl Read
 	}
 }
 
+/// The type of @[stdout], which writes to the program's standard output.
 Stdout: pub rec impl TextWrite + Write
 {
 	new: mod op = default
 	
+	/// @use [std.io.print]
 	print: fun(self, text: fstr[Display]) -> Result[IoError] => printTo(output, text, false)
+	/// @use [std.io.printLine]
 	printLine: fun(self, text: fstr[Display]) -> Result[IoError] => printTo(output, text, true)
 	
 	write: fun(mut self, text: str) -> Result[IoError] => writeAll(output, View[u8](text.data, text.byteLength))
@@ -92,11 +101,16 @@ Stdout: pub rec impl TextWrite + Write
 	}
 }
 
+/// The type of @[stderr], which writes to the program's standard error.
 Stderr: pub rec impl TextWrite + Write
 {
 	new: mod op = default
 	
+	/// Formats @[text] and writes it to the standard error.
+	/// @use [std.io.print]
 	print: fun(self, text: fstr[Display]) -> Result[IoError] => printTo(error, text, false)
+	/// Formats @[text] and writes it to the standard error, followed by `\n`.
+	/// @use [std.io.printLine]
 	printLine: fun(self, text: fstr[Display]) -> Result[IoError] => printTo(error, text, true)
 	
 	write: fun(mut self, text: str) -> Result[IoError] => writeAll(error, View[u8](text.data, text.byteLength))
@@ -172,12 +186,20 @@ ConsoleWriter: pvt rec impl TextWrite
 	}
 }
 
+/// Formats @[text] and writes it to the standard output.
+/// @text Each hole follows its @[Spec].
 print: pub fun(text: fstr[Display]) -> Result[IoError] => stdout.print(text)
 
+/// Formats @[text] and writes it to the standard output, followed by `\n`.
+/// @text Each hole follows its @[Spec].
 printLine: pub fun(text: fstr[Display]) -> Result[IoError] => stdout.printLine(text)
 
+/// Reads the next line from the standard input, without the `\n` or `\r\n` that ends it.
+/// @ret The line, or @[Option.none] at the end of the input.
 readLine: pub fun -> Result[Option[String], IoError] => stdin.readLine()
 
+/// @use [readLine()]
+/// @alloc Where the memory for the result comes from.
 readLine: pub fun(alloc: Alloc) -> Result[Option[String], IoError] =>
 	stdin.readLine(alloc)
 

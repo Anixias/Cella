@@ -45,11 +45,16 @@ DebugBlock: pvt rec
 	total: usize
 }
 
+/// An allocator that makes the program crash on access past the end of an allocation or after its release.
+///
+/// Places each allocation on its own pages, ending as close to a guard page as its alignment allows. Makes the pages inaccessible on release and never reuses them.
 DebugHeap: pub rec impl Allocator
 {
 	pageSize: pvt const usize = 4096
 	allocated: pvt const u64 = 0xA110CA7EDB10C4ED
 	
+	/// @use [Allocator.allocate]
+	/// @panic If the alignment of @[layout] is greater than 4096 bytes, or if the operating system cannot protect the guard page.
 	allocate: fun(mut self, layout: Layout) -> ptr
 	{
 		if layout.alignment > pageSize
@@ -71,6 +76,8 @@ DebugHeap: pub rec impl Allocator
 		ret ptr(start)
 	}
 	
+	/// @use [Allocator.release]
+	/// @panic If @[memory] did not come from a @[DebugHeap], if @[layout] differs from the layout @[memory] was allocated with, or if the operating system cannot protect the released pages.
 	release: fun(mut self, memory: ptr, layout: Layout)
 	{
 		val block = findBlock(usize(memory))

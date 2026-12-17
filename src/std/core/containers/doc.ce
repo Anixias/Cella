@@ -1,0 +1,2 @@
+﻿/// Contains types for storing values in lists, hash maps, hash sets, and pools.
+mod std.containers

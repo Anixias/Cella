@@ -1,11 +1,14 @@
 ﻿mod std.sync
 
+/// A condition variable, which threads wait on until another thread notifies them.
 Condition: pub own rec
 {
 	sequence: pvt u32
 
+	/// Creates a condition variable.
 	new: op = default
 
+	/// Unlocks the mutex that @[locked] holds, waits for a notification, and locks the mutex again. Can also return without a notification.
 	wait: fun(self, locked: imm[Locked])
 	{
 		val seen = atomic relaxed self.sequence
@@ -14,6 +17,7 @@ Condition: pub own rec
 		locked.word.acquire()
 	}
 
+	/// @use [wait(self, imm[Locked])]
 	wait[T]: fun(self, locked: imm[Locked[T]])
 	{
 		val seen = atomic relaxed self.sequence
@@ -22,12 +26,14 @@ Condition: pub own rec
 		locked.mutex.word.acquire()
 	}
 
+	/// Wakes one thread that waits on the condition. If no thread is waiting, has no effect.
 	notifyOne: fun(mut self)
 	{
 		atomic relaxed self.sequence += 1
 		wakeOne(@self.sequence)
 	}
 
+	/// Wakes every thread that waits on the condition. If no thread is waiting, has no effect.
 	notifyAll: fun(mut self)
 	{
 		atomic relaxed self.sequence += 1

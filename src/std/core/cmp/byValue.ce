@@ -2,12 +2,16 @@
 
 use std.[Hash, HashBuilder]
 
+/// A pointer that is compared and hashed by the value it points to.
+/// @T The type of the value.
 ByValue[T]: pub rec
 {
 	target: pvt imm[T]
 	
+	/// Converts @[target] to a @[ByValue].
 	as: op(target: imm[T]) -> ByValue[T] => ByValue[T](target)
 	
+	/// Accesses the value it points to.
 	*: op(self) -> imm[T] => self.target
 }
 

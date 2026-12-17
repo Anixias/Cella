@@ -2,37 +2,55 @@
 
 use std.cmp.[Ord, Ordering]
 
+/// A type whose values can be added and subtracted.
 Additive: pub trait
 {
+	/// Adds @[left] and @[right].
 	+: op(left: Self, right: Self) -> Self
+	/// Subtracts @[right] from @[left].
 	-: op(left: Self, right: Self) -> Self
 }
 
+/// A type whose values can be multiplied and divided.
 Multiplicative: pub trait
 {
+	/// Multiplies @[left] by @[right].
 	*: op(left: Self, right: Self) -> Self
+	/// Divides @[left] by @[right].
 	/: op(left: Self, right: Self) -> Self
+	/// Finds the remainder of dividing @[left] by @[right].
 	%: op(left: Self, right: Self) -> Self
 }
 
+/// A type whose values can be added and subtracted, wrapping around on overflow.
 WrappedAdditive: pub trait
 {
+	/// Adds @[left] and @[right], wrapping around on overflow.
 	+%: op(left: Self, right: Self) -> Self
+	/// Subtracts @[right] from @[left], wrapping around on overflow.
 	-%: op(left: Self, right: Self) -> Self
 }
 
+/// A type whose values can be multiplied, wrapping around on overflow.
 WrappedMultiplicative: pub trait
 {
+	/// Multiplies @[left] by @[right], wrapping around on overflow.
 	*%: op(left: Self, right: Self) -> Self
 }
 
+/// A numeric type with arithmetic, ordering, and a fixed range.
 Number: pub trait req Additive + Multiplicative + Ord + copy
 {
+	/// The smallest value of the type.
 	minValue: const Self
+	/// The largest value of the type.
 	maxValue: const Self
+	/// The value 0.
 	zero: const Self
+	/// The value 1.
 	one: const Self
 	
+	/// @use [Ord.compare]
 	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	{
 		if (*left == *right)
@@ -44,36 +62,60 @@ Number: pub trait req Additive + Multiplicative + Ord + copy
 		ret greater
 	}
 	
+	/// Finds the smaller of @[a] and @[b].
 	min: fun(a: Self, b: Self) -> Self
+	/// Finds the larger of @[a] and @[b].
 	max: fun(a: Self, b: Self) -> Self
+	/// Limits @[x] to the range from @[min] to @[max].
+	/// @panic If @[min] is greater than @[max].
 	clamp: fun(x: Self, min: Self, max: Self) -> Self
+	/// Finds the absolute value of @[x].
 	abs: fun(x: Self) -> Self
+	/// Checks whether @[x] is zero.
 	isZero: fun(x: Self) -> bool
 }
 
+/// A numeric type that can hold negative values.
 SignedNumber: pub trait req Number
 {
+	/// Finds the sign of @[x] as -1, 0, or 1.
 	sign: fun(x: Self) -> Self
+	/// Copies the sign of @[sign] onto @[x].
 	copySign: fun(x: Self, sign: Self) -> Self
+	/// Checks whether @[x] is greater than zero.
 	isPositive: fun(x: Self) -> bool
+	/// Checks whether @[x] is less than zero.
 	isNegative: fun(x: Self) -> bool
+	/// Negates the number.
 	-: op(own self) -> Self
 }
 
+/// A numeric type for whole numbers, with bitwise operations and wrapping arithmetic.
 Integer: pub trait req Number + WrappedAdditive + WrappedMultiplicative
 {
+	/// Inverts every bit of the number.
 	~: op(own self) -> Self
+	/// Computes the bitwise AND of @[a] and @[b].
 	&: op(a: Self, b: Self) -> Self
+	/// Computes the bitwise OR of @[a] and @[b].
 	|: op(a: Self, b: Self) -> Self
+	/// Computes the bitwise exclusive OR of @[a] and @[b].
 	^: op(a: Self, b: Self) -> Self
+	/// Rotates the bits of @[a] left by @[b] places.
 	<<<: op(a: Self, b: Self) -> Self
+	/// Shifts the bits of @[a] left by @[b] places.
 	<<: op(a: Self, b: Self) -> Self
+	/// Rotates the bits of @[a] right by @[b] places.
 	>>>: op(a: Self, b: Self) -> Self
+	/// Shifts the bits of @[a] right by @[b] places, copying the sign bit if the type is signed.
 	>>: op(a: Self, b: Self) -> Self
 	
+	/// @use [Number.min]
 	min: fun(a: Self, b: Self) -> Self => match a < b { true => a, else => b }
+	/// @use [Number.max]
 	max: fun(a: Self, b: Self) -> Self => match a > b { true => a, else => b }
 	
+	/// @use [Number.clamp]
 	clamp: fun(x: Self, min: Self, max: Self) -> Self
 	{
 		if min > max
@@ -88,11 +130,14 @@ Integer: pub trait req Number + WrappedAdditive + WrappedMultiplicative
 		ret x
 	}
 	
+	/// @use [Number.isZero]
 	isZero: fun(x: Self) -> bool => x == Self.zero
 }
 
+/// An integer type that can hold negative values.
 SignedInteger: pub trait req Integer + SignedNumber
 {
+	/// @use [SignedNumber.sign]
 	sign: fun(x: Self) -> Self
 	{
 		if x == Self.zero
@@ -104,6 +149,8 @@ SignedInteger: pub trait req Integer + SignedNumber
 		ret Self.one
 	}
 	
+	/// Copies the sign of @[sign] onto @[x]. A @[sign] of zero counts as positive.
+	/// @panic If the result is out of range and overflow checks are on.
 	copySign: fun(x: Self, sign: Self) -> Self 
 	{
 		if (x < Self.zero) == (sign < Self.zero)
@@ -112,54 +159,110 @@ SignedInteger: pub trait req Integer + SignedNumber
 		ret -x
 	}
 	
+	/// @use [Number.abs]
+	/// @panic If the result is out of range and overflow checks are on.
 	abs: fun(x: Self) -> Self => match x < Self.zero { true => -x, else => x }
 	
+	/// @use [SignedNumber.isPositive]
 	isPositive: fun(x: Self) -> bool => x > Self.zero
+	/// @use [SignedNumber.isNegative]
 	isNegative: fun(x: Self) -> bool => x < Self.zero
 }
 
+/// An integer type that cannot hold negative values.
 UnsignedInteger: pub trait req Integer
 {
+	/// @use [Number.abs]
 	abs: fun(x: Self) -> Self => x
 }
 
+/// A floating-point type with square roots, trigonometry, exponentials, logarithms, and powers.
 Transcendental: pub trait req Float
 {
+	/// Computes the square root of @[x]. NaN if @[x] is less than zero.
 	sqrt: fun(x: Self) -> Self
+	/// Computes the sine of @[x]. NaN if @[x] is infinite.
+	/// @x The angle in radians.
 	sin: fun(x: Self) -> Self
+	/// Computes the cosine of @[x]. NaN if @[x] is infinite.
+	/// @x The angle in radians.
 	cos: fun(x: Self) -> Self
+	/// Computes @[Float.e] raised to the power of @[x].
 	exp: fun(x: Self) -> Self
+	/// Computes the natural logarithm of @[x]. Negative infinity if @[x] is zero, and NaN if @[x] is less than zero.
 	log: fun(x: Self) -> Self
+	/// Computes @[x] raised to the power of @[e].
+	///
+	/// NaN if @[x] is negative and @[e] is not a whole number, unless either is infinite. 1 if @[e] is zero or @[x] is 1, even if the other is NaN.
 	pow: fun(x: Self, e: Self) -> Self
+	/// Computes @[x] times @[y] plus @[z] with only one rounding.
 	fma: fun(x: Self, y: Self, z: Self) -> Self
 }
 
+/// A floating-point numeric type.
 Float: pub trait req SignedNumber
 {
+	/// Positive infinity.
 	posInf: const Self
+	/// Negative infinity.
 	negInf: const Self
+	/// A quiet NaN.
 	nan: const Self
+	/// The difference between 1 and the next larger value.
 	epsilon: const Self
+	/// The smallest positive subnormal value.
 	subnormal: const Self
+	/// The smallest positive normal value.
 	normal: const Self
+	/// π, the ratio of a circle's circumference to its diameter.
 	pi: const Self
+	/// τ, the ratio of a circle's circumference to its radius, equal to 2π.
 	tau: const Self
+	/// e, the base of the natural logarithm.
 	e: const Self
 	
+	/// Checks whether @[a] and @[b] are equal or differ by at most @[epsilon] times the larger of their absolute values.
 	approxEq: fun(a: Self, b: Self) -> bool
+	/// Interpolates linearly from @[a] to @[b] by @[t], and extrapolates when @[t] is less than 0 or greater than 1.
+	///
+	/// Exactly @[a] when @[t] is 0 and @[b] when @[t] is 1.
 	lerp: fun(a: Self, b: Self, t: Self) -> Self
+	/// Rounds @[x] toward zero.
+	///
+	/// Leaves NaN and infinities unchanged, and a zero result keeps the sign of @[x].
 	trunc: fun(x: Self) -> Self
+	/// Rounds @[x] down, toward negative infinity.
+	///
+	/// Leaves NaN and infinities unchanged, and a zero result keeps the sign of @[x].
 	floor: fun(x: Self) -> Self
+	/// Rounds @[x] up, toward positive infinity.
+	///
+	/// Leaves NaN and infinities unchanged, and a zero result keeps the sign of @[x].
 	ceil: fun(x: Self) -> Self
+	/// Rounds @[x] to the nearest whole number, with halves rounded away from zero.
+	///
+	/// Leaves NaN and infinities unchanged, and a zero result keeps the sign of @[x].
 	round: fun(x: Self) -> Self
+	/// Rounds @[x] to the nearest whole number, with halves rounded to the nearest even number.
+	///
+	/// Leaves NaN and infinities unchanged, and a zero result keeps the sign of @[x].
 	roundEven: fun(x: Self) -> Self
+	/// Finds the fractional part of @[x], with the sign of @[x]. Zero if @[x] is infinite.
 	fract: fun(x: Self) -> Self
+	/// Finds the distance from `floor(x)` up to @[x], at least 0 and less than 1. NaN if @[x] is infinite.
 	fractPos: fun(x: Self) -> Self
+	/// Checks whether @[x] is NaN.
 	isNan: fun(x: Self) -> bool
+	/// Checks whether @[x] is positive or negative infinity.
 	isInf: fun(x: Self) -> bool
+	/// Checks whether @[x] is positive infinity.
 	isPosInf: fun(x: Self) -> bool
+	/// Checks whether @[x] is negative infinity.
 	isNegInf: fun(x: Self) -> bool
+	/// Checks whether @[x] is neither infinite nor NaN.
 	isFinite: fun(x: Self) -> bool
+	/// Checks whether @[x] is subnormal, nonzero but smaller in magnitude than @[normal].
 	isSubnormal: fun(x: Self) -> bool
+	/// Checks whether @[x] is a normal number, not zero, subnormal, infinite, or NaN.
 	isNormal: fun(x: Self) -> bool
 }

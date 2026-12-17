@@ -8,15 +8,19 @@ pvt ext
 	memcmp: fun(first: ptr, second: ptr, count: usize) -> i32
 }
 
+/// Copies the bytes of @[count] values from @[src] to @[dest]. Does not drop the values at @[dest]. The two ranges cannot overlap.
 copy[T]: pub fun(dest: ptr[T], src: ptr[T], count: usize) =>
 	memcpy(dest, src, count * sizeOf(T))
 
+/// Copies the bytes of @[count] values from @[src] to @[dest], even if the two ranges overlap. Does not drop the values at @[dest].
 copyOverlapping[T]: pub fun(dest: ptr[T], src: ptr[T], count: usize) =>
 	memmove(dest, src, count * sizeOf(T))
 
+/// Sets @[count] bytes at @[dest] to @[value].
 fillBytes: pub fun(dest: ptr, value: u8, count: usize) =>
 	memset(dest, value, count)
 
+/// Sets @[count] values at @[dest] to @[value].
 fill[T: copy]: pub fun(dest: ptr[T], value: T, count: usize)
 {
 	var current = dest
@@ -27,9 +31,11 @@ fill[T: copy]: pub fun(dest: ptr[T], value: T, count: usize)
 	}
 }
 
+/// Checks whether the @[count] bytes at @[first] are equal to the @[count] bytes at @[second].
 equalBytes: pub fun(first: ptr, second: ptr, count: usize) -> bool =>
 	memcmp(first, second, count) == 0
 
+/// Swaps the values at @[a] and @[b].
 swap[T]: pub fun(a: ptr[T], b: ptr[T])
 {
 	val tmp = own *a
@@ -37,6 +43,8 @@ swap[T]: pub fun(a: ptr[T], b: ptr[T])
 	*b = tmp
 }
 
+/// Replaces the value at @[place] with @[value].
+/// @ret The value that was replaced.
 replace[T]: pub fun(place: ptr[T], value: T) -> T
 {
 	val old = own *place
@@ -44,6 +52,8 @@ replace[T]: pub fun(place: ptr[T], value: T) -> T
 	ret old
 }
 
+/// Replaces the value at @[place] with an all-zero @[T].
+/// @ret The value that was replaced.
 take[T: default]: pub fun(place: ptr[T]) -> T
 {
 	var empty: T

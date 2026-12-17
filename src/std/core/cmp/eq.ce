@@ -1,7 +1,11 @@
 ﻿mod std.cmp
 
+/// A type whose values can be checked for equality.
+/// @Rhs The type of the right operand.
 Eq[Rhs = Self]: pub trait
 {
+	/// Checks whether @[left] is equal to @[right].
 	==: op(left: Self, right: Rhs) -> bool
+	/// Checks whether @[left] is not equal to @[right].
 	!=: op(left: Self, right: Rhs) -> bool
 }

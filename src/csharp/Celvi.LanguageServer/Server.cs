@@ -194,7 +194,7 @@ public sealed class Server
 			"textDocument/semanticTokens/full" => async ct =>
 			{
 				var uri = GetUri(parameters);
-				var (references, keywords) = await _workspace.GetTokensAsync(uri, ct);
+				var (references, syntax) = await _workspace.GetTokensAsync(uri, ct);
 				var isSolution = ProjectSearch.IsSolutionFile(Protocol.ToPath(uri));
 				if (isSolution || CelviProject.IsProjectFile(Protocol.ToPath(uri)))
 					return _workspace.GetText(uri) is { } project
@@ -202,7 +202,7 @@ public sealed class Server
 							isSolution ? CelviSolution.IsSettingPath : CelviProject.IsSettingPath), references)
 						: null;
 				
-				return SemanticTokens.Encode(references, keywords);
+				return SemanticTokens.Encode(references, syntax);
 			},
 			"textDocument/hover" => ct => HoverAsync(parameters, ct),
 			"celvi/describe" => ct => DescribeAsync(parameters, ct),
@@ -313,9 +313,12 @@ public sealed class Server
 		
 		if (isDocumentation
 			    ? closer is null
-			    : trigger is "@" or "[" || trigger == "{" && closer is null || trigger == " " &&
+			    : trigger is "@" or "[" or "$" || trigger == "{" && closer is null || trigger == " " &&
 			    !Completion.FollowsCompletionKeyword(text, offset) && !Completion.FollowsOperator(text, offset))
 			return Completion.Empty();
+		
+		if (isDocumentation && Completion.IsKeywordLink(text, offset))
+			return Completion.ToKeywordList(closer!);
 		
 		var inserted = Completion.FindNameStart(text, offset) < offset ? 0 : Completion.Placeholder.Length;
 		var probed = text.Insert(offset, Completion.Placeholder[..inserted] + closer);
@@ -623,7 +626,7 @@ public sealed class Server
 			},
 			["completionProvider"] = new JsonObject
 			{
-				["triggerCharacters"] = new JsonArray(".", " ", "{", "@", "[")
+				["triggerCharacters"] = new JsonArray(".", " ", "{", "@", "[", "$")
 			},
 			["signatureHelpProvider"] = new JsonObject
 			{

@@ -4,6 +4,8 @@ use std.[ElementCursor, Hash, HashBuilder, Option]
 use std.cmp.Eq
 use std.mem.Alloc
 
+/// The key to a value in a @[Pool]. Finds nothing once that value is removed.
+/// @T The type of the values in the pool.
 Handle[T]: pub rec
 {
 	index: mod u32
@@ -39,28 +41,37 @@ PoolSlot[T]: mod enum
 	live(generation: u32, value: T)
 }
 
+/// A collection of values, each found by its @[Handle]. Owns and automatically drops its values on drop.
+/// @T The type of the values.
 Pool[T]: pub own rec
 {
 	noSlot: pvt const u32 = 0xFFFFFFFF
 	
 	slots: pvt List[PoolSlot[T]]
 	firstFree: pvt u32
+	/// The number of values in the pool.
 	count: pvt set usize
 	
+	/// Whether the pool has no values.
 	isEmpty: get(self) -> bool => self.count == 0
 	
+	/// Creates an empty pool whose memory comes from the heap.
 	new: op
 	{
 		self.slots = List[PoolSlot[T]]()
 		self.firstFree = noSlot
 	}
 	
+	/// Creates an empty pool whose memory comes from @[alloc].
 	new: op(alloc: Alloc)
 	{
 		self.slots = List[PoolSlot[T]](alloc)
 		self.firstFree = noSlot
 	}
 	
+	/// Adds a value to the pool.
+	/// @ret The value's handle.
+	/// @panic If the pool already has 4,294,967,295 values.
 	add: fun(mut self, value: T) -> Handle[T]
 	{
 		self.count += 1
@@ -91,6 +102,8 @@ Pool[T]: pub own rec
 		ret Handle[T](index, generation)
 	}
 	
+	/// Finds the value for @[handle] to read it.
+	/// @ret The value, or @[Option.none] if it was removed.
 	get: fun(self, handle: Handle[T]) -> Option[imm[T]]
 	{
 		if usize(handle.index) >= self.slots.count
@@ -103,6 +116,8 @@ Pool[T]: pub own rec
 		}
 	}
 	
+	/// Finds the value for @[handle] to change it.
+	/// @ret The value, or @[Option.none] if it was removed.
 	edit: fun(mut self, handle: Handle[T]) -> Option[ptr[T]]
 	{
 		if usize(handle.index) >= self.slots.count
@@ -115,8 +130,11 @@ Pool[T]: pub own rec
 		}
 	}
 	
+	/// Checks whether the value for @[handle] is still in the pool.
 	contains: fun(self, handle: Handle[T]) -> bool => self.get(handle).hasValue
 	
+	/// Removes the value for @[handle].
+	/// @ret The removed value, or @[Option.none] if it was already removed.
 	remove: fun(mut self, handle: Handle[T]) -> Option[T]
 	{
 		if !self.contains(handle)
@@ -133,9 +151,11 @@ Pool[T]: pub own rec
 		}
 	}
 	
+	/// Loops over the values to read them.
 	in: op(self) -> PoolCursor[T] => PoolCursor[T](self.slots.data, self.slots.count)
 }
 
+/// Reads the values of a @[Pool] in a @[$for] loop.
 PoolCursor[T]: pub rec impl ElementCursor[T]
 {
 	data: pvt ptr[PoolSlot[T]]

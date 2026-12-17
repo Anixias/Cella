@@ -4,20 +4,31 @@ use std.Result
 use std.fmt.[Display, TextWrite, format]
 use std.io.IoError
 
+/// A buffer for building UTF-8 text that holds up to @[capacity] bytes in place, without allocating.
 FixedStringBuffer[const capacity: usize]: pub rec impl TextWrite
 {
 	units: pvt array[u8, capacity]
+	/// The length of the text in bytes.
 	length: pvt set usize
 	
+	/// Whether the buffer has no characters.
 	isEmpty: get(self) -> bool => self.length == 0
 	
+	/// Creates an empty buffer.
 	new: op = default
 	
+	/// Removes all text.
 	clear: fun(mut self) => self.length = 0
 	
+	/// Adds a character to the end of the buffer.
+	/// @ret Fails with @[ErrorKind.storageFull] if the character does not fit, and adds nothing.
 	add: fun(mut self, character: char) -> Result[IoError] => self.write(character)
+	/// Formats @[text] and adds it to the end of the buffer.
+	/// @ret Fails with @[ErrorKind.storageFull] if the formatted text does not fit. Keeps the part added before running out of room.
 	add: fun(mut self, text: fstr[Display]) -> Result[IoError] => format(@self, text)
 	
+	/// Adds @[text] to the end of the buffer.
+	/// @ret Fails with @[ErrorKind.storageFull] if @[text] does not fit, and adds nothing.
 	write: fun(mut self, text: str) -> Result[IoError]
 	{
 		if text.byteLength > capacity - self.length
@@ -30,5 +41,6 @@ FixedStringBuffer[const capacity: usize]: pub rec impl TextWrite
 		ret ok
 	}
 	
+	/// Converts to a @[str] of the text. Only valid until the buffer changes length or goes out of scope.
 	as: op(self) -> str => str(@self.units, self.length)
 }

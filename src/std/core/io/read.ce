@@ -3,10 +3,15 @@
 use std.[Result, Span, View]
 use std.containers.List
 
+/// A type that bytes can be read from. @[readAll] and @[readExact] default to using @[read].
 Read: pub trait
 {
+	/// Reads bytes into @[destination], up to its length.
+	/// @ret The number of bytes read, or 0 at the end of the input.
 	read: fun(mut self, destination: Span[u8]) -> Result[usize, IoError]
 	
+	/// Reads bytes into @[destination] until it is full or the input ends.
+	/// @ret The number of bytes read.
 	readAll: fun(mut self, destination: Span[u8]) -> Result[usize, IoError]
 	{
 		var count = 0
@@ -22,6 +27,8 @@ Read: pub trait
 		ret ok(count)
 	}
 	
+	/// Fills @[destination] with bytes.
+	/// @ret Fails with @[ErrorKind.unexpectedEnd] if the input ends before @[destination] is full.
 	readExact: fun(mut self, destination: Span[u8]) -> Result[IoError]
 	{
 		if self.readAll(destination)? < destination.length
@@ -31,6 +38,7 @@ Read: pub trait
 	}
 }
 
+/// Reads the rest of @[source] and adds it to the end of @[bytes].
 readToEnd: pub fun(source: dyn[mut Read], bytes: ptr[List[u8]]) -> Result[IoError]
 {
 	var chunk: array[u8, 4096]

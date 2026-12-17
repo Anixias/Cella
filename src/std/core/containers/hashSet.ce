@@ -18,22 +18,30 @@ SetSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
+/// An unordered hash table of unique elements. Owns and automatically drops its elements on drop.
+/// @T The type of the elements.
 HashSet[T: Hash + Eq]: pub own rec
 {
 	data: pvt ptr[SetSlot[T]]
+	/// The number of elements in the set.
 	count: pvt set usize
+	/// The number of slots in the set's table. The set grows before more than three quarters of them are used.
 	capacity: pvt set usize
 	used: pvt usize
+	/// Where the set's memory comes from.
 	alloc: pvt set Alloc
 	
+	/// Whether the set has no elements.
 	isEmpty: get(self) -> bool => self.count == 0
 	
+	/// Creates an empty set whose memory comes from the heap.
 	new: op
 	{
 		val layout = Layout.arrayOf[SetSlot[T]](0)
 		self.data = ptr[SetSlot[T]](self.alloc.allocate(layout))
 	}
 	
+	/// Creates an empty set whose memory comes from @[alloc].
 	new: op(alloc: Alloc)
 	{
 		self.alloc = alloc
@@ -51,6 +59,8 @@ HashSet[T: Hash + Eq]: pub own rec
 		self.alloc.release(self.data, layout)
 	}
 	
+	/// Adds an element, unless an equal element is already in the set.
+	/// @ret Whether the element was added.
 	add: fun(mut self, value: T) -> bool
 	{
 		if (self.used + 1) * 4 > self.capacity * 3
@@ -139,13 +149,17 @@ HashSet[T: Hash + Eq]: pub own rec
 		own self.data[index] = full(value)
 	}
 	
+	/// Loops over the elements to read them.
 	in: op(self) -> HashSetCursor[T] => HashSetCursor[T](self.data, self.capacity)
 }
 
 HashSet[T: Hash + Eq + Eq[Q: Hash]]: impl
 {
+	/// Checks whether the set has an element equal to @[value].
 	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value).found
 	
+	/// Removes and drops the element equal to @[value].
+	/// @ret Whether an element was removed.
 	remove: fun(mut self, value: imm[Q]) -> bool
 	{
 		val search = self.findMatch(value)
@@ -187,10 +201,13 @@ HashSet[T: Hash + Eq + Eq[Q: Hash]]: impl
 
 HashSet[T: Hash + Eq + Eq[Q: Hash + copy]]: impl
 {
+	/// @use [contains(self, imm[Q])]
 	contains: fun(self, value: Q) -> bool => self.contains(@value)
+	/// @use [remove(mut self, imm[Q])]
 	remove: fun(mut self, value: Q) -> bool => self.remove(@value)
 }
 
+/// Reads the elements of a @[HashSet] in a @[$for] loop.
 HashSetCursor[T: Hash + Eq]: pub rec impl ElementCursor[T]
 {
 	data: pvt ptr[SetSlot[T]]

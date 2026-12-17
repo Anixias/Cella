@@ -140,7 +140,9 @@ f32: impl Transcendental
 
 f32: impl const Float
 {
+	/// The smallest finite value of the type.
 	minValue: const f32 = Bitcast[u32, f32](0xFF7FFFFFu32).to
+	/// The largest finite value of the type.
 	maxValue: const f32 = Bitcast[u32, f32](0x7F7FFFFFu32).to
 	zero: const f32 = 0
 	one: const f32 = 1
@@ -156,6 +158,7 @@ f32: impl const Float
 	
 	approxEq: const fun(a: f32, b: f32) -> bool => a == b || abs(a - b) <= epsilon * max(abs(a), abs(b))
 	
+	/// Finds the smaller of @[a] and @[b], treating -0 as less than +0. If only one is NaN, the result is the other.
 	min: const fun(a: f32, b: f32) -> f32
 	{
 		if isNan(a)
@@ -170,6 +173,7 @@ f32: impl const Float
 		ret match a < b { true => a, else => b }
 	}
 	
+	/// Finds the larger of @[a] and @[b], treating +0 as greater than -0. If only one is NaN, the result is the other.
 	max: const fun(a: f32, b: f32) -> f32
 	{
 		if isNan(a)
@@ -184,6 +188,8 @@ f32: impl const Float
 		ret match a > b { true => a, else => b }
 	}
 	
+	/// Limits @[x] to the range from @[min] to @[max]. NaN if @[x] is NaN.
+	/// @panic If @[min] is greater than @[max] or either is NaN.
 	clamp: const fun(x: f32, min: f32, max: f32) -> f32
 	{
 		// Catches NaN this way too
@@ -217,6 +223,7 @@ f32: impl const Float
 	abs: const fun(x: f32) -> f32 => fromBits(x.bits & 0x7FFFFFFFu32)
 	copySign: const fun(x: f32, sign: f32) -> f32 => fromBits((x.bits & 0x7FFFFFFF) | (sign.bits & 0x80000000))
 	
+	/// Finds the sign of @[x] as -1 or 1. If @[x] is zero or NaN, the result is @[x].
 	sign: const fun(x: f32) -> f32
 	{
 		if isNan(x) || isZero(x)
@@ -233,7 +240,9 @@ f32: impl const Float
 	isZero: const fun(x: f32) -> bool => (x.bits & 0x7FFFFFFF) == 0
 	isSubnormal: const fun(x: f32) -> bool => x.exponentBits == 0 && x.fractionBits != 0
 	isNormal: const fun(x: f32) -> bool => x.exponentBits != 0 && x.exponentBits != 0xFF
+	/// Checks whether the sign bit of @[x] is clear, which includes +0 and some NaNs.
 	isPositive: const fun(x: f32) -> bool => x.sign == 0
+	/// Checks whether the sign bit of @[x] is set, which includes -0 and some NaNs.
 	isNegative: const fun(x: f32) -> bool => x.sign != 0
 	
 	trunc: const fun(x: f32) -> f32
@@ -389,7 +398,9 @@ f64: impl Transcendental
 
 f64: impl const Float
 {
+	/// @use [f32.minValue]
 	minValue: const f64 = Bitcast[u64, f64](0xFFEFFFFFFFFFFFFFu64).to
+	/// @use [f32.maxValue]
 	maxValue: const f64 = Bitcast[u64, f64](0x7FEFFFFFFFFFFFFFu64).to
 	zero: const f64 = 0
 	one: const f64 = 1
@@ -405,6 +416,7 @@ f64: impl const Float
 	
 	approxEq: const fun(a: f64, b: f64) -> bool => a == b || abs(a - b) <= epsilon * max(abs(a), abs(b))
 	
+	/// @use [f32.min]
 	min: const fun(a: f64, b: f64) -> f64
 	{
 		if isNan(a)
@@ -419,6 +431,7 @@ f64: impl const Float
 		ret match a < b { true => a, else => b }
 	}
 	
+	/// @use [f32.max]
 	max: const fun(a: f64, b: f64) -> f64
 	{
 		if isNan(a)
@@ -433,6 +446,7 @@ f64: impl const Float
 		ret match a > b { true => a, else => b }
 	}
 	
+	/// @use [f32.clamp]
 	clamp: const fun(x: f64, min: f64, max: f64) -> f64
 	{
 		// Catches NaN this way too
@@ -468,6 +482,7 @@ f64: impl const Float
 	copySign: const fun(x: f64, sign: f64) -> f64 =>
 		fromBits((x.bits & 0x7FFFFFFFFFFFFFFFu64) | (sign.bits & 0x8000000000000000u64))
 	
+	/// @use [f32.sign]
 	sign: const fun(x: f64) -> f64
 	{
 		if isNan(x) || isZero(x)
@@ -484,7 +499,9 @@ f64: impl const Float
 	isZero: const fun(x: f64) -> bool => (x.bits & 0x7FFFFFFFFFFFFFFF) == 0
 	isSubnormal: const fun(x: f64) -> bool => x.exponentBits == 0 && x.fractionBits != 0
 	isNormal: const fun(x: f64) -> bool => x.exponentBits != 0 && x.exponentBits != 0x7FF
+	/// @use [f32.isPositive]
 	isPositive: const fun(x: f64) -> bool => x.sign == 0
+	/// @use [f32.isNegative]
 	isNegative: const fun(x: f64) -> bool => x.sign != 0
 	
 	trunc: const fun(x: f64) -> f64

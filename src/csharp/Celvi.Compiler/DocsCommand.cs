@@ -2,6 +2,7 @@
 using Celvi.Compiler.Building;
 using Celvi.Compiler.Projects;
 using Celvi.Core.Binding;
+using Celvi.Core.Text;
 using Celvi.Diagnostics;
 
 namespace Celvi.Compiler;
@@ -79,8 +80,8 @@ internal static class DocsCommand
 				Render(page.Key, [..page.Select(pair => (pair.Key, Mark(pair.Value, systems)))]));
 		
 		Write(folder, "index", string.Join('\n', pages.GroupBy(static page => page.Key.Module)
-			.Select(static module => $"# {module.Key}\n" + string.Concat(module
-				.Select(static page => $"- [{page.Key.Title}]({page.Key.Path}.md)\n")))));
+			.Select(static module => $"# {module.Key}\n" + string.Concat(module.Select(static page =>
+				$"- [{page.Key.Title}]({page.Key.Path}.md): {KeywordOf(page).Representation}\n")))));
 		
 		Directory.CreateDirectory(folder);
 		File.WriteAllText(Path.Combine(folder, Metadata), $"CelviVersion = \"{SemanticVersion.Current}\"\n",
@@ -95,6 +96,12 @@ internal static class DocsCommand
 		File.Exists(Path.Combine(folder, Metadata)) && Directory
 			.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
 			.All(path => path == Path.Combine(folder, Metadata) || Path.GetExtension(path) == ".md");
+	
+	private static TokenType KeywordOf(IGrouping<ReferencePage, KeyValuePair<ReferenceRow, List<string>>> page) =>
+		page.Key.Type is null
+			? TokenType.KeywordMod
+			: page.Select(static pair => pair.Key.Keyword).FirstOrDefault(static keyword => keyword is not null) ??
+			  TokenType.KeywordImpl;
 	
 	private static string Mark(List<string> found, int systems) =>
 		found.Count == systems ? "" : string.Join(", ", found);

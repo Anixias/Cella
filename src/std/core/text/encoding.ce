@@ -2,9 +2,19 @@
 
 use std.[Span, View]
 
+/// A Unicode encoding that stores characters as code units.
+/// @T The type of the code units.
 Encoding[T]: pub trait
 {
+	/// Counts the code units that @[codePoint] takes when encoded.
 	lengthOf: fun(codePoint: char) -> usize
+	/// Encodes @[codePoint] at the start of @[destination].
+	/// @ret The number of code units written.
+	/// @panic If @[destination] is too short.
 	encode: fun(codePoint: char, destination: Span[T]) -> usize
+	/// Decodes the first character in @[source].
+	/// @codePoint Where the character is written. U+FFFD if @[source] starts with a malformed sequence, and U+0000 if @[source] is empty.
+	/// @read Where the number of code units read is written. Covers the whole malformed sequence if there is one, and is 0 if @[source] is empty.
+	/// @ret Whether @[source] starts with a valid character.
 	tryDecode: fun(source: View[T], codePoint: ptr[char], read: ptr[usize]) -> bool
 }

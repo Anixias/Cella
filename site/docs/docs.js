@@ -17,7 +17,7 @@
 	});
 
 	var chapters = document.querySelector(".chapters");
-	var current = chapters.querySelector("li a.current");
+	var current = chapters.querySelector("li a.current, summary a.current");
 	if (current)
 		chapters.scrollTop = current.offsetTop - (chapters.clientHeight - current.offsetHeight) / 2;
 

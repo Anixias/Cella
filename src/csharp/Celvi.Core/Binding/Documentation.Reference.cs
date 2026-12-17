@@ -41,6 +41,7 @@ public sealed record ReferenceRow(ReferencePage Page, ReferenceKind Kind, string
 	public string Summary { get; init; } = "";
 	public string Text { get; init; } = "";
 	public string? Link { get; init; }
+	public TokenType? Keyword { get; init; }
 }
 
 public sealed partial class Documentation
@@ -86,7 +87,8 @@ public sealed partial class Documentation
 			yield return new(page, ReferenceKind.Description, NameOf(entry.Symbol))
 			{
 				Signature = signature,
-				Text = Describe(comment, page, module, rootOf)
+				Text = Describe(comment, page, module, rootOf),
+				Keyword = KeywordOf(entry.Symbol)
 			};
 			
 			yield break;
@@ -106,6 +108,14 @@ public sealed partial class Documentation
 			Text = Describe(comment, page, module, rootOf)
 		};
 	}
+	
+	private static TokenType KeywordOf(Symbol type) => type switch
+	{
+		TraitSymbol => TokenType.KeywordTrait,
+		EnumSymbol => TokenType.KeywordEnum,
+		RecordSymbol { IsUnion: true } => TokenType.KeywordUnion,
+		_ => TokenType.KeywordRec
+	};
 	
 	private static ReferenceKind KindOf(Entry entry) => entry.Symbol switch
 	{

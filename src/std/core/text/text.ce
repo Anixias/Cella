@@ -3,21 +3,28 @@
 use std.[Hash, HashBuilder, View]
 use std.cmp.Eq
 
+/// A read-only view of encoded text. Does not own or validate its code units.
+/// @E The encoding of the text.
 Text[E: Encoding[T]]: pub rec
 {
 	data: pvt imm[T]
+	/// The length of the text in code units.
 	length: pvt set usize
 	
+	/// Whether the text has no characters.
 	isEmpty: get(self) -> bool => self.length == 0
 	
+	/// Creates a view of the text encoded in @[units].
 	new: op(units: View[T])
 	{
 		self.data = units.data
 		self.length = units.length
 	}
 	
+	/// Converts to a @[View] of the code units.
 	as: op(self) -> View[T] => View[T](self.data, self.length)
 	
+	/// Reads the characters of the text in a @[$for] loop. Gives U+FFFD for each malformed sequence.
 	chars: fun(self) -> CharCursor[E] => CharCursor[E](View[T](self.data, self.length))
 }
 
@@ -48,5 +55,6 @@ Text[E: Encoding[T]]: impl Hash
 
 Text[Utf8]: impl
 {
+	/// Converts to a @[str] of the same bytes.
 	as: op(self) -> str => str(self.data, self.length)
 }

@@ -8,16 +8,20 @@ import com.anixias.celvi.lexer.CelviScanner
 import com.intellij.codeInsight.daemon.DaemonCodeAnalyzer
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.editor.impl.DocumentMarkupModel
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.editor.markup.HighlighterTargetArea
+import com.intellij.openapi.editor.markup.MarkupModel
 import com.intellij.openapi.editor.markup.RangeHighlighter
+import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.TextRange
 import com.intellij.psi.PsiDocumentManager
+import com.intellij.ui.ColorUtil
 import org.eclipse.lsp4j.DocumentSymbolParams
 import org.eclipse.lsp4j.SemanticTokensParams
 import org.eclipse.lsp4j.TextDocumentIdentifier
@@ -28,6 +32,8 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 	private val pendingKey = Key.create<CompletableFuture<*>>("celvi.semantic.pending")
 
 	companion object {
+		private const val DOCUMENTATION_FADE = 0.35
+		
 		private val runnablesKey = Key.create<List<RunnableFunction>>("celvi.runnables")
 		
 		fun runnableAt(document: Document, range: TextRange) = document.getUserData(runnablesKey)
@@ -54,6 +60,7 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 			"enumMember" -> CelviColors.ENUM_CASE
 			"namespace" -> CelviColors.MODULE
 			"label" -> CelviColors.LABEL
+			"documentationTag" -> CelviColors.DOC_TAG
 			"keyword" -> when {
 				"defaultLibrary" in modifiers -> CelviColors.BUILTIN_TYPE
 				else -> CelviScanner.keywordCategory(text)?.let(CelviHighlighter::colorOf)
@@ -87,13 +94,9 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 		val isProject = FileDocumentManager.getInstance().getFile(document)?.fileType in setOf(CelpFileType, CelsFileType)
 		val markup = DocumentMarkupModel.forDocument(document, project, true)
 		val existing = HashMap<Span, ArrayDeque<RangeHighlighter>>()
-		for (highlighter in document.getUserData(highlightersKey).orEmpty()) {
-			val key = highlighter.textAttributesKey
-			if (highlighter.isValid && key != null)
-				existing.getOrPut(Span(highlighter.startOffset, highlighter.endOffset, key)) { ArrayDeque() } += highlighter
-			else if (highlighter.isValid)
-				markup.removeHighlighter(highlighter)
-		}
+		for (highlighter in document.getUserData(highlightersKey).orEmpty())
+			if (highlighter.isValid)
+				existing.getOrPut(Span.of(highlighter)) { ArrayDeque() } += highlighter
 		
 		val kept = ArrayList<RangeHighlighter>(data.size / 5)
 		var line = 0
@@ -116,8 +119,9 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 			val modifiers = legend.tokenModifiers.filterIndexed { bit, _ -> data[index + 4] and (1 shl bit) != 0 }.toSet()
 			val key = (if (isProject && type == "property") CelviColors.PROJECT_SETTING else colorOf(type, modifiers,
 				document.charsSequence.subSequence(start, end).toString())) ?: continue
-			kept += existing[Span(start, end, key)]?.removeFirstOrNull()
-				?: markup.addRangeHighlighter(key, start, end, HighlighterLayer.SYNTAX + 1, HighlighterTargetArea.EXACT_RANGE)
+			val span = if ("documentation" in modifiers) Span(start, end, null, fade(key))
+				else Span(start, end, key, null)
+			kept += existing[span]?.removeFirstOrNull() ?: span.add(markup)
 		}
 		
 		for (stale in existing.values.flatten())
@@ -158,5 +162,28 @@ class CelviSemanticHighlighter(private val project: Project, private val server:
 	
 	data class RunnableFunction(val start: Int, val end: Int, val name: String, val isMain: Boolean)
 	
-	private data class Span(val start: Int, val end: Int, val key: TextAttributesKey)
+	private fun fade(key: TextAttributesKey): TextAttributes {
+		val scheme = EditorColorsManager.getInstance().globalScheme
+		return (scheme.getAttributes(key)?.clone() ?: TextAttributes()).apply {
+			foregroundColor = ColorUtil.mix(foregroundColor ?: scheme.defaultForeground, scheme.defaultBackground,
+				DOCUMENTATION_FADE)
+		}
+	}
+	
+	private data class Span(val start: Int, val end: Int, val key: TextAttributesKey?, val attributes: TextAttributes?) {
+		fun add(markup: MarkupModel): RangeHighlighter = if (key != null)
+			markup.addRangeHighlighter(key, start, end, LAYER, HighlighterTargetArea.EXACT_RANGE)
+		else
+			markup.addRangeHighlighter(start, end, LAYER, attributes, HighlighterTargetArea.EXACT_RANGE)
+		
+		companion object {
+			private const val LAYER = HighlighterLayer.SYNTAX + 1
+			
+			fun of(highlighter: RangeHighlighter): Span {
+				val key = highlighter.textAttributesKey
+				return Span(highlighter.startOffset, highlighter.endOffset, key,
+					if (key == null) highlighter.getTextAttributes(null) else null)
+			}
+		}
+	}
 }

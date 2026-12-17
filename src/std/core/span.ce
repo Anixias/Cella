@@ -1,12 +1,18 @@
 ﻿mod std
 
+/// A contiguous range of elements that can be read and changed. Does not own its elements.
+/// @T The type of the elements.
 Span[T]: pub rec
 {
+	/// A pointer to the first element.
 	data: pvt set ptr[T]
+	/// The number of elements in the span.
 	length: pvt set usize
 	
+	/// Whether the span has no elements.
 	isEmpty: get(self) -> bool => self.length == 0
 	
+	/// Creates a span of @[length] elements starting at @[data].
 	new: op(data: ptr[T], length: usize)
 	{
 		self.data = data
@@ -14,6 +20,10 @@ Span[T]: pub rec
 	}
 	
 	// TODO Accept ranges like v[a..b]
+	/// Creates a span of the elements from @[start] to @[end].
+	/// @start The index of the first element.
+	/// @end The index after the last element.
+	/// @panic If @[start] is greater than @[end] or @[end] is greater than @[length].
 	slice: fun(self, start: usize, end: usize) -> Span[T]
 	{
 		if start > end || end > self.length
@@ -22,8 +32,11 @@ Span[T]: pub rec
 		ret Span[T](self.data + start, end - start)
 	}
 	
+	/// Converts to a @[View] of the elements.
 	as: op(self) -> View[T] => View[T](self.data, self.length)
 	
+	/// Accesses the element at @[index].
+	/// @panic If no element is at @[index].
 	[]: op(self, index: usize) -> ptr[T]
 	{
 		if index >= self.length
@@ -32,15 +45,18 @@ Span[T]: pub rec
 		ret @self.data[index]
 	}
 	
+	/// Loops over the elements to change them.
 	in: op(self) -> SpanCursor[T] => SpanCursor[T](self.data, self.length)
 }
 
+/// Changes the elements of a @[Span] in a @[$for] loop.
 SpanCursor[T]: pub rec impl ElementEditor[T]
 {
 	data: pvt ptr[T]
 	length: pvt usize
 	position: pvt usize
 	
+	/// Creates a cursor over @[length] elements starting at @[data].
 	new: op(data: ptr[T], length: usize)
 	{
 		self.data = data

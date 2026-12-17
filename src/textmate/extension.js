@@ -7,6 +7,9 @@ const { register, supportsRequest } = require("./projects");
 
 const cppTools = "ms-vscode.cpptools";
 const configurationKey = "celvi.configuration";
+const documentationOpacity = "0.65";
+const fadedRanges = new Map();
+let fade;
 let client;
 let output;
 let state;
@@ -47,8 +50,20 @@ async function activate(context) {
 		? { command: configured, transport: TransportKind.stdio, options }
 		: { command: celviCommand(), args: ["lsp"], transport: TransportKind.stdio, options };
 
+	fade = vscode.window.createTextEditorDecorationType({ opacity: documentationOpacity });
+	context.subscriptions.push(fade,
+		vscode.window.onDidChangeVisibleTextEditors(showFaded),
+		vscode.workspace.onDidCloseTextDocument(document => fadedRanges.delete(document.uri.toString())));
+
 	client = new LanguageClient("celvi", "Celvi", server, {
 		initializationOptions: () => ({ configuration: serverConfiguration(activeConfiguration()) }),
+		middleware: {
+			provideDocumentSemanticTokens: async (document, token, next) => {
+				const tokens = await next(document, token);
+				fadeDocumentation(document, tokens);
+				return tokens;
+			}
+		},
 		documentSelector: [
 			{ scheme: "file", language: "celvi" },
 			{ scheme: "file", language: "celvi-project" },
@@ -76,6 +91,34 @@ async function activate(context) {
 	} catch (error) {
 		vscode.window.showErrorMessage(`Couldn't start the Celvi language server '${server.command}': ${error.message}`);
 	}
+}
+
+function fadeDocumentation(document, tokens) {
+	const legend = client.initializeResult?.capabilities?.semanticTokensProvider?.legend;
+	const modifier = legend?.tokenModifiers.indexOf("documentation") ?? -1;
+	const tag = legend?.tokenTypes.indexOf("documentationTag") ?? -1;
+	if (!tokens || modifier < 0)
+		return;
+
+	const bit = 1 << modifier;
+	const ranges = [];
+	let line = 0;
+	let character = 0;
+	for (let index = 0; index + 4 < tokens.data.length; index += 5) {
+		const [lines, characters, length, type, flags] = tokens.data.slice(index, index + 5);
+		line += lines;
+		character = lines === 0 ? character + characters : characters;
+		if (flags & bit || type === tag)
+			ranges.push(new vscode.Range(line, character, line, character + length));
+	}
+
+	fadedRanges.set(document.uri.toString(), ranges);
+	showFaded();
+}
+
+function showFaded() {
+	for (const editor of vscode.window.visibleTextEditors)
+		editor.setDecorations(fade, fadedRanges.get(editor.document.uri.toString()) ?? []);
 }
 
 function isInLibrary(uri, roots) {

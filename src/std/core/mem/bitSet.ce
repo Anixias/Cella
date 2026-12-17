@@ -2,28 +2,37 @@
 
 use std.num.Integer
 
+/// An @[$ext] enum whose cases are bit flags in a tag of type @[T]. Every member has a default that works on the bits of the tag.
 BitSet[T: const Integer]: pub trait req ext + enum(T)
 {
+	/// Combines the flags of @[a] and @[b].
 	|: const op(a: Self, b: Self) -> Self => Self(T(a) | T(b))
+	/// Keeps the flags that are in both @[a] and @[b].
 	&: const op(a: Self, b: Self) -> Self => Self(T(a) & T(b))
+	/// Keeps the flags that are in only one of @[a] and @[b].
 	^: const op(a: Self, b: Self) -> Self => Self(T(a) ^ T(b))
+	/// Flips every bit of the tag, including bits that no case uses.
 	~: const op(own self) -> Self => Self(~T(self))
 	
+	/// Adds the flags of @[other].
 	|=: op(mut self, other: Self)
 	{
 		self = self | other
 	}
 	
+	/// Removes the flags that are not in @[other].
 	&=: op(mut self, other: Self)
 	{
 		self = self & other
 	}
 	
+	/// Flips the flags that are in @[other].
 	^=: op(mut self, other: Self)
 	{
 		self = self ^ other
 	}
 	
+	/// Checks whether the value has every flag in @[flags].
 	has: const fun(own self, flags: Self) -> bool
 	{
 		val mask = T(flags)

@@ -407,10 +407,6 @@ public sealed partial class FileParser
 			ContextualKeywords =
 			[
 				..ContextualKeywords
-					.Concat(documentation.SelectMany(static node => node.Sections)
-						.Select(static section => section.Label)
-						.OfType<Token>()
-						.Where(static label => label.Type != TokenType.Identifier))
 					.FirstOfEach(static keyword => keyword.SourceLocation.Range.Start)
 					.OrderBy(static keyword => keyword.SourceLocation.Range.Start)
 			],

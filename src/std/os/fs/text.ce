@@ -7,18 +7,33 @@ use std.mem.Alloc
 use std.path.Path
 use std.text.[Encoding, Malformed, String, Text, Utf16Be, Utf16Le, Utf8, findMalformed, transcode]
 
+/// The text encoding of a file.
 FileEncoding: pub enum
 {
+	/// Picked from the byte order mark at the start of the file, or UTF-8 if there is none.
 	detect
+	/// UTF-8.
 	utf8
+	/// UTF-16 with the low byte of each code unit first.
 	utf16LittleEndian
+	/// UTF-16 with the high byte of each code unit first.
 	utf16BigEndian
 }
 
+/// Reads the whole file at @[path] and converts its text to @[E].
+/// @E The encoding of the result.
+/// @source The encoding of the file. A byte order mark for it at the start of the file is skipped.
+/// @malformed What to do with sequences that are not valid in @[source]. @[Malformed.replace] turns each one into U+FFFD.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.isDirectory] if @[path] is a directory
+/// - @[ErrorKind.invalidData] if the file is not valid in @[source] and @[malformed] is @[Malformed.stop]
 readText[E: Encoding[T: copy + Eq + default] = Utf8]: pub fun(path: Path,
 	source: FileEncoding = detect, malformed: Malformed = stop) -> Result[String[E], IoError] =>
 	decodeFile[E](path, Alloc(), source, malformed)
 
+/// @use [readText(Path, FileEncoding, Malformed)]
+/// @alloc Where the memory for the result comes from.
 readText[E: Encoding[T: copy + Eq + default] = Utf8]: pub fun(path: Path, alloc: Alloc,
 	source: FileEncoding = detect, malformed: Malformed = stop) -> Result[String[E], IoError] =>
 	decodeFile[E](path, alloc, source, malformed)
@@ -72,6 +87,13 @@ decodeAs[F: Encoding[u8], E: Encoding[T: copy + Eq + default]]: pvt fun(bytes: V
 	ret ok(String[E].from(Text[F](bytes), alloc))
 }
 
+/// Writes @[text] to the file at @[path] in the encoding @[To], creating the file or replacing its contents.
+///
+/// Each malformed sequence in @[text] becomes U+FFFD.
+/// @use [writeBytes]
+/// @To The encoding of the file.
+/// @F The encoding of @[text].
+/// @byteOrderMark Whether the file starts with a byte order mark.
 writeText[To: Encoding[u8] = Utf8, F: Encoding[U] = Utf8]: pub fun(path: Path, text: Text[F],
 	byteOrderMark: bool = false) -> Result[IoError]
 {
@@ -86,6 +108,12 @@ writeText[To: Encoding[u8] = Utf8, F: Encoding[U] = Utf8]: pub fun(path: Path, t
 	ret writeEncoded[To, F](@file, text)
 }
 
+/// Adds @[text] to the end of the file at @[path], creating the file if it does not exist.
+///
+/// Each malformed sequence in @[text] becomes U+FFFD. Does not write a byte order mark.
+/// @use [writeBytes]
+/// @F The encoding of @[text].
+/// @target The encoding of the file.
 appendText[F: Encoding[U] = Utf8]: pub fun(path: Path, text: Text[F], target: FileEncoding = detect)
 	-> Result[IoError]
 {

@@ -10,6 +10,7 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 	private const string LineBreak = "\n";
 	
 	private readonly List<(Token? Label, List<DocumentationPart> Parts)> _sections = [(null, [])];
+	private readonly List<SourceLocation> _tags = [];
 	
 	public static ImmutableArray<DocumentationNode> Parse(IReadOnlyList<Token> lines, ImmutableArray<Token> tokens,
 		DiagnosticList diagnostics)
@@ -27,14 +28,14 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 		
 		return
 		[
-			..comments.Select(comment => new DocumentationNode(comment.Value[0].SourceLocation,
+			..comments.Select(comment => new DocumentationParser(diagnostics).Parse(comment.Value,
 				comment.Key.IsTrailing || comment.Key.Next == tokens.Length - 1
 					? comment.Value[0]
-					: tokens[comment.Key.Next], new DocumentationParser(diagnostics).Parse(comment.Value)))
+					: tokens[comment.Key.Next]))
 		];
 	}
 	
-	private ImmutableArray<DocumentationSection> Parse(List<Token> lines)
+	private DocumentationNode Parse(List<Token> lines, Token target)
 	{
 		var fence = string.Empty;
 		var parts = _sections[0].Parts;
@@ -65,7 +66,7 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 			parts.Add(new(LineBreak));
 		}
 		
-		return [.._sections.Select(Build)];
+		return new([..lines], target, [.._sections.Select(Build)], [.._tags]);
 	}
 	
 	private DocumentationSection Build((Token? Label, List<DocumentationPart> Parts) section)
@@ -100,6 +101,8 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 		
 		parts = [];
 		_sections.Add((label, parts));
+		var marker = label.Type == TokenType.Identifier ? position + 1 : label.SourceLocation.Range.End;
+		_tags.Add(new(source, new(position, marker)));
 		position = SkipSpaces(source, label.SourceLocation.Range.End, end);
 		if (label.Type != TokenType.KeywordUse)
 			return position;
@@ -188,8 +191,38 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 		} while (depth > 0);
 		
 		var name = new SourceLocation(source, new(open + 1, position - 1));
-		parts.Add(new(name.GetText().ToString(), ParseName(tokens, name)));
+		var isKeyword = start < open && source[open + 1] == '$';
+		_tags.Add(new(source, new(start, isKeyword ? open + 2 : open + 1)));
+		_tags.Add(new(source, new(position - 1, position)));
+		parts.Add(isKeyword
+			? ParseKeyword(tokens, name)
+			: new(name.GetText().ToString(), ParseName(tokens, name)));
+		
 		return position;
+	}
+	
+	private DocumentationPart ParseKeyword(List<Token> tokens, SourceLocation location)
+	{
+		var written = tokens[2];
+		var part = new DocumentationPart(location.GetText()[1..].ToString());
+		if (written.Type == TokenType.Identifier && TokenTypeInfo.GetContextualKeyword(written.Text) is { } contextual)
+			written = written with { Type = contextual };
+		else if (TokenTypeInfo.GetKeyword(written.Text) != written.Type)
+		{
+			if (written.Type == TokenType.Identifier)
+				Report(written.SourceLocation, $"'{written.Text}' is not a keyword",
+					DiagnosticReporter.FindBestMatch(written.Text, TokenType.KeywordNames));
+			else
+				Report(written.SourceLocation, "Expected a keyword");
+			
+			return part;
+		}
+		
+		if (tokens.Count <= 4)
+			return part with { Text = written.Text, Keyword = written };
+		
+		Report(tokens[3].SourceLocation, "Expected ']'");
+		return part;
 	}
 	
 	private DocumentationLink? ParseName(List<Token> tokens, SourceLocation location)
@@ -204,7 +237,7 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 				var range = name.SourceLocation.Range.Join(tokens[++index].SourceLocation.Range);
 				name = new(TokenType.OpOpenBracket, location.Source, range);
 			}
-			else if (name.Type is TokenType.OpCloseBracket or TokenType.OpDot)
+			else if (name.Type is TokenType.OpCloseBracket or TokenType.OpDot or TokenType.Invalid)
 			{
 				Report(name.SourceLocation, "Expected a name");
 				return null;
@@ -216,6 +249,7 @@ public sealed class DocumentationParser(DiagnosticList diagnostics)
 		return new(location, [..path], [..tokens[index..^1]]);
 	}
 	
-	private void Report(SourceLocation location, string message) =>
-		diagnostics.Add(new(DiagnosticSeverity.Warning, location, message) { Lint = Lints.Documentation });
+	private void Report(SourceLocation location, string message, string? match = null) =>
+		diagnostics.Add(DiagnosticReporter.WithSuggestion(
+			new(DiagnosticSeverity.Warning, location, message) { Lint = Lints.Documentation }, match));
 }

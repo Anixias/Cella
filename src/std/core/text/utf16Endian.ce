@@ -2,6 +2,7 @@
 
 use std.[Span, View]
 
+/// The UTF-16 encoding in little-endian byte order, with bytes as code units.
 Utf16Le: pub rec impl Encoding[u8]
 {
 	new: pvt op = default
@@ -14,6 +15,7 @@ Utf16Le: pub rec impl Encoding[u8]
 		decodeBytes(source, false, codePoint, read)
 }
 
+/// The UTF-16 encoding in big-endian byte order, with bytes as code units.
 Utf16Be: pub rec impl Encoding[u8]
 {
 	new: pvt op = default

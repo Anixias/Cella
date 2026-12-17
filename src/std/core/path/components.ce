@@ -2,15 +2,22 @@
 
 use std.ValueCursor
 
+/// A component of a path, as given by @[Path.components].
 Component: pub enum
 {
+	/// A Windows prefix, such as `C:`, `\\server\share`, `\\.\COM1`, or `\\?\C:`. Never given on Linux.
 	prefix(path: Path)
+	/// The separator at the start of the path or right after its prefix. Always given after a Windows prefix other than a drive.
 	root
+	/// A `.` at the start of a path without a root, after any prefix.
 	current
+	/// A `..`.
 	parent
+	/// A file or directory name.
 	normal(name: Path)
 }
 
+/// Reads the components of a @[Path] in a @[$for] loop. Skips repeated and trailing separators, and every `.` other than a @[Component.current].
 Components: pub rec impl ValueCursor[Component]
 {
 	path: pvt Path

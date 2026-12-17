@@ -336,8 +336,9 @@ public sealed class CommandLineTests : IDisposable
 		Assert.Equal(["Circle.md", "List.md", "Measured.md", "Pair.md", "index.md"],
 			ListFiles(Path.Combine("shapes", "bin", "docs", "shapes")));
 		
-		Assert.Equal("# shapes\n- [shapes](shapes/index.md)\n- [Circle](shapes/Circle.md)\n- [List](shapes/List.md)\n" +
-		             "- [Measured](shapes/Measured.md)\n- [Pair](shapes/Pair.md)\n",
+		Assert.Equal("# shapes\n- [shapes](shapes/index.md): mod\n- [Circle](shapes/Circle.md): rec\n" +
+		             "- [List](shapes/List.md): impl\n- [Measured](shapes/Measured.md): trait\n" +
+		             "- [Pair](shapes/Pair.md): rec\n",
 			await File.ReadAllTextAsync(Path.Combine(_directory, "shapes", "bin", "docs", "index.md"), Token));
 		
 		Assert.Equal("""
@@ -482,6 +483,20 @@ public sealed class CommandLineTests : IDisposable
 		Assert.Contains("| [`Circle`](Circle.md) |  |\n", await ReadPageAsync("Measured.md"));
 		Assert.Equal($"CelviVersion = \"{SemanticVersion.Current}\"\n",
 			await File.ReadAllTextAsync(Path.Combine(_directory, "shapes", "bin", "docs", "docs.toml"), Token));
+	}
+	
+	[Fact]
+	public async Task ListsEachPageWithItsKeyword()
+	{
+		await WriteFilesAsync("notes",
+			("notes.celp", "OutputType = \"StaticLibrary\"\n"),
+			("notes.ce", "mod notes\n\nPitch: pub enum\n{\n\tlow\n\thigh\n}\n\n" +
+			             "Sample: pub union\n{\n\tbits: u32\n\tvalue: f32\n}\n"));
+		
+		Assert.Equal(0, (await CelviAsync(Path.Combine(_directory, "notes"), "docs")).ExitCode);
+		Assert.Equal("# notes\n- [notes](notes/index.md): mod\n- [Pitch](notes/Pitch.md): enum\n" +
+		             "- [Sample](notes/Sample.md): union\n",
+			await File.ReadAllTextAsync(Path.Combine(_directory, "notes", "bin", "docs", "index.md"), Token));
 	}
 	
 	[Fact]

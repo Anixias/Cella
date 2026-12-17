@@ -1,5 +1,6 @@
 ﻿using Celvi.Compiler;
 using Celvi.Compiler.Building;
+using Celvi.Core.Binding;
 using Celvi.Core.Symbols;
 using Celvi.Diagnostics;
 using Xunit;
@@ -144,6 +145,23 @@ public sealed class DocumentationTests : IDisposable
 		
 		var shape = (EnumSymbol)FindAll(project, "Shape").Single();
 		Assert.Equal([shape.Cases[0].Fields[0]], FindLinks(project, shape.Cases[0]));
+	}
+	
+	[Fact]
+	public async Task ShowsKeywordsAsCode()
+	{
+		var project = await CheckAsync("""
+		                               mod test
+		                               
+		                               /// Gives @[$false] for @[$own] values, see @[check] and @[$copy].
+		                               check: pub fun -> bool => false
+		                               
+		                               """);
+		
+		Assert.Empty(project.Diagnostics);
+		var check = FindAll(project, "check").Single();
+		Assert.Equal("Gives `false` for `own` values, see `check` and `copy`.",
+			Markdown.Summarize(project.Documentation!.Find(check)));
 	}
 	
 	[Fact]

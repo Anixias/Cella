@@ -1,0 +1,2 @@
+﻿/// Contains traits and types for generating random numbers.
+mod std.random

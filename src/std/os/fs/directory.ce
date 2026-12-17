@@ -6,9 +6,12 @@ use std.io.IoError
 use std.mem.Alloc
 use std.path.[Path, PathBuffer]
 
+/// An entry in a directory, as given by @[entries].
 Entry: pub rec
 {
+	/// The name of the entry. Only valid until the next entry is read or the listing is dropped.
 	name: pvt set Path
+	/// The kind of the entry, without following symbolic links.
 	kind: pvt set EntryKind
 	
 	new: mod op(name: Path, kind: EntryKind)
@@ -18,6 +21,10 @@ Entry: pub rec
 	}
 }
 
+/// Reads the entries of a directory in a @[$for] loop, in no particular order.
+///
+/// Skips `.` and `..`. Gives an error and ends if reading fails. Closes the directory on drop.
+/// @F The type of the function that picks the entries to give.
 Entries[F: fun[Entry -> bool]]: pub own rec impl ValueCursor[Result[Entry, IoError]]
 {
 	listing: pvt NativeListing
@@ -80,9 +87,16 @@ Entries[F: fun[Entry -> bool]]: pub own rec impl ValueCursor[Result[Entry, IoErr
 	}
 }
 
+/// Lists the entries of the directory at @[path]. Follows a symbolic link at @[path].
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.notADirectory] if @[path] is not a directory
 entries: pub fun(path: Path) -> Result[Entries[fun[Entry -> bool]], IoError] =>
 	entries[fun[Entry -> bool]](path, keepEntry)
 
+/// @use [entries(Path)]
+/// @F The type of @[keep].
+/// @keep Called with each entry. Entries it returns @[$false] for are skipped.
 entries[F: fun[Entry -> bool]]: pub fun(path: Path, keep: F) -> Result[Entries[F], IoError]
 {
 	val listing = NativeListing.open(path, true)?
@@ -91,17 +105,27 @@ entries[F: fun[Entry -> bool]]: pub fun(path: Path, keep: F) -> Result[Entries[F
 
 keepEntry: pvt fun(entry: Entry) -> bool => true
 
+/// The order in which @[walk] gives a directory and its contents.
 WalkOrder: pub enum
 {
+	/// Each directory comes before its contents.
 	parentsFirst
+	/// Each directory comes after its contents.
 	childrenFirst
 }
 
+/// An entry found by @[walk].
 WalkEntry: pub rec
 {
+	/// The path given to @[walk] without trailing separators, followed by the names down to the entry, joined by `\` on Windows or `/` on Linux.
+	///
+	/// Only valid until the next entry is read or the walk is dropped.
 	path: pvt set Path
+	/// The name of the entry, the last component of @[path]. Only valid until the next entry is read or the walk is dropped.
 	name: pvt set Path
+	/// The kind of the entry, without following symbolic links.
 	kind: pvt set EntryKind
+	/// How far the entry is below the starting directory, from 1 for the entries directly in it.
 	depth: pvt set usize
 	
 	new: mod op(path: Path, name: Path, kind: EntryKind, depth: usize)
@@ -121,6 +145,10 @@ WalkFrame: pvt rec
 	depth: usize
 }
 
+/// Reads every entry below a directory in a @[$for] loop, in no particular order within each directory.
+///
+/// Does not follow symbolic links inside it. Gives an error for each directory it cannot read and goes on with the rest. Closes every open directory on drop.
+/// @F The type of the function that picks the entries to give.
 Walk[F: fun[WalkEntry -> bool]]: pub own rec impl ValueCursor[Result[WalkEntry, IoError]]
 {
 	frames: pvt List[WalkFrame]
@@ -277,12 +305,21 @@ Walk[F: fun[WalkEntry -> bool]]: pub own rec impl ValueCursor[Result[WalkEntry, 
 	}
 }
 
+/// Lists every entry in the directory at @[path] and in every directory below it. Follows a symbolic link at @[path].
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.notADirectory] if @[path] is not a directory
 walk: pub fun(path: Path, order: WalkOrder = parentsFirst) -> Result[Walk[fun[WalkEntry -> bool]], IoError] =>
 	walk[fun[WalkEntry -> bool]](path, keepWalkEntry, Alloc(), order)
 
+/// @use [walk(Path, WalkOrder)]
+/// @F The type of @[keep].
+/// @keep Called with each entry. Entries it returns @[$false] for are skipped, along with everything in them.
 walk[F: fun[WalkEntry -> bool]]: pub fun(path: Path, keep: F, order: WalkOrder = parentsFirst)
 	-> Result[Walk[F], IoError] => walk[F](path, keep, Alloc(), order)
 
+/// @use [walk(Path, F, WalkOrder)]
+/// @alloc Where the memory for the walk comes from.
 walk[F: fun[WalkEntry -> bool]]: pub fun(path: Path, keep: F, alloc: Alloc,
 	order: WalkOrder = parentsFirst) -> Result[Walk[F], IoError]
 {
@@ -292,13 +329,27 @@ walk[F: fun[WalkEntry -> bool]]: pub fun(path: Path, keep: F, alloc: Alloc,
 
 keepWalkEntry: pvt fun(entry: WalkEntry) -> bool => true
 
+/// What @[copyDirectory] does with symbolic links.
 LinkCopy: pub enum
 {
+	/// Creates a link with the same target.
 	recreate
+	/// Copies what the link points to.
 	follow
+	/// Leaves the link out.
 	skip
 }
 
+/// Copies the directory at @[from] and everything in it to @[to]. Stops at the first error and leaves what was copied.
+/// @replace Whether @[to] can already exist. Files already there are replaced and directories are merged.
+/// @links What to do with symbolic links inside @[from].
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if @[from] or the directory of @[to] does not exist, or @[links] is @[LinkCopy.follow] and a link points to nothing
+/// - @[ErrorKind.notADirectory] if @[from] is not a directory
+/// - @[ErrorKind.alreadyExists] if @[to] exists and either @[replace] is @[$false] or @[to] is not a directory
+/// - @[ErrorKind.linkLoop] if @[links] is @[LinkCopy.follow] and a link leads back to a directory that contains it
+/// - @[ErrorKind.invalidInput] if something in @[from] is not a file, directory, or symbolic link
+/// - @[ErrorKind.permissionDenied] on Windows if a symbolic link is recreated without Developer Mode or administrator rights
 copyDirectory: pub fun(from: Path, to: Path, replace: bool = false, links: LinkCopy = recreate) -> Result[IoError]
 {
 	var chain = List[Metadata]()
@@ -380,16 +431,36 @@ clearTarget: pvt fun(target: Path, replace: bool) -> Result[IoError]
 	ret ok
 }
 
+/// Creates a symbolic link at @[link] that points to @[target]. On Windows, the link is a directory link if @[target] is a directory when it is created.
+/// @target The path the link points to. Does not need to exist. A relative path is relative to the directory of @[link].
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if the directory of @[link] does not exist
+/// - @[ErrorKind.alreadyExists] if anything is at @[link]
+/// - @[ErrorKind.permissionDenied] on Windows without Developer Mode or administrator rights
 createLink: pub fun(target: Path, link: Path) -> Result[IoError]
 {
 	val base = link.parent.valueOr(Path(""))
 	ret createLinkPath(target, link, isDirectoryAt(base.join(target)))
 }
 
+/// Creates a hard link at @[link] to the file at @[target], so both paths name the same file.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if @[target] or the directory of @[link] does not exist
+/// - @[ErrorKind.alreadyExists] if anything is at @[link]
+/// - @[ErrorKind.isDirectory] if @[target] is a directory
+/// - @[ErrorKind.crossesDevices] if @[target] and @[link] are on different devices
 createHardLink: pub fun(target: Path, link: Path) -> Result[IoError] => createHardLinkPath(target, link)
 
+/// Reads the target of the symbolic link at @[path] as written in the link, so a relative target stays relative.
+///
+/// On Windows, an absolute target starts with `\\?\` only if it cannot be written without it.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.invalidInput] if @[path] is not a symbolic link
 readLink: pub fun(path: Path) -> Result[PathBuffer, IoError] => readLinkPath(path, Alloc())
 
+/// @use [readLink(Path)]
+/// @alloc Where the memory for the result comes from.
 readLink: pub fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError] =>
 	readLinkPath(path, alloc)
 

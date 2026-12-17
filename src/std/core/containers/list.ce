@@ -4,21 +4,29 @@ use std.[ElementCursor, ElementEditor, Option, Span, ValueCursor, View]
 use std.cmp.Eq
 use std.mem.[Alloc, Layout, swap]
 
+/// A growable array of elements. Owns and automatically drops its elements on drop.
+/// @T The type of the elements.
 List[T]: pub own rec
 {
 	data: mod req ptr[T]
+	/// The number of elements in the list.
 	count: mod set usize
+	/// How many elements the list can hold before it needs more memory.
 	capacity: pvt set usize
+	/// Where the list's memory comes from.
 	alloc: pvt set Alloc
 	
+	/// Whether the list has no elements.
 	isEmpty: get(self) -> bool => self.count == 0
 	
+	/// Creates an empty list whose memory comes from the heap.
 	new: op
 	{
 		val layout = Layout.arrayOf[T](0)
 		self.data = ptr[T](self.alloc.allocate(layout))
 	}
 	
+	/// Creates an empty list whose memory comes from @[alloc].
 	new: op(alloc: Alloc)
 	{
 		self.alloc = alloc
@@ -56,6 +64,7 @@ List[T]: pub own rec
 			self.grow()
 	}
 	
+	/// Makes room for at least @[additional] more elements.
 	reserve: fun(mut self, additional: usize)
 	{
 		val needed = self.count + additional
@@ -72,6 +81,7 @@ List[T]: pub own rec
 		self.capacity = newCapacity
 	}
 	
+	/// Adds an element to the end of the list.
 	add: fun(mut self, value: T)
 	{
 		self.growIfNeeded()
@@ -79,6 +89,9 @@ List[T]: pub own rec
 		self.count += 1
 	}
 	
+	/// Inserts an element at @[index] and moves every later element up by one.
+	/// @index Where the element goes, from 0 to @[count].
+	/// @panic If @[index] is greater than @[count].
 	insert: fun(mut self, value: T, index: usize)
 	{
 		if index > self.count
@@ -102,6 +115,9 @@ List[T]: pub own rec
 		self.count += 1
 	}
 	
+	/// Removes the element at @[index] and moves every later element down by one.
+	/// @ret The removed element.
+	/// @panic If no element is at @[index].
 	removeAt: fun(mut self, index: usize) -> T
 	{
 		if index >= self.count
@@ -115,6 +131,9 @@ List[T]: pub own rec
 		ret value
 	}
 	
+	/// Replaces the element at @[index] with @[value].
+	/// @ret The element that was replaced.
+	/// @panic If no element is at @[index].
 	replaceAt: fun(mut self, value: T, index: usize) -> T
 	{
 		if index >= self.count
@@ -125,6 +144,7 @@ List[T]: pub own rec
 		ret oldValue
 	}
 	
+	/// Shortens the list to @[count] elements and drops the rest. If the list has @[count] or fewer, has no effect.
 	truncate: fun(mut self, count: usize)
 	{
 		while self.count > count
@@ -134,6 +154,7 @@ List[T]: pub own rec
 		}
 	}
 	
+	/// Reverses the order of the elements.
 	reverse: fun(mut self)
 	{
 		val count = self.count
@@ -141,13 +162,20 @@ List[T]: pub own rec
 			swap(@self[i], @self[count - 1 - i])
 	}
 	
+	/// Loops over the elements to read them.
 	in: op(self) -> ListCursor[T] => ListCursor[T](self.data, self.count)
+	/// Loops over the elements to change them.
 	in: op(mut self) -> ListEditor[T] => ListEditor[T](self.data, self.count)
+	/// Loops over the elements and moves each one out, using up the list.
 	in: op(own self) -> ListTaker[T] => ListTaker[T](self)
 	
+	/// Converts to a @[View] of the elements. Only valid until the list changes length or capacity, or is dropped.
 	as: op(self) -> View[T] => View[T](self.data, self.count)
+	/// Converts to a @[Span] of the elements. Only valid until the list changes length or capacity, or is dropped.
 	as: op(mut self) -> Span[T] => Span[T](self.data, self.count)
 	
+	/// Accesses the element at @[index].
+	/// @panic If no element is at @[index].
 	[]: op(self, index: usize) -> imm[T]
 	{
 		if index >= self.count
@@ -156,6 +184,7 @@ List[T]: pub own rec
 		ret @self.data[index]
 	}
 	
+	/// @use [[](self, usize)]
 	[]: op(mut self, index: usize) -> ptr[T]
 	{
 		if (index >= self.count)
@@ -167,6 +196,7 @@ List[T]: pub own rec
 
 List[T: copy]: impl
 {
+	/// Adds a copy of each element in @[values] to the end of the list.
 	addAll: fun(mut self, values: View[T])
 	{
 		self.reserve(values.length)
@@ -180,8 +210,11 @@ List[T: copy]: impl
 
 List[T: Eq[Q]]: impl
 {
+	/// Checks whether the list has an element equal to @[value].
 	contains: fun(self, value: imm[Q]) -> bool => self.findMatch(value) < self.count
 	
+	/// Removes the first element equal to @[value] and moves every later element down by one.
+	/// @ret The removed element, or @[Option.none] if no element is equal.
 	remove: fun(mut self, value: imm[Q]) -> Option[T]
 	{
 		val index = self.findMatch(value)
@@ -203,16 +236,20 @@ List[T: Eq[Q]]: impl
 
 List[T: Eq[Q: copy]]: impl
 {
+	/// @use [contains(self, imm[Q])]
 	contains: fun(self, value: Q) -> bool => self.contains(@value)
+	/// @use [remove(mut self, imm[Q])]
 	remove: fun(mut self, value: Q) -> Option[T] => self.remove(@value)
 }
 
+/// Reads the elements of a @[List] in a @[$for] loop.
 ListCursor[T]: pub rec impl ElementCursor[T]
 {
 	data: pvt ptr[T]
 	length: pvt usize
 	position: pvt usize
 	
+	/// Creates a cursor over @[length] elements starting at @[data].
 	new: op(data: ptr[T], length: usize)
 	{
 		self.data = data
@@ -229,12 +266,14 @@ ListCursor[T]: pub rec impl ElementCursor[T]
 	*: op(self) -> imm[T] => @self.data[self.position - 1]
 }
 
+/// Changes the elements of a @[List] in a @[$for] loop.
 ListEditor[T]: pub rec impl ElementEditor[T]
 {
 	data: pvt ptr[T]
 	length: pvt usize
 	position: pvt usize
 	
+	/// Creates a cursor over @[length] elements starting at @[data].
 	new: op(data: ptr[T], length: usize)
 	{
 		self.data = data
@@ -251,6 +290,7 @@ ListEditor[T]: pub rec impl ElementEditor[T]
 	*: op(self) -> ptr[T] => @self.data[self.position - 1]
 }
 
+/// Moves the elements out of a @[List] in a @[$for] loop. Drops any elements left when the loop ends.
 ListTaker[T]: pub own rec impl ValueCursor[T]
 {
 	list: pvt List[T]

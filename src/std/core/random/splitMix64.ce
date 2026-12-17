@@ -1,11 +1,13 @@
 ﻿mod std.random
 
+/// A pseudorandom number generator using the SplitMix64 algorithm, with 64 bits of state. Not suitable for cryptography.
 SplitMix64: pub rec impl Random
 {
 	increment: pvt const u64 = 0x9E3779B97F4A7C15
 	
 	state: pvt u64
 	
+	/// Creates a generator from @[seed]. The same seed always gives the same numbers.
 	new: op(seed: u64)
 	{
 		self.state = seed

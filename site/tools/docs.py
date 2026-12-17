@@ -23,9 +23,11 @@ RESERVED = {
 }
 
 TOKEN_KINDS = ["type", "struct", "enum", "interface", "typeParameter", "function", "method", "parameter", "variable",
-               "property", "enumMember", "keyword", "namespace", "label"]
+               "property", "enumMember", "keyword", "namespace", "label", "documentationTag"]
 
-MODIFIERS = ["declaration", "readonly", "static", "own", "defaultLibrary", "accessor"]
+MODIFIERS = ["declaration", "readonly", "static", "own", "defaultLibrary", "accessor", "documentation"]
+
+KIND_LETTERS = {"rec": "R", "enum": "E", "union": "U", "trait": "T", "impl": "X"}
 
 INTEGER_SUFFIX = r"(?:[iu](?:8|16|32|64|128|size)|f32|f64|u)?"
 NUMBER = re.compile(
@@ -283,6 +285,8 @@ def semantic_class(kind, modifiers):
         return "module"
     if kind == "label":
         return "label"
+    if kind == "documentationTag":
+        return "tag"
     if kind == "property":
         return "field"
     if kind == "variable":
@@ -302,7 +306,9 @@ def highlight(text, tokens):
             continue
         offset = starts[line] + character
         name = semantic_class(kind, modifiers)
-        if name and all(classes[k] != "comment" for k in range(offset, min(offset + length, len(text)))):
+        if name and (kind == "documentationTag" or "documentation" in modifiers):
+            mark(classes, offset, offset + length, f"{name} doc")
+        elif name and all(classes[k] != "comment" for k in range(offset, min(offset + length, len(text)))):
             mark(classes, offset, offset + length, name)
     lines, current, line_classes = [], [], []
     for k, c in enumerate(text + "\n"):
@@ -324,7 +330,8 @@ def render_runs(chars, classes):
         while j < len(chars) and classes[j] == name:
             j += 1
         piece = html.escape("".join(chars[k:j]), quote=False)
-        out.append(f'<span class="c-{name}">{piece}</span>' if name and name != "variable" else piece)
+        names = " ".join(f"c-{part}" for part in (name or "").split() if part != "variable")
+        out.append(f'<span class="{names}">{piece}</span>' if names else piece)
         k = j
     return "".join(out)
 
@@ -402,10 +409,11 @@ def inline_text(text):
 
 
 class Page:
-    def __init__(self, path, title, part, base, section):
+    def __init__(self, path, title, part, base, section, kind=None):
         self.path = path
         self.title = title
         self.part = part
+        self.kind = kind
         self.name = path.relative_to(base).as_posix()
         self.slug = "index" if self.name == "introduction.md" else self.name[:-3]
         self.root = "../" * self.slug.count("/")
@@ -785,13 +793,13 @@ def read_summary(path, base, section):
             current = {"title": line[2:].strip(), "pages": []}
             parts.append(current)
         else:
-            match = re.match(r"^\s*-\s+\[(.+?)\]\((.+?)\)", line)
+            match = re.match(r"^\s*-\s+\[(.+?)\]\((.+?)\)(?::\s*(\w+))?", line)
             if match:
                 if current is None:
                     current = {"title": "", "pages": []}
                     parts.append(current)
                 current["pages"].append(Page(path.parent / match.group(2), match.group(1), current["title"], base,
-                                             section))
+                                             section, match.group(3)))
     return parts
 
 
@@ -806,9 +814,26 @@ def generate_reference(compiler, folder):
 
 
 def sidebar(parts, page):
+    def link(entry, label):
+        current = ' class="current"' if entry is page else ""
+        return f'<a href="{page.root}{entry.slug}.html"{current}>{label}</a>'
+
+    def badge(entry):
+        if not entry.kind:
+            return ""
+        return f'<span class="kind kind-{entry.kind}" title="{entry.kind}">{KIND_LETTERS[entry.kind]}</span>'
+
     out = []
     number = 0
     for part in [part for part in parts if part["pages"][0].section == page.section]:
+        if page.section == "library":
+            module, *entries = part["pages"]
+            parent, dot, name = html.escape(module.title).rpartition(".")
+            summary = link(module, f'<span class="parent">{parent}{dot}</span>{name}')
+            items = "".join(f"<li>{link(entry, badge(entry) + html.escape(entry.title))}</li>" for entry in entries)
+            opened = " open" if page in part["pages"] else ""
+            out.append(f"<details{opened}><summary>{summary}</summary><ul>{items}</ul></details>")
+            continue
         if part["title"]:
             out.append(f'<li class="part">{html.escape(part["title"])}</li>')
         for entry in part["pages"]:
@@ -816,15 +841,14 @@ def sidebar(parts, page):
             if numbered:
                 number += 1
             label = f'<span class="number">{number}.</span> ' if numbered else ""
-            current = ' class="current"' if entry is page else ""
-            out.append(f'<li><a href="{page.root}{entry.slug}.html"{current}>{label}'
-                       f'{html.escape(entry.title)}</a></li>')
+            out.append(f"<li>{link(entry, label + html.escape(entry.title))}</li>")
     links = []
     for section, slug, title in (("guide", "index", "Guide"), ("language", "language/index", "Language"),
                                  ("library", "std/index", "Library")):
         current = ' class="current"' if section == page.section else ""
         links.append(f'<a href="{page.root}{slug}.html"{current}>{title}</a>')
-    return f'<div class="sections">{"".join(links)}</div><ul>' + "".join(out) + "</ul>"
+    menu = f'<div class="modules">{"".join(out)}</div>' if page.section == "library" else f'<ul>{"".join(out)}</ul>'
+    return f'<div class="sections">{"".join(links)}</div>' + menu
 
 
 def write_pages(parts, selected, version, full):

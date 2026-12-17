@@ -1,0 +1,2 @@
+﻿/// Contains types and traits for optional values, results, views of memory, @[$for] loops, and hashing.
+mod std

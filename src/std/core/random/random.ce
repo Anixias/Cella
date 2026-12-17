@@ -3,15 +3,23 @@
 use std.Span
 use std.mem.swap
 
+/// A source of random numbers. Every other method defaults to using @[nextU64].
 Random: pub trait
 {
+	/// Generates 64 random bits.
 	nextU64: fun(mut self) -> u64
 	
+	/// Generates 32 random bits.
 	nextU32: fun(mut self) -> u32 => u32(self.nextU64() >> 32)
+	/// Generates @[$true] or @[$false], each equally likely.
 	nextBool: fun(mut self) -> bool => (self.nextU64() >> 63) == 1
+	/// Generates a random multiple of 2⁻⁵³ that is at least 0 and less than 1.
 	nextF64: fun(mut self) -> f64 => f64(self.nextU64() >> 11) * unitF64
+	/// Generates a random multiple of 2⁻²⁴ that is at least 0 and less than 1.
 	nextF32: fun(mut self) -> f32 => f32(self.nextU64() >> 40) * unitF32
 	
+	/// Generates a random number less than @[bound], with every value equally likely.
+	/// @panic If @[bound] is zero.
 	below: fun(mut self, bound: u64) -> u64
 	{
 		if bound == 0
@@ -28,9 +36,13 @@ Random: pub trait
 		ret u64(product >> 64)
 	}
 	
+	/// @use [below(mut self, u64)]
 	below: fun(mut self, bound: u32) -> u32 => u32(self.below(u64(bound)))
+	/// @use [below(mut self, u64)]
 	below: fun(mut self, bound: usize) -> usize => usize(self.below(u64(bound)))
 	
+	/// Generates a random number from @[min] to @[max], inclusive, with every value equally likely.
+	/// @panic If @[min] is greater than @[max].
 	between: fun(mut self, min: u64, max: u64) -> u64
 	{
 		if min > max
@@ -39,6 +51,7 @@ Random: pub trait
 		ret min + self.offsetUpTo(max - min)
 	}
 	
+	/// @use [between(mut self, u64, u64)]
 	between: fun(mut self, min: i64, max: i64) -> i64
 	{
 		if min > max
@@ -48,10 +61,15 @@ Random: pub trait
 		ret i64(i128(min) + i128(offset))
 	}
 	
+	/// @use [between(mut self, u64, u64)]
 	between: fun(mut self, min: u32, max: u32) -> u32 => u32(self.between(u64(min), u64(max)))
+	/// @use [between(mut self, u64, u64)]
 	between: fun(mut self, min: i32, max: i32) -> i32 => i32(self.between(i64(min), i64(max)))
+	/// @use [between(mut self, u64, u64)]
 	between: fun(mut self, min: usize, max: usize) -> usize => usize(self.between(u64(min), u64(max)))
 	
+	/// Generates a random number from @[min] to @[max], inclusive.
+	/// @panic If @[min] is greater than @[max].
 	between: fun(mut self, min: f64, max: f64) -> f64
 	{
 		if min > max
@@ -64,6 +82,7 @@ Random: pub trait
 		ret value
 	}
 	
+	/// @use [between(mut self, f64, f64)]
 	between: fun(mut self, min: f32, max: f32) -> f32
 	{
 		if min > max
@@ -76,6 +95,8 @@ Random: pub trait
 		ret value
 	}
 	
+	/// Puts @[items] in a random order, with every order equally likely.
+	/// @T The type of the elements.
 	shuffle[T]: fun(mut self, items: Span[T])
 	{
 		var remaining = items.length

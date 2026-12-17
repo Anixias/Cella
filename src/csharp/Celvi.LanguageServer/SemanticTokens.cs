@@ -26,7 +26,8 @@ public static class SemanticTokens
 		EnumMember,
 		Keyword,
 		Namespace,
-		Label
+		Label,
+		DocumentationTag
 	}
 	
 	[Flags]
@@ -38,7 +39,8 @@ public static class SemanticTokens
 		Static = 4,
 		Own = 8,
 		DefaultLibrary = 16,
-		Accessor = 32
+		Accessor = 32,
+		Documentation = 64
 	}
 	
 	private readonly record struct Classified(SourceLocation Location, Kind Kind, Modifiers Modifiers, bool IsKeyword);
@@ -49,9 +51,42 @@ public static class SemanticTokens
 		["tokenModifiers"] = Names(Enum.GetNames<Modifiers>().Where(static name => name != nameof(Modifiers.None)))
 	};
 	
-	public static JsonObject Encode(IEnumerable<SymbolReference> references, IEnumerable<Token> keywords) =>
-		Encode(references.Select(Describe).OfType<Classified>(), keywords.Select(static keyword =>
-			new Classified(keyword.SourceLocation, Kind.Keyword, Modifiers.None, true)));
+	public static JsonObject Encode(IEnumerable<SymbolReference> references, FileNode? syntax)
+	{
+		var documentation = syntax?.Documentation ?? [];
+		List<TextRange> lines =
+		[
+			..documentation.SelectMany(static node => node.Lines)
+				.Select(static line => line.SourceLocation.Range)
+				.OrderBy(static range => range.Start)
+		];
+		
+		var keywords = (syntax?.ContextualKeywords ?? []).Select(static keyword =>
+			new Classified(keyword.SourceLocation, Kind.Keyword, Modifiers.None, true));
+		
+		var markup = documentation.SelectMany(static node => node.Tags
+			.Select(static tag => new Classified(tag, Kind.DocumentationTag, Modifiers.None, true))
+			.Concat(node.Sections.SelectMany(static section => section.Parts)
+				.Select(static part => part.Keyword)
+				.OfType<Token>()
+				.Select(static keyword =>
+					new Classified(keyword.SourceLocation, Kind.Keyword, Modifiers.Documentation, true))));
+		
+		return Encode(references.Select(reference => Describe(reference, IsDocumented(lines, reference.Location.Range)))
+			.OfType<Classified>(), keywords.Concat(markup));
+	}
+	
+	private static bool IsDocumented(List<TextRange> lines, TextRange range)
+	{
+		var (low, high) = (0, lines.Count);
+		while (low < high)
+		{
+			var middle = (low + high) / 2;
+			(low, high) = lines[middle].Start <= range.Start ? (middle + 1, high) : (low, middle);
+		}
+		
+		return low > 0 && lines[low - 1].Contains(range);
+	}
 	
 	private static JsonObject Encode(IEnumerable<Classified> names, IEnumerable<Classified> keywords)
 	{
@@ -84,8 +119,9 @@ public static class SemanticTokens
 		IEnumerable<SymbolReference> references)
 	{
 		var source = new StringSource(text, string.Empty);
-		return Encode(references.Select(Describe).OfType<Classified>(), settings.Select(range =>
-			new Classified(new SourceLocation(source, range), Kind.Property, Modifiers.None, false)));
+		return Encode(references.Select(static reference => Describe(reference, false)).OfType<Classified>(),
+			settings.Select(range =>
+				new Classified(new SourceLocation(source, range), Kind.Property, Modifiers.None, false)));
 	}
 	
 	public static JsonObject EncodeDescription(SymbolReference reference, IReadOnlyList<FileModel> models)
@@ -139,19 +175,22 @@ public static class SemanticTokens
 		_ => symbol.Name
 	};
 	
-	private static Classified? Describe(SymbolReference reference)
+	private static Classified? Describe(SymbolReference reference, bool isDocumented)
 	{
 		var (source, range) = reference.Location;
 		var text = reference.Location.GetText().ToString();
 		var isOperator = (text == "[]" || TokenTypeInfo.GetOperator(text) is not null) &&
 			reference.Symbol is FunctionSymbol or MethodSymbol || IsKeywordOperator(reference.Symbol);
 		
-		if (!isOperator && !IsName(text) && !NamesProjectEntry(reference, text) ||
+		if (!isDocumented && !isOperator && !IsName(text) && !NamesProjectEntry(reference, text) ||
 		    Classify(reference) is not var (kind, modifiers))
 			return null;
 		
 		if (isOperator)
 			kind = Kind.Method;
+		
+		if (isDocumented)
+			modifiers |= Modifiers.Documentation;
 		
 		if (reference.Declaration is { } declaration && declaration.Range.Start == range.Start &&
 		    Protocol.PathComparer.Equals(declaration.Source.FilePath, source.FilePath))

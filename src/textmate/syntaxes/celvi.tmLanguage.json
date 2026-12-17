@@ -21,6 +21,10 @@
 		"comments": {
 			"patterns": [
 				{
+					"name": "comment.line.documentation.celvi",
+					"match": "///(?!/).*$"
+				},
+				{
 					"name": "comment.line.double-slash.celvi",
 					"begin": "//",
 					"end": "$"

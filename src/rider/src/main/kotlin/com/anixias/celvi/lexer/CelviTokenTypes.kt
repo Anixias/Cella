@@ -24,7 +24,8 @@ object CelviTokenTypes {
 	
 	fun tokenOf(type: IElementType?): CelviToken? = tokens[type]
 	
-	val COMMENTS = TokenSet.create(this[CelviToken.LINE_COMMENT], this[CelviToken.BLOCK_COMMENT])
+	val COMMENTS = TokenSet.create(this[CelviToken.LINE_COMMENT], this[CelviToken.DOC_COMMENT],
+		this[CelviToken.BLOCK_COMMENT])
 	val STRINGS = TokenSet.create(this[CelviToken.STRING], this[CelviToken.CHAR])
 }
 

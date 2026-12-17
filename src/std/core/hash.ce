@@ -2,17 +2,23 @@
 
 use std.mem.[Bytes, getLittleBytes]
 
+/// A type whose values can be hashed by a @[HashBuilder]. Equal values must hash the same.
 Hash: pub trait
 {
+	/// Writes the value to @[hashBuilder].
 	hash[H: HashBuilder]: fun(self, hashBuilder: ptr[H])
 }
 
+/// A type that computes a 64-bit hash from the bytes written to it.
 HashBuilder: pub trait
 {
+	/// Adds @[bytes] to the hash.
 	writeBytes: fun(mut self, ...bytes: View[u8])
+	/// Computes the hash of the bytes written so far.
 	getHash: fun(self) -> u64
 }
 
+/// A @[HashBuilder] that uses 64-bit FNV-1a.
 Fnv1a: pub rec impl HashBuilder
 {
 	initialState: pvt const u64 = 0xCBF29CE484222325
@@ -20,6 +26,7 @@ Fnv1a: pub rec impl HashBuilder
 	
 	state: pvt u64
 	
+	/// Creates a builder with no bytes written.
 	new: op
 	{
 		self.state = initialState
@@ -37,6 +44,7 @@ Fnv1a: pub rec impl HashBuilder
 	getHash: fun(self) -> u64 => self.state
 }
 
+/// A @[HashBuilder] that uses wyhash 4.3.
 Wyhash: pub rec impl HashBuilder
 {
 	secret0: pvt const u64 = 0x2D358DCCAA6C78A5
@@ -51,11 +59,13 @@ Wyhash: pub rec impl HashBuilder
 	buffered: pvt usize
 	total: pvt usize
 	
+	/// Creates a builder seeded with 0.
 	new: op
 	{
 		self = Wyhash(0)
 	}
 	
+	/// Creates a builder seeded with @[seed].
 	new: op(seed: u64)
 	{
 		val lane = seed ^ mix(seed ^ secret0, secret1)

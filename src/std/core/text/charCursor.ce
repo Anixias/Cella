@@ -2,11 +2,14 @@
 
 use std.[ValueCursor, View]
 
+/// Reads the characters of encoded text in a @[$for] loop. Gives U+FFFD for each malformed sequence.
+/// @E The encoding of the text.
 CharCursor[E: Encoding[T]]: pub rec impl ValueCursor[char]
 {
 	units: pvt View[T]
 	position: pvt usize
 	
+	/// Creates a cursor over the characters encoded in @[units].
 	new: op(units: View[T])
 	{
 		self.units = units

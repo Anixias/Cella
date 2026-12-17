@@ -1,37 +1,55 @@
 ﻿mod std.sync
 
+/// The memory ordering of an atomic load.
 LoadOrder: pub enum
 {
+	/// Only the load itself is atomic.
 	relaxed
+	/// Reads and writes after the load cannot move before it.
 	acquire
+	/// Like @[acquire], and every thread sees all sequential operations in the same order.
 	sequential
 }
 
+/// The memory ordering of an atomic store.
 StoreOrder: pub enum
 {
+	/// Only the store itself is atomic.
 	relaxed
+	/// Reads and writes before the store cannot move after it.
 	release
+	/// Like @[release], and every thread sees all sequential operations in the same order.
 	sequential
 }
 
+/// The memory ordering of an atomic operation that both reads and writes.
 UpdateOrder: pub enum
 {
+	/// Only the operation itself is atomic.
 	relaxed
+	/// Reads and writes after the operation cannot move before it.
 	acquire
+	/// Reads and writes before the operation cannot move after it.
 	release
+	/// Both @[acquire] and @[release].
 	acquireRelease
+	/// Like @[acquireRelease], and every thread sees all sequential operations in the same order.
 	sequential
 }
 
+/// A value that threads can share, with every access atomic.
+/// @T The type of the value.
 Atomic[T: atomic]: pub own rec
 {
 	value: pvt T
 
+	/// Creates an atomic value that starts at @[value].
 	new: op(value: T)
 	{
 		self.value = value
 	}
 
+	/// Reads the value.
 	load: fun(self, order: LoadOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value
@@ -39,6 +57,7 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value
 	}
 
+	/// Sets the value to @[value].
 	store: fun(mut self, value: T, order: StoreOrder = sequential)
 	{
 		match order
@@ -49,6 +68,8 @@ Atomic[T: atomic]: pub own rec
 		}
 	}
 
+	/// Replaces the value with @[value].
+	/// @ret The value that was replaced.
 	swap: fun(mut self, value: T, order: UpdateOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value = value
@@ -58,6 +79,9 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value = value
 	}
 
+	/// Sets the value to @[desired] if it is equal to @[expected], comparing bits.
+	/// @order When the value is not set, @[UpdateOrder.release] orders like @[UpdateOrder.relaxed] and @[UpdateOrder.acquireRelease] like @[UpdateOrder.acquire].
+	/// @ret Whether the value was set.
 	compareSwap: fun(mut self, expected: T, desired: T, order: UpdateOrder = sequential) -> bool => match order
 	{
 		relaxed => atomic relaxed self.value == expected = desired
@@ -67,6 +91,9 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value == expected = desired
 	}
 
+	/// Adds @[amount] to the value. Only for integers and floats.
+	/// @ret The value before the addition.
+	/// @panic If the result is out of range and overflow checks are on.
 	add: fun(mut self, amount: T, order: UpdateOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value += amount
@@ -76,6 +103,9 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value += amount
 	}
 
+	/// Subtracts @[amount] from the value. Only for integers and floats.
+	/// @ret The value before the subtraction.
+	/// @panic If the result is out of range and overflow checks are on.
 	subtract: fun(mut self, amount: T, order: UpdateOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value -= amount
@@ -85,6 +115,8 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value -= amount
 	}
 
+	/// Sets the value to the bitwise AND of the value and @[bits]. Only for integers and booleans.
+	/// @ret The value before the change.
 	and: fun(mut self, bits: T, order: UpdateOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value &= bits
@@ -94,6 +126,8 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value &= bits
 	}
 
+	/// Sets the value to the bitwise OR of the value and @[bits]. Only for integers and booleans.
+	/// @ret The value before the change.
 	or: fun(mut self, bits: T, order: UpdateOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value |= bits
@@ -103,6 +137,8 @@ Atomic[T: atomic]: pub own rec
 		sequential => atomic self.value |= bits
 	}
 
+	/// Sets the value to the bitwise XOR of the value and @[bits]. Only for integers and booleans.
+	/// @ret The value before the change.
 	xor: fun(mut self, bits: T, order: UpdateOrder = sequential) -> T => match order
 	{
 		relaxed => atomic relaxed self.value ^= bits

@@ -1,31 +1,43 @@
 ﻿mod std.cmp
 
+/// The result of comparing two values.
 Ordering: pub enum
 {
+	/// The first value is less than the second.
 	less = -1
+	/// The values are equal.
 	equal = 0
+	/// The first value is greater than the second.
 	greater = 1
 }
 
+/// A type whose values can be put in order. Every comparison operator defaults to using @[compare].
 Ord: pub trait req Eq
 {
+	/// Compares @[left] with @[right].
 	compare: fun(left: imm[Self], right: imm[Self]) -> Ordering
 	
+	/// Checks whether @[left] is less than @[right].
 	<: op(left: Self, right: Self) -> bool =>
 		match compare(@left, @right) { less => true, else => false }
 	
+	/// Checks whether @[left] is less than or equal to @[right].
 	<=: op(left: Self, right: Self) -> bool =>
 		match compare(@left, @right) { greater => false, else => true }
 	
+	/// Checks whether @[left] is greater than @[right].
 	>: op(left: Self, right: Self) -> bool =>
 		match compare(@left, @right) { greater => true, else => false }
 	
+	/// Checks whether @[left] is greater than or equal to @[right].
 	>=: op(left: Self, right: Self) -> bool =>
 		match compare(@left, @right) { less => false, else => true }
 	
+	/// @use [Eq.==]
 	==: op(left: Self, right: Self) -> bool =>
 		match compare(@left, @right) { equal => true, else => false }
 	
+	/// @use [Eq.!=]
 	!=: op(left: Self, right: Self) -> bool =>
 		match compare(@left, @right) { equal => false, else => true }
 }

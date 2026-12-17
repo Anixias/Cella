@@ -1,0 +1,2 @@
+﻿/// Contains types and functions for measuring time and pausing threads.
+mod std.time

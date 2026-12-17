@@ -3,16 +3,21 @@
 use std.Result
 use std.io.IoError
 
+/// A type whose values can be written as text.
 Display: pub trait
 {
+	/// Writes the value to @[out] as text, following @[Formatter.spec] where it applies.
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError]
 }
 
+/// The output that a @[Display] value writes to, with the spec to follow. Template holes are padded to @[Spec.width] around what the value writes.
 Formatter: pub rec impl TextWrite
 {
+	/// The spec to follow.
 	spec: pvt set Spec
 	out: pvt dyn[mut TextWrite]
 	
+	/// Creates a formatter that writes to @[out] and follows @[spec].
 	new: op(out: dyn[mut TextWrite], spec: Spec)
 	{
 		self.spec = spec
@@ -21,5 +26,6 @@ Formatter: pub rec impl TextWrite
 	
 	write: fun(mut self, text: str) -> Result[IoError] => self.out.write(text)
 	write: fun(mut self, character: char) -> Result[IoError] => self.out.write(character)
+	/// Formats @[text] and writes it to the output. Each hole follows its own spec. Stops at the first failure.
 	write: fun(mut self, text: fstr[Display]) -> Result[IoError] => format(self.out, text)
 }

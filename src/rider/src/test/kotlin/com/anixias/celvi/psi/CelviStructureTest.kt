@@ -8,12 +8,15 @@ import kotlin.test.assertTrue
 
 class CelviStructureTest {
 	private class ScannerSource(override val text: String) : StructureSource {
+		private val skipped =
+			setOf(CelviToken.WHITESPACE, CelviToken.LINE_COMMENT, CelviToken.DOC_COMMENT, CelviToken.BLOCK_COMMENT)
+		
 		private val tokens = buildList {
 			val scanner = CelviScanner()
 			scanner.start(text, 0, text.length, CelviScanner.NORMAL)
 			while (true) {
 				val type = scanner.tokenType ?: break
-				if (type != CelviToken.WHITESPACE && type != CelviToken.LINE_COMMENT && type != CelviToken.BLOCK_COMMENT)
+				if (type !in skipped)
 					add(Triple(type, scanner.tokenStart, scanner.tokenEnd))
 				
 				scanner.advance()

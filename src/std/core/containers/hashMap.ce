@@ -18,22 +18,31 @@ SlotSearch: pvt rec
 }
 
 // When able to create with X capacity, must round X up to the next power of 2 or mask will break
+/// An unordered hash table that maps unique keys to values. Owns and automatically drops its keys and values on drop.
+/// @K The type of the keys.
+/// @V The type of the values.
 HashMap[K: Hash + Eq, V]: pub own rec
 {
 	data: pvt ptr[MapSlot[K, V]]
+	/// The number of entries in the map.
 	count: pvt set usize
+	/// The number of slots in the map's table. The map grows before more than three quarters of them are used.
 	capacity: pvt set usize
 	used: pvt usize
+	/// Where the map's memory comes from.
 	alloc: pvt set Alloc
 	
+	/// Whether the map has no entries.
 	isEmpty: get(self) -> bool => self.count == 0
 	
+	/// Creates an empty map whose memory comes from the heap.
 	new: op
 	{
 		val layout = Layout.arrayOf[MapSlot[K, V]](0)
 		self.data = ptr[MapSlot[K, V]](self.alloc.allocate(layout))
 	}
 	
+	/// Creates an empty map whose memory comes from @[alloc].
 	new: op(alloc: Alloc)
 	{
 		self.alloc = alloc
@@ -51,6 +60,8 @@ HashMap[K: Hash + Eq, V]: pub own rec
 		self.alloc.release(self.data, layout)
 	}
 	
+	/// Adds an entry, replacing any entry whose key is equal to @[key].
+	/// @ret The value that was replaced, or @[Option.none] if no key was equal.
 	add: fun(mut self, key: K, value: V) -> Option[V]
 	{
 		// 75% grow threshold
@@ -148,15 +159,22 @@ HashMap[K: Hash + Eq, V]: pub own rec
 		own self.data[index] = full(key, value)
 	}
 	
+	/// Loops over the entries to read them.
 	in: op(self) -> HashMapCursor[K, V] => HashMapCursor[K, V](self.data, self.capacity)
+	/// Loops over the keys to read them.
 	keys: fun(self) -> HashMapKeys[K, V] => HashMapKeys[K, V](self.data, self.capacity)
+	/// Loops over the values to read them.
 	values: fun(self) -> HashMapValues[K, V] => HashMapValues[K, V](self.data, self.capacity)
+	/// Loops over the entries to change their values.
 	editEntries: fun(mut self) -> HashMapEntryEditor[K, V] => HashMapEntryEditor[K, V](self.data, self.capacity)
+	/// Loops over the values to change them.
 	editValues: fun(mut self) -> HashMapValueEditor[K, V] => HashMapValueEditor[K, V](self.data, self.capacity)
 }
 
 HashMap[K: Hash + Eq + Eq[Q: Hash], V]: impl
 {
+	/// Finds the value for @[key] to read it.
+	/// @ret The value, or @[Option.none] if no key is equal.
 	get: fun(self, key: imm[Q]) -> Option[imm[V]]
 	{
 		val search = self.findMatch(key)
@@ -170,6 +188,8 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V]: impl
 		}
 	}
 	
+	/// Finds the value for @[key] to change it.
+	/// @ret The value, or @[Option.none] if no key is equal.
 	edit: fun(mut self, key: imm[Q]) -> Option[ptr[V]]
 	{
 		val search = self.findMatch(key)
@@ -183,8 +203,11 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V]: impl
 		}
 	}
 	
+	/// Checks whether the map has a key equal to @[key].
 	contains: fun(self, key: imm[Q]) -> bool => self.findMatch(key).found
 	
+	/// Removes the entry whose key is equal to @[key].
+	/// @ret The removed value, or @[Option.none] if no key is equal.
 	remove: fun(mut self, key: imm[Q]) -> Option[V]
 	{
 		val search = self.findMatch(key)
@@ -230,21 +253,35 @@ HashMap[K: Hash + Eq + Eq[Q: Hash], V]: impl
 
 HashMap[K: Hash + Eq + Eq[Q: Hash + copy], V]: impl
 {
+	/// @use [get(self, imm[Q])]
 	get: fun(self, key: Q) -> Option[imm[V]] => self.get(@key)
+	/// @use [edit(mut self, imm[Q])]
 	edit: fun(mut self, key: Q) -> Option[ptr[V]] => self.edit(@key)
+	/// @use [contains(self, imm[Q])]
 	contains: fun(self, key: Q) -> bool => self.contains(@key)
+	/// @use [remove(mut self, imm[Q])]
 	remove: fun(mut self, key: Q) -> Option[V] => self.remove(@key)
 }
 
+/// An entry of a @[HashMap] that can be read.
+/// @K The type of the key.
+/// @V The type of the value.
 KeyValue[K, V]: pub rec
 {
+	/// The entry's key.
 	key: imm[K]
+	/// The entry's value.
 	value: imm[V]
 }
 
+/// An entry of a @[HashMap] whose value can be changed.
+/// @K The type of the key.
+/// @V The type of the value.
 EditableKeyValue[K, V]: pub rec
 {
+	/// The entry's key.
 	key: imm[K]
+	/// The entry's value.
 	value: ptr[V]
 }
 
@@ -257,6 +294,7 @@ nextFull[K: Hash + Eq, V]: pvt fun(data: ptr[MapSlot[K, V]], length: usize, posi
 	ret next
 }
 
+/// Reads the entries of a @[HashMap] in a @[$for] loop.
 HashMapCursor[K: Hash + Eq, V]: pub rec impl ValueCursor[KeyValue[K, V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
@@ -286,6 +324,7 @@ HashMapCursor[K: Hash + Eq, V]: pub rec impl ValueCursor[KeyValue[K, V]]
 	}
 }
 
+/// Reads the keys of a @[HashMap] in a @[$for] loop.
 HashMapKeys[K: Hash + Eq, V]: pub rec impl ElementCursor[K]
 {
 	data: pvt ptr[MapSlot[K, V]]
@@ -312,6 +351,7 @@ HashMapKeys[K: Hash + Eq, V]: pub rec impl ElementCursor[K]
 	}
 }
 
+/// Reads the values of a @[HashMap] in a @[$for] loop.
 HashMapValues[K: Hash + Eq, V]: pub rec impl ElementCursor[V]
 {
 	data: pvt ptr[MapSlot[K, V]]
@@ -338,6 +378,7 @@ HashMapValues[K: Hash + Eq, V]: pub rec impl ElementCursor[V]
 	}
 }
 
+/// Reads the keys and changes the values of a @[HashMap] in a @[$for] loop.
 HashMapEntryEditor[K: Hash + Eq, V]: pub rec impl ValueCursor[EditableKeyValue[K, V]]
 {
 	data: pvt ptr[MapSlot[K, V]]
@@ -367,6 +408,7 @@ HashMapEntryEditor[K: Hash + Eq, V]: pub rec impl ValueCursor[EditableKeyValue[K
 	}
 }
 
+/// Changes the values of a @[HashMap] in a @[$for] loop.
 HashMapValueEditor[K: Hash + Eq, V]: pub rec impl ElementEditor[V]
 {
 	data: pvt ptr[MapSlot[K, V]]

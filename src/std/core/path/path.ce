@@ -5,15 +5,22 @@ use std.cmp.Eq
 use std.mem.Alloc
 use std.text.[Utf8, findMalformed]
 
+/// A read-only view of a file system path.
+///
+/// Does not own or validate its bytes. Separators are `/` on Linux and both `\` and `/` on Windows. After a `\\?\` prefix, only `\` is a separator.
 Path: pub rec
 {
 	data: pvt imm[u8]
+	/// The length of the path in bytes.
 	length: pvt set usize
 	
+	/// Whether the path has no bytes.
 	isEmpty: get(self) -> bool => self.length == 0
 	
+	/// The bytes of the path.
 	bytes: get(self) -> View[u8] => View[u8](self.data, self.length)
 	
+	/// The path as text, or @[Option.none] if it is not valid UTF-8.
 	text: get(self) -> Option[str]
 	{
 		if findMalformed[Utf8](self.bytes) is some(_)
@@ -22,16 +29,22 @@ Path: pub rec
 		ret str(self.data, self.length)
 	}
 	
+	/// Creates a view of the path in @[bytes].
 	new: op(bytes: View[u8])
 	{
 		self.data = bytes.data
 		self.length = bytes.length
 	}
 	
+	/// Converts @[text] to a path of the same bytes.
 	as: op(text: str) -> Path => Path(View[u8](text.data, text.byteLength))
 	
+	/// The components of the path in order, for a @[$for] loop.
 	components: get(self) -> Components => Components(self)
 	
+	/// Whether the path does not depend on the current directory or drive.
+	///
+	/// On Windows, it starts with a drive and a separator, as in `C:\`, or with a UNC, device, or verbatim prefix, as in `\\server`, `\\.\`, or `\\?\`. On Linux, it starts with `/`.
 	isAbsolute: get(self) -> bool
 	{
 		when windows
@@ -48,6 +61,9 @@ Path: pub rec
 		}
 	}
 	
+	/// The path up to and including the component before the last one, or @[Option.none] if nothing follows the prefix and root.
+	///
+	/// Empty if the last component is the only one.
 	parent: get(self) -> Option[Path]
 	{
 		var before: usize = 0
@@ -74,6 +90,7 @@ Path: pub rec
 		ret Path(View[u8](self.data, before))
 	}
 	
+	/// The last component if it is a @[Component.normal] name, otherwise @[Option.none].
 	name: get(self) -> Option[Path]
 	{
 		var last: Option[Path] = none
@@ -88,6 +105,7 @@ Path: pub rec
 		ret last
 	}
 	
+	/// The @[name] without its @[extension] and the dot before it, or @[Option.none] if the path has no name.
 	stem: get(self) -> Option[Path]
 	{
 		val name = self.name?
@@ -98,6 +116,7 @@ Path: pub rec
 		ret Path(name.bytes.slice(0, dot))
 	}
 	
+	/// The part of the @[name] after its last dot, or @[Option.none] if the path has no name or the name has no dot after its first character.
 	extension: get(self) -> Option[Path]
 	{
 		val name = self.name?
@@ -108,8 +127,11 @@ Path: pub rec
 		ret Path(name.bytes.slice(dot + 1, name.length))
 	}
 	
+	/// Creates a @[PathBuffer] holding the path with @[other] added, as by @[PathBuffer.add].
 	join: fun(self, other: Path) -> PathBuffer => self.join(other, Alloc())
 	
+	/// @use [join(self, Path)]
+	/// @alloc Where the memory for the result comes from.
 	join: fun(self, other: Path, alloc: Alloc) -> PathBuffer
 	{
 		var result = PathBuffer(self, alloc)
@@ -117,8 +139,13 @@ Path: pub rec
 		ret result
 	}
 	
+	/// Creates a @[PathBuffer] holding the path in its simplest form, without accessing the file system.
+	///
+	/// Drops `.` components and repeated or trailing separators, and removes each `..` along with the name before it. A `..` with no name before it is kept, or dropped if it follows a root. Separators after the prefix become `\` on Windows and `/` on Linux. A path starting with `\\?\` is copied unchanged. Gives `.` if nothing is left of a path that was not empty.
 	normalized: fun(self) -> PathBuffer => self.normalized(Alloc())
 	
+	/// @use [normalized(self)]
+	/// @alloc Where the memory for the result comes from.
 	normalized: fun(self, alloc: Alloc) -> PathBuffer
 	{
 		var result = PathBuffer(alloc)
@@ -186,6 +213,7 @@ Path: pub rec
 
 Path: impl Eq
 {
+	/// Checks whether @[left] and @[right] have the same bytes, without normalizing them or ignoring case.
 	==: op(left: Path, right: Path) -> bool
 	{
 		if left.length != right.length

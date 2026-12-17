@@ -1,0 +1,2 @@
+﻿/// Contains math functions for integer and floating-point types.
+mod std.math

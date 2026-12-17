@@ -1,0 +1,2 @@
+﻿/// Contains types for sharing data between threads, such as atomic values, mutexes, and condition variables.
+mod std.sync

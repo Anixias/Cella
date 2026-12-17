@@ -22,6 +22,7 @@ declaration
 @[name]
 @[Type.member]
 @[name(Type, Type)]
+@[$keyword]
 ```
 
 ## Rules
@@ -37,6 +38,7 @@ declaration
 - A single name is looked up among the parameters and type parameters first, then the members of the type the comment is in or above, then what the file can name, then everything the project can see. No `use` line is needed. A longer path picks one of several matches: "Reference to 'notFound' is ambiguous".
 - Types in parentheses pick one overload, `@[add(Duration, i32)]`; without them, the link means all of them. Operators are written as declared: `@[List.[]]`.
 - A link must be usable where the comment is: "'grow' is private to its type".
+- `@[$true]` names a keyword, reserved or contextual, such as `@[$null]` or `@[$copy]`, and shows it as code. A plain link can't, because `new`, `drop`, `in`, `for` and `panic` also name operators: "'ture' is not a keyword". `@use` takes only names.
 - Mistakes are reported by the `Documentation` lint, a warning by default. The `MissingDocumentation` lint, off by default, reports `pub` declarations and their public members that have no comment. Comments in code that [`when`](when.md) leaves out aren't checked.
 
 ## Example
@@ -68,6 +70,11 @@ add: fun(first: Duration, second: Duration) -> Duration =>
 add: fun(first: Duration, seconds: i32) -> Duration =>
 	Duration(first.seconds + seconds)
 
+/// Whether one duration is longer than another.
+///
+/// @ret @[$true] if @[first] is longer, @[$false] if it's as long or shorter.
+isLonger: fun(first: Duration, second: Duration) -> bool => first.seconds > second.seconds
+
 /// Makes a duration @[factor] times as long.
 ///
 /// @panic If @[factor] is negative.
@@ -82,11 +89,14 @@ main: fun
 {
 	val total = scale(add(Duration(30), 15), 2)
 	printf("%d\n", total.seconds)
+	if isLonger(total, Duration(60))
+		printf("longer than a minute\n")
 }
 ```
 
 ```output
 90
+longer than a minute
 ```
 
 ## See also

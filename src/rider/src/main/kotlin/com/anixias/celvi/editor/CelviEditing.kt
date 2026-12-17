@@ -78,7 +78,8 @@ class CelviQuoteHandler : SimpleTokenSetQuoteHandler(CelviTokenTypes.STRINGS)
 class CelpQuoteHandler : SimpleTokenSetQuoteHandler(CelpTokenTypes.STRINGS)
 
 class CelviSpellcheckingStrategy : SpellcheckingStrategy() {
-	private val checked = setOf(CelviToken.LINE_COMMENT, CelviToken.BLOCK_COMMENT, CelviToken.STRING)
+	private val checked = setOf(CelviToken.LINE_COMMENT, CelviToken.DOC_COMMENT, CelviToken.BLOCK_COMMENT,
+		CelviToken.STRING)
 	
 	override fun getTokenizer(element: PsiElement): Tokenizer<*> =
 		if (CelviTokenTypes.tokenOf(element.node?.elementType) in checked) TEXT_TOKENIZER else EMPTY_TOKENIZER

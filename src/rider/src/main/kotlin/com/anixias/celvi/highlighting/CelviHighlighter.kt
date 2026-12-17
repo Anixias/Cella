@@ -38,6 +38,7 @@ class CelviHighlighter : SyntaxHighlighterBase() {
 			CelviToken.INTERPOLATION_START, CelviToken.INTERPOLATION_END, CelviToken.FORMAT_SEPARATOR ->
 				CelviColors.INTERPOLATION
 			CelviToken.LINE_COMMENT -> CelviColors.LINE_COMMENT
+			CelviToken.DOC_COMMENT -> CelviColors.DOC_COMMENT
 			CelviToken.BLOCK_COMMENT -> CelviColors.BLOCK_COMMENT
 			CelviToken.IDENTIFIER -> CelviColors.IDENTIFIER
 			CelviToken.LEFT_BRACE, CelviToken.RIGHT_BRACE -> CelviColors.BRACES

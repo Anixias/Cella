@@ -1,0 +1,2 @@
+﻿/// Contains types, traits, and functions for storing, building, encoding, and decoding text.
+mod std.text

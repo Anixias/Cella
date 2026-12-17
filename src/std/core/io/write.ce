@@ -2,11 +2,17 @@
 
 use std.[Result, View]
 
+/// A type that bytes can be written to.
 Write: pub trait
 {
+	/// Writes some or all of @[data].
+	/// @ret The number of bytes written.
 	write: fun(mut self, data: View[u8]) -> Result[usize, IoError]
+	/// Writes out any buffered data. Has no effect by default.
 	flush: fun(mut self) -> Result[IoError] => ok
 	
+	/// Writes all of @[data], with as many calls to @[write] as it takes.
+	/// @ret Fails with @[ErrorKind.other] if a call to @[write] writes nothing.
 	writeAll: fun(mut self, data: View[u8]) -> Result[IoError]
 	{
 		var rest = data

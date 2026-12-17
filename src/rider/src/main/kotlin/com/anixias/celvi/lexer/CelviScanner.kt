@@ -22,6 +22,22 @@ class CelviScanner {
 			put("imm", CelviToken.BUILTIN_TYPE)
 		}
 		
+		private fun isIdentifierStart(codePoint: Int) = codePoint == '_'.code ||
+			when (Character.getType(codePoint).toByte()) {
+				Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
+				Character.MODIFIER_LETTER, Character.OTHER_LETTER, Character.LETTER_NUMBER -> true
+				
+				else -> false
+			}
+		
+		fun isIdentifierContinue(codePoint: Int) = isIdentifierStart(codePoint) ||
+			when (Character.getType(codePoint).toByte()) {
+				Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.DECIMAL_DIGIT_NUMBER,
+				Character.CONNECTOR_PUNCTUATION -> true
+				
+				else -> false
+			}
+		
 		val reservedWords = setOf(
 			"alignOf", "atomic", "break", "const", "cont", "default", "defer", "do", "drop", "dyn", "else", "false", "for",
 			"fun", "if", "imm", "in", "is", "loop", "match", "mut", "nameOf", "new", "null", "own", "panic",
@@ -142,7 +158,10 @@ class CelviScanner {
 			while (tokenEnd < bufferEnd && !isNewline(buffer[tokenEnd]))
 				tokenEnd++
 			
-			return CelviToken.LINE_COMMENT
+			val isDocumentation = tokenEnd >= tokenStart + 3 && buffer[tokenStart + 2] == '/' &&
+				(tokenEnd == tokenStart + 3 || buffer[tokenStart + 3] != '/')
+			
+			return if (isDocumentation) CelviToken.DOC_COMMENT else CelviToken.LINE_COMMENT
 		}
 		
 		if (c == '/' && tokenStart + 1 < bufferEnd && buffer[tokenStart + 1] == '*')
@@ -436,19 +455,4 @@ class CelviScanner {
 		else -> c == '0' || c == '1'
 	}
 	
-	private fun isIdentifierStart(codePoint: Int) = codePoint == '_'.code ||
-		when (Character.getType(codePoint).toByte()) {
-			Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
-			Character.MODIFIER_LETTER, Character.OTHER_LETTER, Character.LETTER_NUMBER -> true
-			
-			else -> false
-		}
-	
-	private fun isIdentifierContinue(codePoint: Int) = isIdentifierStart(codePoint) ||
-		when (Character.getType(codePoint).toByte()) {
-			Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.DECIMAL_DIGIT_NUMBER,
-			Character.CONNECTOR_PUNCTUATION -> true
-			
-			else -> false
-		}
 }

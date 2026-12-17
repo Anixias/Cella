@@ -155,6 +155,7 @@ public static class TokenTypeInfo
 	
 	private static readonly ImmutableDictionary<TokenType, TokenMetadata> _metadata;
 	private static readonly ImmutableDictionary<string, TokenType> _keywords;
+	private static readonly ImmutableDictionary<string, TokenType> _contextualKeywords;
 	private static readonly ImmutableDictionary<string, TokenType> _operators;
 	private static readonly int _longestOperator;
 	
@@ -296,6 +297,9 @@ public static class TokenTypeInfo
 		_keywords = _metadata.Where(static kvp => kvp.Value is { IsKeyword: true, IsContextual: false })
 			.ToImmutableDictionary(KeySelector, ElementSelector);
 		
+		_contextualKeywords = _metadata.Where(static kvp => kvp.Value is { IsKeyword: true, IsContextual: true })
+			.ToImmutableDictionary(KeySelector, ElementSelector);
+		
 		_operators = _metadata.Where(static kvp => kvp.Value.IsOperator)
 			.ToImmutableDictionary(KeySelector, ElementSelector);
 		
@@ -314,6 +318,11 @@ public static class TokenTypeInfo
 		public bool IsOperator => _metadata[t].IsOperator;
 		
 		public static TokenType? GetKeyword(string text) => _keywords.TryGetValue(text, out var type) ? type : null;
+		
+		public static TokenType? GetContextualKeyword(string text) =>
+			_contextualKeywords.TryGetValue(text, out var type) ? type : null;
+		
+		public static IEnumerable<string> KeywordNames => _keywords.Keys.Concat(_contextualKeywords.Keys);
 		public static TokenType? GetOperator(string text) => _operators.TryGetValue(text, out var type) ? type : null;
 		public static int LongestOperator => _longestOperator;
 	}

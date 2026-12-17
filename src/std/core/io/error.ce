@@ -1,27 +1,46 @@
 ﻿mod std.io
 
+/// The kind of failure an @[IoError] stands for.
 ErrorKind: pub enum
 {
+	/// A failure of any other kind.
 	other
+	/// A file or directory that does not exist.
 	notFound
+	/// A lack of permission for the operation.
 	permissionDenied
+	/// A directory where a file was expected.
 	isDirectory
+	/// An argument that is not valid for the operation, such as a malformed path.
 	invalidInput
+	/// Data that is not valid for the operation, such as malformed text.
 	invalidData
+	/// A file or directory that already exists.
 	alreadyExists
+	/// Storage with no space left, such as a full disk or buffer.
 	storageFull
+	/// Input that ended before all the expected data was read.
 	unexpectedEnd
+	/// A move between devices that cannot be done.
 	crossesDevices
+	/// A directory with entries where an empty one was expected.
 	directoryNotEmpty
+	/// Something other than a directory where a directory was expected.
 	notADirectory
+	/// A chain of symbolic links that loops or is too long to follow.
 	linkLoop
 }
 
+/// An error from an input or output operation.
 IoError: pub rec
 {
+	/// The kind of failure.
 	kind: pvt set ErrorKind
+	/// The system's error code, from `GetLastError` on Windows or `errno` on Linux. 0 if the error did not come from the system.
 	code: pvt set u32
 	
+	/// Creates an error of @[kind] with the system error code @[code].
+	/// @code 0 if the error did not come from the system.
 	new: op(kind: ErrorKind, code: u32)
 	{
 		self.kind = kind

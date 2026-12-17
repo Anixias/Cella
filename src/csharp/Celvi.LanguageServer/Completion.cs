@@ -108,6 +108,9 @@ public static partial class Completion
 	[GeneratedRegex(@"^([^\[\]]|\[\])*\]")]
 	private static partial Regex LinkEnd { get; }
 	
+	[GeneratedRegex(@"(?<![\p{L}\p{N}])@\[\$\w*$")]
+	private static partial Regex KeywordLink { get; }
+	
 	public static bool IsDocumentation(string text, int offset) =>
 		CommentStart.IsMatch(text[FindLineStart(text, offset)..offset]);
 	
@@ -120,6 +123,23 @@ public static partial class Completion
 		var lineEnd = text.IndexOf('\n', offset) is >= 0 and var end ? end : text.Length;
 		return !name.Groups["open"].Success || LinkEnd.IsMatch(text[offset..lineEnd]) ? "" : "]";
 	}
+	
+	public static bool IsKeywordLink(string text, int offset) =>
+		KeywordLink.IsMatch(text[FindLineStart(text, offset)..offset]);
+	
+	public static JsonObject ToKeywordList(string closer) => new()
+	{
+		["isIncomplete"] = false,
+		["items"] = new JsonArray([
+			..TokenType.KeywordNames.Order(StringComparer.Ordinal).Select((keyword, index) => (JsonNode)new JsonObject
+			{
+				["label"] = keyword,
+				["kind"] = (int)ItemKind.Keyword,
+				["sortText"] = $"{index:D6}",
+				["insertText"] = keyword + closer
+			})
+		])
+	};
 	
 	private static int FindLineStart(string text, int offset) =>
 		offset == 0 ? 0 : text.LastIndexOf('\n', offset - 1) + 1;

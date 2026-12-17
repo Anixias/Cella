@@ -1,5 +1,6 @@
 ﻿using System.IO.Pipes;
 using System.Text.Json.Nodes;
+using Celvi.Core.Text;
 using Celvi.LanguageServer;
 using Xunit;
 
@@ -1018,6 +1019,19 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 			["result"]!;
 	}
 	
+	[Theory]
+	[InlineData("@[$|", "$", "]")]
+	[InlineData("@[$tr|] and", null, "")]
+	public async Task CompletesKeywordsInDocumentation(string replacement, string? trigger, string closer)
+	{
+		await InitializeAsync();
+		var items = (JsonArray)(await CompleteDocumentedAsync("Scales once.", replacement, trigger))["items"]!;
+		Assert.Equal(TokenType.KeywordNames.Order(StringComparer.Ordinal).Select(keyword => keyword + closer),
+			items.Select(static item => (string)item!["insertText"]!));
+		
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
 	[Fact]
 	public async Task AnswersWithTheActionItWasAskedAbout()
 	{
@@ -1101,6 +1115,8 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 	[InlineData("Scales once.", "@[Side.|]", ".", "left")]
 	[InlineData("Scales once.", "@[test.Side.|].", ".", "left")]
 	[InlineData("CODE", "val place = @|", "@", "")]
+	[InlineData("CODE", "val place = $|", "$", "")]
+	[InlineData("Scales once.", "Costs $|", "$", "")]
 	public async Task CompletesNamesInDocumentation(string replaced, string replacement, string? trigger,
 		string expected)
 	{
@@ -1496,7 +1512,7 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		var tokens = await ClassifyAsync("""
 		                                 mod test
 		                                 
-		                                 /// Adds @[left], see @[Box.+] and @nothing.
+		                                 /// Adds @[left], see @[Box.+], @[Box.new] and @nothing; @[$true] or @[$copy].
 		                                 ///
 		                                 /// @left The left side.
 		                                 /// @ret The sum.
@@ -1505,13 +1521,20 @@ public sealed partial class LanguageServerTests : IAsyncDisposable
 		                                 Box: rec
 		                                 {
 		                                 	+: op(a: Box, b: Box) -> Box => a
+		                                 	new: op {}
 		                                 }
 		                                 
 		                                 """);
 		
 		Assert.Equal(
 		[
-			"2:11:4 parameter", "2:24:3 struct", "2:28:1 method", "4:5:4 parameter", "5:5:3 keyword"
+			"2:9:2 documentationTag", "2:11:4 parameter documentation", "2:15:1 documentationTag",
+			"2:22:2 documentationTag", "2:24:3 struct documentation", "2:28:1 method documentation",
+			"2:29:1 documentationTag", "2:32:2 documentationTag", "2:34:3 struct documentation",
+			"2:38:3 method documentation", "2:41:1 documentationTag", "2:57:3 documentationTag",
+			"2:60:4 keyword documentation", "2:64:1 documentationTag", "2:69:3 documentationTag",
+			"2:72:4 keyword documentation", "2:76:1 documentationTag", "4:4:1 documentationTag",
+			"4:5:4 parameter documentation", "5:4:4 documentationTag"
 		], tokens.Where(static token => token[0] is '2' or '4' or '5' && token[1] == ':'));
 	}
 	

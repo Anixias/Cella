@@ -1,5 +1,4 @@
-﻿using System.Collections.Immutable;
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using Celvi.Compiler;
 using Celvi.Compiler.Building;
@@ -236,13 +235,13 @@ public sealed class Workspace(Func<JsonObject, Task> notify, string? standardLib
 				.FirstOrDefault(models => ModelsOf(path, models).Any(), []);
 	}
 	
-	public async Task<(IReadOnlyList<SymbolReference> References, ImmutableArray<Token> Keywords)> GetTokensAsync(
-		string uri, CancellationToken ct)
+	public async Task<(IReadOnlyList<SymbolReference> References, FileNode? Syntax)> GetTokensAsync(string uri,
+		CancellationToken ct)
 	{
 		var (files, _) = await GetModelsAsync(Protocol.ToPath(uri), ct);
 		return (files.Select(static file => file.Model.References)
 				.FirstOrDefault(static references => references.Count > 0) ?? [],
-			files.FirstOrDefault()?.Syntax?.ContextualKeywords ?? []);
+			files.FirstOrDefault()?.Syntax);
 	}
 	
 	public async Task<(IReadOnlyList<Diagnostic> Diagnostics, ResolvedFileNode? File, ProjectCheck? Project,

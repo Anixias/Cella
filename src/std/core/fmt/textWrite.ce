@@ -4,10 +4,13 @@ use std.Result
 use std.io.IoError
 use std.text.Utf8
 
+/// A type that text can be written to. Writing a character defaults to using @[write(mut self, str)].
 TextWrite: pub trait
 {
+	/// Writes @[text].
 	write: fun(mut self, text: str) -> Result[IoError]
 	
+	/// Writes @[character].
 	write: fun(mut self, character: char) -> Result[IoError]
 	{
 		var units: array[u8, 4]

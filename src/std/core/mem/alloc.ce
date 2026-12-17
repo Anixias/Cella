@@ -2,20 +2,36 @@
 
 use std.cmp.Eq
 
+/// The size and alignment of a block of memory.
 Layout: pub rec
 {
+	/// The size in bytes.
 	size: usize
+	/// The alignment in bytes. Must be a power of two.
 	alignment: usize
 	
+	/// Creates a layout with the size and alignment of @[T].
 	of[T]: fun -> Layout => Layout(sizeOf(T), alignOf(T))
+	/// Creates a layout for an array of @[count] values of @[T].
+	/// @panic If the size is out of range and overflow checks are on.
 	arrayOf[T]: fun(count: usize) -> Layout => Layout(sizeOf(T) * count, alignOf(T))
 }
 
+/// A type that allocates, resizes, and releases memory.
 Allocator: pub trait
 {
+	/// Allocates memory with the size and alignment of @[layout].
+	/// @ret The memory, or @[$null] if the allocator is out of memory.
 	allocate: fun(mut self, layout: Layout) -> ptr
+	/// Releases @[memory], which came from @[allocate] or @[resize].
+	/// @layout The size and alignment @[memory] was last allocated or resized with.
 	release: fun(mut self, memory: ptr, layout: Layout)
 	
+	/// Changes the size of @[memory] to @[newSize] bytes and keeps the contents that fit.
+	///
+	/// The memory can move. If it fails, leaves @[memory] as it was. Defaults to allocating new memory, copying the contents, and releasing @[memory].
+	/// @layout The current size and alignment of @[memory].
+	/// @ret The resized memory, or @[$null] if the allocator is out of memory.
 	resize: fun(mut self, memory: ptr, layout: Layout, newSize: usize) -> ptr
 	{
 		val result = self.allocate(Layout(newSize, layout.alignment))
@@ -41,21 +57,33 @@ releaseHook: pvt weak ext("celviStdRelease") fun(_: ptr, _: usize, _: usize)
 resizeHook: pvt weak ext("celviStdResize") fun(_: ptr, _: usize, _: usize, _: usize) -> ptr =>
 	panic "Cannot resize memory without a heap allocator"
 
+/// An allocator that uses the program's heap.
+///
+/// With `StandardLibrary = "Core"`, allocating and resizing panic unless the program defines `celviStdAllocate`, `celviStdResize`, and `celviStdRelease`.
 Heap: pub rec impl Allocator
 {
 	allocate: fun(mut self, layout: Layout) -> ptr => allocateHook(layout.size, layout.alignment)
 	release: fun(mut self, memory: ptr, layout: Layout) => releaseHook(memory, layout.size, layout.alignment)
 	
+	/// Changes the size of @[memory] to @[newSize] bytes and keeps the contents that fit.
+	///
+	/// The memory can move. If it fails, leaves @[memory] as it was.
+	/// @use [Allocator.resize]
 	resize: fun(mut self, memory: ptr, layout: Layout, newSize: usize) -> ptr =>
 		resizeHook(memory, layout.size, layout.alignment, newSize)
 }
 
+/// A pointer to the @[Allocator] that memory comes from.
+///
+/// `Alloc()` points to nothing and uses the heap. Only valid until the allocator moves or is dropped.
 Alloc: pub rec
 {
 	target: pvt dyn[mut Allocator]
 	
+	/// Converts @[target] to an @[Alloc] that uses it.
 	as[T: Allocator]: op(target: ptr[T]) -> Alloc => Alloc(target)
 	
+	/// @use [Allocator.allocate]
 	allocate: fun(self, layout: Layout) -> ptr
 	{
 		if self.target == null
@@ -64,6 +92,8 @@ Alloc: pub rec
 		ret self.target.allocate(layout)
 	}
 	
+	/// Releases @[memory], which came from @[allocate] or @[resize].
+	/// @use [Allocator.release]
 	release: fun(self, memory: ptr, layout: Layout)
 	{
 		if self.target == null
@@ -72,6 +102,10 @@ Alloc: pub rec
 			self.target.release(memory, layout)
 	}
 	
+	/// Changes the size of @[memory] to @[newSize] bytes and keeps the contents that fit.
+	///
+	/// The memory can move. If it fails, leaves @[memory] as it was.
+	/// @use [Allocator.resize]
 	resize: fun(self, memory: ptr, layout: Layout, newSize: usize) -> ptr
 	{
 		if self.target == null
@@ -83,6 +117,8 @@ Alloc: pub rec
 
 Alloc: impl Eq
 {
+	/// Checks whether @[left] and @[right] point to the same allocator.
 	==: op(left: Alloc, right: Alloc) -> bool => left.target == right.target
+	/// Checks whether @[left] and @[right] point to different allocators.
 	!=: op(left: Alloc, right: Alloc) -> bool => left.target != right.target
 }

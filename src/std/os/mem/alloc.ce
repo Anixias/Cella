@@ -9,12 +9,21 @@ when windows
 		alignedFree: ext("_aligned_free") fun(memory: ptr)
 	}
 	
+	/// Allocates @[size] bytes aligned to @[alignment] from the C runtime's heap. Called by @[Heap].
+	/// @alignment Must be a power of two.
+	/// @ret The memory, or @[$null] if the heap is out of memory.
 	allocateHook: pub ext("celviStdAllocate") fun(size: usize, alignment: usize) -> ptr =>
 		alignedAlloc(size, alignment)
 	
+	/// Changes the size of @[memory] from @[size] to @[newSize] bytes and keeps the contents that fit.
+	///
+	/// The memory can move. If it fails, leaves @[memory] as it was. Called by @[Heap].
+	/// @alignment The alignment @[memory] was allocated with.
+	/// @ret The resized memory, or @[$null] if the heap is out of memory.
 	resizeHook: pub ext("celviStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr =>
 		alignedResize(memory, newSize, alignment)
 	
+	/// Releases @[memory] from @[allocateHook] or @[resizeHook]. Does nothing if @[memory] is @[$null]. Called by @[Heap].
 	releaseHook: pub ext("celviStdRelease") fun(memory: ptr, size: usize, alignment: usize) =>
 		alignedFree(memory)
 }
@@ -29,6 +38,9 @@ else
 		memcpy: fun(target: ptr, source: ptr, count: usize) -> ptr
 	}
 	
+	/// Allocates @[size] bytes aligned to @[alignment] from the C runtime's heap. Called by @[Heap].
+	/// @alignment Must be a power of two.
+	/// @ret The memory, or @[$null] if the heap is out of memory.
 	allocateHook: pub ext("celviStdAllocate") fun(size: usize, alignment: usize) -> ptr
 	{
 		if alignment <= 16
@@ -37,6 +49,11 @@ else
 		ret alignedAllocate(alignment, (size + alignment - 1) / alignment * alignment)
 	}
 	
+	/// Changes the size of @[memory] from @[size] to @[newSize] bytes and keeps the contents that fit.
+	///
+	/// The memory can move. If it fails, leaves @[memory] as it was. Called by @[Heap].
+	/// @alignment The alignment @[memory] was allocated with.
+	/// @ret The resized memory, or @[$null] if the heap is out of memory.
 	resizeHook: pub ext("celviStdResize") fun(memory: ptr, size: usize, alignment: usize, newSize: usize) -> ptr
 	{
 		if alignment <= 16
@@ -55,6 +72,7 @@ else
 		ret result
 	}
 	
+	/// Releases @[memory] from @[allocateHook] or @[resizeHook]. Does nothing if @[memory] is @[$null]. Called by @[Heap].
 	releaseHook: pub ext("celviStdRelease") fun(memory: ptr, size: usize, alignment: usize) =>
 		free(memory)
 }

@@ -50,8 +50,7 @@ internal sealed class ExampleWorker
 		{
 			if (model.Syntax is { } syntax && checkOutput.NameInside(model.Path) is { } name &&
 			    !tokens.ContainsKey(name))
-				tokens[name] = SemanticTokens.Encode(model.Model.References, syntax.ContextualKeywords)["data"]!
-					.DeepClone();
+				tokens[name] = SemanticTokens.Encode(model.Model.References, syntax)["data"]!.DeepClone();
 		}
 		
 		var result = new JsonObject

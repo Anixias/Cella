@@ -43,6 +43,11 @@ ext
 	fflush: fun(stream: ptr) -> i32
 }
 
+/// Handles a @[$panic] without a message.
+///
+/// Flushes the C runtime's output streams, writes `Panic at` and the location to standard error, and crashes the program.
+/// @locData The location in UTF-8, such as `main.ce:11:3`.
+/// @locLength The length of the location in bytes.
 panicHook: pub ext("celviStdPanic") fun(locData: ptr[u8], locLength: usize) -> never
 {
 	val location = str(locData, locLength)
@@ -54,6 +59,13 @@ panicHook: pub ext("celviStdPanic") fun(locData: ptr[u8], locLength: usize) -> n
 	crash()
 }
 
+/// Handles a @[$panic] with a message.
+///
+/// Flushes the C runtime's output streams, writes `Panic at`, the location, and the message to standard error, and crashes the program.
+/// @msgData The message in UTF-8.
+/// @msgLength The length of the message in bytes.
+/// @locData The location in UTF-8, such as `main.ce:11:3`.
+/// @locLength The length of the location in bytes.
 panicMessageHook: pub ext("celviStdPanicMsg") fun(msgData: ptr[u8], msgLength: usize, locData: ptr[u8],
 	locLength: usize) -> never
 {

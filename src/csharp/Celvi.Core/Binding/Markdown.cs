@@ -55,7 +55,7 @@ public static partial class Markdown
 	private static string Render(DocumentationSpan span, Func<Symbol, string?>? linkOf)
 	{
 		if (span.Targets is not [var target, ..])
-			return span.Text;
+			return span.IsKeyword ? $"`{span.Text}`" : span.Text;
 		
 		var name = $"`{span.Text}`";
 		return target is ParameterSymbol or TypeParameterSymbol || linkOf?.Invoke(target) is not { } link

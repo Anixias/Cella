@@ -1,14 +1,19 @@
 ﻿mod std.mem
 
+/// A type whose values can be converted to and from bytes.
 Bytes: pub trait req ext + default
 {
+	/// The size of the type in bytes.
 	bytes: const usize = sizeOf(Self)
 }
 
+/// Whether the target stores the least significant byte of a value first.
 isLittleEndian: pub const bool = Bitcast[u16, array[u8, 2]](1u16).to[0] == 1
 
+/// Converts @[value] to its bytes in the target's byte order.
 getBytes[T: Bytes]: pub fun(value: T) -> array[u8, T.bytes] => Bitcast[T, array[u8, T.bytes]](value).to
 
+/// Converts @[value] to its bytes in little-endian order.
 getLittleBytes[T: Bytes]: pub fun(value: T) -> array[u8, T.bytes]
 {
 	var bytes = getBytes(value)
@@ -18,6 +23,7 @@ getLittleBytes[T: Bytes]: pub fun(value: T) -> array[u8, T.bytes]
 	ret bytes
 }
 
+/// Converts @[value] to its bytes in big-endian order.
 getBigBytes[T: Bytes]: pub fun(value: T) -> array[u8, T.bytes]
 {
 	var bytes = getBytes(value)
@@ -27,8 +33,10 @@ getBigBytes[T: Bytes]: pub fun(value: T) -> array[u8, T.bytes]
 	ret bytes
 }
 
+/// Converts @[bytes] in the target's byte order to a @[T]. Does not check that the bytes form a valid value.
 fromBytes[T: Bytes]: pub fun(bytes: array[u8, T.bytes]) -> T => Bitcast[array[u8, T.bytes], T](bytes).to
 
+/// Converts @[bytes] in little-endian order to a @[T]. Does not check that the bytes form a valid value.
 fromLittleBytes[T: Bytes]: pub fun(bytes: array[u8, T.bytes]) -> T
 {
 	if !isLittleEndian
@@ -37,6 +45,7 @@ fromLittleBytes[T: Bytes]: pub fun(bytes: array[u8, T.bytes]) -> T
 	ret fromBytes[T](bytes)
 }
 
+/// Converts @[bytes] in big-endian order to a @[T]. Does not check that the bytes form a valid value.
 fromBigBytes[T: Bytes]: pub fun(bytes: array[u8, T.bytes]) -> T
 {
 	if isLittleEndian

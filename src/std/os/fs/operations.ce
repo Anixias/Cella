@@ -5,8 +5,20 @@ use std.io.IoError
 use std.mem.Alloc
 use std.path.[Path, PathBuffer]
 
+/// Removes the file or symbolic link at @[path], even if it is read-only. Removes a link itself, not what it points to.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.isDirectory] if @[path] is a directory
 remove: pub fun(path: Path) -> Result[IoError] => removePath(path)
 
+/// Copies the file at @[from] to @[to], along with its attributes.
+/// @replace Whether a file already at @[to] is replaced.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if @[from] or the directory of @[to] does not exist
+/// - @[ErrorKind.alreadyExists] if @[to] exists and @[replace] is @[$false]
+/// - @[ErrorKind.isDirectory] if @[from] or @[to] is a directory
+/// - @[ErrorKind.invalidInput] if @[from] and @[to] are the same file and @[replace] is @[$true]
+/// - @[ErrorKind.permissionDenied] if @[to] is read-only and @[replace] is @[$true]
 copy: pub fun(from: Path, to: Path, replace: bool = false) -> Result[IoError]
 {
 	if isDirectoryAt(from) || isDirectoryAt(to)
@@ -15,6 +27,13 @@ copy: pub fun(from: Path, to: Path, replace: bool = false) -> Result[IoError]
 	ret copyPath(from, to, replace)
 }
 
+/// Moves or renames the file or directory at @[from] to @[to]. Moves a file to another device by copying it.
+/// @replace Whether a file already at @[to] is replaced, even if it is read-only.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if @[from] or the directory of @[to] does not exist
+/// - @[ErrorKind.alreadyExists] if @[to] exists and @[replace] is @[$false]
+/// - @[ErrorKind.isDirectory] if @[to] is a directory and @[replace] is @[$true]
+/// - @[ErrorKind.crossesDevices] if @[from] is a directory and @[to] is on another device
 move: pub fun(from: Path, to: Path, replace: bool = false) -> Result[IoError]
 {
 	if replace && isDirectoryAt(to)
@@ -23,8 +42,14 @@ move: pub fun(from: Path, to: Path, replace: bool = false) -> Result[IoError]
 	ret movePath(from, to, replace)
 }
 
+/// Creates a directory at @[path].
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if the directory of @[path] does not exist
+/// - @[ErrorKind.alreadyExists] if anything is at @[path]
 createDirectory: pub fun(path: Path) -> Result[IoError] => createPath(path)
 
+/// Creates a directory at @[path] and every missing directory above it. If the directory exists, has no effect.
+/// @ret Fails with @[ErrorKind.alreadyExists] if @[path] or a path above it exists and is not a directory.
 createDirectories: pub fun(path: Path) -> Result[IoError]
 {
 	val result = createDirectory(path)
@@ -46,6 +71,12 @@ createDirectories: pub fun(path: Path) -> Result[IoError]
 	ret retry
 }
 
+/// Removes the directory at @[path].
+/// @recursive Whether everything in the directory is removed first, including read-only files. Symbolic links inside are removed, not followed.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.notADirectory] if @[path] is a file or a symbolic link
+/// - @[ErrorKind.directoryNotEmpty] if the directory is not empty and @[recursive] is @[$false]
 removeDirectory: pub fun(path: Path, recursive: bool = false) -> Result[IoError]
 {
 	if recursive
@@ -59,29 +90,47 @@ removeDirectory: pub fun(path: Path, recursive: bool = false) -> Result[IoError]
 	ret removeDirectoryPath(path)
 }
 
+/// Finds the absolute path of @[path], with links resolved. On Windows, the result starts with `\\?\` only if the path cannot be written without it.
+/// @ret Fails with @[ErrorKind.notFound] if nothing is at @[path].
 canonical: pub fun(path: Path) -> Result[PathBuffer, IoError] => canonicalPath(path, Alloc())
 
+/// @use [canonical(Path)]
+/// @alloc Where the memory for the result comes from.
 canonical: pub fun(path: Path, alloc: Alloc) -> Result[PathBuffer, IoError] =>
 	canonicalPath(path, alloc)
 
+/// Finds the directory for temporary files, without a trailing separator unless it is a root.
+///
+/// Does not check that it exists. On Windows, uses the first of the `TMP`, `TEMP`, and `USERPROFILE` environment variables that is set, or the Windows directory. On Linux, uses `TMPDIR`, or `/tmp` if it is not set or empty.
 tempDirectory: pub fun -> Result[PathBuffer, IoError] => tempDirectory(Alloc())
 
+/// @use [tempDirectory()]
+/// @alloc Where the memory for the result comes from.
 tempDirectory: pub fun(alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	val found = tempDirectoryPath()?
 	ret ok(withoutTrailingSeparator(found, alloc))
 }
 
+/// Finds the home directory of the current user, without a trailing separator unless it is a root.
+///
+/// Uses the `USERPROFILE` environment variable on Windows and `HOME` on Linux, or the system's user account if the variable is not set or empty.
+/// @ret Fails with @[ErrorKind.notFound] if the user has no home directory.
 homeDirectory: pub fun -> Result[PathBuffer, IoError] => homeDirectory(Alloc())
 
+/// @use [homeDirectory()]
+/// @alloc Where the memory for the result comes from.
 homeDirectory: pub fun(alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	val found = homeDirectoryPath()?
 	ret ok(withoutTrailingSeparator(found, alloc))
 }
 
+/// Finds the path of the running program's executable file.
 executablePath: pub fun -> Result[PathBuffer, IoError] => executablePath(Alloc())
 
+/// @use [executablePath()]
+/// @alloc Where the memory for the result comes from.
 executablePath: pub fun(alloc: Alloc) -> Result[PathBuffer, IoError]
 {
 	val found = executableFilePath()?

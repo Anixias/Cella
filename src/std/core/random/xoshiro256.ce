@@ -1,9 +1,11 @@
 ﻿mod std.random
 
+/// A pseudorandom number generator using the xoshiro256++ algorithm, with 256 bits of state. Not suitable for cryptography.
 Xoshiro256: pub rec impl Random
 {
 	state: pvt array[u64, 4]
 	
+	/// Creates a generator from @[seed], expanded to the full state by @[SplitMix64]. The same seed always gives the same numbers.
 	new: op(seed: u64)
 	{
 		var seeder = SplitMix64(seed)

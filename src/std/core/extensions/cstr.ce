@@ -5,6 +5,9 @@ use std.text.[CharCursor, Utf8, untilZero]
 
 cstr: pub impl
 {
+	/// Reads the characters of the string in a @[$for] loop, up to the zero at its end.
+	///
+	/// Gives U+FFFD for each malformed sequence. If the string is @[$null], reads nothing.
 	chars: fun(self) -> CharCursor[Utf8]
 	{
 		if self == null

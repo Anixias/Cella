@@ -3,16 +3,21 @@
 use std.[Hash, HashBuilder]
 use std.cmp.Eq
 
+/// A value stored in memory from an allocator. Owns and automatically drops its value on drop.
+/// @T The type of the value.
 Box[T]: pub own rec
 {
 	data: pvt req ptr[T]
+	/// Where the box's memory comes from.
 	alloc: pvt set Alloc
 	
+	/// Creates a box that holds @[value], in memory from the heap.
 	new: op(value: T)
 	{
 		self = Box[T](value, Alloc())
 	}
 	
+	/// Creates a box that holds @[value], in memory from @[allocator].
 	new: op(value: T, allocator: Alloc)
 	{
 		self.alloc = allocator
@@ -37,6 +42,7 @@ Box[T]: pub own rec
 		self.alloc.release(self.data, layout)
 	}
 	
+	/// Moves the value out of the box and releases the box's memory.
 	unbox: fun(own self) -> T
 	{
 		val p = own self.data
@@ -49,7 +55,9 @@ Box[T]: pub own rec
 		ret value
 	}
 	
+	/// Accesses the value.
 	*: op(self) -> imm[T] => @*self.data
+	/// @use [*(self)]
 	*: op(mut self) -> ptr[T] => @*self.data
 }
 

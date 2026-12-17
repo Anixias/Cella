@@ -5,23 +5,35 @@ use std.containers.List
 use std.io.[IoError, Read, Seek, SeekFrom, Write, readToEnd]
 use std.path.Path
 
+/// How @[File.open] opens a file.
 FileMode: pub enum
 {
+	/// Opens an existing file.
 	open
+	/// Opens the file, or creates an empty one if it does not exist.
 	openOrCreate
+	/// Creates an empty file, or empties the file if it exists.
 	create
+	/// Creates an empty file. Fails if the file exists.
 	createNew
+	/// Opens an existing file and empties it.
 	truncate
+	/// Opens the file, or creates an empty one if it does not exist. Every write goes to the end of the file.
 	append
 }
 
+/// What a file is opened for.
 FileAccess: pub enum
 {
+	/// Reading only.
 	read
+	/// Writing only.
 	write
+	/// Reading and writing.
 	readWrite
 }
 
+/// An open file. Closes the file on drop.
 File: pub own rec impl Read + Write + Seek
 {
 	native: pvt NativeFile
@@ -40,6 +52,13 @@ File: pub own rec impl Read + Write + Seek
 		self.native.close()
 	}
 	
+	/// Opens the file at @[path].
+	/// @ret Fails with:
+	/// - @[ErrorKind.invalidInput] if @[access] is @[FileAccess.read] and @[mode] is not @[FileMode.open] or @[FileMode.openOrCreate]
+	/// - @[ErrorKind.notFound] if the directory of @[path] does not exist, or nothing is at @[path] and @[mode] is @[FileMode.open] or @[FileMode.truncate]
+	/// - @[ErrorKind.alreadyExists] if @[path] exists and @[mode] is @[FileMode.createNew]
+	/// - @[ErrorKind.isDirectory] if @[path] is a directory
+	/// - @[ErrorKind.permissionDenied] if @[access] includes writing and the file is read-only
 	open: fun(path: Path, mode: FileMode = open, access: FileAccess = read) -> Result[File, IoError]
 	{
 		val changesFile = match mode
@@ -54,6 +73,8 @@ File: pub own rec impl Read + Write + Seek
 		ret ok(File(NativeFile.open(path, mode, access)?, access, mode is append))
 	}
 	
+	/// @use [Read.read]
+	/// @ret The number of bytes read, or 0 at the end of the file. Fails with @[ErrorKind.permissionDenied] if the file was not opened for reading.
 	read: fun(mut self, destination: Span[u8]) -> Result[usize, IoError]
 	{
 		if self.access is write
@@ -62,6 +83,8 @@ File: pub own rec impl Read + Write + Seek
 		ret self.native.read(destination)
 	}
 	
+	/// @use [Write.write]
+	/// @ret The number of bytes written. Fails with @[ErrorKind.permissionDenied] if the file was not opened for writing.
 	write: fun(mut self, data: View[u8]) -> Result[usize, IoError]
 	{
 		if self.access is read
@@ -70,6 +93,8 @@ File: pub own rec impl Read + Write + Seek
 		ret self.native.write(data)
 	}
 	
+	/// @use [Seek.seek]
+	/// @ret The new position, in bytes from the start. Fails with @[ErrorKind.invalidInput] if the new position would be negative, or if a @[SeekFrom.start] offset is greater than `i64.maxValue`.
 	seek: fun(mut self, target: SeekFrom) -> Result[u64, IoError]
 	{
 		if target is start(val offset) && offset > u64(i64.maxValue)
@@ -78,8 +103,13 @@ File: pub own rec impl Read + Write + Seek
 		ret self.native.seek(target)
 	}
 	
+	/// Gets the size of the file, in bytes.
 	size: fun(self) -> Result[u64, IoError] => self.native.size()
 	
+	/// Changes the size of the file to @[size] bytes, cutting off the end or adding zero bytes. Does not move the position.
+	/// @ret Fails with:
+	/// - @[ErrorKind.permissionDenied] if the file was not opened for writing or was opened with @[FileMode.append]
+	/// - @[ErrorKind.invalidInput] if @[size] is greater than `i64.maxValue`
 	resize: fun(mut self, size: u64) -> Result[IoError]
 	{
 		if self.access is read || self.appending
@@ -91,8 +121,10 @@ File: pub own rec impl Read + Write + Seek
 		ret self.native.resize(size)
 	}
 	
+	/// Gets the metadata of the file.
 	metadata: fun(self) -> Result[Metadata, IoError] => self.native.metadata()
 	
+	/// Waits until the system has written the file's data and metadata to the storage device. If the file was opened only for reading, has no effect.
 	sync: fun(mut self) -> Result[IoError]
 	{
 		if self.access is read
@@ -102,6 +134,10 @@ File: pub own rec impl Read + Write + Seek
 	}
 }
 
+/// Reads the whole file at @[path].
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if nothing is at @[path]
+/// - @[ErrorKind.isDirectory] if @[path] is a directory
 readBytes: pub fun(path: Path) -> Result[List[u8], IoError]
 {
 	var file = File.open(path)?
@@ -111,12 +147,19 @@ readBytes: pub fun(path: Path) -> Result[List[u8], IoError]
 	ret ok(bytes)
 }
 
+/// Writes @[data] to the file at @[path], creating the file or replacing its contents.
+/// @ret Fails with:
+/// - @[ErrorKind.notFound] if the directory of @[path] does not exist
+/// - @[ErrorKind.isDirectory] if @[path] is a directory
+/// - @[ErrorKind.permissionDenied] if the file is read-only
 writeBytes: pub fun(path: Path, data: View[u8]) -> Result[IoError]
 {
 	var file = File.open(path, create, write)?
 	ret file.writeAll(data)
 }
 
+/// Adds @[data] to the end of the file at @[path], creating the file if it does not exist.
+/// @use [writeBytes]
 appendBytes: pub fun(path: Path, data: View[u8]) -> Result[IoError]
 {
 	var file = File.open(path, append, write)?

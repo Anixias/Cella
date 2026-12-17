@@ -2,6 +2,7 @@
 
 use std.[Span, View]
 
+/// The UTF-16 encoding, with 16-bit code units in native byte order.
 Utf16: pub rec impl Encoding[u16]
 {
 	new: pvt op = default

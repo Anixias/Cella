@@ -42,6 +42,8 @@ NativeThread: mod rec
 	}
 }
 
+/// Counts the logical processors the program can run on.
+/// @ret The count, or 1 if it cannot be found.
 processorCount: pub fun -> usize
 {
 	var mask: array[u64, maskWords]

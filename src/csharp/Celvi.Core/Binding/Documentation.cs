@@ -7,7 +7,7 @@ using Celvi.Diagnostics;
 
 namespace Celvi.Core.Binding;
 
-public readonly record struct DocumentationSpan(string Text, ImmutableArray<Symbol> Targets);
+public readonly record struct DocumentationSpan(string Text, ImmutableArray<Symbol> Targets, bool IsKeyword = false);
 
 public sealed record DocumentationText(Token? Label, ImmutableArray<DocumentationSpan> Spans)
 {
@@ -289,8 +289,8 @@ public sealed partial class Documentation
 				Report(entry, inner.SourceLocation, $"'@{inner.Text}' is not at the start of a line");
 			
 			texts.Add(new(label, [
-				..parts.Select(part =>
-					new DocumentationSpan(part.Text, part.Link is { } target ? ResolveInText(entry, target) : []))
+				..parts.Select(part => new DocumentationSpan(part.Text,
+					part.Link is { } target ? ResolveInText(entry, target) : [], part.Keyword is not null))
 			]));
 		}
 		

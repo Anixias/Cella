@@ -3,217 +3,397 @@
 use std.num.[Float, Number, SignedNumber, Transcendental]
 
 // Number
+/// @use [SignedInteger.abs]
 abs: pub const fun(x: i8) -> i8 => i8.abs(x)
+/// @use [SignedInteger.abs]
 abs: pub const fun(x: i16) -> i16 => i16.abs(x)
+/// @use [SignedInteger.abs]
 abs: pub const fun(x: i32) -> i32 => i32.abs(x)
+/// @use [SignedInteger.abs]
 abs: pub const fun(x: i64) -> i64 => i64.abs(x)
+/// @use [SignedInteger.abs]
 abs: pub const fun(x: i128) -> i128 => i128.abs(x)
+/// @use [SignedInteger.abs]
 abs: pub const fun(x: isize) -> isize => isize.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: u8) -> u8 => u8.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: u16) -> u16 => u16.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: u32) -> u32 => u32.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: u64) -> u64 => u64.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: u128) -> u128 => u128.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: usize) -> usize => usize.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: f32) -> f32 => f32.abs(x)
+/// @use [Number.abs]
 abs: pub const fun(x: f64) -> f64 => f64.abs(x)
+/// @use [Number.abs]
 abs[T: Number]: pub const fun(x: T) -> T => T.abs(x)
 
+/// @use [Number.min]
 min: pub const fun(a: i8, b: i8) -> i8 => i8.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: i16, b: i16) -> i16 => i16.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: i32, b: i32) -> i32 => i32.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: i64, b: i64) -> i64 => i64.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: i128, b: i128) -> i128 => i128.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: isize, b: isize) -> isize => isize.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: u8, b: u8) -> u8 => u8.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: u16, b: u16) -> u16 => u16.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: u32, b: u32) -> u32 => u32.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: u64, b: u64) -> u64 => u64.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: u128, b: u128) -> u128 => u128.min(a, b)
+/// @use [Number.min]
 min: pub const fun(a: usize, b: usize) -> usize => usize.min(a, b)
+/// @use [f32.min]
 min: pub const fun(a: f32, b: f32) -> f32 => f32.min(a, b)
+/// @use [f64.min]
 min: pub const fun(a: f64, b: f64) -> f64 => f64.min(a, b)
+/// @use [Number.min]
 min[T: Number]: pub const fun(a: T, b: T) -> T => T.min(a, b)
 
+/// @use [Number.max]
 max: pub const fun(a: i8, b: i8) -> i8 => i8.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: i16, b: i16) -> i16 => i16.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: i32, b: i32) -> i32 => i32.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: i64, b: i64) -> i64 => i64.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: i128, b: i128) -> i128 => i128.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: isize, b: isize) -> isize => isize.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: u8, b: u8) -> u8 => u8.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: u16, b: u16) -> u16 => u16.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: u32, b: u32) -> u32 => u32.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: u64, b: u64) -> u64 => u64.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: u128, b: u128) -> u128 => u128.max(a, b)
+/// @use [Number.max]
 max: pub const fun(a: usize, b: usize) -> usize => usize.max(a, b)
+/// @use [f32.max]
 max: pub const fun(a: f32, b: f32) -> f32 => f32.max(a, b)
+/// @use [f64.max]
 max: pub const fun(a: f64, b: f64) -> f64 => f64.max(a, b)
+/// @use [Number.max]
 max[T: Number]: pub const fun(a: T, b: T) -> T => T.max(a, b)
 
+/// @use [Number.clamp]
 clamp: pub const fun(x: i8, min: i8, max: i8) -> i8 => i8.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: i16, min: i16, max: i16) -> i16 => i16.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: i32, min: i32, max: i32) -> i32 => i32.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: i64, min: i64, max: i64) -> i64 => i64.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: i128, min: i128, max: i128) -> i128 => i128.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: isize, min: isize, max: isize) -> isize => isize.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: u8, min: u8, max: u8) -> u8 => u8.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: u16, min: u16, max: u16) -> u16 => u16.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: u32, min: u32, max: u32) -> u32 => u32.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: u64, min: u64, max: u64) -> u64 => u64.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: u128, min: u128, max: u128) -> u128 => u128.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp: pub const fun(x: usize, min: usize, max: usize) -> usize => usize.clamp(x, min, max)
+/// @use [f32.clamp]
 clamp: pub const fun(x: f32, min: f32, max: f32) -> f32 => f32.clamp(x, min, max)
+/// @use [f64.clamp]
 clamp: pub const fun(x: f64, min: f64, max: f64) -> f64 => f64.clamp(x, min, max)
+/// @use [Number.clamp]
 clamp[T: Number]: pub const fun(x: T, min: T, max: T) -> T => T.clamp(x, min, max)
 
+/// @use [Number.isZero]
 isZero: pub const fun(x: i8) -> bool => i8.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: i16) -> bool => i16.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: i32) -> bool => i32.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: i64) -> bool => i64.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: i128) -> bool => i128.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: isize) -> bool => isize.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: u8) -> bool => u8.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: u16) -> bool => u16.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: u32) -> bool => u32.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: u64) -> bool => u64.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: u128) -> bool => u128.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: usize) -> bool => usize.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: f32) -> bool => f32.isZero(x)
+/// @use [Number.isZero]
 isZero: pub const fun(x: f64) -> bool => f64.isZero(x)
+/// @use [Number.isZero]
 isZero[T: Number]: pub const fun(x: T) -> bool => T.isZero(x)
 
 // SignedNumber
+/// @use [SignedNumber.sign]
 sign: pub const fun(x: i8) -> i8 => i8.sign(x)
+/// @use [SignedNumber.sign]
 sign: pub const fun(x: i16) -> i16 => i16.sign(x)
+/// @use [SignedNumber.sign]
 sign: pub const fun(x: i32) -> i32 => i32.sign(x)
+/// @use [SignedNumber.sign]
 sign: pub const fun(x: i64) -> i64 => i64.sign(x)
+/// @use [SignedNumber.sign]
 sign: pub const fun(x: i128) -> i128 => i128.sign(x)
+/// @use [SignedNumber.sign]
 sign: pub const fun(x: isize) -> isize => isize.sign(x)
+/// @use [f32.sign]
 sign: pub const fun(x: f32) -> f32 => f32.sign(x)
+/// @use [f64.sign]
 sign: pub const fun(x: f64) -> f64 => f64.sign(x)
+/// @use [SignedNumber.sign]
 sign[T: SignedNumber]: pub const fun(x: T) -> T => T.sign(x)
 
+/// @use [SignedInteger.copySign]
 copySign: pub const fun(x: i8, sign: i8) -> i8 => i8.copySign(x, sign)
+/// @use [SignedInteger.copySign]
 copySign: pub const fun(x: i16, sign: i16) -> i16 => i16.copySign(x, sign)
+/// @use [SignedInteger.copySign]
 copySign: pub const fun(x: i32, sign: i32) -> i32 => i32.copySign(x, sign)
+/// @use [SignedInteger.copySign]
 copySign: pub const fun(x: i64, sign: i64) -> i64 => i64.copySign(x, sign)
+/// @use [SignedInteger.copySign]
 copySign: pub const fun(x: i128, sign: i128) -> i128 => i128.copySign(x, sign)
+/// @use [SignedInteger.copySign]
 copySign: pub const fun(x: isize, sign: isize) -> isize => isize.copySign(x, sign)
+/// @use [SignedNumber.copySign]
 copySign: pub const fun(x: f32, sign: f32) -> f32 => f32.copySign(x, sign)
+/// @use [SignedNumber.copySign]
 copySign: pub const fun(x: f64, sign: f64) -> f64 => f64.copySign(x, sign)
+/// @use [SignedNumber.copySign]
 copySign[T: SignedNumber]: pub const fun(x: T, sign: T) -> T => T.copySign(x, sign)
 
+/// @use [SignedNumber.isPositive]
 isPositive: pub const fun(x: i8) -> bool => i8.isPositive(x)
+/// @use [SignedNumber.isPositive]
 isPositive: pub const fun(x: i16) -> bool => i16.isPositive(x)
+/// @use [SignedNumber.isPositive]
 isPositive: pub const fun(x: i32) -> bool => i32.isPositive(x)
+/// @use [SignedNumber.isPositive]
 isPositive: pub const fun(x: i64) -> bool => i64.isPositive(x)
+/// @use [SignedNumber.isPositive]
 isPositive: pub const fun(x: i128) -> bool => i128.isPositive(x)
+/// @use [SignedNumber.isPositive]
 isPositive: pub const fun(x: isize) -> bool => isize.isPositive(x)
+/// @use [f32.isPositive]
 isPositive: pub const fun(x: f32) -> bool => f32.isPositive(x)
+/// @use [f64.isPositive]
 isPositive: pub const fun(x: f64) -> bool => f64.isPositive(x)
+/// @use [SignedNumber.isPositive]
 isPositive[T: SignedNumber]: pub const fun(x: T) -> bool => T.isPositive(x)
 
+/// @use [SignedNumber.isNegative]
 isNegative: pub const fun(x: i8) -> bool => i8.isNegative(x)
+/// @use [SignedNumber.isNegative]
 isNegative: pub const fun(x: i16) -> bool => i16.isNegative(x)
+/// @use [SignedNumber.isNegative]
 isNegative: pub const fun(x: i32) -> bool => i32.isNegative(x)
+/// @use [SignedNumber.isNegative]
 isNegative: pub const fun(x: i64) -> bool => i64.isNegative(x)
+/// @use [SignedNumber.isNegative]
 isNegative: pub const fun(x: i128) -> bool => i128.isNegative(x)
+/// @use [SignedNumber.isNegative]
 isNegative: pub const fun(x: isize) -> bool => isize.isNegative(x)
+/// @use [f32.isNegative]
 isNegative: pub const fun(x: f32) -> bool => f32.isNegative(x)
+/// @use [f64.isNegative]
 isNegative: pub const fun(x: f64) -> bool => f64.isNegative(x)
+/// @use [SignedNumber.isNegative]
 isNegative[T: SignedNumber]: pub const fun(x: T) -> bool => T.isNegative(x)
 
 // Float
+/// @use [Float.approxEq]
 approxEq: pub const fun(a: f32, b: f32) -> bool => f32.approxEq(a, b)
+/// @use [Float.approxEq]
 approxEq: pub const fun(a: f64, b: f64) -> bool => f64.approxEq(a, b)
+/// @use [Float.approxEq]
 approxEq[T: Float]: pub const fun(a: T, b: T) -> bool => T.approxEq(a, b)
 
+/// @use [Float.lerp]
 lerp: pub const fun(a: f32, b: f32, t: f32) -> f32 => f32.lerp(a, b, t)
+/// @use [Float.lerp]
 lerp: pub const fun(a: f64, b: f64, t: f64) -> f64 => f64.lerp(a, b, t)
+/// @use [Float.lerp]
 lerp[T: Float]: pub const fun(a: T, b: T, t: T) -> T => T.lerp(a, b, t)
 
+/// @use [Float.trunc]
 trunc: pub const fun(x: f32) -> f32 => f32.trunc(x)
+/// @use [Float.trunc]
 trunc: pub const fun(x: f64) -> f64 => f64.trunc(x)
+/// @use [Float.trunc]
 trunc[T: Float]: pub const fun(x: T) -> T => T.trunc(x)
 
+/// @use [Float.floor]
 floor: pub const fun(x: f32) -> f32 => f32.floor(x)
+/// @use [Float.floor]
 floor: pub const fun(x: f64) -> f64 => f64.floor(x)
+/// @use [Float.floor]
 floor[T: Float]: pub const fun(x: T) -> T => T.floor(x)
 
+/// @use [Float.ceil]
 ceil: pub const fun(x: f32) -> f32 => f32.ceil(x)
+/// @use [Float.ceil]
 ceil: pub const fun(x: f64) -> f64 => f64.ceil(x)
+/// @use [Float.ceil]
 ceil[T: Float]: pub const fun(x: T) -> T => T.ceil(x)
 
+/// @use [Float.round]
 round: pub const fun(x: f32) -> f32 => f32.round(x)
+/// @use [Float.round]
 round: pub const fun(x: f64) -> f64 => f64.round(x)
+/// @use [Float.round]
 round[T: Float]: pub const fun(x: T) -> T => T.round(x)
 
+/// @use [Float.roundEven]
 roundEven: pub const fun(x: f32) -> f32 => f32.roundEven(x)
+/// @use [Float.roundEven]
 roundEven: pub const fun(x: f64) -> f64 => f64.roundEven(x)
+/// @use [Float.roundEven]
 roundEven[T: Float]: pub const fun(x: T) -> T => T.roundEven(x)
 
+/// @use [Float.fract]
 fract: pub const fun(x: f32) -> f32 => f32.fract(x)
+/// @use [Float.fract]
 fract: pub const fun(x: f64) -> f64 => f64.fract(x)
+/// @use [Float.fract]
 fract[T: Float]: pub const fun(x: T) -> T => T.fract(x)
 
+/// @use [Float.fractPos]
 fractPos: pub const fun(x: f32) -> f32 => f32.fractPos(x)
+/// @use [Float.fractPos]
 fractPos: pub const fun(x: f64) -> f64 => f64.fractPos(x)
+/// @use [Float.fractPos]
 fractPos[T: Float]: pub const fun(x: T) -> T => T.fractPos(x)
 
+/// @use [Float.isNan]
 isNan: pub const fun(x: f32) -> bool => f32.isNan(x)
+/// @use [Float.isNan]
 isNan: pub const fun(x: f64) -> bool => f64.isNan(x)
+/// @use [Float.isNan]
 isNan[T: Float]: pub const fun(x: T) -> bool => T.isNan(x)
 
+/// @use [Float.isInf]
 isInf: pub const fun(x: f32) -> bool => f32.isInf(x)
+/// @use [Float.isInf]
 isInf: pub const fun(x: f64) -> bool => f64.isInf(x)
+/// @use [Float.isInf]
 isInf[T: Float]: pub const fun(x: T) -> bool => T.isInf(x)
 
+/// @use [Float.isPosInf]
 isPosInf: pub const fun(x: f32) -> bool => f32.isPosInf(x)
+/// @use [Float.isPosInf]
 isPosInf: pub const fun(x: f64) -> bool => f64.isPosInf(x)
+/// @use [Float.isPosInf]
 isPosInf[T: Float]: pub const fun(x: T) -> bool => T.isPosInf(x)
 
+/// @use [Float.isNegInf]
 isNegInf: pub const fun(x: f32) -> bool => f32.isNegInf(x)
+/// @use [Float.isNegInf]
 isNegInf: pub const fun(x: f64) -> bool => f64.isNegInf(x)
+/// @use [Float.isNegInf]
 isNegInf[T: Float]: pub const fun(x: T) -> bool => T.isNegInf(x)
 
+/// @use [Float.isFinite]
 isFinite: pub const fun(x: f32) -> bool => f32.isFinite(x)
+/// @use [Float.isFinite]
 isFinite: pub const fun(x: f64) -> bool => f64.isFinite(x)
+/// @use [Float.isFinite]
 isFinite[T: Float]: pub const fun(x: T) -> bool => T.isFinite(x)
 
+/// @use [Float.isSubnormal]
 isSubnormal: pub const fun(x: f32) -> bool => f32.isSubnormal(x)
+/// @use [Float.isSubnormal]
 isSubnormal: pub const fun(x: f64) -> bool => f64.isSubnormal(x)
+/// @use [Float.isSubnormal]
 isSubnormal[T: Float]: pub const fun(x: T) -> bool => T.isSubnormal(x)
 
+/// @use [Float.isNormal]
 isNormal: pub const fun(x: f32) -> bool => f32.isNormal(x)
+/// @use [Float.isNormal]
 isNormal: pub const fun(x: f64) -> bool => f64.isNormal(x)
+/// @use [Float.isNormal]
 isNormal[T: Float]: pub const fun(x: T) -> bool => T.isNormal(x)
 
 // Transcendental
+/// @use [Transcendental.sqrt]
 sqrt: pub fun(x: f32) -> f32 => f32.sqrt(x)
+/// @use [Transcendental.sqrt]
 sqrt: pub fun(x: f64) -> f64 => f64.sqrt(x)
+/// @use [Transcendental.sqrt]
 sqrt[T: Transcendental]: pub fun(x: T) -> T => T.sqrt(x)
 
+/// @use [Transcendental.sin]
 sin: pub fun(x: f32) -> f32 => f32.sin(x)
+/// @use [Transcendental.sin]
 sin: pub fun(x: f64) -> f64 => f64.sin(x)
+/// @use [Transcendental.sin]
 sin[T: Transcendental]: pub fun(x: T) -> T => T.sin(x)
 
+/// @use [Transcendental.cos]
 cos: pub fun(x: f32) -> f32 => f32.cos(x)
+/// @use [Transcendental.cos]
 cos: pub fun(x: f64) -> f64 => f64.cos(x)
+/// @use [Transcendental.cos]
 cos[T: Transcendental]: pub fun(x: T) -> T => T.cos(x)
 
+/// @use [Transcendental.exp]
 exp: pub fun(x: f32) -> f32 => f32.exp(x)
+/// @use [Transcendental.exp]
 exp: pub fun(x: f64) -> f64 => f64.exp(x)
+/// @use [Transcendental.exp]
 exp[T: Transcendental]: pub fun(x: T) -> T => T.exp(x)
 
+/// @use [Transcendental.log]
 log: pub fun(x: f32) -> f32 => f32.log(x)
+/// @use [Transcendental.log]
 log: pub fun(x: f64) -> f64 => f64.log(x)
+/// @use [Transcendental.log]
 log[T: Transcendental]: pub fun(x: T) -> T => T.log(x)
 
+/// @use [Transcendental.pow]
 pow: pub fun(x: f32, e: f32) -> f32 => f32.pow(x, e)
+/// @use [Transcendental.pow]
 pow: pub fun(x: f64, e: f64) -> f64 => f64.pow(x, e)
+/// @use [Transcendental.pow]
 pow[T: Transcendental]: pub fun(x: T, e: T) -> T => T.pow(x, e)
 
+/// @use [Transcendental.fma]
 fma: pub fun(x: f32, y: f32, z: f32) -> f32 => f32.fma(x, y, z)
+/// @use [Transcendental.fma]
 fma: pub fun(x: f64, y: f64, z: f64) -> f64 => f64.fma(x, y, z)
+/// @use [Transcendental.fma]
 fma[T: Transcendental]: pub fun(x: T, y: T, z: T) -> T => T.fma(x, y, z)

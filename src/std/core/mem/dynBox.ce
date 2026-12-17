@@ -1,12 +1,17 @@
 ﻿mod std.mem
 
+/// A value of any type that implements @[K], stored in memory from an allocator. Owns and automatically drops its value on drop.
+/// @K The trait that the value implements.
 DynBox[K: trait]: pub own rec
 {
 	object: pvt req dyn[mut K]
+	/// Where the box's memory comes from.
 	alloc: pvt set Alloc
 	
+	/// Creates a box that holds @[value], in memory from the heap. Takes no memory if @[T] has a size of zero.
 	of[T: K]: fun(value: T) -> DynBox[K] => DynBox[K].of(value, Alloc())
 	
+	/// Creates a box that holds @[value], in memory from @[alloc]. Takes no memory if @[T] has a size of zero.
 	of[T: K]: fun(value: T, alloc: Alloc) -> DynBox[K]
 	{
 		val layout = Layout.of[T]()
@@ -22,7 +27,9 @@ DynBox[K: trait]: pub own rec
 		ret DynBox[K](memory, alloc)
 	}
 	
+	/// Accesses the value.
 	*: op(self) -> dyn[K] => self.object
+	/// @use [*(self)]
 	*: op(mut self) -> dyn[mut K] => self.object
 	
 	drop: op

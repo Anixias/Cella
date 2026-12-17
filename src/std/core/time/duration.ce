@@ -3,14 +3,20 @@
 use std.cmp.[Ord, Ordering]
 use std.math.round
 
+/// A length of time with nanosecond precision, up to around 584 years. Cannot be negative.
 Duration: pub rec
 {
+	/// The duration in nanoseconds.
 	nanoseconds: pvt set u64
 	
+	/// The duration in microseconds.
 	microseconds: get(self) -> f64 => f64(self.nanoseconds) / 1_000.0
+	/// The duration in milliseconds.
 	milliseconds: get(self) -> f64 => f64(self.nanoseconds) / 1_000_000.0
+	/// The duration in seconds.
 	seconds: get(self) -> f64 => f64(self.nanoseconds) / 1_000_000_000.0
 	
+	/// Creates a duration of zero.
 	new: op = default
 	
 	new: pvt op(nanoseconds: u64)
@@ -18,17 +24,36 @@ Duration: pub rec
 		self.nanoseconds = nanoseconds
 	}
 	
+	/// Creates a duration of @[count] nanoseconds.
 	fromNanoseconds: fun(count: u64) -> Duration => Duration(count)
+	/// Creates a duration of @[count] microseconds.
+	/// @panic If the result is out of range and overflow checks are on.
 	fromMicroseconds: fun(count: u64) -> Duration => Duration(count * 1_000)
+	/// Creates a duration of @[count] milliseconds.
+	/// @panic If the result is out of range and overflow checks are on.
 	fromMilliseconds: fun(count: u64) -> Duration => Duration(count * 1_000_000)
+	/// Creates a duration of @[count] seconds.
+	/// @panic If the result is out of range and overflow checks are on.
 	fromSeconds: fun(count: u64) -> Duration => Duration(count * 1_000_000_000)
 	
+	/// Adds @[left] and @[right].
+	/// @panic If the result is out of range and overflow checks are on.
 	+: op(left: Duration, right: Duration) -> Duration => Duration(left.nanoseconds + right.nanoseconds)
+	/// Subtracts @[right] from @[left].
+	/// @panic If @[right] is longer than @[left] and overflow checks are on.
 	-: op(left: Duration, right: Duration) -> Duration => Duration(left.nanoseconds - right.nanoseconds)
+	/// Multiplies a duration by @[factor], rounded to the nearest nanosecond.
+	/// @panic If the result is out of range and overflow checks are on.
 	*: op(value: Duration, factor: f64) -> Duration => Duration(u64(round(f64(value.nanoseconds) * factor)))
+	/// Divides a duration by @[factor], rounded to the nearest nanosecond.
+	/// @panic If the result is out of range and overflow checks are on.
 	/: op(value: Duration, factor: f64) -> Duration => Duration(u64(round(f64(value.nanoseconds) / factor)))
 	
+	/// Adds @[other] to the duration.
+	/// @panic If the result is out of range and overflow checks are on.
 	+=: op(mut self, other: Duration) => self.nanoseconds += other.nanoseconds
+	/// Subtracts @[other] from the duration.
+	/// @panic If @[other] is longer than the duration and overflow checks are on.
 	-=: op(mut self, other: Duration) => self.nanoseconds -= other.nanoseconds
 }
 

@@ -6,11 +6,15 @@ use std.text.[CharCursor, Text, Utf8]
 
 str: pub impl
 {
+	/// Checks whether @[left] and @[right] start at the same address. Does not compare lengths.
 	refEq: fun(left: str, right: str) -> bool => left.data == right.data
 	
+	/// Converts to a @[View] of the bytes.
 	as: op(self) -> View[u8] => View[u8](self.data, self.byteLength)
+	/// Converts to a UTF-8 @[Text] of the bytes.
 	as: op(self) -> Text[Utf8] => Text[Utf8](View[u8](self.data, self.byteLength))
 	
+	/// Reads the characters of the string in a @[$for] loop. Gives U+FFFD for each malformed sequence.
 	chars: fun(self) -> CharCursor[Utf8] => CharCursor[Utf8](self)
 }
 

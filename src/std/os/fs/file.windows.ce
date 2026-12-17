@@ -939,6 +939,7 @@ moveWide: pvt fun(source: ptr[u16], target: ptr[u16], replace: bool) -> Result[I
 	ret err(errorFrom(failure))
 }
 
+/// The attributes of a file system entry, which differ by system. Changes apply to the entry only through @[setAttributes].
 Attributes: pub rec
 {
 	bits: pvt u32
@@ -948,50 +949,60 @@ Attributes: pub rec
 		self.bits = bits
 	}
 	
+	/// Whether the entry is read-only. On Linux, whether nobody has permission to write to it, and setting it to @[$false] gives the owner that permission.
 	readOnly: prop bool
 	{
 		get(self) => self.has(readOnlyAttribute)
 		set(mut self, value) => self.change(readOnlyAttribute, value)
 	}
 	
+	/// Whether the entry is hidden.
 	hidden: prop bool
 	{
 		get(self) => self.has(hiddenAttribute)
 		set(mut self, value) => self.change(hiddenAttribute, value)
 	}
 	
+	/// Whether the entry is used by the operating system.
 	system: prop bool
 	{
 		get(self) => self.has(systemAttribute)
 		set(mut self, value) => self.change(systemAttribute, value)
 	}
 	
+	/// Whether the entry is marked for backup.
 	archive: prop bool
 	{
 		get(self) => self.has(archiveAttribute)
 		set(mut self, value) => self.change(archiveAttribute, value)
 	}
 	
+	/// Whether the file is used for temporary storage.
 	temporary: prop bool
 	{
 		get(self) => self.has(temporaryAttribute)
 		set(mut self, value) => self.change(temporaryAttribute, value)
 	}
 	
+	/// Whether the file's data has been moved to offline storage and is not available right away.
 	offline: prop bool
 	{
 		get(self) => self.has(offlineAttribute)
 		set(mut self, value) => self.change(offlineAttribute, value)
 	}
 	
+	/// Whether the content indexing service skips the entry.
 	notContentIndexed: prop bool
 	{
 		get(self) => self.has(notContentIndexedAttribute)
 		set(mut self, value) => self.change(notContentIndexedAttribute, value)
 	}
 	
+	/// Whether the entry is compressed by the file system.
 	compressed: get(self) -> bool => self.has(compressedAttribute)
+	/// Whether the entry is encrypted by the file system.
 	encrypted: get(self) -> bool => self.has(encryptedAttribute)
+	/// Whether the file is stored as a sparse file.
 	sparse: get(self) -> bool => self.has(sparseAttribute)
 	
 	has: pvt fun(self, flag: u32) -> bool => (self.bits & flag) != 0

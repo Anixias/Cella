@@ -3,25 +3,46 @@
 use std.[Option, View]
 use std.text.Utf8
 
+/// The position of a value within @[Spec.width].
 Align: pub enum
 {
+	/// Padding after the value.
 	left
+	/// Padding before the value.
 	right
+	/// Padding on both sides of the value, with one more after it if the padding is odd.
 	center
 }
 
+/// A format spec, the text after the `:` in a template hole, such as `>10f2` or `x8`.
+///
+/// Standard specs have the form `[[fill]arrow width][+][#][kind[digits]]`, with every part optional. Any other spec gives every part its default.
 Spec: pub rec
 {
+	/// The text the spec was read from.
 	text: pvt set str
+	/// Whether @[text] has the standard form. If not, every other field has its default.
 	isStandard: pvt set bool
+	/// The character that pads the value to @[width], written before the arrow. A space by default.
 	fill: pvt set char
+	/// Where the value goes within @[width], written as `<` for @[Align.left], `>` for @[Align.right], or `^` for @[Align.center]. @[Align.left] by default.
 	align: pvt set Align
+	/// The fewest characters to write, padded with @[fill] if the value is shorter. Written after the arrow. 0 by default.
 	width: pvt set usize
+	/// Whether numbers that are not negative start with `+`, other than NaN. Set by `+`.
 	isSignShown: pvt set bool
+	/// Whether hexadecimal, binary, and octal integers start with `0x`, `0X`, `0b`, or `0o`, matching @[kind]. Set by `#`.
 	isAlternate: pvt set bool
+	/// The letters that choose the form of the value, such as `x` or `f`.
+	///
+	/// Empty by default. Integers read `d` for decimal, `x` and `X` for hexadecimal with lowercase or uppercase letters, `b` for binary, and `o` for octal. Integers and floats read `f` for no exponent, and `e` and `E` for one digit before the point and an exponent after `e` or `E`, such as `1.5e-7`. Any kind a number does not read counts as empty. Without a kind, integers are written in decimal, and floats with the fewest digits that read back as the same value, with an exponent if their magnitude is at least 1e16, or below 0.0001 and not zero. Negative integers are written as `-` and their magnitude in every base.
 	kind: pvt set str
+	/// The number written after @[kind].
+	///
+	/// With `d`, `x`, `X`, `b`, or `o`, the fewest digits to write an integer with, padded with zeros. With `f`, `e`, or `E`, how many digits follow the point, rounding halves to even. @[Option.none] by default, which writes as many digits as the value needs.
 	digits: pvt set Option[usize]
 	
+	/// Creates a spec by reading @[text].
 	new: op(text: str)
 	{
 		self.text = text

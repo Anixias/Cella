@@ -5,33 +5,42 @@ use std.cmp.Eq
 use std.containers.List
 use std.mem.Alloc
 
+/// A growable path. Owns and releases its memory on drop.
 PathBuffer: pub own rec
 {
 	bytes: mod List[u8]
 	
+	/// Creates an empty path whose memory comes from the heap.
 	new: op
 	{
 		self.bytes = List[u8]()
 	}
 	
+	/// Creates an empty path whose memory comes from @[alloc].
 	new: op(alloc: Alloc)
 	{
 		self.bytes = List[u8](alloc)
 	}
 	
+	/// Creates a copy of @[path] whose memory comes from the heap.
 	new: op(path: Path)
 	{
 		self = PathBuffer(path, Alloc())
 	}
 	
+	/// Creates a copy of @[path] whose memory comes from @[alloc].
 	new: op(path: Path, alloc: Alloc)
 	{
 		self.bytes = List[u8](alloc)
 		self.bytes.addAll(path.bytes)
 	}
 	
+	/// Converts to a @[Path] of the buffer's bytes. Only valid until the buffer changes or is dropped.
 	as: op(self) -> Path => Path(View[u8](self.bytes))
 	
+	/// Adds @[other] to the end of the path, with a `\` on Windows or `/` on Linux between them unless the path is empty, ends in a separator, or is only a drive such as `C:`.
+	///
+	/// If @[other] starts with a separator, it replaces everything after the path's prefix. If @[other] has a prefix, it replaces the whole path.
 	add: fun(mut self, other: Path)
 	{
 		if prefixOf(other.bytes).length > 0
@@ -83,6 +92,7 @@ PathBuffer: pub own rec
 
 PathBuffer: impl Eq
 {
+	/// @use [Path.==]
 	==: op(left: PathBuffer, right: PathBuffer) -> bool => Path(left) == Path(right)
 	
 	!=: op(left: PathBuffer, right: PathBuffer) -> bool => !(left == right)
@@ -95,6 +105,7 @@ PathBuffer: impl Hash
 
 PathBuffer: impl Eq[Path]
 {
+	/// @use [Path.==]
 	==: op(left: PathBuffer, right: Path) -> bool => Path(left) == right
 	
 	!=: op(left: PathBuffer, right: Path) -> bool => !(left == right)

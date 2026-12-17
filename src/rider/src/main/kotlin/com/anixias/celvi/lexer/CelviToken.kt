@@ -3,6 +3,7 @@ package com.anixias.celvi.lexer
 enum class CelviToken {
 	WHITESPACE,
 	LINE_COMMENT,
+	DOC_COMMENT,
 	BLOCK_COMMENT,
 	IDENTIFIER,
 	DECLARATION_KEYWORD,

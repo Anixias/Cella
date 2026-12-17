@@ -40,8 +40,7 @@ private val documentationStart = Regex("""^[ \t]*///(?!/)""")
 private val declarationLink = Regex("""$LINK_SCHEME(.+)#L(\d+),(\d+)""")
 
 internal fun isDocumentedName(element: PsiElement, inside: Int) =
-	CelviTokenTypes.tokenOf(element.node?.elementType) == CelviToken.LINE_COMMENT &&
-		documentationStart.containsMatchIn(element.text) &&
+	CelviTokenTypes.tokenOf(element.node?.elementType) == CelviToken.DOC_COMMENT &&
 		documentedName.findAll(element.text).any { inside in it.range.first..it.range.last + 1 }
 
 internal fun documentedNameAt(file: PsiFile, offset: Int): PsiElement? = sequenceOf(offset, offset - 1)

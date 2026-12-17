@@ -1,18 +1,32 @@
 ﻿mod std
 
+/// A type that produces values for a @[$for] loop. The loop owns each value.
+/// @T The type of the values.
 ValueCursor[T]: pub trait
 {
+	/// Writes the next value to @[item], which holds nothing yet.
+	/// @ret @[$false] without writing if no values are left, which ends the loop.
 	for: op(mut self, item: ptr[T]) -> bool
 }
 
+/// A type that reads the elements of a collection in a @[$for] loop.
+/// @T The type of the elements.
 ElementCursor[T]: pub trait
 {
+	/// Moves to the next element.
+	/// @ret @[$false] if no elements are left, which ends the loop.
 	for: op(mut self) -> bool
+	/// Accesses the current element.
 	*: op(self) -> imm[T]
 }
 
+/// A type that changes the elements of a collection in a @[$for] loop.
+/// @T The type of the elements.
 ElementEditor[T]: pub trait
 {
+	/// Moves to the next element.
+	/// @ret @[$false] if no elements are left, which ends the loop.
 	for: op(mut self) -> bool
+	/// Accesses the current element.
 	*: op(self) -> ptr[T]
 }

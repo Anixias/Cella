@@ -1,0 +1,2 @@
+﻿/// Contains types, traits, and functions for allocating memory, boxing values, and working with raw memory and bytes.
+mod std.mem

@@ -4,17 +4,24 @@ use std.[Hash, HashBuilder, Result, Span, View]
 use std.cmp.Eq
 use std.mem.[Alloc, Layout]
 
+/// The error when text for a @[CString] contains a zero code unit.
 NulError: pub rec
 {
+	/// The index of the first zero code unit, in code units of the converted text.
 	position: usize
 }
 
+/// An immutable string that ends with a zero code unit and has no others, for passing to @[$ext] functions. Owns and releases its memory on drop.
+/// @E The encoding of the string.
 CString[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
 {
 	data: pvt ptr[T]
+	/// The length of the string in code units, not counting the zero at the end.
 	length: pvt set usize
+	/// Where the string's memory comes from.
 	alloc: pvt set Alloc
 	
+	/// Whether the string has no characters.
 	isEmpty: get(self) -> bool => self.length == 0
 	
 	new: mod op(data: ptr[T], length: usize, allocator: Alloc)
@@ -24,13 +31,21 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
 		self.alloc = allocator
 	}
 	
+	/// Creates a string from a copy of @[text], converted to @[E]. Each malformed sequence in @[text] becomes U+FFFD.
+	/// @ret Fails with a @[NulError] if the converted text has a zero code unit.
 	from: fun(text: str) -> Result[CString[E], NulError] => CString[E].from(text, Alloc())
 	
+	/// Creates a string from a copy of @[source], converted from @[F] to @[E]. Each malformed sequence in @[source] becomes U+FFFD.
+	/// @ret Fails with a @[NulError] if the converted text has a zero code unit.
 	from[F: Encoding[U]]: fun(source: Text[F]) -> Result[CString[E], NulError] => CString[E].from(source, Alloc())
 	
+	/// @use [from(str)]
+	/// @allocator Where the memory for the string comes from.
 	from: fun(text: str, allocator: Alloc) -> Result[CString[E], NulError] =>
 		CString[E].from(Text[Utf8](View[u8](text.data, text.byteLength)), allocator)
 	
+	/// @use [from(Text[F])]
+	/// @alloc Where the memory for the string comes from.
 	from[F: Encoding[U]]: fun(source: Text[F], alloc: Alloc) -> Result[CString[E], NulError]
 	{
 		val length = measure[F, E](source)
@@ -49,6 +64,8 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
 		ret ok(CString[E](data, length, alloc))
 	}
 	
+	/// Creates a string that takes over the memory of @[buffer].
+	/// @ret Fails with a @[NulError] if @[buffer] has a zero code unit.
 	from: fun(buffer: StringBuffer[E]) -> Result[CString[E], NulError]
 	{
 		val units: View[T] = buffer
@@ -69,9 +86,12 @@ CString[E: Encoding[T: copy + Eq + default] = Utf8]: pub own rec
 		self.alloc.release(self.data, Layout.arrayOf[T](self.length + 1))
 	}
 	
+	/// Converts to a @[Text] of the string's code units, without the zero at the end. Only valid until the string is dropped.
 	as: op(self) -> Text[E] => Text[E](View[T](self.data, self.length))
+	/// Converts to a @[View] of the string's code units, without the zero at the end. Only valid until the string is dropped.
 	as: op(self) -> View[T] => View[T](self.data, self.length)
 	
+	/// Reads the characters of the string in a @[$for] loop. Gives U+FFFD for each malformed sequence.
 	chars: fun(self) -> CharCursor[E] => CharCursor[E](View[T](self.data, self.length))
 	
 	allocateUnits: pvt fun(alloc: Alloc, length: usize) -> ptr[T]
@@ -111,11 +131,14 @@ CString[E: Encoding[T: copy + Eq + default]]: impl Hash
 
 CString[Utf8]: impl
 {
+	/// Creates a string from a copy of the bytes of @[text]. Does not check that they are valid UTF-8. If @[text] is @[$null], creates an empty string.
 	new: op(text: cstr)
 	{
 		self = CString[Utf8](text, Alloc())
 	}
 	
+	/// @use [new(cstr)]
+	/// @allocator Where the memory for the string comes from.
 	new: op(text: cstr, allocator: Alloc)
 	{
 		var units = View[u8](null, 0)
@@ -134,7 +157,9 @@ CString[Utf8]: impl
 		self.data[self.length] = 0
 	}
 	
+	/// Converts to a @[str], without the zero at the end. Only valid until the string is dropped.
 	as: op(self) -> str => str(self.data, self.length)
+	/// Converts to a @[cstr]. Only valid until the string is dropped.
 	as: op(self) -> cstr => cstr(ptr(self.data))
 }
 

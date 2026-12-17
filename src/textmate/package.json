@@ -141,6 +141,18 @@
 				"path": "./syntaxes/celp.tmLanguage.json"
 			}
 		],
+		"semanticTokenTypes": [
+			{ "id": "documentationTag", "description": "Labels and link brackets in documentation comments" }
+		],
+		"semanticTokenModifiers": [
+			{ "id": "documentation", "description": "Names in documentation comments" }
+		],
+		"semanticTokenScopes": [
+			{
+				"language": "celvi",
+				"scopes": { "documentationTag": ["storage.type.class.jsdoc"] }
+			}
+		],
 		"configuration": {
 			"title": "Celvi",
 			"properties": {

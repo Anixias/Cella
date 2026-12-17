@@ -99,6 +99,7 @@ str: impl Display
 
 cstr: impl Display
 {
+	/// Writes the text before the terminating zero, or nothing if it is @[$null].
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError]
 	{
 		if self == null
@@ -111,6 +112,7 @@ cstr: impl Display
 
 ptr: impl Display
 {
+	/// Writes the address in lowercase hexadecimal after `0x`.
 	display: fun(self, out: ptr[Formatter]) -> Result[IoError] => writeAddress(out, usize(self))
 }
 
