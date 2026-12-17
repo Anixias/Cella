@@ -21,10 +21,10 @@ main: fun -> i32
 {
 	val c = Circle(3)
 	val p = Plain(3)
-	val a = imm[dyn[Shape]](@p)
-	val b = ptr[dyn[Shape]](@c)
-	val d = imm[dyn[Shape]](c)
-	val e = imm[dyn[Shape]](null)
-	val f = imm[dyn[Shape]](@c, @c)
+	val a = dyn[Shape](@p)
+	val b = dyn[mut Shape](@c)
+	val d = dyn[Shape](c)
+	val e = dyn[Shape](null)
+	val f = dyn[Shape](@c, @c)
 	ret 0
 }

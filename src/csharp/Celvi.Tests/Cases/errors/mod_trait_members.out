@@ -8,10 +8,10 @@ Error at main.ce:8:59
 8 │ go[T: util.Hash]: fun(v: imm[T]) -> u64 => v.secret() + v.helper()
                                                               ╘════╛ 'helper' is private to its module
 
-Error at main.ce:10:46
+Error at main.ce:10:41
  9 │ 
-10 │ dgo: fun(v: imm[dyn[util.Hash]]) -> u64 => v.secret()
-                                                  ╘════╛ 'secret' is private to its module
+10 │ dgo: fun(v: dyn[util.Hash]) -> u64 => v.secret()
+                                             ╘════╛ 'secret' is private to its module
 
 Error at main.ce:15:69
 14 │ val p = util.Point(0)

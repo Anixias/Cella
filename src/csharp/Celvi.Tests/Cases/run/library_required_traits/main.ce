@@ -41,7 +41,7 @@ main: fun -> i32
 		printf("%d %d %d\n", i32(lib.within(@temporary1, @temporary2, @temporary3)), i32(lib.within(@temporary4, @temporary5, @temporary6)),
 			i32(check(@temporary7, @temporary8)))
 	}
-	val shape: imm[dyn[lib.Shape]] = @c
+	val shape: dyn[lib.Shape] = @c
 	printf("%.1f %.1f %d %d\n", lib.describe(@c), lib.describe(@s), lib.label(@s), lib.label(shape))
 	ret 0
 }

@@ -34,10 +34,10 @@ Error at generic_default_errors.ce:64:2
 64 │     combine: fun(self, other: i64) -> i32 => self
          ╘═════╛ 'combine' doesn't match 'Combine[i32].combine'
 
-Error at generic_default_errors.ce:67:28
+Error at generic_default_errors.ce:67:24
 66 │ 
-67 │ holder: fun(value: imm[dyn[Combine]]) -> i32 => 0
-                                ╘═════╛ 'Combine' needs an argument for 'Rhs'
+67 │ holder: fun(value: dyn[Combine]) -> i32 => 0
+                            ╘═════╛ 'Combine' needs an argument for 'Rhs'
 
 Error at generic_default_errors.ce:69:1
 68 │ 

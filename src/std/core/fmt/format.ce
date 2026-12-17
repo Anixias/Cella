@@ -5,7 +5,7 @@ use std.io.IoError
 use std.mem.Alloc
 use std.text.[String, StringBuffer]
 
-format: pub fun(out: ptr[dyn[TextWrite]], text: fstr[Display]) -> Result[IoError] => writeTemplate(out, text, true)
+format: pub fun(out: dyn[mut TextWrite], text: fstr[Display]) -> Result[IoError] => writeTemplate(out, text, true)
 
 format: pub fun(text: fstr[Display]) -> String => format(text, Alloc())
 
@@ -49,7 +49,7 @@ CharCounter: pvt rec impl TextWrite
 	}
 }
 
-writeValue: pvt fun(out: ptr[dyn[TextWrite]], value: imm[dyn[Display]], text: str) -> Result[IoError]
+writeValue: pvt fun(out: dyn[mut TextWrite], value: dyn[Display], text: str) -> Result[IoError]
 {
 	val spec = Spec(text)
 	var padding = 0usize
@@ -75,7 +75,7 @@ writeValue: pvt fun(out: ptr[dyn[TextWrite]], value: imm[dyn[Display]], text: st
 	ret writeFill(out, spec.fill, padding - before)
 }
 
-writeTemplate: fun(out: ptr[dyn[TextWrite]], text: fstr[Display], stopsAtFailures: bool) -> Result[IoError]
+writeTemplate: fun(out: dyn[mut TextWrite], text: fstr[Display], stopsAtFailures: bool) -> Result[IoError]
 {
 	for i in 0..text.holes
 	{
@@ -88,7 +88,7 @@ writeTemplate: fun(out: ptr[dyn[TextWrite]], text: fstr[Display], stopsAtFailure
 	ret out.write(text.piece(text.holes))
 }
 
-writeFill: pvt fun(out: ptr[dyn[TextWrite]], fill: char, count: usize) -> Result[IoError]
+writeFill: pvt fun(out: dyn[mut TextWrite], fill: char, count: usize) -> Result[IoError]
 {
 	for _ in 0..count
 		out.write(fill)?

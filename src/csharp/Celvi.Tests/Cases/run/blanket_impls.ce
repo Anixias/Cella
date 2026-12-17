@@ -31,7 +31,7 @@ Pair: rec
 
 hashOf[T]: fun(value: imm[T]) -> u64 => value.hash()
 
-hashDyn: fun(value: imm[dyn[Hash]]) -> u64 => value.hash()
+hashDyn: fun(value: dyn[Hash]) -> u64 => value.hash()
 
 main: fun -> i32
 {

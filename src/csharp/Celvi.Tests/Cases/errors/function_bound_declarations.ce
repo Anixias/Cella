@@ -8,7 +8,7 @@ call: fun(f: dyn[fun[-> i32]]) -> i32 => f()
 
 Holder: rec
 {
-	object: ptr[dyn[ext fun[]]]
+	object: dyn[mut ext fun[]]
 }
 
 main: fun -> i32 => 0

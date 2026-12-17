@@ -136,7 +136,7 @@ public static class DiagnosticReporter
 	{
 		NamedTypeSymbol { IsGenericDefinition: true } generic =>
 			$"{generic.Name}[{string.Join(", ", generic.TypeParameters.Select(static parameter => parameter.Name))}]",
-		PointerType { BaseType: var baseType } pointer when baseType != NativeSymbols.Void =>
+		PointerType { BaseType: var baseType } pointer when baseType != NativeSymbols.Void && baseType is not DynType =>
 			$"{(pointer.IsReadOnly ? "imm" : "ptr")}[{DescribeType(baseType)}]",
 		_ => type.Name
 	};

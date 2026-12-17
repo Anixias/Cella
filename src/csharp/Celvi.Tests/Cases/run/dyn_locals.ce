@@ -21,7 +21,7 @@ Square: rec impl Shape
 
 Boxed[K: trait]: own rec
 {
-	object: pvt ptr[dyn[K]]
+	object: pvt dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -30,7 +30,7 @@ Boxed[K: trait]: own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 
 	drop: op
 	{
@@ -46,7 +46,7 @@ Point: rec
 	z: i32
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> i32
+describe: fun(shape: dyn[Shape]) -> i32
 {
 	val same = shape
 	ret same.area()

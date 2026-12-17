@@ -78,7 +78,7 @@ sum: fun(...values: View[i32]) -> i32
 
 through[T: Sink]: fun(sink: imm[T]) -> usize => sink.put(1, 2, 3)
 
-dynamic: fun(sink: ptr[dyn[Sink]]) -> usize => (*sink).put(4, 5)
+dynamic: fun(sink: dyn[mut Sink]) -> usize => (*sink).put(4, 5)
 
 main: fun -> i32
 {

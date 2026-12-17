@@ -90,7 +90,7 @@ Steps: trait
 	for: op(mut self) -> bool
 }
 
-walk: fun(steps: imm[dyn[Steps]])
+walk: fun(steps: dyn[Steps])
 {
 	for _ in *steps
 	{

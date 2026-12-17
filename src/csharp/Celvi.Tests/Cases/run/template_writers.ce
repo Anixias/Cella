@@ -12,17 +12,17 @@ Writer: pub trait
 
 Display: pub trait
 {
-	show: fun(self, out: ptr[dyn[Writer]], spec: str)
+	show: fun(self, out: dyn[mut Writer], spec: str)
 }
 
 str: impl Display
 {
-	show: fun(self, out: ptr[dyn[Writer]], spec: str) => out.write(self)
+	show: fun(self, out: dyn[mut Writer], spec: str) => out.write(self)
 }
 
 i32: impl Display
 {
-	show: fun(self, out: ptr[dyn[Writer]], spec: str)
+	show: fun(self, out: dyn[mut Writer], spec: str)
 	{
 		if self >= 10
 			(self / 10).show(out, spec)
@@ -33,7 +33,7 @@ i32: impl Display
 
 digits: val array[str, 10] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 
-write: fun(out: ptr[dyn[Writer]], text: fstr[Display])
+write: fun(out: dyn[mut Writer], text: fstr[Display])
 {
 	var i: usize = 0
 	while i < text.holes

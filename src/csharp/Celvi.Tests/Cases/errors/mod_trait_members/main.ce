@@ -7,7 +7,7 @@ ext
 
 go[T: util.Hash]: fun(v: imm[T]) -> u64 => v.secret() + v.helper()
 
-dgo: fun(v: imm[dyn[util.Hash]]) -> u64 => v.secret()
+dgo: fun(v: dyn[util.Hash]) -> u64 => v.secret()
 
 main: fun -> i32
 {

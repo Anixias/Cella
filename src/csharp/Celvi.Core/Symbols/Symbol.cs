@@ -574,10 +574,16 @@ public sealed class PointerType : TypeSymbol, IPrimitiveType
 		IsReadOnly = isReadOnly;
 	}
 	
-	public PointerType(TypeSymbol baseType, bool isReadOnly) : this(
-		$"{(isReadOnly ? "imm" : "ptr")}[{baseType.Name}]", baseType, isReadOnly)
+	public PointerType(TypeSymbol baseType, bool isReadOnly) : this(Describe(baseType, isReadOnly), baseType,
+		isReadOnly)
 	{
 	}
+	
+	private static string Describe(TypeSymbol baseType, bool isReadOnly) => baseType switch
+	{
+		DynType dyn => isReadOnly ? dyn.PointerName : $"dyn[mut {dyn.TraitName}]",
+		_ => $"{(isReadOnly ? "imm" : "ptr")}[{baseType.Name}]"
+	};
 	
 	public TypeSymbol BaseType { get; }
 	public bool IsReadOnly { get; }
@@ -586,19 +592,19 @@ public sealed class PointerType : TypeSymbol, IPrimitiveType
 
 public sealed class DynType : TypeSymbol
 {
-	public DynType(TraitType instance) : base($"dyn[{instance.Name}]")
+	public DynType(TraitType instance) : base($"*dyn[{instance.Name}]")
 	{
 		Instance = instance;
 		TraitName = instance.Name;
 	}
 	
-	public DynType(TypeParameterSymbol parameter) : base($"dyn[{parameter.Name}]")
+	public DynType(TypeParameterSymbol parameter) : base($"*dyn[{parameter.Name}]")
 	{
 		Parameter = parameter;
 		TraitName = parameter.Name;
 	}
 	
-	public DynType(FunctionType function) : base($"dyn[{function.Name}]")
+	public DynType(FunctionType function) : base($"*dyn[{function.Name}]")
 	{
 		Function = function;
 		TraitName = function.Name;
@@ -610,6 +616,7 @@ public sealed class DynType : TypeSymbol
 	public ImmutableArray<TypeSymbol> TraitArguments => Instance?.Arguments ?? [];
 	public TypeParameterSymbol? Parameter { get; }
 	public string TraitName { get; }
+	public string PointerName => $"dyn[{TraitName}]";
 }
 
 public sealed class TraitType(TraitSymbol trait, ImmutableArray<TypeSymbol> arguments, int shownArguments)

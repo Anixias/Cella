@@ -52,7 +52,7 @@ Heap: pub rec impl Allocator
 
 Alloc: pub rec
 {
-	target: pvt ptr[dyn[Allocator]]
+	target: pvt dyn[mut Allocator]
 	
 	as[T: Allocator]: op(target: ptr[T]) -> Alloc => Alloc(target)
 	

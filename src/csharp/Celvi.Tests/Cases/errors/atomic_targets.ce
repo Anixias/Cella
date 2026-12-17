@@ -43,7 +43,7 @@ main: fun -> i32
 	var kind = Kind.none
 	val pk: ptr[Kind] = @kind
 	val g = atomic *pk
-	val pd: ptr[dyn[Shape]] = ptr[dyn[Shape]](null)
+	val pd: dyn[mut Shape] = dyn[mut Shape](null)
 	val i = atomic *pd
 	val q: ptr[fun[i32 -> i32]] = ptr[fun[i32 -> i32]](null)
 	val j = atomic *q

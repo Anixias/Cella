@@ -18,7 +18,7 @@ Box: pvt rec impl Measure
 	size: fun(self) -> i32 => self.side
 }
 
-total: pvt fun(value: imm[dyn[Measure]]) -> i32 => value.double()
+total: pvt fun(value: dyn[Measure]) -> i32 => value.double()
 
 main: fun -> i32
 {

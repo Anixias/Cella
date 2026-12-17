@@ -68,7 +68,7 @@ Pair[i32, i32]: impl
 
 total[T: Show]: fun(value: imm[T]) -> i32 => value.show()
 
-viaDyn: fun(value: imm[dyn[Show]]) -> i32 => value.show()
+viaDyn: fun(value: dyn[Show]) -> i32 => value.show()
 
 main: fun -> i32
 {

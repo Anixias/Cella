@@ -71,7 +71,7 @@ scale: fun(value: ptr[f32])
 
 total[C: Lookup]: fun(items: imm[C]) -> i32 => items.get(1) + items.get(2)
 
-third: fun(items: imm[dyn[Lookup]]) -> i32 => items.get(3)
+third: fun(items: dyn[Lookup]) -> i32 => items.get(3)
 
 main: fun -> i32
 {
@@ -103,6 +103,6 @@ main: fun -> i32
 		printf("%d %d\n", size, side)
 
 	val squares = Squares()
-	printf("%d %d %d\n", squares.get(4), total(@squares), third(@dyn[Lookup](squares)))
+	printf("%d %d %d\n", squares.get(4), total(@squares), third(dyn[Lookup](@squares)))
 	ret 0
 }

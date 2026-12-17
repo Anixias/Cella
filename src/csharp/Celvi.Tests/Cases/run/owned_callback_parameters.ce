@@ -46,7 +46,7 @@ build[T: new(fun[-> i32])]: fun -> T => T(answer)
 
 feed[T, S: Sink[T]]: fun(sink: imm[S], value: T) -> i32 => sink.take(value)
 
-viaDyn: fun(sink: imm[dyn[Sink[fun[-> i32]]]]) -> i32 => sink.take(seven)
+viaDyn: fun(sink: dyn[Sink[fun[-> i32]]]) -> i32 => sink.take(seven)
 
 run: fun(callback: fun[-> i32]) -> i32 => callback() + 1
 

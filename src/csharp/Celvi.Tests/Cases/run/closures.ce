@@ -128,7 +128,7 @@ main: fun -> i32
 	var b = 2
 	val first = fun -> i32 => base
 	val second = fun -> i32 => b
-	val fs: array[imm[dyn[fun[-> i32]]], 2] = [@first, @second]
+	val fs: array[dyn[fun[-> i32]], 2] = [@first, @second]
 	b = 5
 	printf("%d %d\n", (*fs[0])(), (*fs[1])())
 

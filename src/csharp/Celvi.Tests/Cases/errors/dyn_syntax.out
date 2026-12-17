@@ -14,4 +14,14 @@ Error at dyn_syntax.ce:12:28
                                 ^ Expected ']'
                                 | To match the '[' on line 12
 
+Error at dyn_syntax.ce:14:27
+13 │ 
+14 │ fourth: fun(shape: dyn[mut]) -> f64 => 0.0
+                               ^ Expected a trait
+
+Error at dyn_syntax.ce:16:27
+15 │ 
+16 │ fifth: fun(shape: dyn[mut mut Shape]) -> f64 => 0.0
+                               ╘═╛ Expected a trait
+
 [compilation failed]

@@ -7,12 +7,12 @@ Shape: trait
 
 Holder: rec
 {
-	p: ptr[dyn[Shape]]
+	p: dyn[mut Shape]
 }
 
 Wrap: ext enum
 {
-	one(p: ptr[dyn[Shape]])
+	one(p: dyn[mut Shape])
 }
 
 Outer: rec

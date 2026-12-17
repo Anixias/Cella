@@ -46,7 +46,7 @@ flush[E, W: Write[E]]: fun(out: ptr[W]) { }
 
 sum[T: Num, I: Iterator[T]]: fun(items: ptr[I]) -> i32 => 0
 
-copyAll: fun(item: imm[dyn[Cloner[i32]]]) -> i32
+copyAll: fun(item: dyn[Cloner[i32]]) -> i32
 {
 	item.copy()
 	ret item.get()

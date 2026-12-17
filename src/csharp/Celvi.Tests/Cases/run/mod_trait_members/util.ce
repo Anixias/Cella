@@ -17,6 +17,6 @@ Point: rec impl Hash
 
 go[T: Hash]: fun(v: imm[T]) -> u64 => v.secret() + v.helper()
 
-dgo: fun(v: imm[dyn[Hash]]) -> u64 => v.secret()
+dgo: fun(v: dyn[Hash]) -> u64 => v.secret()
 
 total: fun(p: Point) -> u64 => go(@p) + dgo(@p) + Hash(p).helper() + p.helper()

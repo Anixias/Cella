@@ -9,19 +9,6 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class Resolver
 {
-	private IResolvedExpressionNode VisitDynConversion(CallExpressionNode node, DynType dyn)
-	{
-		if (node.Arguments.Length != 1)
-			return VisitConstructorCall(node, dyn, null);
-		
-		var argument = VisitArgument(node.Arguments[0]);
-		if (IsInvalid(argument))
-			return new ResolvedInvalidExpressionNode(node, dyn);
-		
-		return ConvertToDyn(argument, dyn) ?? Error(node,
-			$"'{AsPlace(argument).Type.Name}' doesn't implement '{dyn.TraitName}'", dyn, node.Arguments[0]);
-	}
-	
 	private static bool IsDynTarget(TypeSymbol type) =>
 		type is DynType or PointerType { BaseType: DynType };
 	
@@ -150,7 +137,7 @@ public sealed partial class Resolver
 			: GetPickedMethods(picked, dyn, name)).ToArray();
 		
 		if (functions.Length == 0)
-			return Error(node, $"Type '{dyn.Name}' has no member '{name}'", CurrentTargetType, member);
+			return Error(node, $"Type '{dyn.PointerName}' has no member '{name}'", CurrentTargetType, member);
 		
 		var accessible = functions.Where(method => CanAccess(dyn, method.Function)).ToArray();
 		if (accessible.Length == 0)
@@ -160,7 +147,7 @@ public sealed partial class Resolver
 		var callable = accessible.Where(method => IsDynMember(method.Function)).ToArray();
 		if (callable.Length == 0)
 			return Error(node, accessible.Any(static method => method.HasReceiver)
-				? $"Cannot call '{name}' through '{dyn.Name}'"
+				? $"Cannot call '{name}' through '{dyn.PointerName}'"
 				: "Cannot use static functions through values", CurrentTargetType, member);
 		
 		ICallable[] candidates =

@@ -34,6 +34,6 @@ i32: impl Ord
 
 within[T: Ord]: pub fun(value: imm[T], low: imm[T], high: imm[T]) -> bool => *low <= *value && *value <= *high
 
-label: pub fun(item: imm[dyn[Named]]) -> i32 => item.name()
+label: pub fun(item: dyn[Named]) -> i32 => item.name()
 
-describe: pub fun(shape: imm[dyn[Shape]]) -> f64 => shape.area() + f64(shape.name() + label(shape))
+describe: pub fun(shape: dyn[Shape]) -> f64 => shape.area() + f64(shape.name() + label(shape))

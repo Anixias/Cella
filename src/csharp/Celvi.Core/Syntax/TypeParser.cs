@@ -113,6 +113,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 	private DynTypeNode ParseDynType(ref int index, Token keyword)
 	{
 		var openBracket = MatchOpenBracket(ref index);
+		Token? mutKeyword = Match(ref index, out var mut, TokenType.KeywordMut) ? mut : null;
 		if (!Peek(index, TokenType.Identifier) && !Peek(index, TokenType.KeywordFun))
 			throw Expected(index, "a trait");
 		
@@ -120,7 +121,7 @@ public sealed class TypeParser(ImmutableArray<Token> tokens, List<Token>? contex
 		if (!Match(ref index, out var closeBracket, TokenType.OpCloseBracket))
 			throw ExpectedClose(index, openBracket);
 		
-		return new DynTypeNode(keyword, trait, closeBracket);
+		return new DynTypeNode(keyword, mutKeyword, trait, closeBracket);
 	}
 	
 	private Token MatchOpenBracket(ref int index)

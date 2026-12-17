@@ -19,9 +19,9 @@ Error at typed_pointer_cast_errors.ce:19:7
           ╘═══╛ Cannot convert type 'ptr[u16]' to 'ptr[u8]'
 
 Error at typed_pointer_cast_errors.ce:21:19
-20 │ val shape: ptr[dyn[Shape]] = null
+20 │ val shape: dyn[mut Shape] = null
 21 │ val shapeBytes = ptr[u8](shape)
-                      ╘════════════╛ No constructor for 'ptr[u8]' accepts argument of type 'ptr[dyn[Shape]]'
+                      ╘════════════╛ No constructor for 'ptr[u8]' accepts argument of type 'dyn[mut Shape]'
 
 Error at typed_pointer_cast_errors.ce:23:13
 22 │ val text: cstr = "a"

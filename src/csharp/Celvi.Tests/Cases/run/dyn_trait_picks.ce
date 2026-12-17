@@ -35,7 +35,7 @@ A: impl Shape
 	area: fun(self) -> i32 => self.v
 }
 
-f: fun(s: imm[dyn[Shape]]) -> i32 => Named((*s)).name() * 10 + Shape((*s)).name() * 100 + Shape((*s)).area()
+f: fun(s: dyn[Shape]) -> i32 => Named((*s)).name() * 10 + Shape((*s)).name() * 100 + Shape((*s)).area()
 
 main: fun -> i32
 {

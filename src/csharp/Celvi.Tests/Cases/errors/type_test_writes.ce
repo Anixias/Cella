@@ -19,7 +19,7 @@ Square: rec impl Shape
 	area: fun(self) -> f64 => self.side
 }
 
-bad: fun(shape: imm[dyn[Shape]], other: ptr[dyn[Shape]])
+bad: fun(shape: dyn[Shape], other: dyn[mut Shape])
 {
 	if *shape is Circle @circle
 		circle.radius = 1.0

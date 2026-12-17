@@ -42,7 +42,7 @@ log[T: Display]: fun(label: str, value: imm[T]) => say("{label}: {*value}\n")
 
 count[K: trait]: fun(text: fstr[K]) -> usize => text.holes
 
-relay: fun(value: imm[dyn[Display]]) => say("relay {*value}\n")
+relay: fun(value: dyn[Display]) => say("relay {*value}\n")
 
 Box: rec
 {

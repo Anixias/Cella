@@ -45,7 +45,7 @@ Square: rec impl Shape
 
 measure[T: Shape]: fun(value: imm[T]) -> i32 => value.area()
 
-total: fun(shape: imm[dyn[Shape]]) -> i32 => shape.area()
+total: fun(shape: dyn[Shape]) -> i32 => shape.area()
 
 main: fun -> i32
 {

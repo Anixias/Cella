@@ -74,7 +74,7 @@ public sealed partial class Resolver
 		var read = node.Op.Type == TokenType.OpEqual ? null : (reader.Getter as FunctionAccessor)?.Function;
 		if (target.Owner is DynType dyn && (!IsDynMember(setter) || read is not null && !IsDynMember(read)))
 			return RejectAssignment(node, new(DiagnosticSeverity.Error, member,
-				$"Cannot use '{property.Name}' through '{dyn.Name}'"));
+				$"Cannot use '{property.Name}' through '{dyn.PointerName}'"));
 		
 		if (FindReceiverError(setter.Kind == FunctionKind.Free, target.Receiver) is { } setterError)
 			return RejectAssignment(node, new(DiagnosticSeverity.Error, member, setterError));

@@ -9,7 +9,7 @@ ext
 
 Boxed[K: trait]: own rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -18,9 +18,9 @@ Boxed[K: trait]: own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 
-	*: op(mut self) -> ptr[dyn[K]] => @*self.object
+	*: op(mut self) -> dyn[mut K] => @*self.object
 
 	drop: op
 	{
@@ -94,7 +94,7 @@ i64: impl Shape
 	}
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area()
+describe: fun(shape: dyn[Shape]) -> f64 => shape.area()
 
 keep: fun(shape: Boxed[Shape]) -> f64
 {

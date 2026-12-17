@@ -108,7 +108,7 @@ public sealed partial class TypePool
 	
 	private TypeSymbol? FindForeign(TypeSymbol type, HashSet<TypeSymbol> visited) => type switch
 	{
-		DynType or FStrType or FunctionType { IsExternal: false } => type,
+		DynType or FStrType or FunctionType { IsExternal: false } or PointerType { BaseType: DynType } => type,
 		StringType when type == NativeSymbols.Str => type,
 		PointerType pointer => FindFatTarget(pointer.BaseType),
 		FunctionType function => function.ParameterTypes.Append(function.ReturnType)
@@ -122,7 +122,7 @@ public sealed partial class TypePool
 	
 	private static TypeSymbol? FindFatTarget(TypeSymbol type) => type switch
 	{
-		DynType or FStrType => type,
+		DynType or FStrType or PointerType { BaseType: DynType } => type,
 		PointerType pointer => FindFatTarget(pointer.BaseType),
 		ArrayType array => FindFatTarget(array.ElementType),
 		_ => null

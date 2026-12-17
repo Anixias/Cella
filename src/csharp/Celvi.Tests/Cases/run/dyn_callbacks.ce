@@ -7,35 +7,35 @@ ext
 
 Sink: trait
 {
-	each: fun(self, visit: ptr[dyn[fun[i32]]])
+	each: fun(self, visit: dyn[mut fun[i32]])
 }
 
 Range: rec impl Sink
 {
 	count: i32
 
-	each: fun(self, visit: ptr[dyn[fun[i32]]])
+	each: fun(self, visit: dyn[mut fun[i32]])
 	{
 		for i in 0..self.count
-			(*visit)(i)
+			visit(i)
 	}
 }
 
 Button: rec
 {
-	pressed: ptr[dyn[fun[]]]
+	pressed: dyn[mut fun[]]
 }
 
-check: fun(test: imm[dyn[fun[i32 -> bool]]], x: i32) -> bool => (*test)(x)
+check: fun(test: dyn[fun[i32 -> bool]], x: i32) -> bool => test(x)
 
 isThree: fun(x: i32) -> bool => x == 3
 
-descend: fun(n: i32, visit: imm[dyn[fun[i32]]])
+descend: fun(n: i32, visit: dyn[fun[i32]])
 {
 	if n == 0
 		ret
 
-	(*visit)(n)
+	visit(n)
 	descend(n - 1, visit)
 }
 
@@ -45,7 +45,7 @@ main: fun -> i32
 	val sum = @total
 	var add = fun(x: i32) { *sum += x }
 	val range = Range(4)
-	val sink: imm[dyn[Sink]] = @range
+	val sink: dyn[Sink] = @range
 	sink.each(@add)
 	printf("%d\n", total)
 
@@ -60,7 +60,7 @@ main: fun -> i32
 	var tenfold = fun { *count += 10 }
 	val buttons = [Button(@once), Button(@tenfold), Button(@once)]
 	for button in buttons
-		(*button.pressed)()
+		button.pressed()
 
 	printf("%d\n", clicks)
 	descend(3, @add)

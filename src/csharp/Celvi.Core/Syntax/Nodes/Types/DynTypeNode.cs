@@ -2,8 +2,9 @@
 
 namespace Celvi.Core.Syntax.Nodes;
 
-public sealed class DynTypeNode(Token keyword, ITypeNode trait, Token closeBracket) : ITypeNode
+public sealed class DynTypeNode(Token keyword, Token? mutKeyword, ITypeNode trait, Token closeBracket) : ITypeNode
 {
+	public Token? MutKeyword { get; } = mutKeyword;
 	public ITypeNode Trait { get; } = trait;
 	
 	public SourceLocation SourceLocation { get; } = keyword.SourceLocation with

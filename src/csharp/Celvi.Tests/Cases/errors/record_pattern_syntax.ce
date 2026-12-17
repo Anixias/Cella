@@ -32,7 +32,7 @@ bound: fun -> i32 => match 5
 	else => 0
 }
 
-typedWithVal: fun(shape: imm[dyn[Shape]]) -> f32 => match *shape
+typedWithVal: fun(shape: dyn[Shape]) -> f32 => match *shape
 {
 	Circle val c => c.radius
 	else => 0.0

@@ -64,7 +64,7 @@ sum[C: Cursor[i32]]: pub fun(cursor: C) -> i32
 	ret total
 }
 
-count: pub fun(cursor: ptr[dyn[Cursor[i32]]]) -> i32
+count: pub fun(cursor: dyn[mut Cursor[i32]]) -> i32
 {
 	var n = 0
 	for _ in cursor

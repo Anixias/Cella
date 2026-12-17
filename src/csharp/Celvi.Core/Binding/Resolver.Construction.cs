@@ -17,9 +17,6 @@ public sealed partial class Resolver
 			    { } built)
 			return built;
 		
-		if (targetType is DynType dyn)
-			return VisitDynConversion(node, dyn);
-		
 		if (targetType is FStrType && node.Arguments is [var text])
 			return VisitNode(text, targetType);
 		

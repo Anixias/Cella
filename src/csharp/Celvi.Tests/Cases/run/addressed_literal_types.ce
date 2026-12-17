@@ -164,7 +164,7 @@ main: fun -> i32
 	printf("%d %d\n", items(@copy), copied[1])
 
 	val conformer = 6
-	val shape: imm[dyn[Shape]] = @conformer
+	val shape: dyn[Shape] = @conformer
 	printf("%d\n", shape.area())
 	storedPointers()
 	comparisons()

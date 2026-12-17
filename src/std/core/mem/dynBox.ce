@@ -2,7 +2,7 @@
 
 DynBox[K: trait]: pub own rec
 {
-	object: pvt req ptr[dyn[K]]
+	object: pvt req dyn[mut K]
 	alloc: pvt set Alloc
 	
 	of[T: K]: fun(value: T) -> DynBox[K] => DynBox[K].of(value, Alloc())
@@ -22,8 +22,8 @@ DynBox[K: trait]: pub own rec
 		ret DynBox[K](memory, alloc)
 	}
 	
-	*: op(self) -> imm[dyn[K]] => self.object
-	*: op(mut self) -> ptr[dyn[K]] => self.object
+	*: op(self) -> dyn[K] => self.object
+	*: op(mut self) -> dyn[mut K] => self.object
 	
 	drop: op
 	{

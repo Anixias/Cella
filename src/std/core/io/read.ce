@@ -31,7 +31,7 @@ Read: pub trait
 	}
 }
 
-readToEnd: pub fun(source: ptr[dyn[Read]], bytes: ptr[List[u8]]) -> Result[IoError]
+readToEnd: pub fun(source: dyn[mut Read], bytes: ptr[List[u8]]) -> Result[IoError]
 {
 	var chunk: array[u8, 4096]
 	loop

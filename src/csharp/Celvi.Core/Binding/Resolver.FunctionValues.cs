@@ -75,10 +75,13 @@ public sealed partial class Resolver
 			return new ResolvedConversionExpressionNode(callee, new CallableConversion(callee.Type, signature),
 				callee.Syntax);
 		
-		return dereferences && FindDereference(callee.Type, ParameterMode.Value) is not null
+		return dereferences && DereferencesForCall(callee.Type)
 			? ResolveCallTarget(ResolveDereference(TokenType.OpStar, callee, callee.Syntax), false)
 			: callee;
 	}
+	
+	private bool DereferencesForCall(TypeSymbol type) =>
+		TypePool.IsFatPointer(type) || FindDereference(type, ParameterMode.Value) is not null;
 	
 	public IResolvedExpressionNode Visit(IndexerExpressionNode node)
 	{

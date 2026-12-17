@@ -42,13 +42,13 @@ fill[T: Slots]: fun(slots: ptr[T])
 
 peek[T: Slots]: fun(slots: imm[T]) -> i32 => *slots.slot(0)
 
-viaDyn: fun(slots: ptr[dyn[Slots]]) -> i32
+viaDyn: fun(slots: dyn[mut Slots]) -> i32
 {
 	*slots.slot(1) += 5
 	ret *slots.slot(1)
 }
 
-seenDyn: fun(slots: imm[dyn[Slots]]) -> i32 => *slots.slot(1)
+seenDyn: fun(slots: dyn[Slots]) -> i32 => *slots.slot(1)
 
 main: fun -> i32
 {

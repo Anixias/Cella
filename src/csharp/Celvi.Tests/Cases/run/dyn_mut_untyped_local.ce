@@ -18,7 +18,7 @@ i32: impl Bump
 	}
 }
 
-grow: fun(value: ptr[dyn[Bump]]) => value.bump()
+grow: fun(value: dyn[mut Bump]) => value.bump()
 
 main: fun -> i32
 {

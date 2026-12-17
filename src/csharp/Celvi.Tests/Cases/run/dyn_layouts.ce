@@ -35,31 +35,31 @@ Small: rec impl Shape
 
 Cell[K: trait]: rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 }
 
-measure: fun(shape: imm[dyn[Shape]]) -> usize => sizeOf(*shape) * 100 + alignOf(*shape)
+measure: fun(shape: dyn[Shape]) -> usize => sizeOf(*shape) * 100 + alignOf(*shape)
 
-named: fun(item: imm[dyn[Named]]) -> usize => sizeOf(*item)
+named: fun(item: dyn[Named]) -> usize => sizeOf(*item)
 
 main: fun -> i32
 {
 	val big = Big([1, 2, 3, 4, 5])
 	val small = Small(7)
-	val bigShape: imm[dyn[Shape]] = @big
+	val bigShape: dyn[Shape] = @big
 	printf("%zu %zu %zu %zu\n", measure(@big), measure(@small), named(bigShape), usize(sizeOf(Big)))
 	val memory = ptr[Small](malloc(sizeOf(Small)))
 	*memory = small
-	val shape: ptr[dyn[Shape]] = memory
+	val shape: dyn[mut Shape] = memory
 	val wrapped = Cell[Shape](shape)
 	printf("%zu %zu %zu\n", sizeOf(*shape), alignOf(*wrapped), usize(sizeOf(shape)))
 	free(shape)
 	val other = ptr[Big](malloc(sizeOf(Big)))
 	*other = big
-	val shaped: ptr[dyn[Shape]] = other
-	val widened: ptr[dyn[Named]] = shaped
+	val shaped: dyn[mut Shape] = other
+	val widened: dyn[mut Named] = shaped
 	printf("%zu %d\n", sizeOf(*widened), widened.name())
 	free(ptr(widened))
 	ret 0

@@ -297,7 +297,7 @@ public sealed partial class LanguageServerTests
 	                                    "size: fun(n: ptr[u8]) -> i32 => 1\n\n" +
 	                                    "small: fun(n: imm[u8]) -> i32 => 1\n\n" +
 	                                    "shorts: fun(n: imm[array[u16, 2]]) -> i32 => 1\n\n" +
-	                                    "draw: fun(shape: imm[dyn[Shape]])\n{\n}\n\n" +
+	                                    "draw: fun(shape: dyn[Shape])\n{\n}\n\n" +
 	                                    "main: fun -> i32\n{\n" +
 	                                    "\tvar n = 1\n\tval k = 2\n\tconst c = 3\n\tval circle = Circle(4)\n" +
 	                                    "\tval items = [5, 6]\n\tCALL\n\tret 0\n}\n";

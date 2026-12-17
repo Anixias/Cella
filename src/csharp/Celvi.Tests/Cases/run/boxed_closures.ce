@@ -20,7 +20,7 @@ Texture: own rec
 
 Boxed[K: trait]: own rec
 {
-	object: pvt ptr[dyn[K]]
+	object: pvt dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -29,7 +29,7 @@ Boxed[K: trait]: own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 
 	drop: op
 	{
@@ -38,7 +38,7 @@ Boxed[K: trait]: own rec
 	}
 }
 
-each: fun(values: array[i32, 3], visit: imm[dyn[fun[i32]]])
+each: fun(values: array[i32, 3], visit: dyn[fun[i32]])
 {
 	for value in values
 		(*visit)(value)
@@ -96,7 +96,7 @@ modes: fun
 	var v = 1
 	bump(@v)
 	bump(@v)
-	val target: imm[dyn[fun[ptr[i32]]]] = @*bump
+	val target: dyn[fun[ptr[i32]]] = @*bump
 	(*target)(@v)
 	printf("modes %d\n", v)
 }

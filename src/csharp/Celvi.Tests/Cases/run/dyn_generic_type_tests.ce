@@ -27,7 +27,7 @@ Box[T: Shape]: impl Shape
 	area: fun(self) -> f64 => self.value.area() * 10.0
 }
 
-classify: fun(shape: imm[dyn[Shape]]) -> i32
+classify: fun(shape: dyn[Shape]) -> i32
 {
 	if *shape is Box[Circle] wrapped
 		ret i32(wrapped.value.radius) + 100
@@ -38,7 +38,7 @@ classify: fun(shape: imm[dyn[Shape]]) -> i32
 	ret i32(shape.area())
 }
 
-forward: fun(shape: imm[dyn[Shape]]) -> i32 => classify(shape)
+forward: fun(shape: dyn[Shape]) -> i32 => classify(shape)
 
 main: fun -> i32
 {

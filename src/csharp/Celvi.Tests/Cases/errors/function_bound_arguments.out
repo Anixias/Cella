@@ -22,6 +22,6 @@ Error at function_bound_arguments.ce:40:2
 Error at function_bound_arguments.ce:41:15
 40 │ next(5)
 41 │ val n: i32 = *next
-                  ╘═══╛ Cannot convert type 'dyn[fun[-> i32]]' to 'i32'
+                  ╘═══╛ Cannot convert type '*dyn[fun[-> i32]]' to 'i32'
 
 [compilation failed]

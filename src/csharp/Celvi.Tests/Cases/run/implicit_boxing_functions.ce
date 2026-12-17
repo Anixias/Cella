@@ -9,7 +9,7 @@ ext
 
 Boxed[K: trait]: own rec
 {
-	object: pvt ptr[dyn[K]]
+	object: pvt dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -20,7 +20,7 @@ Boxed[K: trait]: own rec
 
 	as[T: K]: op(value: T) -> Boxed[K] => Boxed[K].of(value)
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 
 	drop: op
 	{

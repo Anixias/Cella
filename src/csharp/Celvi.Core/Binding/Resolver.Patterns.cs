@@ -474,12 +474,6 @@ public sealed partial class Resolver
 		if (IsInvalid(type))
 			return null;
 		
-		if (type is DynType)
-		{
-			Diagnostics.Add(new(DiagnosticSeverity.Error, typeNode.SourceLocation, $"Cannot test for '{type.Name}'"));
-			return null;
-		}
-		
 		if (!_typePool.Conforms(type, dyn))
 		{
 			Diagnostics.Add(new(DiagnosticSeverity.Error, typeNode.SourceLocation,

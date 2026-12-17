@@ -9,7 +9,7 @@ ext
 
 Boxed[K: trait]: pub own rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -18,7 +18,7 @@ Boxed[K: trait]: pub own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 
 	drop: op
 	{

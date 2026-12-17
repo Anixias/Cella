@@ -16,7 +16,7 @@ Square: rec impl lib.Shape
 	}
 }
 
-bump: fun(shape: ptr[dyn[lib.Shape]]) => shape.grow()
+bump: fun(shape: dyn[mut lib.Shape]) => shape.grow()
 
 main: fun -> i32
 {
@@ -26,7 +26,7 @@ main: fun -> i32
 	bump(@s)
 	printf("%.1f %.1f %.1f %.1f\n", lib.describe(@c), lib.describe(@s), lib.erase(@c), lib.erase(@s))
 	printf("%d %d\n", i32(lib.isCircle(@c)), i32(lib.isCircle(@s)))
-	if dyn[lib.Shape](c) is lib.Circle circle
+	if *dyn[lib.Shape](@c) is lib.Circle circle
 		printf("%.1f\n", circle.radius)
 
 	ret 0

@@ -55,7 +55,7 @@ inspect
   local total: i32
   local scale: i32
   local owned: fun[i32 -> i32] {scale: i32 @0}
-  local shown: imm[dyn[Show]] {data: ptr void @0, table: ptr void @8}
+  local shown: dyn[Show] {data: ptr void @0, table: ptr void @8}
   local result: i32
 lambda
   local bump: fun[i32 -> i32] {scale: i32 @0}
@@ -73,7 +73,7 @@ lambda
   local total: i32
   local scale: i32
   local owned: fun[i32 -> i32] {scale: i32 @0}
-  local shown: imm[dyn[Show]] {data: ptr void @0, table: ptr void @8}
+  local shown: dyn[Show] {data: ptr void @0, table: ptr void @8}
   local result: i32
 26 6 1 3
 3

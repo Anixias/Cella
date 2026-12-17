@@ -103,7 +103,7 @@ nested: fun -> i32
 
 holds: fun
 {
-	var handlers: array[ptr[dyn[fun[i32 -> i32]]], 2]
+	var handlers: array[dyn[mut fun[i32 -> i32]], 2]
 	var scale = 3
 	var triple = fun(x: i32) -> i32 => x * 3
 	var count = fun(x: i32) -> i32

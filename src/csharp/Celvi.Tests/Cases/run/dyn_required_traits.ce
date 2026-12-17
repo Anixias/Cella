@@ -54,27 +54,27 @@ Square: rec impl Shape
 
 Cell[K: trait]: rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 }
 
-label: fun(item: imm[dyn[Named]]) -> i32 => item.name()
+label: fun(item: dyn[Named]) -> i32 => item.name()
 
-relabel: fun(item: ptr[dyn[Named]], value: i32)
+relabel: fun(item: dyn[mut Named], value: i32)
 {
 	item.rename(value)
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area() + f64(shape.name() + label(shape) + shape.code)
+describe: fun(shape: dyn[Shape]) -> f64 => shape.area() + f64(shape.name() + label(shape) + shape.code)
 
-measure: fun(solid: imm[dyn[Solid]]) -> f64 => solid.volume() + describe(solid) + f64(label(solid) * 1000)
+measure: fun(solid: dyn[Solid]) -> f64 => solid.volume() + describe(solid) + f64(label(solid) * 1000)
 
-grow: fun(solid: ptr[dyn[Solid]])
+grow: fun(solid: dyn[mut Solid])
 {
 	solid.rename(solid.name() + 1)
 	relabel(solid, solid.label())
 }
 
-apply[K: trait, T: K]: fun(value: imm[T], action: fun[imm[dyn[K]] -> f64]) -> f64 => action(value)
+apply[K: trait, T: K]: fun(value: imm[T], action: fun[dyn[K] -> f64]) -> f64 => action(value)
 
 names: fun(item: Cell[Named]) -> i32 => item.object.name()
 
@@ -87,14 +87,14 @@ main: fun -> i32
 	printf("%.1f %.1f %.1f\n", describe(@c), describe(@s), measure(@c))
 	grow(@c)
 	printf("%d %.1f\n", c.id, apply[Solid, Circle](@c, measure))
-	val shape: imm[dyn[Shape]] = @c
-	val named: imm[dyn[Named]] = shape
-	val solid: imm[dyn[Solid]] = @c
-	val solidShape: imm[dyn[Shape]] = solid
+	val shape: dyn[Shape] = @c
+	val named: dyn[Named] = shape
+	val solid: dyn[Solid] = @c
+	val solidShape: dyn[Shape] = solid
 	printf("%d %d %d\n", named.name(), label(solidShape),
 		names(widen(Cell[Shape](@s))))
-	val square: imm[dyn[Shape]] = @s
-	val squareNamed: imm[dyn[Named]] = square
+	val square: dyn[Shape] = @s
+	val squareNamed: dyn[Named] = square
 	printf("%d %d %d\n", i32(*named is Circle), i32(*squareNamed is Circle),
 		i32(*square is Square))
 	ret 0

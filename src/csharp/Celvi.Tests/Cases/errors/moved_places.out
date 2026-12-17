@@ -25,7 +25,7 @@ Error at moved_places.ce:17:44
 
 Hint at moved_places.ce:26:1
 25 │ 
-26 │ tested: fun(shape: ptr[dyn[Shape]]) -> i32
+26 │ tested: fun(shape: dyn[mut Shape]) -> i32
      ╘════╛ 'tested' is never used
 
 Error at moved_places.ce:29:12

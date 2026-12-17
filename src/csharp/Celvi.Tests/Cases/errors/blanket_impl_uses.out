@@ -8,9 +8,9 @@ Error at blanket_impl_uses.ce:29:49
 29 │ anyName[T]: fun(value: imm[T]) -> cstr => value.name()
                                                      ╘══╛ Type 'T' has no member 'name'
 
-Error at blanket_impl_uses.ce:33:33
+Error at blanket_impl_uses.ce:33:28
 32 │ {
-33 │     val view: imm[dyn[Describe]] = @plain
-                                        ╘════╛ Cannot convert type 'ptr[Plain]' to 'imm[dyn[Describe]]'
+33 │     val view: dyn[Describe] = @plain
+                                   ╘════╛ Cannot convert type 'ptr[Plain]' to 'dyn[Describe]'
 
 [compilation failed]

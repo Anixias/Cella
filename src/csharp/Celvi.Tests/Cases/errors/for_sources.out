@@ -1,7 +1,7 @@
 Error at for_sources.ce:95:11
 94 │ {
 95 │     for _ in *steps
-                  ╘════╛ Cannot use 'dyn[Steps]' by value
+                  ╘════╛ Cannot use '*dyn[Steps]' by value
 
 Error at for_sources.ce:102:11
 101 │ {

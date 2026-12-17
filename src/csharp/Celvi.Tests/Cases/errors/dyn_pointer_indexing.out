@@ -1,11 +1,11 @@
 Error at dyn_pointer_indexing.ce:10:2
  9 │ {
 10 │     p[0].show()
-         ^ Cannot index into type 'ptr[dyn[Show]]'
+         ^ Cannot index into type 'dyn[mut Show]'
 
 Error at dyn_pointer_indexing.ce:16:10
-15 │ var p: ptr[dyn[Show]] = null
+15 │ var p: dyn[mut Show] = null
 16 │ val r = p[0]
-             ^ Cannot index into type 'ptr[dyn[Show]]'
+             ^ Cannot index into type 'dyn[mut Show]'
 
 [compilation failed]

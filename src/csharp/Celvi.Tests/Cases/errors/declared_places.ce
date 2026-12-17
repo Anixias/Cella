@@ -48,14 +48,14 @@ fromField: fun(shelf: imm[Shelf]) -> i32
 
 byValue: fun(circle: Circle) -> i32
 {
-	val shape = dyn[Shape](circle)
+	val shape = *dyn[Shape](@circle)
 	ret shape.area()
 }
 
 pointed: fun(shelf: imm[Shelf], circle: Circle) -> i32
 {
 	val texture = @(*shelf)[0]
-	val shape = @dyn[Shape](circle)
+	val shape = dyn[Shape](@circle)
 	ret texture.id + shape.area()
 }
 

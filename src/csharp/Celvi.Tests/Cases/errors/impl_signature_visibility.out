@@ -1,7 +1,7 @@
 Error at impl_signature_visibility.ce:20:24
 19 │ {
-20 │     level: fun(self, out: ptr[dyn[Writer]])
-                               ╘══════════════╛ 'dyn[Writer]' is less visible than 'level'
+20 │     level: fun(self, out: dyn[mut Writer])
+                               ╘═════════════╛ 'Writer' is less visible than 'level'
 
 Error at impl_signature_visibility.ce:30:21
 29 │ {
@@ -10,13 +10,13 @@ Error at impl_signature_visibility.ce:30:21
 
 Error at impl_signature_visibility.ce:37:23
 36 │ 
-37 │ show: fun(self, out: ptr[dyn[Writer]]) => ret
-                          ╘══════════════╛ 'dyn[Writer]' is less visible than 'show'
+37 │ show: fun(self, out: dyn[mut Writer]) => ret
+                          ╘═════════════╛ 'Writer' is less visible than 'show'
 
 Error at impl_signature_visibility.ce:52:24
 51 │ {
-52 │     level: fun(self, out: ptr[dyn[Writer]]) => ret
-                               ╘══════════════╛ 'dyn[Writer]' is less visible than 'level'
+52 │     level: fun(self, out: dyn[mut Writer]) => ret
+                               ╘═════════════╛ 'Writer' is less visible than 'level'
 
 Error at impl_signature_visibility.ce:58:21
 57 │ {
@@ -25,7 +25,7 @@ Error at impl_signature_visibility.ce:58:21
 
 Error at impl_signature_visibility.ce:63:23
 62 │ {
-63 │     open: fun(self, out: ptr[dyn[Writer]]) => ret
-                              ╘══════════════╛ 'dyn[Writer]' is less visible than 'open'
+63 │     open: fun(self, out: dyn[mut Writer]) => ret
+                              ╘═════════════╛ 'Writer' is less visible than 'open'
 
 [compilation failed]

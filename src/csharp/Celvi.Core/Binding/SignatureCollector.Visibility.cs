@@ -32,8 +32,8 @@ public sealed partial class SignatureCollector
 	
 	private static TypeSymbol? FindHiddenType(TypeSymbol type, Visibility visibility) => type switch
 	{
-		DynType { Instance: { } trait } dyn =>
-			trait.Trait.Visibility < visibility ? dyn : FindHiddenArgument(trait, visibility),
+		DynType { Instance: { } trait } =>
+			trait.Trait.Visibility < visibility ? trait : FindHiddenArgument(trait, visibility),
 		FStrType { Value.Instance: { } trait } fstr =>
 			trait.Trait.Visibility < visibility ? fstr : FindHiddenArgument(trait, visibility),
 		TraitType trait => trait.Trait.Visibility < visibility ? trait : FindHiddenArgument(trait, visibility),

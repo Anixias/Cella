@@ -15,7 +15,7 @@ A: rec impl Shape
 throughPointer: fun -> i32
 {
 	var a = A(3)
-	val p: ptr[dyn[Shape]] = @a
+	val p: dyn[mut Shape] = @a
 	if p is A
 		ret 1
 

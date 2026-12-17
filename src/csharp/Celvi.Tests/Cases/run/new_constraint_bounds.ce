@@ -124,7 +124,7 @@ Report: rec
 {
 	value: i32
 
-	new: op(shape: ptr[dyn[Shape]])
+	new: op(shape: dyn[mut Shape])
 	{
 		self.value = shape.area()
 	}
@@ -146,7 +146,7 @@ twoTraits[T: First + Second]: fun -> T => T(6)
 
 nested[T: new(i32) + new(Box[T])]: fun -> T => T(Box[T](T(4)))
 
-measure[K: trait, T: new(ptr[dyn[K]])]: fun(shape: ptr[dyn[K]]) -> T => T(shape)
+measure[K: trait, T: new(dyn[mut K])]: fun(shape: dyn[mut K]) -> T => T(shape)
 
 main: fun -> i32
 {
@@ -156,7 +156,7 @@ main: fun -> i32
 	val b = Box[i64](1)
 	printf("%llu %llu %lld %d\n", p.first.size, p.grow(5).size, b.fresh(), make[Wrapper[str]]().n)
 	var s = Square(3)
-	val shape: ptr[dyn[Shape]] = @s
+	val shape: dyn[mut Shape] = @s
 	val h = Holder[i32](8)
 	printf("%.1f %d %d\n", h.make[f64](), nested[Wrapped]().n, measure[Shape, Report](shape).value)
 	ret 0

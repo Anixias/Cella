@@ -19,11 +19,11 @@ Box[T: Eq]: impl
 
 Cell[K: trait]: pub rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 
 	of[T: K]: fun(value: ptr[T]) -> Cell[K] => Cell[K](value)
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 }
 
 Holder[T]: pub rec
@@ -52,4 +52,4 @@ build[T: new(i32)]: pub fun(value: i32) -> T => T(value)
 
 twin[T: copy]: pub fun(value: T) -> Box[T] => Box(value)
 
-measure[K: trait, T: K]: pub fun(value: ptr[T], action: fun[imm[dyn[K]] -> f64]) -> f64 => action(@*Cell[K].of(value))
+measure[K: trait, T: K]: pub fun(value: ptr[T], action: fun[dyn[K] -> f64]) -> f64 => action(@*Cell[K].of(value))

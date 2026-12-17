@@ -61,7 +61,7 @@ deliver: fun(message: Message) => say(message.text)
 
 pass: fun(text: fstr[Display]) -> fstr[Display] => text
 
-first: fun(text: fstr[Display]) -> imm[dyn[Display]] => text.value(0)
+first: fun(text: fstr[Display]) -> dyn[Display] => text.value(0)
 
 greeting: fun -> str => "hi\n"
 

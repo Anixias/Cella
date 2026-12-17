@@ -1,6 +1,6 @@
 Hint at type_test_writes.ce:22:1
 21 │ 
-22 │ bad: fun(shape: imm[dyn[Shape]], other: ptr[dyn[Shape]])
+22 │ bad: fun(shape: dyn[Shape], other: dyn[mut Shape])
      ╘═╛ 'bad' is never used
 
 Error at type_test_writes.ce:25:3

@@ -227,6 +227,4 @@ public sealed partial class Resolver
 			GetFunctionInfo(getter, property.ContainingType!, property.TraitArguments).Signature.ReturnType,
 		_ => null
 	};
-	
-	private IResolvedExpressionNode VisitArgument(IExpressionNode node) => VisitNode(node, null);
 }

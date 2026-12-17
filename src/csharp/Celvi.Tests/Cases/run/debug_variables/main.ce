@@ -329,7 +329,7 @@ main: fun -> i32
 	}
 
 	val owned = fun(z: i32) -> i32 => z * scale
-	val shown: imm[dyn[Show]] = @scale
+	val shown: dyn[Show] = @scale
 	val name = Name(4)
 	printf("main\n")
 	listLocals()

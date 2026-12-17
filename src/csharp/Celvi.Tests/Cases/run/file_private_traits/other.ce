@@ -13,7 +13,7 @@ Line: pvt rec impl Measure
 	size: fun(self) -> i32 => self.length + 1
 }
 
-total: pvt fun(value: imm[dyn[Measure]]) -> i32 => value.triple()
+total: pvt fun(value: dyn[Measure]) -> i32 => value.triple()
 
 other: fun -> i32
 {

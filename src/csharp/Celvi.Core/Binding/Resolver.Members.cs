@@ -290,7 +290,7 @@ public sealed partial class Resolver
 			return Error(node, "Cannot read write-only properties", CurrentTargetType, member);
 		
 		if (owner is DynType dyn && !IsDynMember(getter))
-			return Error(node, $"Cannot use '{property.Name}' through '{dyn.Name}'", CurrentTargetType, member);
+			return Error(node, $"Cannot use '{property.Name}' through '{dyn.PointerName}'", CurrentTargetType, member);
 		
 		return CanAccess(owner, getter)
 			? CallAccessor(getter, owner, property.TraitArguments, receiver, [], node)

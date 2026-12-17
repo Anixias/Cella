@@ -13,14 +13,14 @@ Error at function_bound_declarations.ce:5:13
 5 │ external[F: ext fun[i32]]: fun(f: F) => f(1)
                 ╘══════════╛ 'ext fun[i32]' is not a trait
 
-Error at function_bound_declarations.ce:7:14
+Hint at function_bound_declarations.ce:7:1
 6 │ 
 7 │ call: fun(f: dyn[fun[-> i32]]) -> i32 => f()
-                 ╘══════════════╛ Cannot use 'dyn[fun[-> i32]]' by value
+    ╘══╛ 'call' is never used
 
-Error at function_bound_declarations.ce:11:14
+Error at function_bound_declarations.ce:11:10
 10 │ {
-11 │     object: ptr[dyn[ext fun[]]]
-                     ╘════════════╛ Cannot use 'dyn' with 'ext fun[]'
+11 │     object: dyn[mut ext fun[]]
+                 ╘════════════════╛ Cannot use 'dyn' with 'ext fun[]'
 
 [compilation failed]

@@ -12,8 +12,8 @@ Other: trait
 
 main: fun -> i32
 {
-	var p: ptr[dyn[Shape]] = null
-	var q: ptr[dyn[Other]] = null
+	var p: dyn[mut Shape] = null
+	var q: dyn[mut Other] = null
 	val a = p < null
 	val b = p + 1
 	val c = p == 5

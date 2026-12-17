@@ -68,15 +68,15 @@ Error at new_constraint_declarations.ce:30:20
 30 │ seventh[K: trait + new(i32)]: fun -> i32 => 0
                         ╘══════╛ Cannot combine 'trait' with other constraints
 
-Error at new_constraint_declarations.ce:32:14
+Hint at new_constraint_declarations.ce:32:1
 31 │ 
 32 │ tenth[T: new(dyn[Shape])]: fun -> i32 => 0
-                  ╘════════╛ Cannot use 'dyn[Shape]' by value
+     ╘═══╛ 'tenth' is never used
 
-Error at new_constraint_declarations.ce:34:17
+Hint at new_constraint_declarations.ce:34:1
 33 │ 
 34 │ eleventh[T: new(dyn[Shape])]: fun -> i32 => 0
-                     ╘════════╛ Cannot use 'dyn[Shape]' by value
+     ╘══════╛ 'eleventh' is never used
 
 Error at new_constraint_declarations.ce:36:17
 35 │ 

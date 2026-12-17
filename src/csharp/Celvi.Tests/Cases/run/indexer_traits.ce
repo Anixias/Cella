@@ -41,7 +41,7 @@ Storage: impl Indexed
 
 total[C: Indexed]: fun(items: imm[C]) -> i32 => (*items)[0] + (*items)[1] + (*items)[2]
 
-tenfold: fun(items: imm[dyn[Indexed]]) -> i32 => (*items)[1] * 10
+tenfold: fun(items: dyn[Indexed]) -> i32 => (*items)[1] * 10
 
 main: fun -> i32
 {

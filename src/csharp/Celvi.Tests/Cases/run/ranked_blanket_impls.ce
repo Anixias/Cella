@@ -52,7 +52,7 @@ Named: rec impl Describe
 
 describe[T]: fun(value: imm[T]) -> cstr => value.name()
 describeEq[T: Eq]: fun(value: imm[T]) -> cstr => value.name()
-describeDyn: fun(value: imm[dyn[Describe]]) -> cstr => value.name()
+describeDyn: fun(value: dyn[Describe]) -> cstr => value.name()
 
 main: fun -> i32
 {

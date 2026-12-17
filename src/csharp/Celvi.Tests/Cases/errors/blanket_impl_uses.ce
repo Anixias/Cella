@@ -30,7 +30,7 @@ anyName[T]: fun(value: imm[T]) -> cstr => value.name()
 
 dynName: fun(plain: Plain) -> cstr
 {
-	val view: imm[dyn[Describe]] = @plain
+	val view: dyn[Describe] = @plain
 	ret view.name()
 }
 

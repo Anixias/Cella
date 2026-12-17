@@ -24,9 +24,9 @@ Error at atomic_targets.ce:45:17
                     ╘═╛ Cannot access 'Kind' values atomically
 
 Error at atomic_targets.ce:47:17
-46 │ val pd: ptr[dyn[Shape]] = ptr[dyn[Shape]](null)
+46 │ val pd: dyn[mut Shape] = dyn[mut Shape](null)
 47 │ val i = atomic *pd
-                    ╘═╛ Cannot access 'dyn[Shape]' values atomically
+                    ╘═╛ Cannot access '*dyn[Shape]' values atomically
 
 Error at atomic_targets.ce:49:17
 48 │ val q: ptr[fun[i32 -> i32]] = ptr[fun[i32 -> i32]](null)

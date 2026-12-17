@@ -29,23 +29,23 @@ Circle: rec impl Shape
 	}
 }
 
-total: fun(shape: imm[dyn[Shape]]) -> i32 => shape.area()
+total: fun(shape: dyn[Shape]) -> i32 => shape.area()
 
 main: fun -> i32
 {
 	var c = Circle(3)
-	val writable = ptr[dyn[Shape]](@c)
+	val writable = dyn[mut Shape](@c)
 	writable.grow()
-	val readable = imm[dyn[Shape]](@c)
-	val same = imm[dyn[Shape]](readable)
-	val narrowed = imm[dyn[Shape]](writable)
-	val named = imm[dyn[Named]](readable)
+	val readable = dyn[Shape](@c)
+	val same = dyn[Shape](readable)
+	val narrowed = dyn[Shape](writable)
+	val named = dyn[Named](readable)
 	printf("%d %d %d %d\n", readable.area(), same.area(), narrowed.area(), named.name())
-	printf("%d\n", total(imm[dyn[Shape]](@c)))
+	printf("%d\n", total(dyn[Shape](@c)))
 
 	val offset = 5
 	val add = fun(n: i32) -> i32 => n + offset
-	val call = imm[dyn[fun[i32 -> i32]]](@add)
+	val call = dyn[fun[i32 -> i32]](@add)
 	printf("%d\n", (*call)(1))
 	ret 0
 }

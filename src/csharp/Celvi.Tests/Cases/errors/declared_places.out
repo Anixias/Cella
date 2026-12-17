@@ -30,8 +30,8 @@ Error at declared_places.ce:45:14
 
 Error at declared_places.ce:51:14
 50 │ {
-51 │     val shape = dyn[Shape](circle)
-                     ╘════════════════╛ Cannot use 'dyn[Shape]' by value
+51 │     val shape = *dyn[Shape](@circle)
+                     ╘══════════════════╛ Cannot use '*dyn[Shape]' by value
 
 Hint at declared_places.ce:55:1
 54 │ 

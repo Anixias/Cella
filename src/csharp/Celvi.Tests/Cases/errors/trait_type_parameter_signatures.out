@@ -15,7 +15,7 @@ Error at trait_type_parameter_signatures.ce:30:22
 
 Error at trait_type_parameter_signatures.ce:32:24
 31 │ 
-32 │ expose: pub fun(items: imm[dyn[Iterator[Secret]]]) { }
-                            ╘════════════════════════╛ 'Secret' is less visible than 'expose'
+32 │ expose: pub fun(items: dyn[Iterator[Secret]]) { }
+                            ╘═══════════════════╛ 'Secret' is less visible than 'expose'
 
 [compilation failed]

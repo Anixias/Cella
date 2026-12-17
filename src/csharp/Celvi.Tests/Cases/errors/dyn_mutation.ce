@@ -17,7 +17,7 @@ Circle: rec impl Shape
 	}
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64
+describe: fun(shape: dyn[Shape]) -> f64
 {
 	shape.scale(2.0)
 	ret shape.area()
@@ -25,14 +25,14 @@ describe: fun(shape: imm[dyn[Shape]]) -> f64
 
 widen: fun(circle: imm[Circle])
 {
-	val shape: ptr[dyn[Shape]] = circle
+	val shape: dyn[mut Shape] = circle
 	shape.scale(1.0)
 }
 
 main: fun -> i32
 {
 	val c = Circle(1.0)
-	val b: imm[dyn[Shape]] = @c
+	val b: dyn[Shape] = @c
 	b.scale(2.0)
 	widen(@c)
 	ret 0

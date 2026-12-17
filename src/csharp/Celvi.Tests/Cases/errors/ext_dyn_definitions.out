@@ -1,16 +1,16 @@
-Error at ext_dyn_definitions.ce:10:21
+Error at ext_dyn_definitions.ce:10:17
  9 │ {
-10 │     visit: ext fun[ptr[dyn[Shape]] -> i32]
-                            ╘════════╛ Cannot use 'dyn[Shape]' in 'ext' signatures
+10 │     visit: ext fun[dyn[mut Shape] -> i32]
+                        ╘════════════╛ Cannot use 'dyn[mut Shape]' in 'ext' signatures
 
 Error at ext_dyn_definitions.ce:13:23
 12 │ 
 13 │ visit: ext fun(shape: dyn[Shape]) -> i32 => shape.area()
-                           ╘════════╛ Cannot use 'dyn[Shape]' by value
+                           ╘════════╛ Cannot use 'dyn[Shape]' in 'ext' signatures
 
-Error at ext_dyn_definitions.ce:14:34
+Error at ext_dyn_definitions.ce:14:30
 13 │ visit: ext fun(shape: dyn[Shape]) -> i32 => shape.area()
-14 │ visitAddress: ext fun(shape: ptr[dyn[Shape]]) -> i32 => 0
-                                      ╘════════╛ Cannot use 'dyn[Shape]' in 'ext' signatures
+14 │ visitAddress: ext fun(shape: dyn[mut Shape]) -> i32 => 0
+                                  ╘════════════╛ Cannot use 'dyn[mut Shape]' in 'ext' signatures
 
 [compilation failed]

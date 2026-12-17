@@ -31,7 +31,7 @@ Triangle: rec impl Shape
 	area: fun(self) -> f64 => self.base
 }
 
-kind: fun(shape: imm[dyn[Shape]]) -> i32
+kind: fun(shape: dyn[Shape]) -> i32
 {
 	if *shape is Circle circle
 		ret i32(circle.radius) * 10
@@ -42,14 +42,14 @@ kind: fun(shape: imm[dyn[Shape]]) -> i32
 	ret 0
 }
 
-name: fun(shape: imm[dyn[Shape]]) -> i32 => match *shape
+name: fun(shape: dyn[Shape]) -> i32 => match *shape
 {
 	Circle c => 100 + i32(c.radius)
 	Square => 200
 	else => 300
 }
 
-stretch: fun(shape: ptr[dyn[Shape]])
+stretch: fun(shape: dyn[mut Shape])
 {
 	match *shape
 	{

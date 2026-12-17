@@ -9,7 +9,7 @@ Job: mod trait
 
 Launch[F: fun[]]: pvt own rec impl Job
 {
-	job: ptr[dyn[Job]]
+	job: dyn[mut Job]
 	work: F
 
 	run: fun(mut self)
@@ -114,6 +114,6 @@ leave[R]: pvt fun(outcome: ptr[Outcome[R]])
 
 runJob: mod fun(parameter: ptr)
 {
-	val job = *ptr[ptr[dyn[Job]]](parameter)
+	val job = *ptr[dyn[mut Job]](parameter)
 	job.run()
 }

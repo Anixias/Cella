@@ -29,11 +29,11 @@ Text: own rec impl Shape
 	}
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area()
+describe: fun(shape: dyn[Shape]) -> f64 => shape.area()
 
-erase[T: Shape]: fun(value: imm[T]) -> f64 => describe(value) + describe(@dyn[Shape](*value))
+erase[T: Shape]: fun(value: imm[T]) -> f64 => describe(value) + describe(dyn[Shape](value))
 
-same[T: Shape]: fun(shape: imm[dyn[Shape]]) -> bool => *shape is T
+same[T: Shape]: fun(shape: dyn[Shape]) -> bool => *shape is T
 
 main: fun -> i32
 {

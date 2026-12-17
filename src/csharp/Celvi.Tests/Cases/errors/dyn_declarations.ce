@@ -15,23 +15,13 @@ Point: rec
 	x: i32
 }
 
-Holder: rec
-{
-	shape: dyn[Shape]
-	shapes: array[dyn[Shape], 2]
-}
-
 ext
 {
-	show: fun(shape: ptr[dyn[Shape]])
+	show: fun(shape: dyn[mut Shape])
 }
-
-make: fun -> dyn[Shape] => make()
-
-take: fun(shape: dyn[Shape]) => take(shape)
 
 bad: fun(shape: dyn[Point]) -> i32 => 0
 
-reveal: pub fun(shape: imm[dyn[Secret]]) -> i32 => 0
+reveal: pub fun(shape: dyn[Secret]) -> i32 => 0
 
 main: fun -> i32 => 0

@@ -56,7 +56,7 @@ scaled[F: copy + fun[i32]]: fun(values: array[i32, 3], factor: i32, visit: F)
 	each(values, fun(value) { visit(value * factor) })
 }
 
-pick: fun(first: bool, a: imm[dyn[fun[-> i32]]], b: imm[dyn[fun[-> i32]]]) -> imm[dyn[fun[-> i32]]]
+pick: fun(first: bool, a: dyn[fun[-> i32]], b: dyn[fun[-> i32]]) -> dyn[fun[-> i32]]
 {
 	if first
 		ret a
@@ -74,7 +74,7 @@ twice[G: fun[i32], F: copy + fun[imm[G], i32]]: fun(f: F, visit: G)
 	f(@visit, 2)
 }
 
-maybe: fun(callback: Option[imm[dyn[fun[i32]]]], value: i32)
+maybe: fun(callback: Option[dyn[fun[i32]]], value: i32)
 {
 	if callback is some(val f)
 		(*f)(value)

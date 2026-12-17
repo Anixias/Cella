@@ -83,7 +83,7 @@ drain[C: Cursor[i32]]: fun(cursor: ptr[C]) -> i32
 	ret count
 }
 
-walk: fun(cursor: ptr[dyn[Cursor[i32]]]) -> i32
+walk: fun(cursor: dyn[mut Cursor[i32]]) -> i32
 {
 	var sum = 0
 	for x in cursor

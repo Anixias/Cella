@@ -47,7 +47,7 @@ Small: enum
 
 View: rec
 {
-	shape: imm[dyn[Shape]]
+	shape: dyn[Shape]
 }
 
 Code: enum match u16
@@ -82,7 +82,7 @@ main: fun -> i32
 	printf("%zu %zu %zu %zu %zu\n", alignOf(Mixed), alignOf(Bytes), alignOf(Empty), alignOf(Wide),
 		alignOf(array[u16, 5]))
 	printf("%zu %zu %zu %zu %zu\n", alignOf(Payload), alignOf(Small), alignOf(Code), alignOf(View),
-		alignOf(imm[dyn[Shape]]))
+		alignOf(dyn[Shape]))
 	printf("%zu %zu %zu %zu\n", alignOf(ptr[u8]), alignOf(fun[i32 -> i32]), alignOf(ext fun[i32]),
 		alignOf(Pair[u8, u16]))
 	val value: u16 = 7

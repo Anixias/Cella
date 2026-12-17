@@ -68,7 +68,7 @@ report[T: Numeric]: fun(item: imm[T])
 	printf("wide %lld\n", i64(*item))
 }
 
-viaDyn: fun(item: imm[dyn[Numeric]])
+viaDyn: fun(item: dyn[Numeric])
 {
 	show(*item)
 	printf("dyn wide %lld\n", i64(*item))

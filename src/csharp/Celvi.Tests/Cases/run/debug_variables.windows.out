@@ -53,7 +53,7 @@ main
   local scale: i32
   local bump: fun[i32 -> i32] {scale: i32 @0}
   local owned: fun[i32 -> i32] {scale: i32 @0}
-  local shown: imm[dyn[Show]] {data: ptr void @0, table: ptr void @8}
+  local shown: dyn[Show] {data: ptr void @0, table: ptr void @8}
   local name: test.Name {id: i32 @0}
   local result: i32
 inspect

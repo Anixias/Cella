@@ -11,9 +11,9 @@ Display: pub trait
 Formatter: pub rec impl TextWrite
 {
 	spec: pvt set Spec
-	out: pvt ptr[dyn[TextWrite]]
+	out: pvt dyn[mut TextWrite]
 	
-	new: op(out: ptr[dyn[TextWrite]], spec: Spec)
+	new: op(out: dyn[mut TextWrite], spec: Spec)
 	{
 		self.spec = spec
 		self.out = out

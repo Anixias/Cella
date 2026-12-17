@@ -17,7 +17,7 @@ main: fun -> i32
 	var target: ptr[u16] = words
 	target = bytes
 	take(words)
-	val shape: ptr[dyn[Shape]] = null
+	val shape: dyn[mut Shape] = null
 	val shapeBytes = ptr[u8](shape)
 	val text: cstr = "a"
 	val wide = ptr[u32](text)

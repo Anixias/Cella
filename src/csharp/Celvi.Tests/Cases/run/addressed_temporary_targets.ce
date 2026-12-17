@@ -31,9 +31,9 @@ Square: impl Shape
 }
 
 show: fun(text: imm[Text]) => printf("  show %d\n", text.id)
-measure: fun(shape: imm[dyn[Shape]]) => printf("  area %d\n", shape.area())
+measure: fun(shape: dyn[Shape]) => printf("  area %d\n", shape.area())
 first[T: copy]: fun(value: imm[T]) -> T => *value
-call: fun(f: imm[dyn[fun[i32 -> i32]]]) => printf("  call %d\n", (*f)(4))
+call: fun(f: dyn[fun[i32 -> i32]]) => printf("  call %d\n", (*f)(4))
 pair: fun(a: imm[Text], b: imm[Text]) => printf("  pair %d %d\n", a.id, b.id)
 next: fun(number: i32) -> i32
 {

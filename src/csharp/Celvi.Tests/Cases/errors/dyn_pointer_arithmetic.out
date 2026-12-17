@@ -1,17 +1,17 @@
 Error at dyn_pointer_arithmetic.ce:17:10
-16 │ var q: ptr[dyn[Other]] = null
+16 │ var q: dyn[mut Other] = null
 17 │ val a = p < null
-             ╘══════╛ No operation defined for '<' between 'ptr[dyn[Shape]]' and 'null'
+             ╘══════╛ No operation defined for '<' between 'dyn[mut Shape]' and 'null'
 
 Error at dyn_pointer_arithmetic.ce:18:10
 17 │ val a = p < null
 18 │ val b = p + 1
-             ╘═══╛ No operation defined for '+' between 'ptr[dyn[Shape]]' and 'integer literal'
+             ╘═══╛ No operation defined for '+' between 'dyn[mut Shape]' and 'integer literal'
 
 Error at dyn_pointer_arithmetic.ce:19:10
 18 │ val b = p + 1
 19 │ val c = p == 5
-             ╘════╛ No operation defined for '==' between 'ptr[dyn[Shape]]' and 'integer literal'
+             ╘════╛ No operation defined for '==' between 'dyn[mut Shape]' and 'integer literal'
 
 Error at dyn_pointer_arithmetic.ce:21:26
 20 │ val d = p == q

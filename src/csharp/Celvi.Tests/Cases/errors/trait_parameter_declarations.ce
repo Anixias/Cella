@@ -7,7 +7,7 @@ Shape: trait
 
 Holder[K: trait]: rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 }
 
 Box[T]: rec

@@ -17,4 +17,4 @@ Circle: pub rec impl Shape
 	label: fun(self) -> i32 => 100
 }
 
-describe: pub fun(shape: imm[dyn[Shape]]) -> i32 => shape.twice() + shape.label() + shape.scale()
+describe: pub fun(shape: dyn[Shape]) -> i32 => shape.twice() + shape.label() + shape.scale()

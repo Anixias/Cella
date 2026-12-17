@@ -29,6 +29,6 @@ needs[I: Iterator]: fun(items: imm[I]) { }
 
 view: fun(items: dyn[Iterator]) { }
 
-expose: pub fun(items: imm[dyn[Iterator[Secret]]]) { }
+expose: pub fun(items: dyn[Iterator[Secret]]) { }
 
 main: fun -> i32 => 0

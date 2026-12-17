@@ -38,59 +38,54 @@ Error at dyn_uses.ce:51:8
 51 │ shape.missing()
            ╘═════╛ Type 'dyn[Shape]' has no member 'missing'
 
-Error at dyn_uses.ce:52:12
+Error at dyn_uses.ce:52:13
 51 │ shape.missing()
-52 │ val copy: dyn[Shape] = *shape
-               ╘════════╛ Cannot use 'dyn[Shape]' by value
+52 │ val copy = *shape
+                ╘════╛ Cannot use '*dyn[Shape]' by value
 
-Error at dyn_uses.ce:53:10
-52 │ val copy: dyn[Shape] = *shape
-53 │ val n = sizeOf(dyn[Shape])
-             ╘════════════════╛ Cannot use 'dyn[Shape]' by value
+Error at dyn_uses.ce:53:14
+52 │ val copy = *shape
+53 │ val items = [*shape]
+                 ╘══════╛ Cannot use '*dyn[Shape]' by value
 
-Error at dyn_uses.ce:54:14
-53 │ val n = sizeOf(dyn[Shape])
-54 │ val items = [*shape]
-                 ╘══════╛ Cannot use 'dyn[Shape]' by value
-
-Error at dyn_uses.ce:55:15
-54 │ val items = [*shape]
-55 │ if *shape is Plain p
+Error at dyn_uses.ce:54:15
+53 │ val items = [*shape]
+54 │ if *shape is Plain p
                   ╘═══╛ 'Plain' doesn't implement 'Shape'
 
-Error at dyn_uses.ce:58:15
-57 │ 
-58 │ if *shape is dyn[Shape] d
-                  ╘════════╛ Cannot test for 'dyn[Shape]'
+Error at dyn_uses.ce:57:15
+56 │ 
+57 │ if *shape is dyn[Shape] d
+                  ╘════════╛ 'dyn[Shape]' doesn't implement 'Shape'
 
-Error at dyn_uses.ce:67:11
-66 │ val p = Plain(1)
-67 │ describe(@p)
-              ╘╛ Cannot convert type 'imm[Plain]' to 'imm[dyn[Shape]]'
+Error at dyn_uses.ce:66:11
+65 │ val p = Plain(1)
+66 │ describe(@p)
+              ╘╛ Cannot convert type 'imm[Plain]' to 'dyn[Shape]'
 
-Error at dyn_uses.ce:68:13
-67 │ describe(@p)
-68 │ dyn[Shape](p).area()
-                ^ 'Plain' doesn't implement 'Shape'
+Error at dyn_uses.ce:67:2
+66 │ describe(@p)
+67 │ dyn[Shape](@p).area()
+     ╘════════════╛ No constructor for 'dyn[Shape]' accepts argument of type 'imm[Plain]'
 
-Error at dyn_uses.ce:70:10
-69 │ val c = Circle(1.0)
-70 │ val m = match dyn[Shape](c)
-             ╘═══╛ This match doesn't handle every value of 'dyn[Shape]'
+Error at dyn_uses.ce:69:10
+68 │ val c = Circle(1.0)
+69 │ val m = match *dyn[Shape](@c)
+             ╘═══╛ This match doesn't handle every value of '*dyn[Shape]'
 
-Error at dyn_uses.ce:77:3
-76 │ {
-77 │     Circle => {}
+Error at dyn_uses.ce:76:3
+75 │ {
+76 │     Circle => {}
          ╘════╛ 'Circle' is matched more than once
 
-Error at dyn_uses.ce:78:3
-77 │ Circle => {}
-78 │ Circle x => {}
+Error at dyn_uses.ce:77:3
+76 │ Circle => {}
+77 │ Circle x => {}
      ╘════╛ 'Circle' is matched more than once
 
-Error at dyn_uses.ce:82:13
-81 │ 
-82 │ val b: Box[dyn[Shape]] = Box(c)
-                ╘════════╛ Cannot use 'dyn[Shape]' by value
+Error at dyn_uses.ce:81:10
+80 │ 
+81 │ val b = Box(*dyn[Shape](@c))
+             ╘═╛ Cannot use '*dyn[Shape]' by value
 
 [compilation failed]

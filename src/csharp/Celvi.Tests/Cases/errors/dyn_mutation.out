@@ -1,6 +1,6 @@
 Hint at dyn_mutation.ce:20:1
 19 │ 
-20 │ describe: fun(shape: imm[dyn[Shape]]) -> f64
+20 │ describe: fun(shape: dyn[Shape]) -> f64
      ╘══════╛ 'describe' is never used
 
 Error at dyn_mutation.ce:22:2
@@ -8,13 +8,13 @@ Error at dyn_mutation.ce:22:2
 22 │     shape.scale(2.0)
          ╘═══╛ Cannot write through read-only pointers
 
-Error at dyn_mutation.ce:28:31
+Error at dyn_mutation.ce:28:30
 27 │ {
-28 │     val shape: ptr[dyn[Shape]] = circle
-                                      ╘════╛ Cannot convert type 'imm[Circle]' to 'ptr[dyn[Shape]]'
+28 │     val shape: dyn[mut Shape] = circle
+                                     ╘════╛ Cannot convert type 'imm[Circle]' to 'dyn[mut Shape]'
 
 Error at dyn_mutation.ce:36:2
-35 │ val b: imm[dyn[Shape]] = @c
+35 │ val b: dyn[Shape] = @c
 36 │ b.scale(2.0)
      ^ Cannot write through read-only pointers
 

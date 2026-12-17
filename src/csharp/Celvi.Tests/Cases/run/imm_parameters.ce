@@ -48,7 +48,7 @@ copies[T: copy]: fun(value: T) -> T => value
 
 measure[T: Shape]: fun(shape: imm[T]) -> i32 => shape.area() + shape.scaled(2)
 
-total: fun(shape: imm[dyn[Shape]]) -> i32 => shape.area() + shape.scaled(3)
+total: fun(shape: dyn[Shape]) -> i32 => shape.area() + shape.scaled(3)
 
 main: fun -> i32
 {

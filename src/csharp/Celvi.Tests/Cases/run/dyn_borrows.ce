@@ -24,7 +24,7 @@ Circle: rec impl Shape
 
 Scene: rec
 {
-	focus: imm[dyn[Shape]]
+	focus: dyn[Shape]
 }
 
 Big: own rec impl Shape
@@ -42,24 +42,24 @@ Big: own rec impl Shape
 	}
 }
 
-pick: fun(a: imm[Big], b: imm[Big]) -> imm[dyn[Shape]] => a
+pick: fun(a: imm[Big], b: imm[Big]) -> dyn[Shape] => a
 
 main: fun -> i32
 {
 	var c = Circle(2.0)
 	val d = Circle(5.0)
-	val b: imm[dyn[Shape]] = @c
+	val b: dyn[Shape] = @c
 	printf("%.1f\n", b.area())
 	val scene = Scene(@d)
 	printf("%.1f\n", scene.focus.area())
-	val m: ptr[dyn[Shape]] = @c
+	val m: dyn[mut Shape] = @c
 	m.scale(3.0)
 	val big = Big(7.0)
 	{
 		val temporary1 = Big(1.0)
 		printf("%.1f %.1f\n", c.radius, pick(@big, @temporary1).area())
 	}
-	val p: ptr[dyn[Shape]] = @c
+	val p: dyn[mut Shape] = @c
 	p.scale(2.0)
 	printf("%.1f %.1f\n", c.radius, p.area())
 	ret 0

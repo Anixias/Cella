@@ -12,12 +12,12 @@ Secret: pvt enum
 
 Display: trait
 {
-	show: fun(self, out: ptr[dyn[Writer]])
+	show: fun(self, out: dyn[mut Writer])
 }
 
 Base: pub trait
 {
-	level: fun(self, out: ptr[dyn[Writer]])
+	level: fun(self, out: dyn[mut Writer])
 }
 
 More: trait req Base
@@ -34,7 +34,7 @@ Inside: pub rec impl Display
 {
 	x: i32
 
-	show: fun(self, out: ptr[dyn[Writer]]) => ret
+	show: fun(self, out: dyn[mut Writer]) => ret
 }
 
 Outside: pub rec
@@ -44,12 +44,12 @@ Outside: pub rec
 
 Outside: impl Display
 {
-	show: fun(self, out: ptr[dyn[Writer]]) => ret
+	show: fun(self, out: dyn[mut Writer]) => ret
 }
 
 i32: impl More
 {
-	level: fun(self, out: ptr[dyn[Writer]]) => ret
+	level: fun(self, out: dyn[mut Writer]) => ret
 	extra: fun(self) => ret
 }
 
@@ -60,7 +60,7 @@ u8: impl Leaky
 
 i64: pub impl
 {
-	open: fun(self, out: ptr[dyn[Writer]]) => ret
+	open: fun(self, out: dyn[mut Writer]) => ret
 }
 
 main: fun -> i32 => 0

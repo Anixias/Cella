@@ -11,4 +11,8 @@ second: fun(shape: dyn[]) -> f64 => 0.0
 
 third: fun(shape: dyn[Shape) -> f64 => 0.0
 
+fourth: fun(shape: dyn[mut]) -> f64 => 0.0
+
+fifth: fun(shape: dyn[mut mut Shape]) -> f64 => 0.0
+
 main: fun -> i32 => 0

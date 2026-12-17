@@ -746,15 +746,23 @@ public readonly struct ResolutionContext
 		FunctionTypeNode n => ResolveFunctionType(n),
 		ReadOnlyPointerTypeNode { Target: { } target } => ResolveReadOnlyPointer(ResolveType(target)),
 		ReadOnlyPointerTypeNode => NativeSymbols.ReadOnlyVoidPtr,
-		DynTypeNode { Trait: FunctionTypeNode function } n => ResolveFunctionDyn(n, function),
-		DynTypeNode n => ResolveTraitReference(n.Trait) switch
-		{
-			TraitType trait => TypePool.GetDynType(trait),
-			TypeParameterSymbol trait => TypePool.GetDynType(trait),
-			_ => NativeSymbols.Invalid
-		},
+		DynTypeNode n => ResolveDyn(n),
 		_ => NativeSymbols.Invalid
 	};
+	
+	private TypeSymbol ResolveDyn(DynTypeNode node)
+	{
+		var target = node.Trait is FunctionTypeNode function
+			? ResolveFunctionDyn(node, function)
+			: ResolveTraitReference(node.Trait) switch
+			{
+				TraitType trait => TypePool.GetDynType(trait),
+				TypeParameterSymbol trait => TypePool.GetDynType(trait),
+				_ => NativeSymbols.Invalid
+			};
+		
+		return target is InvalidType ? target : TypePool.GetPointerType(target, node.MutKeyword is null);
+	}
 	
 	private TypeSymbol ResolveReadOnlyPointer(TypeSymbol target) =>
 		target is InvalidType ? target : TypePool.GetPointerType(target, true);

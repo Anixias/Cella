@@ -23,8 +23,8 @@ main: fun -> i32
 {
 	var first = Square(3)
 	val second = Square(3)
-	var p: ptr[dyn[Shape]] = null
-	var q: imm[dyn[Shape]] = null
+	var p: dyn[mut Shape] = null
+	var q: dyn[Shape] = null
 	print(p == null)
 	print(null != p)
 	print(q == null)

@@ -1,5 +1,5 @@
 Error at match_non_enums.ce:19:10
-18 │ val p: ptr[dyn[Shape]] = @a
+18 │ val p: dyn[mut Shape] = @a
 19 │ if p is A
              ^ Cannot use types as values
 

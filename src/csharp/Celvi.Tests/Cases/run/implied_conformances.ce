@@ -85,7 +85,7 @@ sum[T: Additive]: fun(a: imm[T], b: imm[T]) -> T => *a + *b
 
 grow[T: Ring]: fun(value: T) -> T => (value + value).square() + T.zero()
 
-describe: fun(item: imm[dyn[Named]]) -> i32 => item.name()
+describe: fun(item: dyn[Named]) -> i32 => item.name()
 
 hashOf[T: Hash]: fun(value: imm[T]) -> u64 => value.hash()
 
@@ -98,7 +98,7 @@ main: fun -> i32
 	printf("%d %d\n", sum(@x, @y), grow(x))
 	printf("%d %d\n", grow(Money(300)).cents, sum(@pair, @pair).second)
 	printf("%d %d\n", grow(pair).first, grow(pair).second)
-	val labeled: imm[dyn[Labeled]] = @tag
+	val labeled: dyn[Labeled] = @tag
 	printf("%d %d\n", tag.label(), describe(labeled))
 	printf("%d %d\n", i32(tag.twice()), i32(hashOf(@tag)))
 	ret 0

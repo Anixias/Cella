@@ -39,7 +39,7 @@ Box[T]: rec
 	value: T
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64
+describe: fun(shape: dyn[Shape]) -> f64
 {
 	shape.label()
 	shape.same(shape)
@@ -49,8 +49,7 @@ describe: fun(shape: imm[dyn[Shape]]) -> f64
 	shape.mix()
 	shape.scale(2.0)
 	shape.missing()
-	val copy: dyn[Shape] = *shape
-	val n = sizeOf(dyn[Shape])
+	val copy = *shape
 	val items = [*shape]
 	if *shape is Plain p
 		ret 1.0
@@ -65,20 +64,20 @@ main: fun -> i32
 {
 	val p = Plain(1)
 	describe(@p)
-	dyn[Shape](p).area()
+	dyn[Shape](@p).area()
 	val c = Circle(1.0)
-	val m = match dyn[Shape](c)
+	val m = match *dyn[Shape](@c)
 	{
 		Circle => 1
 	}
 
-	match dyn[Shape](c)
+	match *dyn[Shape](@c)
 	{
 		Circle => {}
 		Circle x => {}
 		else => {}
 	}
 
-	val b: Box[dyn[Shape]] = Box(c)
+	val b = Box(*dyn[Shape](@c))
 	ret 0
 }

@@ -42,9 +42,9 @@ Square: rec impl Shape
 	sides: get(self) -> i32 => 4
 }
 
-describe: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area() + shape.twice() * 10.0 + f64(shape.sides) * 1000.0
+describe: fun(shape: dyn[Shape]) -> f64 => shape.area() + shape.twice() * 10.0 + f64(shape.sides) * 1000.0
 
-grow: fun(shape: ptr[dyn[Shape]]) -> f64
+grow: fun(shape: dyn[mut Shape]) -> f64
 {
 	shape.scale(2.0)
 	ret describe(shape)
@@ -57,7 +57,7 @@ main: fun -> i32
 	printf("%.1f %.1f\n", describe(@c), describe(@s))
 	printf("%.1f %.1f\n", grow(@c), grow(@s))
 	printf("%.1f %.1f %.1f\n", c.radius, s.side, describe(@c))
-	val shape: ptr[dyn[Shape]] = @s
+	val shape: dyn[mut Shape] = @s
 	printf("%.1f\n", shape.area())
 	ret 0
 }

@@ -59,7 +59,7 @@ sum[T: Num, I: Iterator[T]]: pub fun(items: ptr[I]) -> T
 	}
 }
 
-drain: pub fun(items: ptr[dyn[Iterator[i32]]]) -> i32
+drain: pub fun(items: dyn[mut Iterator[i32]]) -> i32
 {
 	var count = 0
 	while items.next() is some(_)

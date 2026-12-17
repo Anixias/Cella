@@ -26,16 +26,16 @@ Square: rec impl Shape
 
 Cell[K: trait]: rec
 {
-	object: ptr[dyn[K]]
+	object: dyn[mut K]
 
 	of[T: K]: fun(value: ptr[T]) -> Cell[K] => Cell[K](value)
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 }
 
 View[K: trait]: rec
 {
-	item: imm[dyn[K]]
+	item: dyn[K]
 }
 
 Slot[K: trait, T: K]: rec
@@ -43,21 +43,21 @@ Slot[K: trait, T: K]: rec
 	value: T
 }
 
-measure: fun(shape: imm[dyn[Shape]]) -> f64 => shape.area()
+measure: fun(shape: dyn[Shape]) -> f64 => shape.area()
 
-apply[K: trait, T: K]: fun(value: imm[T], action: fun[imm[dyn[K]] -> f64]) -> f64 => action(value)
+apply[K: trait, T: K]: fun(value: imm[T], action: fun[dyn[K] -> f64]) -> f64 => action(value)
 
 wrap[K: trait, T: K]: fun(value: ptr[T]) -> Cell[K] => Cell[K].of(value)
 
-same[K: trait, T: K]: fun(shape: imm[dyn[K]]) -> bool => *shape is T
+same[K: trait, T: K]: fun(shape: dyn[K]) -> bool => *shape is T
 
-kind[K: trait, T: K]: fun(shape: imm[dyn[K]]) -> i32 => match *shape
+kind[K: trait, T: K]: fun(shape: dyn[K]) -> i32 => match *shape
 {
 	T => 1
 	else => 0
 }
 
-count[K: trait]: fun(shape: imm[dyn[K]]) -> i32 => 1
+count[K: trait]: fun(shape: dyn[K]) -> i32 => 1
 
 main: fun -> i32
 {
@@ -70,7 +70,7 @@ main: fun -> i32
 	val t = Slot[Shape, Circle](Circle(4.0))
 	printf("%.1f %.1f %.1f %.1f\n", a.area(), b.area(), w.area(), apply[Shape, Circle](@c, measure))
 	printf("%.1f %.1f\n", v.item.area(), t.value.area())
-	val shape: imm[dyn[Shape]] = @s
+	val shape: dyn[Shape] = @s
 	printf("%d %d %d %d %d\n", i32(same[Shape, Circle](@c)), i32(same[Shape, Square](@c)), kind[Shape, Square](@s),
 		kind[Shape, Square](@c), count(shape))
 	ret 0

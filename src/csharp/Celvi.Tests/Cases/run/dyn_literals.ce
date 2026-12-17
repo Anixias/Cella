@@ -20,7 +20,7 @@ i32: impl Show
 	show: fun(self) => printf("<%d>", self)
 }
 
-display: fun(value: imm[dyn[Show]]) => value.show()
+display: fun(value: dyn[Show]) => value.show()
 
 main: fun -> i32
 {
@@ -36,7 +36,7 @@ main: fun -> i32
 		val temporary3 = "text"
 		display(@temporary3)
 	}
-	dyn[Show](7).show()
+	dyn[Show](@7).show()
 	printf("\n")
 	ret 0
 }

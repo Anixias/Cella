@@ -106,13 +106,13 @@ build[T: Built]: fun -> T => T(7)
 
 named[T: Wrapper[Named]]: fun(value: imm[T]) -> i32 => value.name()
 
-measured: fun(item: imm[dyn[Measured]]) -> i64 => item.measure() + item.doubled()
+measured: fun(item: dyn[Measured]) -> i64 => item.measure() + item.doubled()
 
-wrapped: fun(item: imm[dyn[Wrapper[Named]]]) -> i32 => item.name() + dyn[Named](*item).name()
+wrapped: fun(item: dyn[Wrapper[Named]]) -> i32 => item.name() + dyn[Named](item).name()
 
-called: fun(f: imm[dyn[Logged]]) -> i32 => (*f)(5) + calledBack(f)
+called: fun(f: dyn[Logged]) -> i32 => (*f)(5) + calledBack(f)
 
-calledBack: fun(f: imm[dyn[Callback]]) -> i32 => (*f)(4)
+calledBack: fun(f: dyn[Callback]) -> i32 => (*f)(4)
 main: fun -> i32
 {
 	printf("%d %u\n", largest[i32](), largest[u8]())

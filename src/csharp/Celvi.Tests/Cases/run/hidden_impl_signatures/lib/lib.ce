@@ -14,7 +14,7 @@ Level: enum
 Display: trait
 {
 	level: const Level
-	show: fun(self, out: ptr[dyn[Writer]])
+	show: fun(self, out: dyn[mut Writer])
 	rank: prop Level
 	{
 		get(self)
@@ -41,7 +41,7 @@ Point: pub rec
 Point: impl Display
 {
 	level: const Level = Level.high
-	show: fun(self, out: ptr[dyn[Writer]])
+	show: fun(self, out: dyn[mut Writer])
 	{
 		self.x.show(out)
 		self.y.show(out)
@@ -60,7 +60,7 @@ Point: impl Display
 i32: impl Display
 {
 	level: const Level = Level.low
-	show: fun(self, out: ptr[dyn[Writer]]) => out.put(self)
+	show: fun(self, out: dyn[mut Writer]) => out.put(self)
 	rank: prop Level
 	{
 		get(self) => rankOf(self)

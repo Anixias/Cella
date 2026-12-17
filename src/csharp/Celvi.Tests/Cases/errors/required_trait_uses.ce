@@ -29,8 +29,8 @@ needsShape[T: Shape]: fun(value: imm[T]) -> f64 => value.area()
 
 fromNamed[T: Named]: fun(value: imm[T]) -> f64 => needsShape(value)
 
-narrow: fun(item: imm[dyn[Named]]) -> f64 => dyn[Shape](*item).area()
+narrow: fun(item: dyn[Named]) -> f64 => dyn[Shape](item).area()
 
-compareAll: fun(item: imm[dyn[Sortable]], other: imm[dyn[Sortable]]) -> i32 => item.compare(other)
+compareAll: fun(item: dyn[Sortable], other: dyn[Sortable]) -> i32 => item.compare(other)
 
 main: fun -> i32 => 0

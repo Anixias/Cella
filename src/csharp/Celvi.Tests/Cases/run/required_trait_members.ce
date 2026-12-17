@@ -70,9 +70,9 @@ report[T: Num]: fun(value: imm[T]) -> i32
 
 ids[T: Both]: fun(value: imm[T]) -> i32 => value.id() + value.left() * 10 + value.sum() * 100
 
-base: fun(item: imm[dyn[Base]]) -> i32 => item.id()
+base: fun(item: dyn[Base]) -> i32 => item.id()
 
-through: fun(item: imm[dyn[Both]]) -> i32 => item.id() + item.left() * 10 + item.sum() * 100 + base(item) * 1000
+through: fun(item: dyn[Both]) -> i32 => item.id() + item.left() * 10 + item.sum() * 100 + base(item) * 1000
 
 main: fun -> i32
 {

@@ -28,7 +28,7 @@ Big: rec
 
 Boxed[K: trait]: own rec
 {
-	object: pvt ptr[dyn[K]]
+	object: pvt dyn[mut K]
 
 	of[T: K]: fun(value: T) -> Boxed[K]
 	{
@@ -37,7 +37,7 @@ Boxed[K: trait]: own rec
 		ret Boxed[K](memory)
 	}
 
-	*: op(self) -> imm[dyn[K]] => @*self.object
+	*: op(self) -> dyn[K] => @*self.object
 
 	drop: op
 	{
@@ -86,7 +86,7 @@ forward: fun(work: fun[-> Token])
 {
 	ignore(work)
 	var stored = work
-	val callback: imm[dyn[fun[]]] = @stored
+	val callback: dyn[fun[]] = @stored
 	(*callback)()
 }
 

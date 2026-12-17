@@ -20,14 +20,14 @@ Error at required_trait_uses.ce:30:51
                                                        ╘════════╛ 'needsShape' requires 'T: Shape'
                                                                 | 'T' doesn't implement 'Shape'
 
-Error at required_trait_uses.ce:32:57
+Error at required_trait_uses.ce:32:41
 31 │ 
-32 │ narrow: fun(item: imm[dyn[Named]]) -> f64 => dyn[Shape](*item).area()
-                                                             ╘═══╛ 'dyn[Named]' doesn't implement 'Shape'
+32 │ narrow: fun(item: dyn[Named]) -> f64 => dyn[Shape](item).area()
+                                             ╘══════════════╛ No constructor for 'dyn[Shape]' accepts argument of type 'dyn[Named]'
 
-Error at required_trait_uses.ce:34:85
+Error at required_trait_uses.ce:34:75
 33 │ 
-34 │ compareAll: fun(item: imm[dyn[Sortable]], other: imm[dyn[Sortable]]) -> i32 => item.compare(other)
-                                                                                         ╘═════╛ Type 'dyn[Sortable]' has no member 'compare'
+34 │ compareAll: fun(item: dyn[Sortable], other: dyn[Sortable]) -> i32 => item.compare(other)
+                                                                               ╘═════╛ Type 'dyn[Sortable]' has no member 'compare'
 
 [compilation failed]
