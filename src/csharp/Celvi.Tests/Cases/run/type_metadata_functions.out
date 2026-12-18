@@ -1,32 +1,12 @@
-Hint at type_metadata_functions.ce:20:2
-19 │ #Test
-20 │ adds: fun(mut self)
-     ╘══╛ 'adds' is never used
-
-Hint at type_metadata_functions.ce:28:2
-27 │ #Label("subtraction")
-28 │ subtracts: fun(self)
-     ╘═══════╛ 'subtracts' is never used
-
 Hint at type_metadata_functions.ce:33:2
 32 │ 
 33 │ helper: fun(self, x: i32) -> i32 => x * 2 + self.count
      ╘════╛ 'helper' is never used
 
-Hint at type_metadata_functions.ce:36:2
-35 │ #Test
-36 │ setup: fun -> i32 => 42
-     ╘═══╛ 'setup' is never used
-
 Hint at type_metadata_functions.ce:38:2
 37 │ 
 38 │ twice: fun(x: i32) -> i32 => x * 2
      ╘═══╛ 'twice' is never used
-
-Hint at type_metadata_functions.ce:46:2
-45 │ #Test
-46 │ show: fun(self) => printf("box holds %s\n", typeOf(T).name)
-     ╘══╛ 'show' is never used
 
 Hint at type_metadata_functions.ce:48:2
 47 │ 
@@ -47,11 +27,6 @@ Hint at type_metadata_functions.ce:56:2
 55 │ 
 56 │ hidden: pvt fun(self) => printf("hidden\n")
      ╘════╛ 'hidden' is never used
-
-Hint at type_metadata_functions.ce:65:2
-64 │ #Test
-65 │ describe: fun(self) => printf("color %d\n", self == Color.red)
-     ╘══════╛ 'describe' is never used
 
 Hint at type_metadata_functions.ce:67:2
 66 │ 

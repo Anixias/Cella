@@ -1,27 +1,7 @@
-Hint at test_declared_names.ce:68:2
-67 │ #Cases(@[Pair(1, 2), Pair(3, 4)])
-68 │ adds: fun(self, pair: Pair)
-     ╘══╛ 'adds' is never used
-
-Hint at test_declared_names.ce:74:2
-73 │ #Cases(@[1, 4, 9])
-74 │ squares: fun(self, n: i32)
-     ╘═════╛ 'squares' is never used
-
-Hint at test_declared_names.ce:80:2
-79 │ #Cases(@["x"])
-80 │ wrong: fun(self, n: i32)
-     ╘═══╛ 'wrong' is never used
-
 Hint at test_declared_names.ce:84:2
 83 │ 
 84 │ plain: fun(self)
      ╘═══╛ 'plain' is never used
-
-Hint at test_declared_names.ce:92:2
-91 │ #Cases(@[Box[i32](7), Box[i32](8)])
-92 │ boxes: fun(self, n: i32)
-     ╘═══╛ 'boxes' is never used
 
 adds 3
 adds 7

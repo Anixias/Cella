@@ -49,7 +49,7 @@ health: Hit points
 - `own` records and enums, unions and built-in types can't be attributes.
 - A declaration has at most one attribute of each type.
 - Only fields, records, enums, enum cases, and the functions, parameters, properties and constants of records and enums take attributes.
-- The compiler gives attributes no meaning of their own. Code reads them with `field is Type binding` in a loop over fields, `case is Type binding` in a loop over cases, `method is Type binding` in a loop over functions, methods, properties, constants or parameters, and `typeOf(T) is Type binding` for a type.
+- The compiler gives attributes no meaning of their own, except that a function or constant with an attribute is never reported as unused. Code reads them with `field is Type binding` in a loop over fields, `case is Type binding` in a loop over cases, `method is Type binding` in a loop over functions, methods, properties, constants or parameters, and `typeOf(T) is Type binding` for a type.
 
 ## Diagnostics
 

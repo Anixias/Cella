@@ -231,7 +231,7 @@ main: fun -> i32
 | `Documentation` | mistakes in [documentation comments](documentation-comments.md) | warning |
 | `MissingDocumentation` | `pub` declarations and their public members without a documentation comment | off |
 
-`UnusedDeclaration` leaves out `pub` declarations, `main`, operators, properties, `ext` functions, and the members that implement a trait. Hints are shown only in builds given `--hints`, as [Hints](../projects.md#hints) describes.
+`UnusedDeclaration` leaves out `pub` declarations, `main`, operators, properties, `ext` functions, declarations with [attributes](attributes.md), and the members that implement a trait. Hints are shown only in builds given `--hints`, as [Hints](../projects.md#hints) describes.
 
 `[When."condition".Lints]` tables change single lints in some builds. `[When.release.Lints]` with `UnusedLocal = "Warning"` keeps release builds going.
 

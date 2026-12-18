@@ -127,15 +127,23 @@ public sealed partial class Resolver
 		{
 			switch (declaration)
 			{
-				case ResolvedFunctionNode { Syntax: FunctionNode { IsExternal: false } syntax } function when
-					syntax.Identifier.Type == TokenType.Identifier &&
-					function.FunctionInfo.Symbol is { Visibility: not Visibility.Public, Property: null } symbol &&
-					!_signatures.IsEntryPoint(symbol) && !_signatures.IsWitness(symbol):
+				case ResolvedFunctionNode
+						{
+							Syntax: FunctionNode { IsExternal: false, Attributes.IsEmpty: true } syntax
+						}
+						function when syntax.Identifier.Type == TokenType.Identifier &&
+						              function.FunctionInfo.Symbol is
+							              { Visibility: not Visibility.Public, Property: null } symbol &&
+						              !_signatures.IsEntryPoint(symbol) && !_signatures.IsWitness(symbol):
 					yield return (function, syntax.Identifier);
 					break;
 				
-				case ResolvedGlobalNode { Syntax: GlobalNode { IsExternal: false } syntax } global when
-					global.Info.Symbol.Visibility != Visibility.Public && !_signatures.IsWitness(global.Info.Symbol):
+				case ResolvedGlobalNode
+					{
+						Syntax: GlobalNode { IsExternal: false, Attributes.IsEmpty: true } syntax
+					} global
+					when global.Info.Symbol.Visibility != Visibility.Public &&
+					     !_signatures.IsWitness(global.Info.Symbol):
 					yield return (global, syntax.Identifier);
 					break;
 				
