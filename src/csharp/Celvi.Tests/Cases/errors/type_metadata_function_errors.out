@@ -1,0 +1,61 @@
+Error at type_metadata_function_errors.ce:7:2
+6 │ {
+7 │     #Test
+        ^ Cannot give attributes to operators
+
+Error at type_metadata_function_errors.ce:10:2
+ 9 │ 
+10 │ #Test
+     ^ Cannot give attributes to constructors
+
+Hint at type_metadata_function_errors.ce:11:9
+10 │ #Test
+11 │ new: op()
+            ╘╛ Redundant '()'
+
+Hint at type_metadata_function_errors.ce:16:2
+15 │ #Test
+16 │ check: fun(self)
+     ╘═══╛ 'check' is never used
+
+Error at type_metadata_function_errors.ce:21:1
+20 │ 
+21 │ #Test
+     ^ Cannot give attributes to functions
+
+Hint at type_metadata_function_errors.ce:22:1
+21 │ #Test
+22 │ loose: fun
+     ╘═══╛ 'loose' is never used
+
+Error at type_metadata_function_errors.ce:32:14
+31 │ if method.type: fun[]
+32 │     method.of(fixed)()
+                   ╘═══╛ Cannot change 'fixed'
+
+Error at type_metadata_function_errors.ce:34:15
+33 │ 
+34 │ val bound = method.of(fixed)
+                 ╘═══════╛ Cannot use 'method.of' outside a call
+
+Error at type_metadata_function_errors.ce:35:13
+34 │ val bound = method.of(fixed)
+35 │ method.of(5)()
+               ^ Cannot convert type 'integer literal' to 'T'
+
+Error at type_metadata_function_errors.ce:39:3
+38 │ for function in typeOf(T).functions
+39 │     function.value()
+         ╘════════════╛ Cannot call a value of type 'function.type'
+
+Error at type_metadata_function_errors.ce:47:14
+46 │ if method.type: fun[]
+47 │     method.of(*value)()
+                   ╘════╛ Cannot change '*value'
+
+Error at type_metadata_function_errors.ce:50:14
+49 │ if method.isMut && method.type: fun[]
+50 │     method.of(*value)()
+                   ╘════╛ Cannot change '*value'
+
+[compilation failed]

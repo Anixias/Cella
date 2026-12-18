@@ -57,6 +57,11 @@ name.value
 name.hasDefault
 for name in name.fields statement
 for name in typeOf(Type).typeArguments statement
+for name in typeOf(Type).functions statement
+for name in typeOf(Type).methods statement
+name.value(arguments)
+name.of(value)(arguments)
+name.isMut
 ```
 
 ## Descriptions
@@ -69,7 +74,7 @@ Only records have fields and only enums have cases. Other types have none, and u
 
 ## Names
 
-Hover and messages name these values by what they describe: `typeOf(Point)` is a `typeOf[Point]`, its fields list a `typeOf[Point].fields`, and one of its fields a `typeOf[Point].field`. Cases, type arguments and payload fields are a `typeOf[Color].case`, a `typeOf[Box[i32]].typeArgument` and a `typeOf[Shape].case.field`. A field's type is named by its loop variable, `field.type`, so its description is a `typeOf[field.type]`. These names can't be written in code.
+Hover and messages name these values by what they describe: `typeOf(Point)` is a `typeOf[Point]`, its fields list a `typeOf[Point].fields`, and one of its fields a `typeOf[Point].field`. Cases, type arguments, payload fields, functions and methods are a `typeOf[Color].case`, a `typeOf[Box[i32]].typeArgument`, a `typeOf[Shape].case.field`, a `typeOf[Point].function` and a `typeOf[Point].method`. A field's type is named by its loop variable, `field.type`, so its description is a `typeOf[field.type]`. These names can't be written in code.
 
 ## Loops over fields
 
@@ -109,6 +114,14 @@ A `for` loop over `typeOf(T).cases` runs its body once per case, in declaration 
 
 A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. The loop variable describes the argument as `typeOf` would.
 
+## Loops over functions and methods
+
+A `for` loop over `typeOf(T).functions` runs its body once per static function, and one over `typeOf(T).methods` once per method, in declaration order. Functions that take `own self`, generic functions, operators, constructors and destructors aren't listed, and neither is anything code at the loop couldn't call by name. `name.name` is the function's name, and `name.type` describes its type without the receiver, as `typeOf` would.
+
+The function's type is checked once for every function, so it can be called only where a constraint test such as `name.type: fun[i32 -> i32]` is known to have passed. Then `name.value` is the static function as a value of that type, and `name.of(value)(arguments)` calls the method on `value`. A function type without a result, such as `fun[]`, also holds for functions that return something, and the result is discarded. `name.of(value)` can only be called, never stored.
+
+`name.isMut` is a constant `bool`, true for a `mut self` method. `value` must be a place that can be changed, except where `name.isMut` is known to be false, by the same rules as other tests, as in the `else` of a test or after `if name.isMut cont`. There, `value` can be anything, a value behind an `imm` included.
+
 ## Attributes
 
 `name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. `name is Attribute` only tests. `typeOf(T) is Attribute binding`, `name.type is Attribute binding` and the same test on a type argument read the attributes of a type. [Attributes](attributes.md) covers how they're written.
@@ -134,6 +147,9 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot change 'result' in a loop that reads its payload | A variable known to be a case is changed in a loop that reads its payload. |
 | Cannot use 'field' in lambdas | A lambda uses a loop variable or a value whose type is a field's type. |
 | Cannot change 'field.of(*target)' | A field is changed or given to `@` outside a test of `isWritable`. |
+| Cannot change 'fixture' | `name.of(value)` is called on a value that can't be changed, where `isMut` isn't known to be false. |
+| Cannot use 'method.of' outside a call | `name.of(value)` is used without calling it. |
+| Cannot call a value of type 'function.type' | A function from a loop is called outside a constraint test on its type. |
 | Cannot move values out of 'T' | A field whose type isn't known to copy is moved out of a value. |
 | This match doesn't handle every value of 'typeOf[Point].field' | A `match` expression on a description has no `else`. |
 | 'value' isn't a type description | The left side of a constraint test isn't a description of a type. |

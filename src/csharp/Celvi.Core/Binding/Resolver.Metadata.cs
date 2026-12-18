@@ -14,6 +14,7 @@ public sealed partial class Resolver
 	private readonly Dictionary<TypeParameterSymbol, MetadataLoop> _fieldTypeLoops = [];
 	private readonly Dictionary<MetadataLoop, TypeParameterSymbol> _narrowings = [];
 	private readonly HashSet<MetadataLoop> _writableLoops = [];
+	private readonly HashSet<MetadataLoop> _readOnlyMethodLoops = [];
 	
 	public IResolvedExpressionNode Visit(TypeOfExpressionNode node)
 	{
@@ -42,8 +43,8 @@ public sealed partial class Resolver
 		return (intrinsic, target.Type) switch
 		{
 			(NativeMemberIntrinsic.TypeName, TypeInfoType info) => DescribeTypeName(node, info.Described),
-			(NativeMemberIntrinsic.TypeFields or NativeMemberIntrinsic.TypeCases or NativeMemberIntrinsic.TypeArguments,
-				TypeInfoType info) =>
+			(NativeMemberIntrinsic.TypeFields or NativeMemberIntrinsic.TypeCases or NativeMemberIntrinsic.TypeArguments
+				or NativeMemberIntrinsic.TypeFunctions or NativeMemberIntrinsic.TypeMethods, TypeInfoType info) =>
 				new ResolvedTypeOfExpressionNode(info.Described, _typePool.GetTypeOfMember(property), node),
 			(NativeMemberIntrinsic.ListLength, MetadataListType list) => CountItems(node, list),
 			(NativeMemberIntrinsic.ItemName, LoopItemType info) =>
@@ -66,6 +67,19 @@ public sealed partial class Resolver
 				{
 					Loop = info.Loop
 				},
+			(NativeMemberIntrinsic.FunctionValue, LoopItemType info) =>
+				new ResolvedMetadataExpressionNode(MetadataKind.FunctionValue,
+					_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node)
+				{
+					Loop = info.Loop
+				},
+			(NativeMemberIntrinsic.MethodIsMut, LoopItemType info) =>
+				new ResolvedMetadataExpressionNode(MetadataKind.MethodIsMut, NativeSymbols.Bool, node)
+				{
+					Loop = info.Loop
+				},
+			(NativeMemberIntrinsic.MethodOf, LoopItemType) => Error(node,
+				$"Cannot use '{node.SourceLocation.GetText().ToString()}' outside a call", CurrentTargetType),
 			_ => Error(node, "Cannot use methods as values", CurrentTargetType, node.Member.SourceLocation)
 		};
 	}
@@ -113,6 +127,8 @@ public sealed partial class Resolver
 	{
 		MetadataListKind.Fields or MetadataListKind.Payload => "fields",
 		MetadataListKind.Cases => "cases",
+		MetadataListKind.Functions => "functions",
+		MetadataListKind.Methods => "methods",
 		_ => "type arguments"
 	};
 	
@@ -148,6 +164,61 @@ public sealed partial class Resolver
 		{
 			Loop = loop
 		};
+	}
+	
+	private IResolvedExpressionNode? TryVisitMethodCall(CallExpressionNode node)
+	{
+		if (node.Target is not CallExpressionNode
+		    {
+			    Target: AccessExpressionNode { Target: VarExpressionNode variable } access
+		    } bound ||
+		    CurrentScope.Resolve(variable.Identifier.Text) is not LocalVariableSymbol
+		    {
+			    Type: LoopItemType info
+		    } local ||
+		    _typePool.ResolveMember(info, access.Member.Text) is not PropertySymbol
+		    {
+			    Getter: NativeAccessor { Intrinsic: NativeMemberIntrinsic.MethodOf }
+		    })
+			return null;
+		
+		MarkUsed(local);
+		RecordName?.Invoke(variable.Identifier, local);
+		if (IsInLambda(info.Loop, variable, local.Name))
+			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
+		
+		if (bound.Arguments is not [var argument])
+			return Error(node, $"'{access.Member.Text}' takes one value", CurrentTargetType,
+				access.Member.SourceLocation);
+		
+		var described = info.Loop.Described;
+		var receiver = AsPlace(VisitNode(argument, null));
+		if (IsInvalid(receiver))
+			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
+		
+		if (receiver.Type is PointerType { BaseType: var pointee } && IsDescribedBy(pointee, described))
+			receiver = new ResolvedUnaryOpExpressionNode(receiver, new NativeImpl(TokenType.OpStar, pointee), argument);
+		
+		if (!IsDescribedBy(receiver.Type, described))
+			return Error(node, $"Cannot convert type '{receiver.Type.Name}' to '{described.Name}'", CurrentTargetType,
+				argument);
+		
+		var isReadOnly = _readOnlyMethodLoops.Contains(info.Loop);
+		if (!isReadOnly && !IsWritablePlace(receiver))
+			return Error(node, $"Cannot change '{argument.SourceLocation.GetText().ToString()}'", CurrentTargetType,
+				argument);
+		
+		var method = new ResolvedMetadataExpressionNode(MetadataKind.BoundMethod,
+			_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), bound)
+		{
+			Loop = info.Loop,
+			Subject = isReadOnly
+				? TakeImplicitAddress(receiver)
+				: new ResolvedMutArgumentExpressionNode(MakeWritable(receiver), _typePool.GetPointerType(receiver.Type),
+					argument)
+		};
+		
+		return VisitIndirectCall(node, method);
 	}
 	
 	private IResolvedExpressionNode? TryVisitFieldOf(CallExpressionNode node)

@@ -1,6 +1,8 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Symbols;
+using Celvi.Core.Syntax.Nodes;
+using Celvi.Core.Text;
 
 namespace Celvi.Core.Binding;
 
@@ -28,6 +30,12 @@ public sealed partial class TypePool
 		
 		RegisterNativeMember(type, "typeArguments", NativeMemberIntrinsic.TypeArguments,
 			GetMetadataListType(type, MetadataListKind.TypeArguments, "typeArguments"));
+		
+		RegisterNativeMember(type, "functions", NativeMemberIntrinsic.TypeFunctions,
+			GetMetadataListType(type, MetadataListKind.Functions, "functions"));
+		
+		RegisterNativeMember(type, "methods", NativeMemberIntrinsic.TypeMethods,
+			GetMetadataListType(type, MetadataListKind.Methods, "methods"));
 		
 		return type;
 	}
@@ -66,6 +74,20 @@ public sealed partial class TypePool
 		
 		var type = new LoopItemType(loop);
 		RegisterNativeMember(type, "name", NativeMemberIntrinsic.ItemName, NativeSymbols.Str);
+		if (loop.Kind is MetadataListKind.Functions or MetadataListKind.Methods)
+		{
+			RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType, GetTypeInfoType(loop.ItemType));
+			if (loop.Kind == MetadataListKind.Functions)
+				RegisterNativeMember(type, "value", NativeMemberIntrinsic.FunctionValue, loop.ItemType);
+			else
+			{
+				RegisterNativeMember(type, "of", NativeMemberIntrinsic.MethodOf, loop.ItemType);
+				RegisterNativeMember(type, "isMut", NativeMemberIntrinsic.MethodIsMut, NativeSymbols.Bool);
+			}
+			
+			return type;
+		}
+		
 		if (loop.Kind == MetadataListKind.Cases)
 		{
 			RegisterNativeMember(type, "value", NativeMemberIntrinsic.CaseValue, loop.Described);
@@ -128,8 +150,42 @@ public sealed partial class TypePool
 		MetadataListKind.Fields => GetRecordFields(type, view).Count(),
 		MetadataListKind.Cases => type is EnumSymbol enumType ? enumType.Cases.Length : 0,
 		MetadataListKind.TypeArguments => type.TypeArguments.Length,
+		MetadataListKind.Functions or MetadataListKind.Methods => GetListedFunctions(type, kind, view).Count(),
 		_ => throw new InvalidOperationException()
 	};
+	
+	public Func<FunctionSymbol, FunctionInfo?>? FunctionInfos { get; set; }
+	
+	private IEnumerable<FunctionInfo> GetListedFunctions(TypeSymbol type, MetadataListKind kind, FieldView view) =>
+		type.Methods
+			.Select(static method => method.Function)
+			.Where(function => function is
+			                   {
+				                   Syntax: FunctionNode { Identifier.Type: TokenType.Identifier },
+				                   DeclaredTypeParameters.IsEmpty: true
+			                   } &&
+			                   function.Kind == (kind == MetadataListKind.Methods
+				                   ? FunctionKind.Method
+				                   : FunctionKind.Free) &&
+			                   view.CanUse(type, function.Visibility))
+			.Select(function => FunctionInfos?.Invoke(function) is { } info
+				? InstantiateFunction(info, GetWitnessArguments(type, function, default, []))
+				: (FunctionInfo?)null)
+			.OfType<FunctionInfo>()
+			.Where(static info => info.Symbol.Kind == FunctionKind.Free ||
+			                      info.DeclaredSignature.GetMode(0) != ParameterMode.Value);
+	
+	private TypeSymbol GetListedFunctionType(FunctionInfo function)
+	{
+		var signature = function.Signature;
+		var receivers = function.Symbol.Kind == FunctionKind.Method ? 1 : 0;
+		var type = GetFunctionType(false, [..signature.ParameterTypes.Skip(receivers)], signature.ReturnType,
+			signature.IsVariadic, signature.HasVariadicParameter);
+		
+		return receivers == 0 && FunctionInfos?.Invoke(function.Symbol)?.MangledName is { } name
+			? GetLambdaType(type, function, name)
+			: type;
+	}
 	
 	public List<MetadataItem> FindItems(MetadataLoop loop, TypeSymbol described,
 		IReadOnlyDictionary<MetadataLoop, MetadataItem> active) => loop.Kind switch
@@ -151,6 +207,14 @@ public sealed partial class TypePool
 			..described.TypeArguments.Select(static (argument, k) =>
 				new MetadataItem(k, argument.Name, null, null, argument))
 		],
+		MetadataListKind.Functions or MetadataListKind.Methods =>
+		[
+			..GetListedFunctions(described, loop.Kind, loop.View).Select((function, k) =>
+				new MetadataItem(k, function.Symbol.DeclaredName, null, null, GetListedFunctionType(function))
+				{
+					Function = function
+				})
+		],
 		_ => FindPayloadItems((EnumSymbol)described, active[loop.CaseLoop!].Case!)
 	};
 	
@@ -166,6 +230,7 @@ public sealed partial class TypePool
 		{
 			{ Field: { } field } => GetAttributes(field),
 			{ Case: { } enumCase } => GetAttributes(enumCase),
+			{ Function: { } function } => GetAttributes(function.Symbol.Syntax),
 			_ when owner is not null => GetAttributes(owner),
 			_ => []
 		};
@@ -203,6 +268,7 @@ public sealed partial class TypePool
 				: Conforms(item.Type!, trait)),
 			MetadataKind.ConstraintTest =>
 				FindConstraintViolation((TypeParameterSymbol)tested!, item.Type!, substitution) is null,
+			MetadataKind.MethodIsMut => item.Function?.DeclaredSignature.GetMode(0) == ParameterMode.Mut,
 			_ => null
 		};
 		

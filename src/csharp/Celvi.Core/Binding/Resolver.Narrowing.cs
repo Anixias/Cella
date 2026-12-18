@@ -8,17 +8,22 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class Resolver
 {
+	private static IEnumerable<(IResolvedExpressionNode Test, bool Holds)> FindKnownTests(
+		IResolvedExpressionNode condition, bool holds) => condition switch
+	{
+		ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: var op } } node
+			when op == (holds ? TokenType.OpAmpersandAmpersand : TokenType.OpBarBar) =>
+			FindKnownTests(node.Left, holds).Concat(FindKnownTests(node.Right, holds)),
+		ResolvedUnaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpBang } } node =>
+			FindKnownTests(node.Operand, !holds),
+		_ => [(condition, holds)]
+	};
+	
 	private static IEnumerable<IResolvedExpressionNode> FindHeldTests(IResolvedExpressionNode condition, bool holds) =>
-		condition switch
-		{
-			ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: var op } } node
-				when op == (holds ? TokenType.OpAmpersandAmpersand : TokenType.OpBarBar) =>
-				FindHeldTests(node.Left, holds).Concat(FindHeldTests(node.Right, holds)),
-			ResolvedUnaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpBang } } node =>
-				FindHeldTests(node.Operand, !holds),
-			_ when holds => [condition],
-			_ => []
-		};
+		FindKnownTests(condition, holds).Where(static known => known.Holds).Select(static known => known.Test);
+	
+	private static bool IsReadOnlyTest((IResolvedExpressionNode Test, bool Holds) known) =>
+		known is { Holds: false, Test: ResolvedMetadataExpressionNode { Kind: MetadataKind.MethodIsMut } };
 	
 	private static IEnumerable<LocalVariableSymbol> GetBindings(IResolvedExpressionNode condition, bool holds) =>
 		FindHeldTests(condition, holds).SelectMany(static test => test switch
@@ -69,6 +74,12 @@ public sealed partial class Resolver
 			_narrowings[loop] = narrowed;
 		
 		var writable = FindMetadataTests(tests, MetadataKind.FieldIsWritable).Where(_writableLoops.Add).ToList();
+		var readOnly = FindKnownTests(condition, holds)
+			.Where(IsReadOnlyTest)
+			.Select(static known => ((ResolvedMetadataExpressionNode)known.Test).Loop!)
+			.Where(_readOnlyMethodLoops.Add)
+			.ToList();
+		
 		var defaulted = FindMetadataTests(tests, MetadataKind.CaseHasDefault).Where(_defaultLoops.Add).ToList();
 		var cases = new List<(Symbol Root, CaseNarrowing? Previous, CaseNarrowing Current)>();
 		foreach (var test in tests.OfType<ResolvedIsExpressionNode>())
@@ -111,6 +122,7 @@ public sealed partial class Resolver
 			}
 			
 			_writableLoops.ExceptWith(writable);
+			_readOnlyMethodLoops.ExceptWith(readOnly);
 			_defaultLoops.ExceptWith(defaulted);
 			foreach (var (root, earlier, current) in Enumerable.Reverse(cases))
 			{
@@ -144,7 +156,8 @@ public sealed partial class Resolver
 			var statement = VisitNode(block.StatementNodes[i]);
 			if (i + 1 < block.StatementNodes.Length &&
 			    statement is ResolvedIfStatementNode { Else: null } exiting && Exits(exiting.Then) &&
-			    FindHeldTests(exiting.Condition, false).Any(Narrows))
+			    (FindHeldTests(exiting.Condition, false).Any(Narrows) ||
+			     FindKnownTests(exiting.Condition, false).Any(IsReadOnlyTest)))
 			{
 				var rest = WithNarrowings(exiting.Condition, false, () =>
 				{

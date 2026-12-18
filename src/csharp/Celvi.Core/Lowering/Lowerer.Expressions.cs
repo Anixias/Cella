@@ -191,10 +191,33 @@ public sealed partial class Lowerer
 		
 		public Value Visit(ResolvedIndirectCallExpressionNode node)
 		{
+			if (FindBoundMethod(node.Target) is { Subject: { } receiver } method)
+			{
+				var parts = LowerOperands([receiver, ..node.Arguments], GetOperandPassing(node.FunctionType));
+				var bound = new MetadataValue(MetadataKind.BoundMethod, method.Type, method.Syntax.SourceLocation)
+				{
+					Loop = method.Loop,
+					Subject = parts[0]
+				};
+				
+				return Diverge(new IndirectCallValue(bound, parts.Skip(1), node.FunctionType,
+					node.Syntax.SourceLocation));
+			}
+			
 			var operands = LowerOperands([node.Target, ..node.Arguments], GetOperandPassing(node.FunctionType));
 			return Diverge(new IndirectCallValue(operands[0], operands.Skip(1), node.FunctionType,
 				node.Syntax.SourceLocation));
 		}
+		
+		private static ResolvedMetadataExpressionNode? FindBoundMethod(IResolvedExpressionNode target) => target switch
+		{
+			ResolvedConversionExpressionNode
+			{
+				Source: ResolvedMetadataExpressionNode { Kind: MetadataKind.BoundMethod } method
+			} => method,
+			ResolvedMetadataExpressionNode { Kind: MetadataKind.BoundMethod } method => method,
+			_ => null
+		};
 		
 		private static Func<int, Passing> GetOperandPassing(FunctionType type) =>
 			i => i == 0 || i > type.ParameterTypes.Length ? Passing.Read : Passing.Consume;

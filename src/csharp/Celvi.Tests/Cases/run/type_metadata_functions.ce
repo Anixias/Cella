@@ -1,0 +1,207 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Test: rec
+
+Label: rec
+{
+	text: cstr
+}
+
+MathTests: rec
+{
+	count: i32
+
+	#Test
+	adds: fun(mut self)
+	{
+		self.count += 1
+		printf("adds %d\n", 1 + 1 == 2)
+	}
+
+	#Test
+	#Label("subtraction")
+	subtracts: fun(self)
+	{
+		printf("subtracts %d\n", 3 - 1 == 2)
+	}
+
+	helper: fun(self, x: i32) -> i32 => x * 2 + self.count
+
+	#Test
+	setup: fun -> i32 => 42
+
+	twice: fun(x: i32) -> i32 => x * 2
+}
+
+Box[T: copy]: rec
+{
+	item: T
+
+	#Test
+	show: fun(self) => printf("box holds %s\n", typeOf(T).name)
+
+	get: fun(self) -> T => self.item
+
+	consume: fun(own self) -> T => self.item
+
+	convert[U]: fun(self) -> i32 => 0
+
+	+: op(a: Box[T], b: Box[T]) -> Box[T] => a
+
+	hidden: pvt fun(self) => printf("hidden\n")
+}
+
+Color: enum
+{
+	red
+	green
+
+	#Test
+	describe: fun(self) => printf("color %d\n", self == Color.red)
+
+	first: fun -> Color => Color.red
+}
+
+run[T: default]: fun
+{
+	var fixture = T()
+	for method in typeOf(T).methods
+	{
+		if method is Test && method.type: fun[]
+		{
+			method.of(fixture)()
+			if method is Label label
+				printf("  label %s\n", label.text)
+		}
+	}
+
+	for function in typeOf(T).functions
+	{
+		if function.type: fun[i32 -> i32]
+			printf("%s(5) = %d\n", function.name, function.value(5))
+
+		if function is Test && function.type: fun[-> i32]
+			printf("%s gives %d\n", function.name, function.value())
+	}
+
+	printf("%d methods, %d functions\n", i32(typeOf(T).methods.length), i32(typeOf(T).functions.length))
+}
+
+listAll[T]: fun
+{
+	for method in typeOf(T).methods
+		printf("  method %s\n", method.name)
+
+	for function in typeOf(T).functions
+		printf("  function %s\n", function.name)
+}
+
+Counter: rec
+{
+	count: i32
+
+	bump: fun(mut self) -> i32
+	{
+		self.count += 1
+		ret self.count
+	}
+
+	current: fun(self) -> i32 => self.count
+
+	reset: fun(mut self)
+	{
+		self.count = 0
+	}
+}
+
+inspect[T]: fun(value: imm[T])
+{
+	for method in typeOf(T).methods
+	{
+		if !method.isMut && method.type: fun[-> i32]
+			printf("%s: %d\n", method.name, method.of(*value)())
+	}
+}
+
+readOnly[T]: fun(value: T)
+{
+	for method in typeOf(T).methods
+	{
+		if method.isMut
+			cont
+
+		if method.type: fun[]
+			printf("read-only %s\n", method.name)
+	}
+}
+
+callAll[T]: fun(value: ptr[T])
+{
+	for method in typeOf(T).methods
+	{
+		if method.type: fun[]
+		{
+			method.of(*value)()
+			printf("called %s, mut %d\n", method.name, method.isMut)
+		}
+	}
+}
+
+countTests[T]: const fun -> usize
+{
+	var count: usize = 0
+	for method in typeOf(T).methods
+	{
+		if method is Test
+			count += 1
+	}
+
+	ret count
+}
+
+mathTests: const usize = countTests[MathTests]()
+
+main: fun
+{
+	run[MathTests]()
+	var tests = MathTests(1)
+	for method in typeOf(MathTests).methods
+	{
+		if method.type: fun[i32 -> i32]
+			printf("%s: %d\n", method.name, method.of(tests)(20))
+	}
+
+	printf("Box[i32]:\n")
+	listAll[Box[i32]]()
+	printf("Color:\n")
+	listAll[Color]()
+	var box = Box(7)
+	for method in typeOf(Box[i32]).methods
+	{
+		if method is Test && method.type: fun[]
+			method.of(box)()
+
+		if method.type: fun[-> i32]
+			printf("%s gives %d\n", method.name, method.of(box)())
+	}
+
+	var color = Color.green
+	for method in typeOf(Color).methods
+	{
+		if method is Test && method.type: fun[]
+			method.of(color)()
+	}
+
+	printf("%d\n", i32(mathTests))
+	var counter = Counter(5)
+	callAll(@counter)
+	printf("count %d\n", counter.count)
+	counter.count = 3
+	inspect(@counter)
+	readOnly(counter)
+}

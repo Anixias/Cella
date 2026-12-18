@@ -51,7 +51,8 @@ public sealed partial class Lowerer
 				Loop = node.Loop,
 				Tested = node.Tested,
 				ListKind = node.ListKind,
-				View = node.View
+				View = node.View,
+				Subject = node.Subject is { } subject ? VisitNode(subject) : null
 			};
 		
 		public Value Visit(ResolvedTypeOfExpressionNode node) => new UndefValue(node.Type);

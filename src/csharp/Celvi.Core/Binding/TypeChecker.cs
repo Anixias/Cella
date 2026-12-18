@@ -1379,6 +1379,8 @@ public sealed class TypeChecker
 	
 	public void Visit(ResolvedMetadataExpressionNode node)
 	{
+		if (node.Subject is { } subject)
+			VisitNode(subject);
 	}
 	
 	public void Visit(ResolvedTypeOfExpressionNode node) => ReportRunTimeMetadata(node);

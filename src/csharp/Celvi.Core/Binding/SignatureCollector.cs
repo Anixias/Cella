@@ -131,6 +131,7 @@ public sealed partial class SignatureCollector
 		Evaluator = new ConstantEvaluator(typePool, pointerBitSize, GetGlobalValue) { ReportFault = Diagnostics.Add };
 		typePool.FoldParametric = Evaluator.EvaluateInstance;
 		typePool.ResolveAttributes = EvaluateAttributes;
+		typePool.FunctionInfos = FindFunctionInfo;
 		typePool.TypeConstantValue = EvaluateTypeConstant;
 		typePool.GlobalTypeOf = GetGlobalType;
 		typePool.FindParametricFault = Evaluator.FindInstanceFault;

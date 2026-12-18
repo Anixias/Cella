@@ -150,6 +150,9 @@ public sealed partial class Resolver
 		if (TryVisitFieldOf(node) is { } fieldOf)
 			return fieldOf;
 		
+		if (TryVisitMethodCall(node) is { } methodCall)
+			return methodCall;
+		
 		if (node.Target is VarExpressionNode callee && ResolveTargetCase(callee.Identifier, node) is { } targetCase)
 			return targetCase;
 		

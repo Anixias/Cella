@@ -37,6 +37,7 @@ public sealed class FunctionNode
 	public Token? Weak { get; init; }
 	public ImmutableArray<TypeParameterNode> TypeParameters { get; init; } = [];
 	public WhenClause? When { get; init; }
+	public ImmutableArray<AttributeNode> Attributes { get; internal set; } = [];
 }
 
 public sealed record WhenClause(Token Keyword, bool IsActive);

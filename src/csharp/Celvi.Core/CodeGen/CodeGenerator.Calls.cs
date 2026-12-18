@@ -51,6 +51,9 @@ public sealed unsafe partial class CodeGenerator
 	
 	private LLVMValueRef EmitIndirectCall(IndirectCallValue v, LLVMBuilderRef builder)
 	{
+		if (FindBoundMethod(v.Target) is { } method)
+			return EmitBoundMethodCall(v, method, builder);
+		
 		var functionType = (FunctionType)Substitute(v.FunctionType);
 		if (FindKnownLambda(v.Target) is var (lambdaType, source))
 			return EmitLambdaCall(v, lambdaType, source, builder);

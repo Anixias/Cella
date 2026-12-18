@@ -427,7 +427,13 @@ public sealed partial class FileParser
 			
 			RecordSite(index, CompletionSite.TopLevel);
 			var caseAttributes = ParseAttributes(ref index);
-			if (caseAttributes.Count > 0 && !StartsEnumCase(index))
+			var probe = index;
+			var memberAttributes = caseAttributes.Count > 0 && !StartsEnumCase(index) && StartsEnumMember(index) &&
+			                       !LookAhead(() => MatchOperatorName(ref probe, out _))
+				? caseAttributes
+				: [];
+			
+			if (caseAttributes.Count > 0 && !StartsEnumCase(index) && memberAttributes.Count == 0)
 				_misplacedAttributes[caseAttributes[0].Hash.SourceLocation] = StartsEnumMember(index)
 					? "Cannot give attributes to members of enums"
 					: "Cannot give attributes to these declarations";
@@ -495,6 +501,9 @@ public sealed partial class FileParser
 			if (StartsEnumMember(index))
 			{
 				var member = ParseEnumMember(ref index, block);
+				if (memberAttributes.Count > 0)
+					AttachAttributes(member, memberAttributes);
+				
 				RecordSyntaxErrors(member, window, index);
 				if (member is not null)
 					members.Add(member);

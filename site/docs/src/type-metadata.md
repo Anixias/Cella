@@ -901,6 +901,62 @@ main: fun
 1: str
 ```
 
+## Functions and methods
+
+A loop over `typeOf(T).functions` runs once for each static function of the type, and a loop over `typeOf(T).methods` once for each method. Like fields, each has a `name`, attributes, and a `type`, here the function's type without its receiver. A constraint test on that type says how the function can be called, and inside it, `function.value(...)` calls a static function and `method.of(value)(...)` calls a method on a value:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Test: rec
+
+ScoreTests: rec
+{
+	total: i32
+
+	#Test
+	adds: fun(mut self)
+	{
+		self.total = 2 + 3
+		printLine("adds: {self.total == 5}")
+	}
+
+	#Test
+	startsEmpty: fun(self)
+	{
+		printLine("startsEmpty: {self.total == 0}")
+	}
+
+	double: fun(self, x: i32) -> i32 => x * 2
+}
+
+run[T: default]: fun
+{
+	for method in typeOf(T).methods
+	{
+		if method is Test && method.type: fun[]
+		{
+			var fixture = T()
+			method.of(fixture)()
+		}
+	}
+}
+
+main: fun
+{
+	run[ScoreTests]()
+}
+```
+
+```output
+adds: true
+startsEmpty: true
+```
+
+`method.of(value)` is always called right away. `value` must be something that can change, since some methods change it, unless `method.isMut` is known to be false: `if !method.isMut && method.type: fun[-> i32]` calls only methods that read, on a value behind an `imm` too. A type such as `fun[]` holds for functions that return something as well, and the result is discarded. Methods that take `own self`, generic functions and operators aren't listed.
+
 ## Private fields
 
 A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.
@@ -935,4 +991,4 @@ main: fun
 - Unions have no fields to list, since nothing says which one holds a value.
 - A field can't be moved out of a value unless its type is known to copy.
 - An array's length can't come from a description, just as it can't come from `sizeOf(T)` in generic code.
-- Only fields, records, enums and enum cases take attributes.
+- Only fields, records, enums, enum cases and the functions of records and enums take attributes.

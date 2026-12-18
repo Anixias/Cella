@@ -33,9 +33,4 @@ Error at field_attribute_errors.ce:34:3
 34 │ #Range(limit, 1)
       ╘═════════════╛ Attributes must be constants
 
-Error at field_attribute_errors.ce:37:2
-36 │ 
-37 │ #Hidden
-     ^ Cannot give attributes to functions
-
 [compilation failed]

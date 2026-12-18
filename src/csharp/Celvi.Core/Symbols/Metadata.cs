@@ -9,7 +9,9 @@ public enum MetadataListKind
 	Fields,
 	Cases,
 	TypeArguments,
-	Payload
+	Payload,
+	Functions,
+	Methods
 }
 
 public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol(name)
@@ -53,14 +55,18 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 		MetadataListKind.Fields => "field",
 		MetadataListKind.Cases => "case",
 		MetadataListKind.TypeArguments => "typeArgument",
+		MetadataListKind.Functions => "function",
+		MetadataListKind.Methods => "method",
 		_ => "case.field"
 	};
 }
 
 public sealed record FieldView(ModuleIndex? Modules, FileSymbol File, TypeSymbol? Within, bool SeesAll)
 {
-	public bool CanRead(TypeSymbol owner, FieldSymbol field) =>
-		SeesAll || Modules?.IsAccessible(owner, field.Visibility, File, Within) != false;
+	public bool CanRead(TypeSymbol owner, FieldSymbol field) => CanUse(owner, field.Visibility);
+	
+	public bool CanUse(TypeSymbol owner, Visibility visibility) =>
+		SeesAll || Modules?.IsAccessible(owner, visibility, File, Within) != false;
 	
 	public bool CanWrite(TypeSymbol owner, FieldSymbol field) =>
 		SeesAll || Modules?.IsAccessible(owner, field.WriteVisibility, File, Within) != false;
@@ -72,5 +78,9 @@ public sealed class LoopFieldSymbol(MetadataLoop loop, string name, bool isWrita
 	public bool IsWritable { get; } = isWritable;
 }
 
-public sealed record MetadataItem(int Index, string Name, FieldSymbol? Field, EnumCaseSymbol? Case, TypeSymbol? Type);
+public sealed record MetadataItem(int Index, string Name, FieldSymbol? Field, EnumCaseSymbol? Case, TypeSymbol? Type)
+{
+	public FunctionInfo? Function { get; init; }
+}
+
 public sealed record AttributeValue(TypeSymbol Type, Constant Value, SourceLocation Location);

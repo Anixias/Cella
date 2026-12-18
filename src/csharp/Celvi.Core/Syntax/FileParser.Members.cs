@@ -21,11 +21,17 @@ public sealed partial class FileParser
 				Attributes = [..attributes]
 			};
 		
-		if (member is not null)
+		AttachAttributes(member, attributes);
+		return member;
+	}
+	
+	private void AttachAttributes(IDeclarationNode? member, List<AttributeNode> attributes)
+	{
+		if (member is FunctionNode { Identifier.Type: TokenType.Identifier } function)
+			function.Attributes = [..attributes];
+		else if (member is not null)
 			_misplacedAttributes[attributes[0].Hash.SourceLocation] =
 				$"Cannot give attributes to {DescribeAttributeTarget(member)}";
-		
-		return member;
 	}
 	
 	private List<AttributeNode> ParseAttributes(ref int index)
@@ -39,6 +45,7 @@ public sealed partial class FileParser
 	
 	private static string DescribeAttributeTarget(IDeclarationNode member) => member switch
 	{
+		FunctionNode { Identifier.Type: not TokenType.Identifier } => "operators",
 		FunctionNode => "functions",
 		PropertyNode => "properties",
 		ConstructorNode => "constructors",

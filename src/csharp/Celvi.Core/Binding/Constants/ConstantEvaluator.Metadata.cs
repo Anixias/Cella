@@ -70,6 +70,7 @@ public sealed partial class ConstantEvaluator
 			MetadataKind.ItemName => new StringConstant(node.Type, item!.Name),
 			MetadataKind.ItemIndex => Integer(node.Type, item!.Index),
 			MetadataKind.CaseValue => FoldCaseValue(node, item!),
+			MetadataKind.FunctionValue => new FunctionConstant(item!.Function!.Value, SubstituteType(node.Type)),
 			_ => null
 		};
 	}

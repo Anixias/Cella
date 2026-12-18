@@ -253,6 +253,7 @@ public sealed partial class SignatureCollector
 		
 		ReportTypeParameters(node.TypeParameters, node.Members);
 		
+		AddFunctionAttributes(node.Members);
 		var storedTypes = new List<(FieldNode Field, ITypeNode Node, TypeSymbol Type)>();
 		foreach (var member in node.Members)
 		{

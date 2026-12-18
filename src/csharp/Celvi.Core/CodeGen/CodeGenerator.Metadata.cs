@@ -36,6 +36,17 @@ public sealed partial class CodeGenerator
 		return EmitValue(new EnumValue(enumType, enumCase, payload, v.SourceLocation), builder);
 	}
 	
+	private static MetadataValue? FindBoundMethod(Value target) => target switch
+	{
+		ConversionValue { Source: MetadataValue { Kind: MetadataKind.BoundMethod } method } => method,
+		MetadataValue { Kind: MetadataKind.BoundMethod } method => method,
+		_ => null
+	};
+	
+	private LLVMValueRef EmitBoundMethodCall(IndirectCallValue call, MetadataValue method, LLVMBuilderRef builder) =>
+		EmitValue(new CallValue(_activeItems[method.Loop!].Function!.Value, [method.Subject!, ..call.Arguments],
+			call.SourceLocation), builder);
+	
 	private static List<MetadataLoopRegion> FindOutermostRegions(IEnumerable<MetadataLoopRegion> regions)
 	{
 		var list = regions.ToList();
@@ -196,6 +207,7 @@ public sealed partial class CodeGenerator
 			MetadataKind.ItemName => EmitName(v.Type, active!.Name),
 			MetadataKind.ItemIndex => EmitIntegerConstant(new IntegerConstant(v.Type, new BigInteger(active!.Index))),
 			MetadataKind.CaseValue => EmitCaseValue(v, active!, builder),
+			MetadataKind.FunctionValue => EmitFunctionReference(active!.Function!.Value, Substitute(v.Type)),
 			MetadataKind.CaseTest => EmitCaseTest(v, active!, builder),
 			MetadataKind.AttributeAddress => _typePool.FindAttribute(active,
 				v.Described is { } owner ? Substitute(owner) : null, Substitute(v.Tested!)) is { } attribute

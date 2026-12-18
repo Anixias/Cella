@@ -1,0 +1,99 @@
+Hint at type_metadata_functions.ce:20:2
+19 │ #Test
+20 │ adds: fun(mut self)
+     ╘══╛ 'adds' is never used
+
+Hint at type_metadata_functions.ce:28:2
+27 │ #Label("subtraction")
+28 │ subtracts: fun(self)
+     ╘═══════╛ 'subtracts' is never used
+
+Hint at type_metadata_functions.ce:33:2
+32 │ 
+33 │ helper: fun(self, x: i32) -> i32 => x * 2 + self.count
+     ╘════╛ 'helper' is never used
+
+Hint at type_metadata_functions.ce:36:2
+35 │ #Test
+36 │ setup: fun -> i32 => 42
+     ╘═══╛ 'setup' is never used
+
+Hint at type_metadata_functions.ce:38:2
+37 │ 
+38 │ twice: fun(x: i32) -> i32 => x * 2
+     ╘═══╛ 'twice' is never used
+
+Hint at type_metadata_functions.ce:46:2
+45 │ #Test
+46 │ show: fun(self) => printf("box holds %s\n", typeOf(T).name)
+     ╘══╛ 'show' is never used
+
+Hint at type_metadata_functions.ce:48:2
+47 │ 
+48 │ get: fun(self) -> T => self.item
+     ╘═╛ 'get' is never used
+
+Hint at type_metadata_functions.ce:50:2
+49 │ 
+50 │ consume: fun(own self) -> T => self.item
+     ╘═════╛ 'consume' is never used
+
+Hint at type_metadata_functions.ce:52:2
+51 │ 
+52 │ convert[U]: fun(self) -> i32 => 0
+     ╘═════╛ 'convert' is never used
+
+Hint at type_metadata_functions.ce:56:2
+55 │ 
+56 │ hidden: pvt fun(self) => printf("hidden\n")
+     ╘════╛ 'hidden' is never used
+
+Hint at type_metadata_functions.ce:65:2
+64 │ #Test
+65 │ describe: fun(self) => printf("color %d\n", self == Color.red)
+     ╘══════╛ 'describe' is never used
+
+Hint at type_metadata_functions.ce:67:2
+66 │ 
+67 │ first: fun -> Color => Color.red
+     ╘═══╛ 'first' is never used
+
+Hint at type_metadata_functions.ce:108:2
+107 │ 
+108 │ bump: fun(mut self) -> i32
+      ╘══╛ 'bump' is never used
+
+Hint at type_metadata_functions.ce:114:2
+113 │ 
+114 │ current: fun(self) -> i32 => self.count
+      ╘═════╛ 'current' is never used
+
+Hint at type_metadata_functions.ce:116:2
+115 │ 
+116 │ reset: fun(mut self)
+      ╘═══╛ 'reset' is never used
+
+adds 1
+subtracts 1
+  label subtraction
+setup gives 42
+twice(5) = 10
+3 methods, 2 functions
+helper: 41
+Box[i32]:
+  method show
+  method get
+Color:
+  method describe
+  function first
+box holds i32
+get gives 7
+color 0
+2
+called bump, mut 1
+called current, mut 0
+called reset, mut 1
+count 0
+current: 3
+read-only current
+[exit code 0]

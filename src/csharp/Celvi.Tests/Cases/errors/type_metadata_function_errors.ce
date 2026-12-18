@@ -1,0 +1,56 @@
+mod test
+
+Test: rec
+
+Fixture: rec
+{
+	#Test
+	+: op(a: Fixture, b: Fixture) -> Fixture => a
+
+	#Test
+	new: op()
+	{
+	}
+
+	#Test
+	check: fun(self)
+	{
+	}
+}
+
+#Test
+loose: fun
+{
+}
+
+wrong[T: default]: fun
+{
+	val fixed = T()
+	for method in typeOf(T).methods
+	{
+		if method.type: fun[]
+			method.of(fixed)()
+
+		val bound = method.of(fixed)
+		method.of(5)()
+	}
+
+	for function in typeOf(T).functions
+		function.value()
+}
+
+readOnly[T]: fun(value: imm[T])
+{
+	for method in typeOf(T).methods
+	{
+		if method.type: fun[]
+			method.of(*value)()
+
+		if method.isMut && method.type: fun[]
+			method.of(*value)()
+	}
+}
+
+main: fun
+{
+}

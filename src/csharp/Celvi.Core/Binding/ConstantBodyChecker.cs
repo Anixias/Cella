@@ -412,6 +412,8 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	
 	public void Visit(ResolvedMetadataExpressionNode node)
 	{
+		if (node.Subject is { } subject)
+			VisitNode(subject);
 	}
 	
 	public void Visit(ResolvedTypeOfExpressionNode node)

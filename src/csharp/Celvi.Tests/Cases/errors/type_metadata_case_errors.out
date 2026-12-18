@@ -1,8 +1,3 @@
-Error at type_metadata_case_errors.ce:18:2
-17 │ 
-18 │ #Tag
-     ^ Cannot give attributes to members of enums
-
 Hint at type_metadata_case_errors.ce:19:2
 18 │ #Tag
 19 │ shade: fun(self) -> i32 => 1

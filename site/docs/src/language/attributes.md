@@ -43,13 +43,13 @@ health: Hit points
 
 ## Rules
 
-- An attribute goes on its own line before a field, a record, an enum or an enum case, after `#`. A declaration can have several, one per line.
+- An attribute goes on its own line before a field, a record, an enum, an enum case, or a function of a record or enum, after `#`. A declaration can have several, one per line.
 - Its value is any record or enum value that can be a constant, as for a [`const`](const.md). It's worked out once, where it's written.
 - A record without arguments is written without parentheses: `#Hidden`. `#Hidden()` gets the hint "Redundant '()'".
 - `own` records and enums, unions and built-in types can't be attributes.
 - A declaration has at most one attribute of each type.
-- Only fields, records, enums and enum cases take attributes.
-- The compiler gives attributes no meaning of their own. Code reads them with `field is Type binding` in a loop over fields, `case is Type binding` in a loop over cases, and `typeOf(T) is Type binding` for a type.
+- Only fields, records, enums, enum cases and the functions of records and enums take attributes.
+- The compiler gives attributes no meaning of their own. Code reads them with `field is Type binding` in a loop over fields, `case is Type binding` in a loop over cases, `method is Type binding` in a loop over functions or methods, and `typeOf(T) is Type binding` for a type.
 
 ## Diagnostics
 
@@ -61,8 +61,9 @@ health: Hit points
 | Cannot use 'own' types as attributes | An attribute's type is `own`. |
 | Cannot use unions as attributes | An attribute's type is a union. |
 | Cannot use 'integer literal' as an attribute | An attribute isn't a record or enum value. |
-| Cannot give attributes to functions | An attribute is on a declaration that doesn't take them. |
-| Cannot give attributes to members of enums | An attribute is on a function or property of an enum. |
+| Cannot give attributes to functions | An attribute is on a declaration that doesn't take them, such as a module-level function. |
+| Cannot give attributes to operators | An attribute is on an operator. |
+| Cannot give attributes to members of enums | An attribute is on a property or another member of an enum that isn't a function. |
 
 ## See also
 

@@ -23,6 +23,13 @@ public sealed partial class SignatureCollector
 		_pendingAttributes[node] = (owner, attributes, context);
 	}
 	
+	private void AddFunctionAttributes(IEnumerable<IDeclarationNode> members)
+	{
+		foreach (var function in members.OfType<FunctionNode>().Where(static function => !function.Attributes.IsEmpty))
+			AddAttributeOwner(function, function, function.Attributes,
+				_declarations[_symbolTable.DeclarationSymbols[function]].Context);
+	}
+	
 	private void EvaluateAttributes()
 	{
 		foreach (var node in _attributeOrder)
