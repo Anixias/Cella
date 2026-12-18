@@ -1132,9 +1132,13 @@ public sealed class TypeChecker
 	
 	private Diagnostic? ReportUnwritable(IResolvedExpressionNode place) => place switch
 	{
-		ResolvedAccessExpressionNode { Member: LoopFieldSymbol { IsWritable: false } } node =>
-			new Diagnostic(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
-				$"Cannot change '{node.Syntax.SourceLocation.GetText().ToString()}'"),
+		ResolvedAccessExpressionNode { Member: LoopFieldSymbol { IsWritable: false } } or
+			ResolvedUnaryOpExpressionNode
+			{
+				Operand: ResolvedMetadataExpressionNode { Type: PointerType { IsReadOnly: true } }
+			} =>
+			new Diagnostic(DiagnosticSeverity.Error, place.Syntax.SourceLocation,
+				$"Cannot change '{place.Syntax.SourceLocation.GetText().ToString()}'"),
 		ResolvedAccessExpressionNode { Member: FieldSymbol field } node =>
 			ReportUnwritable(node.Target.Type, field, GetMemberLocation(node.Syntax)) ?? ReportUnwritable(node.Target),
 		ResolvedIndexerExpressionNode { Target.Type: ArrayType } node => ReportUnwritable(node.Target),
@@ -1286,6 +1290,10 @@ public sealed class TypeChecker
 					: null,
 			ResolvedTemporaryExpressionNode => null,
 			_ when !IsLValue(place) => $"Cannot modify {DescribeUnstored(place)}",
+			ResolvedUnaryOpExpressionNode
+				{
+					Operand: ResolvedMetadataExpressionNode { Type: PointerType { IsReadOnly: true } }
+				} => $"Cannot change '{place.Syntax.SourceLocation.GetText().ToString()}'",
 			_ when IsThroughReadOnlyPointer(place) => "Cannot write through read-only pointers",
 			_ when FindIndexedString(place) is { } text => $"Cannot modify through '{text.Name}'",
 			_ when FindImmutableBinding(place) is { } binding => $"Cannot modify {DescribeImmutable(binding)}",

@@ -23,11 +23,6 @@ Hint at type_metadata_member_errors.ce:31:1
 31 │ loose: fun(#Tag value: i32)
      ╘═══╛ 'loose' is never used
 
-Error at type_metadata_member_errors.ce:31:12
-30 │ 
-31 │ loose: fun(#Tag value: i32)
-                ^ Cannot give attributes to these parameters
-
 Error at type_metadata_member_errors.ce:37:12
 36 │ {
 37 │     puts: fun(#Tag text: cstr) -> i32

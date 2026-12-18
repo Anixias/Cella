@@ -17,7 +17,7 @@ class CelviScanner {
 				put(word, CelviToken.MODIFIER_KEYWORD)
 			for (word in listOf("true", "false", "null", "undef", "default", "self"))
 				put(word, CelviToken.VALUE_KEYWORD)
-			for (word in listOf("new", "drop", "sizeOf", "alignOf", "nameOf", "typeOf", "as"))
+			for (word in listOf("new", "drop", "sizeOf", "alignOf", "nameOf", "typeOf", "modOf", "as"))
 				put(word, CelviToken.OPERATOR_KEYWORD)
 		}
 		
@@ -39,7 +39,7 @@ class CelviScanner {
 		
 		val reservedWords = setOf(
 			"alignOf", "atomic", "break", "const", "cont", "default", "defer", "do", "drop", "dyn", "else", "false", "for",
-			"fun", "if", "in", "is", "loop", "match", "mut", "nameOf", "new", "null", "own", "panic",
+			"fun", "if", "in", "is", "loop", "match", "modOf", "mut", "nameOf", "new", "null", "own", "panic",
 			"ret", "self", "sizeOf", "true", "typeOf", "undef", "use", "val", "var", "when", "while"
 		)
 		

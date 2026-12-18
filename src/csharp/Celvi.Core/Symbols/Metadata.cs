@@ -16,10 +16,27 @@ public enum MetadataListKind
 	Constants,
 	Properties,
 	Parameters,
-	TypeParameters
+	TypeParameters,
+	Variables,
+	Types,
+	Modules
 }
 
 public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol(name)
+{
+	public TypeSymbol Described { get; } = described;
+}
+
+public sealed class ModuleType(ModulePathSymbol path) : TypeSymbol(path.Path.Length == 0 ? "mod" : path.Path)
+{
+	public ModulePathSymbol Path { get; } = path;
+	
+	public static bool Describes(TypeSymbol type) => type is ModuleType or TypeParameterSymbol { IsModule: true };
+	
+	public static string DescribeForm(TypeSymbol described) => Describes(described) ? "modOf" : "typeOf";
+}
+
+public sealed class ModuleInfoType(TypeSymbol described, string name) : TypeSymbol(name)
 {
 	public TypeSymbol Described { get; } = described;
 }
@@ -52,12 +69,16 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 		Instantiations.FirstOrDefault(instantiation => instantiation.StandIn == standIn);
 	
 	public string VariableName { get; } = variableName;
-	public string ItemName { get; } = $"typeOf[{list.Described.Name}].{DescribeItem(list.Kind)}";
+	
+	public string ItemName { get; } =
+		$"{ModuleType.DescribeForm(list.Described)}[{list.Described.Name}].{DescribeItem(list.Kind)}";
+	
 	public MetadataListType? PayloadList { get; set; }
 	
-	public TypeParameterSymbol ItemType => field ??= new(Kind == MetadataListKind.TypeArguments
-		? VariableName
-		: $"{VariableName}.type", []) { IsImplicit = true };
+	public TypeParameterSymbol ItemType => field ??=
+		new(Kind is MetadataListKind.TypeArguments or MetadataListKind.Types or MetadataListKind.Modules
+			? VariableName
+			: $"{VariableName}.type", []) { IsImplicit = true, IsModule = Kind == MetadataListKind.Modules };
 	
 	public TypeParameterSymbol ValueType => field ??= new($"{VariableName}.type", []) { IsImplicit = true };
 	public LoopFieldSymbol Member => field ??= new(this, VariableName, false);
@@ -77,6 +98,9 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 		MetadataListKind.Properties => "property",
 		MetadataListKind.Parameters => "parameter",
 		MetadataListKind.TypeParameters => "typeParameter",
+		MetadataListKind.Variables => "variable",
+		MetadataListKind.Types => "type",
+		MetadataListKind.Modules => "module",
 		_ => "case.field"
 	};
 }

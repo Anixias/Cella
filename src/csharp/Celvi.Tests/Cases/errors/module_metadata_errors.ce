@@ -1,0 +1,21 @@
+mod test
+
+Tag: rec
+
+#Tag
+counter: var i32 = 0
+
+main: fun
+{
+	val stored = modOf(test)
+	val names = modOf(test).fields
+	val missing = modOf(nowhere).name
+	val test = 1
+	val hidden = modOf(test).name
+	val found = modOf(mod.test).name
+	for variable in modOf(mod.test).variables
+	{
+		if variable.type: copy
+			variable.value = variable.value
+	}
+}

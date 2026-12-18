@@ -1,0 +1,27 @@
+mod game
+
+use test.Test
+use test.Range
+use test.Tag
+
+#Test
+addsNumbers: fun
+{
+	test.printf("  1 + 2 = %d\n", 1 + 2)
+}
+
+clamp: fun(#Range(0, 10) value: i32) -> i32 => value
+
+pick[T]: fun(value: T) -> T => value
+
+limit: const i32 = 10
+
+#Tag("count")
+counter: var i32 = 5
+
+#Test
+Point: rec
+{
+	x: i32
+	y: i32
+}

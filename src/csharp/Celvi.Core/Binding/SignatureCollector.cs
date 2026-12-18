@@ -201,6 +201,9 @@ public sealed partial class SignatureCollector
 		LinkRefinedDefaults(files);
 		CheckConformances();
 		CompleteDeferredGlobals();
+		foreach (var file in files)
+			AddMemberAttributes(file.Declarations);
+		
 		ReportUnreadAttributes();
 		EvaluateAttributes();
 		CheckImplBlocks();

@@ -62,6 +62,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		TokenType.KeywordAlignOf,
 		TokenType.KeywordNameOf,
 		TokenType.KeywordTypeOf,
+		TokenType.KeywordModOf,
 		TokenType.KeywordMatch,
 		TokenType.KeywordOwn,
 		TokenType.KeywordSelf,
@@ -845,6 +846,8 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 			node = ParseNameOf(ref index, nameOf);
 		else if (Match(ref index, out var typeOf, TokenType.KeywordTypeOf))
 			node = ParseTypeOf(ref index, typeOf);
+		else if (Match(ref index, out var modOf, TokenType.KeywordModOf))
+			node = ParseModOf(ref index, modOf);
 		else if (Match(ref index, out var match, TokenType.KeywordMatch))
 			node = ParseMatch(ref index, match);
 		else if (Match(ref index, out var jump, _jumpKeywords))
@@ -1188,6 +1191,31 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		
 		var (source, range) = token.SourceLocation;
 		return new TypeOfExpressionNode(target, new(source, range.Join(closeParen.SourceLocation.Range)));
+	}
+	
+	private ModOfExpressionNode ParseModOf(ref int index, Token token)
+	{
+		if (!Match(ref index, out var openParen, TokenType.OpOpenParen))
+			throw Expected(index, "'('");
+		
+		if (!Match(ref index, out var first, TokenType.Identifier) &&
+		    !Match(ref index, out first, TokenType.KeywordMod))
+			throw Expected(index, "a module");
+		
+		var path = new List<Token> { first };
+		while (Match(ref index, TokenType.OpDot))
+		{
+			if (!Match(ref index, out var part, TokenType.Identifier))
+				throw Expected(index, "a module");
+			
+			path.Add(part);
+		}
+		
+		if (!Match(ref index, out var closeParen, TokenType.OpCloseParen))
+			throw Expected(index, "')'", openParen);
+		
+		var (source, range) = token.SourceLocation;
+		return new ModOfExpressionNode([..path], new(source, range.Join(closeParen.SourceLocation.Range)));
 	}
 	
 	private NameOfExpressionNode ParseNameOf(ref int index, Token token)

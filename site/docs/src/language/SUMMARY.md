@@ -70,6 +70,7 @@
 - [Conversions](conversions.md)
 - [sizeOf, alignOf and nameOf](sizeof.md)
 - [typeOf](typeof.md)
+- [modOf](modof.md)
 - [undef](undef.md)
 - [panic](panic.md)
 - [atomic](atomic.md)

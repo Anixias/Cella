@@ -1,0 +1,126 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Test: rec
+
+Range: rec
+{
+	low: i32
+	high: i32
+}
+
+Tag: rec
+{
+	label: cstr
+}
+
+Show: trait
+{
+	show: fun(self)
+}
+
+i32: impl Show
+{
+	show: fun(self) => printf("%d\n", self)
+}
+
+cstr: impl Show
+{
+	show: fun(self) => printf("%s\n", self)
+}
+
+Bump: trait
+{
+	bump: fun(mut self)
+}
+
+i32: impl Bump
+{
+	bump: fun(mut self) => self += 1
+}
+
+countTests: const fun -> i32
+{
+	var count = 0
+	for function in modOf(game).functions
+	{
+		if function is Test
+			count += 1
+	}
+
+	for inner in modOf(game).modules
+	{
+		for function in inner.functions
+		{
+			if function is Test
+				count += 1
+		}
+	}
+
+	ret count
+}
+
+main: fun
+{
+	printf("module %s\n", modOf(game).name)
+	for function in modOf(game).functions
+	{
+		if function is Test && function.type: fun[]
+		{
+			printf("test %s\n", function.name)
+			function.value()
+		}
+		else
+			printf("function %s, generic %d\n", function.name, i32(function.isGeneric))
+		
+		for parameter in function.parameters
+		{
+			if parameter is Range range
+				printf("  %s in %d..%d\n", parameter.name, range.low, range.high)
+			if parameter.type: copy
+				printf("  %s copies\n", parameter.name)
+		}
+	}
+
+	for constant in modOf(game).constants
+	{
+		if constant.type: Show
+			constant.value.show()
+	}
+
+	for variable in modOf(game).variables
+	{
+		if variable is Tag tag
+			printf("%s is tagged %s\n", variable.name, tag.label)
+		if variable.isWritable && variable.type: Bump + Show
+		{
+			variable.value.bump()
+			variable.value.show()
+		}
+		else
+			printf("%s is fixed\n", variable.name)
+	}
+
+	for type in modOf(game).types
+	{
+		printf("type %s, %d fields\n", type.name, i32(type.fields.length))
+		if type is Test
+			printf("  tested\n")
+		if type: default
+			printf("  has a default\n")
+	}
+
+	for inner in modOf(game).modules
+	{
+		printf("module %s, %d functions\n", inner.name, i32(inner.functions.length))
+		for function in inner.functions
+			printf("  %s\n", function.name)
+	}
+
+	const tests = countTests()
+	printf("%d tests, %d top modules, counter %d\n", tests, i32(modOf(mod).modules.length), game.counter)
+}

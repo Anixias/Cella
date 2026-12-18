@@ -32,6 +32,7 @@ public enum TokenType
 	KeywordAlignOf,
 	KeywordNameOf,
 	KeywordTypeOf,
+	KeywordModOf,
 	
 	// Global keywords
 	KeywordRet,
@@ -191,6 +192,7 @@ public static class TokenTypeInfo
 			[TokenType.KeywordAlignOf] = new("alignOf", IsKeyword: true),
 			[TokenType.KeywordNameOf] = new("nameOf", IsKeyword: true),
 			[TokenType.KeywordTypeOf] = new("typeOf", IsKeyword: true),
+			[TokenType.KeywordModOf] = new("modOf", IsKeyword: true),
 			
 			[TokenType.KeywordRet] = new("ret", IsKeyword: true),
 			[TokenType.KeywordVar] = new("var", IsKeyword: true),

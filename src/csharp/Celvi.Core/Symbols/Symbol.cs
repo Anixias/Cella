@@ -195,6 +195,7 @@ public sealed class TypeParameterSymbol(string name, IEnumerable<Token> keywords
 	public bool IsSelf { get; init; }
 	public bool IsDerived { get; init; }
 	public bool IsImplicit { get; init; }
+	public bool IsModule { get; init; }
 	public bool DeclaresDefault { get; init; }
 	public TypeSymbol? DefaultArgument { get; internal set; }
 	public Token? Definition { get; init; }
@@ -1016,6 +1017,12 @@ public enum NativeMemberIntrinsic
 	CaseValue,
 	CaseFields,
 	CaseHasDefault,
+	ModuleFunctions,
+	ModuleConstants,
+	ModuleVariables,
+	ModuleTypes,
+	ModuleModules,
+	VariableValue,
 	StrByteLength,
 	StrData,
 	StrNew,

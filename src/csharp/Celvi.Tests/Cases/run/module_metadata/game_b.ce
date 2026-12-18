@@ -1,0 +1,19 @@
+mod game
+
+use test.Test
+
+#Test
+second: fun
+{
+	test.printf("  second ran\n")
+}
+
+label: const cstr = "label"
+
+fixed: val i32 = 3
+
+Color: enum
+{
+	red
+	green
+}

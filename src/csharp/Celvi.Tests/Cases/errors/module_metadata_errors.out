@@ -1,0 +1,26 @@
+Error at module_metadata_errors.ce:10:15
+ 9 │ {
+10 │     val stored = modOf(test)
+                      ╘═════════╛ Cannot use 'modOf[test]' at run time
+
+Error at module_metadata_errors.ce:11:26
+10 │ val stored = modOf(test)
+11 │ val names = modOf(test).fields
+                             ╘════╛ Type 'modOf[test]' has no member 'fields'
+
+Error at module_metadata_errors.ce:12:16
+11 │ val names = modOf(test).fields
+12 │ val missing = modOf(nowhere).name
+                   ╘════════════╛ 'nowhere' is not a module
+
+Error at module_metadata_errors.ce:14:15
+13 │ val test = 1
+14 │ val hidden = modOf(test).name
+                  ╘═════════╛ 'test' is not a module
+
+Error at module_metadata_errors.ce:19:4
+18 │ if variable.type: copy
+19 │     variable.value = variable.value
+         ╘════════════╛ Cannot change 'variable.value'
+
+[compilation failed]

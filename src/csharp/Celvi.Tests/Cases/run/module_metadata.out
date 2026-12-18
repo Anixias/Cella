@@ -1,0 +1,53 @@
+Hint at game_a.ce:13:1
+12 │ 
+13 │ clamp: fun(#Range(0, 10) value: i32) -> i32 => value
+     ╘═══╛ 'clamp' is never used
+
+Hint at game_a.ce:15:1
+14 │ 
+15 │ pick[T]: fun(value: T) -> T => value
+     ╘══╛ 'pick' is never used
+
+Hint at game_a.ce:17:1
+16 │ 
+17 │ limit: const i32 = 10
+     ╘═══╛ 'limit' is never used
+
+Hint at game_b.ce:11:1
+10 │ 
+11 │ label: const cstr = "label"
+     ╘═══╛ 'label' is never used
+
+Hint at game_b.ce:13:1
+12 │ 
+13 │ fixed: val i32 = 3
+     ╘═══╛ 'fixed' is never used
+
+Hint at physics.ce:10:1
+ 9 │ 
+10 │ rises: pvt fun
+     ╘═══╛ 'rises' is never used
+
+module game
+test addsNumbers
+  1 + 2 = 3
+function clamp, generic 0
+  value in 0..10
+  value copies
+function pick, generic 1
+test second
+  second ran
+10
+label
+counter is tagged count
+6
+fixed is fixed
+type Point, 2 fields
+  tested
+  has a default
+type Color, 0 fields
+  has a default
+module game.physics, 1 functions
+  falls
+3 tests, 2 top modules, counter 6
+[exit code 0]

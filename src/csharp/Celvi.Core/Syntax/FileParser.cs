@@ -429,13 +429,15 @@ public sealed partial class FileParser
 		if (attributes.Count == 0)
 			return parsed;
 		
-		if (declarations.Count == count + 1 && declarations[count] is RecordNode or EnumNode)
-		{
-			if (declarations[count] is RecordNode record)
-				record.Attributes = [..attributes];
-			else
-				((EnumNode)declarations[count]).Attributes = [..attributes];
-		}
+		var target = declarations.Count == count + 1 ? declarations[count] : null;
+		if (target is RecordNode record)
+			record.Attributes = [..attributes];
+		else if (target is EnumNode enumNode)
+			enumNode.Attributes = [..attributes];
+		else if (target is FunctionNode { Identifier.Type: TokenType.Identifier } function)
+			function.Attributes = [..attributes];
+		else if (target is GlobalNode { IsExternal: false } global)
+			global.Attributes = [..attributes];
 		else
 			_misplacedAttributes[attributes[0].Hash.SourceLocation] = declarations.Count > count
 				? $"Cannot give attributes to {DescribeAttributeTarget(declarations[count])}"

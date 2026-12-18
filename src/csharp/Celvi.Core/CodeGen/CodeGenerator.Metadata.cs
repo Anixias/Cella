@@ -223,6 +223,7 @@ public sealed partial class CodeGenerator
 			MetadataKind.CaseValue => EmitCaseValue(v, active!, builder),
 			MetadataKind.FunctionValue => EmitFunctionReference(FindItemFunction(v, active!), Substitute(v.Type)),
 			MetadataKind.ConstantValue => EmitGlobalLoad(active!.Global!.Value, builder),
+			MetadataKind.VariableAddress => EmitGlobalAddress(active!.Global!.Value, builder),
 			MetadataKind.ArgumentValue => EmitIntegerConstant(new IntegerConstant(Substitute(v.Type),
 				((ValueArgumentType)active!.Type!).Value)),
 			MetadataKind.CaseTest => EmitCaseTest(v, active!, builder),

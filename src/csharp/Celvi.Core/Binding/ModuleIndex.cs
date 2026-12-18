@@ -13,6 +13,8 @@ public sealed class ModuleIndex
 	private readonly Dictionary<Symbol, ModuleSymbol> _modules = [];
 	private readonly Dictionary<Symbol, string> _assemblies = [];
 	private readonly HashSet<string> _projectFiles = [];
+	private readonly List<SymbolTable> _rankedTables = [];
+	private Dictionary<Symbol, int>? declarationOrder;
 	
 	public ModuleIndex(string assemblyName, SymbolTable symbolTable, IEnumerable<AssemblySymbol> dependencies,
 		IEnumerable<AssemblySymbol> indirectDependencies, IReadOnlyDictionary<string, string> aliases)
@@ -26,8 +28,10 @@ public sealed class ModuleIndex
 		var aliasRoots = new HashSet<ModulePathSymbol>();
 		var providers = new OrderedDictionary<ModulePathSymbol, List<(string Project, ModulePathSymbol Module)>>();
 		var roots = new List<(AssemblySymbol Dependency, string? Alias, ModulePathSymbol Root)>();
+		var direct = new List<SymbolTable>();
 		foreach (var dependency in dependencies)
 		{
+			direct.Add(dependency.SymbolTable);
 			var alias = aliases.GetValueOrDefault(dependency.Name);
 			var root = new ModulePathSymbol(alias ?? string.Empty, alias ?? string.Empty, null);
 			Add(dependency.SymbolTable, dependency.Name, false, root, new() { [root.Path] = root });
@@ -57,9 +61,34 @@ public sealed class ModuleIndex
 		{
 			Record(dependency.SymbolTable, dependency.Name);
 			MapFiles(dependency.SymbolTable, _dependencyFiles);
+			_rankedTables.Add(dependency.SymbolTable);
 		}
 		
+		_rankedTables.AddRange(direct);
+		_rankedTables.Add(symbolTable);
 		MapFiles(symbolTable, _files);
+	}
+	
+	public int GetDeclarationOrder(Symbol symbol) =>
+		(declarationOrder ??= RankDeclarations()).GetValueOrDefault(symbol, int.MaxValue);
+	
+	private Dictionary<Symbol, int> RankDeclarations()
+	{
+		var ranks = new Dictionary<Symbol, int>();
+		foreach (var table in _rankedTables)
+		{
+			foreach (var file in table.ModuleSymbols.Values.SelectMany(static module => module.Files)
+				         .OrderBy(static file => file.FullPath, StringComparer.Ordinal))
+			{
+				foreach (var declaration in file.Syntax.Declarations)
+				{
+					if (table.DeclarationSymbols.TryGetValue(declaration, out var symbol))
+						ranks.TryAdd(symbol, ranks.Count);
+				}
+			}
+		}
+		
+		return ranks;
 	}
 	
 	public string AssemblyName { get; }
@@ -144,15 +173,14 @@ public sealed class ModuleIndex
 			? file.Name
 			: null;
 	
-	public bool IsVisible(Symbol symbol, FileSymbol from) => GetVisibility(symbol) switch
+	public bool IsVisible(Symbol symbol, FileSymbol from) => IsVisible(symbol, GetVisibility(symbol), from);
+	
+	public bool IsVisible(Symbol symbol, Visibility visibility, FileSymbol from) => visibility switch
 	{
 		Visibility.Public => true,
-		var visibility => _files.GetValueOrDefault(symbol) is { } file && visibility switch
-		{
-			Visibility.Private => file == from,
-			Visibility.Module => file.Module == from.Module,
-			_ => true
-		}
+		Visibility.Private => _files.GetValueOrDefault(symbol) == from,
+		Visibility.Module => _files.GetValueOrDefault(symbol)?.Module == from.Module,
+		_ => _files.ContainsKey(symbol)
 	};
 	
 	public bool IsAccessible(TypeSymbol owner, Visibility visibility, FileSymbol from, TypeSymbol? within)

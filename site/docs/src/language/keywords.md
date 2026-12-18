@@ -24,9 +24,9 @@ main: fun
 ```forms
 alignOf  atomic   break    const    cont     default  defer    do
 drop     dyn      else     false    for      fun      if       in
-is       loop     match    mut      nameOf   new      null     own
-panic    ret      self     sizeOf   true     typeOf   undef    use
-val      var      when     while
+is       loop     match    modOf    mut      nameOf   new      null
+own      panic    ret      self     sizeOf   true     typeOf   undef
+use      val      var      when     while
 ```
 
 A reserved keyword cannot name a variable, parameter, function, type, field, or case. Keywords are case-sensitive, so `Match` is an ordinary name.
@@ -98,6 +98,7 @@ main: fun
 | [`loop`](loop.md) | Repeats a statement until a jump leaves it. |
 | [`match`](match.md) | Picks an arm by matching a value against patterns. |
 | [`mod`](mod.md) | Starts a file's `mod` line, keeps a declaration within its module, and starts a path at the root module. |
+| [`modOf`](modof.md) | Describes a module while compiling: its name and its declarations. |
 | [`mut`](../methods.md#receivers) | Marks a receiver that can be changed, the left side of a compound assignment operator, and a [trait object](dyn.md) that can change its value. |
 | [`nameOf`](sizeof.md) | The name of a declaration as a string, as in `nameOf(Point)`. |
 | [`new`](new.md) | Names constructors and explicit [conversions](conversions.md). `T: new(...)` constrains a type parameter. |

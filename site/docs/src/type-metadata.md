@@ -1213,6 +1213,72 @@ heal.amount in 1..10
 
 Static properties, setters without a getter and `own self` getters aren't listed.
 
+## Modules
+
+`modOf(module)` describes a module the way `typeOf` describes a type. Its lists hold the module's `functions`, `constants`, `variables` and `types`, and the `modules` nested in it. Functions, constants and variables at the top of a module take attributes, so a loop can find the ones marked for it:
+
+```celvi group=modules file=main.ce
+~ mod example
+~
+~ use std.io.printLine
+~
+Test: rec
+
+main: fun
+{
+	for function in modOf(tests).functions
+	{
+		if function is Test && function.type: fun[]
+		{
+			printLine("running {function.name}")
+			function.value()
+		}
+	}
+
+	for inner in modOf(tests).modules
+		printLine("{inner.name} has {inner.functions.length} functions")
+}
+```
+
+```celvi group=modules file=tests.ce
+mod tests
+
+use example.Test
+use std.io.printLine
+
+#Test
+addsNumbers: fun
+{
+	printLine("  {1 + 2}")
+}
+
+helper: fun -> i32 => 4
+
+#Test
+countsLetters: fun
+{
+	printLine("  {"four".byteLength}")
+}
+```
+
+```celvi group=modules file=tests/strings.ce
+mod tests.strings
+
+joins: fun
+{
+}
+```
+
+```output
+running addsNumbers
+  3
+running countsLetters
+  4
+tests.strings has 1 functions
+```
+
+Items come in a fixed order: by project, libraries before the program, then by file path, then by their place in a file. Nested modules come in order of their names. `variable.value` is a module variable itself, and it can be changed where `variable.isWritable` is known to hold. A loop over `types` describes each record and enum as `typeOf` would. [`modOf`](language/modof.md) has the details.
+
 ## Private fields
 
 A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.
@@ -1247,4 +1313,4 @@ main: fun
 - Unions have no fields to list, since nothing says which one holds a value.
 - A field can't be moved out of a value unless its type is known to copy.
 - An array's length can't come from a description, just as it can't come from `sizeOf(T)` in generic code.
-- Only fields, records, enums, enum cases, and the functions, parameters, properties and constants of records and enums take attributes.
+- Only fields, records, enums, enum cases, the functions, parameters, properties and constants of records and enums, and the functions, parameters, constants and variables of modules take attributes.

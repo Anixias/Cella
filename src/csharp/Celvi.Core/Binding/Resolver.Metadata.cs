@@ -19,6 +19,24 @@ public sealed partial class Resolver
 	private readonly Dictionary<TypeParameterSymbol, MetadataLoop> _instantiationLoops = [];
 	private readonly Dictionary<TypeParameterSymbol, TypeParameterSymbol> _instantiationNarrowings = [];
 	
+	public IResolvedExpressionNode Visit(ModOfExpressionNode node)
+	{
+		var symbol = CurrentResolutionContext.Resolve(node.Path[0]);
+		foreach (var part in node.Path.Skip(1))
+		{
+			symbol = (symbol as ModulePathSymbol)?.Children.GetValueOrDefault(part.Text);
+			if (symbol is not null)
+				RecordName?.Invoke(part, symbol);
+		}
+		
+		if (symbol is not ModulePathSymbol path)
+			return Error(node, $"'{string.Join('.', node.Path.Select(static part => part.Text))}' is not a module",
+				CurrentTargetType);
+		
+		var module = _typePool.GetModuleType(path);
+		return new ResolvedTypeOfExpressionNode(module, _typePool.GetModuleInfoType(module), node);
+	}
+	
 	public IResolvedExpressionNode Visit(TypeOfExpressionNode node)
 	{
 		var described = CurrentResolutionContext.ResolveType(node.Target);
@@ -46,6 +64,12 @@ public sealed partial class Resolver
 		return (intrinsic, target.Type) switch
 		{
 			(NativeMemberIntrinsic.TypeName, TypeInfoType info) => DescribeTypeName(node, info.Described),
+			(NativeMemberIntrinsic.TypeName, ModuleInfoType info) => DescribeTypeName(node, info.Described),
+			(NativeMemberIntrinsic.ModuleFunctions or NativeMemberIntrinsic.ModuleConstants
+				or NativeMemberIntrinsic.ModuleVariables or NativeMemberIntrinsic.ModuleTypes
+				or NativeMemberIntrinsic.ModuleModules, ModuleInfoType info) =>
+				new ResolvedTypeOfExpressionNode(info.Described, _typePool.GetTypeOfMember(property), node),
+			(NativeMemberIntrinsic.VariableValue, LoopItemType info) => ResolveVariableValue(node, info.Loop),
 			(NativeMemberIntrinsic.TypeFields or NativeMemberIntrinsic.TypeCases or NativeMemberIntrinsic.TypeArguments
 				or NativeMemberIntrinsic.TypeFunctions or NativeMemberIntrinsic.TypeMethods
 				or NativeMemberIntrinsic.TypeConstants or NativeMemberIntrinsic.TypeProperties, TypeInfoType info) =>
@@ -106,6 +130,18 @@ public sealed partial class Resolver
 				$"Cannot use '{node.SourceLocation.GetText().ToString()}' outside a call", CurrentTargetType),
 			_ => Error(node, "Cannot use methods as values", CurrentTargetType, node.Member.SourceLocation)
 		};
+	}
+	
+	private ResolvedUnaryOpExpressionNode ResolveVariableValue(AccessExpressionNode node, MetadataLoop loop)
+	{
+		var type = GetItemValueType(loop);
+		var address = new ResolvedMetadataExpressionNode(MetadataKind.VariableAddress,
+			_typePool.GetPointerType(type, !_writableLoops.Contains(loop)), node)
+		{
+			Loop = loop
+		};
+		
+		return new ResolvedUnaryOpExpressionNode(address, new NativeImpl(TokenType.OpStar, type), node);
 	}
 	
 	private IResolvedExpressionNode ResolveArgumentMember(AccessExpressionNode node, NativeMemberIntrinsic intrinsic,

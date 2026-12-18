@@ -13,16 +13,6 @@ Hint at type_metadata_function_errors.ce:11:9
 11 │ new: op()
             ╘╛ Redundant '()'
 
-Error at type_metadata_function_errors.ce:21:1
-20 │ 
-21 │ #Test
-     ^ Cannot give attributes to functions
-
-Hint at type_metadata_function_errors.ce:22:1
-21 │ #Test
-22 │ loose: fun
-     ╘═══╛ 'loose' is never used
-
 Error at type_metadata_function_errors.ce:32:14
 31 │ if method.type: fun[]
 32 │     method.of(fixed)()

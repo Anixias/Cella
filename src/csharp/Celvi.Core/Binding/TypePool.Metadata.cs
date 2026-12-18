@@ -10,6 +10,8 @@ public sealed partial class TypePool
 {
 	private readonly Dictionary<TypeSymbol, TypeInfoType> _typeInfoTypes = [];
 	private readonly Dictionary<(TypeSymbol, MetadataListKind), MetadataListType> _metadataListTypes = [];
+	private readonly Dictionary<ModulePathSymbol, ModuleType> _moduleTypes = [];
+	private readonly Dictionary<TypeSymbol, ModuleInfoType> _moduleInfoTypes = [];
 	
 	private readonly Dictionary<object, ImmutableArray<AttributeValue>> _attributes =
 		new(ReferenceEqualityComparer.Instance);
@@ -46,13 +48,52 @@ public sealed partial class TypePool
 		return type;
 	}
 	
-	private MetadataListType GetMetadataListType(TypeInfoType info, MetadataListKind kind, string member)
+	public ModuleType GetModuleType(ModulePathSymbol path)
 	{
-		if (_metadataListTypes.TryGetValue((info.Described, kind), out var existing))
+		if (!_moduleTypes.TryGetValue(path, out var type))
+			_moduleTypes[path] = type = new(path);
+		
+		return type;
+	}
+	
+	public ModuleInfoType GetModuleInfoType(TypeSymbol described, string? name = null)
+	{
+		if (_moduleInfoTypes.TryGetValue(described, out var existing))
 			return existing;
 		
-		var type = new MetadataListType(info.Described, kind, $"typeOf[{info.Described.Name}].{member}");
-		_metadataListTypes[(info.Described, kind)] = type;
+		var type = new ModuleInfoType(described, name ?? $"modOf[{described.Name}]");
+		_moduleInfoTypes[described] = type;
+		RegisterNativeMember(type, "name", NativeMemberIntrinsic.TypeName, NativeSymbols.Str);
+		RegisterNativeMember(type, "functions", NativeMemberIntrinsic.ModuleFunctions,
+			GetMetadataListType(described, MetadataListKind.Functions, "functions"));
+		
+		RegisterNativeMember(type, "constants", NativeMemberIntrinsic.ModuleConstants,
+			GetMetadataListType(described, MetadataListKind.Constants, "constants"));
+		
+		RegisterNativeMember(type, "variables", NativeMemberIntrinsic.ModuleVariables,
+			GetMetadataListType(described, MetadataListKind.Variables, "variables"));
+		
+		RegisterNativeMember(type, "types", NativeMemberIntrinsic.ModuleTypes,
+			GetMetadataListType(described, MetadataListKind.Types, "types"));
+		
+		RegisterNativeMember(type, "modules", NativeMemberIntrinsic.ModuleModules,
+			GetMetadataListType(described, MetadataListKind.Modules, "modules"));
+		
+		return type;
+	}
+	
+	private MetadataListType GetMetadataListType(TypeInfoType info, MetadataListKind kind, string member) =>
+		GetMetadataListType(info.Described, kind, member);
+	
+	private MetadataListType GetMetadataListType(TypeSymbol described, MetadataListKind kind, string member)
+	{
+		if (_metadataListTypes.TryGetValue((described, kind), out var existing))
+			return existing;
+		
+		var type = new MetadataListType(described, kind,
+			$"{ModuleType.DescribeForm(described)}[{described.Name}].{member}");
+		
+		_metadataListTypes[(described, kind)] = type;
 		RegisterNativeMember(type, "length", NativeMemberIntrinsic.ListLength, NativeSymbols.UIntSize);
 		return type;
 	}
@@ -100,6 +141,12 @@ public sealed partial class TypePool
 	
 	public TypeSymbol CreateLoopVariableType(MetadataLoop loop)
 	{
+		if (loop.Kind == MetadataListKind.Types)
+			return GetTypeInfoType(loop.ItemType, loop.ItemName);
+		
+		if (loop.Kind == MetadataListKind.Modules)
+			return GetModuleInfoType(loop.ItemType, loop.ItemName);
+		
 		if (loop.Kind is MetadataListKind.TypeArguments or MetadataListKind.TypeParameters)
 		{
 			var argument = GetTypeInfoType(loop.ItemType, loop.ItemName);
@@ -114,11 +161,17 @@ public sealed partial class TypePool
 		
 		var type = new LoopItemType(loop);
 		RegisterNativeMember(type, "name", NativeMemberIntrinsic.ItemName, NativeSymbols.Str);
-		if (loop.Kind is MetadataListKind.Constants or MetadataListKind.Properties or MetadataListKind.Parameters)
+		if (loop.Kind is MetadataListKind.Constants or MetadataListKind.Properties or MetadataListKind.Parameters
+		    or MetadataListKind.Variables)
 		{
 			RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType, GetTypeInfoType(loop.ItemType));
 			if (loop.Kind == MetadataListKind.Constants)
 				RegisterNativeMember(type, "value", NativeMemberIntrinsic.ConstantValue, loop.ItemType);
+			else if (loop.Kind == MetadataListKind.Variables)
+			{
+				RegisterNativeMember(type, "value", NativeMemberIntrinsic.VariableValue, loop.ItemType);
+				RegisterNativeMember(type, "isWritable", NativeMemberIntrinsic.FieldIsWritable, NativeSymbols.Bool);
+			}
 			else if (loop.Kind == MetadataListKind.Properties)
 			{
 				RegisterNativeMember(type, "of", NativeMemberIntrinsic.PropertyOf, loop.ItemType);
@@ -207,7 +260,11 @@ public sealed partial class TypePool
 			? GetMembers(type).OfType<FieldSymbol>().Where(field => view.CanRead(type, field))
 			: [];
 	
-	public int CountItems(TypeSymbol type, MetadataListKind kind, FieldView view) => kind switch
+	public int CountItems(TypeSymbol type, MetadataListKind kind, FieldView view) => type is ModuleType module
+		? CountModuleItems(module, kind, view)
+		: CountTypeItems(type, kind, view);
+	
+	private int CountTypeItems(TypeSymbol type, MetadataListKind kind, FieldView view) => kind switch
 	{
 		MetadataListKind.Fields => GetRecordFields(type, view).Count(),
 		MetadataListKind.Cases => type is EnumSymbol enumType ? enumType.Cases.Length : 0,
@@ -311,6 +368,11 @@ public sealed partial class TypePool
 	}
 	
 	public List<MetadataItem> FindItems(MetadataLoop loop, TypeSymbol described,
+		IReadOnlyDictionary<MetadataLoop, MetadataItem> active) => described is ModuleType module
+		? FindModuleItems(loop, module, active)
+		: FindTypeItems(loop, described, active);
+	
+	private List<MetadataItem> FindTypeItems(MetadataLoop loop, TypeSymbol described,
 		IReadOnlyDictionary<MetadataLoop, MetadataItem> active) => loop.Kind switch
 	{
 		MetadataListKind.Fields =>
@@ -401,6 +463,7 @@ public sealed partial class TypePool
 				new MetadataItem(k, k < nodes.Length ? nodes[k].Identifier.Text : "", null, null,
 					function.Signature.ParameterTypes[k + receivers])
 				{
+					Function = function,
 					Declaration = k < nodes.Length ? nodes[k] : null
 				})
 		];
@@ -440,7 +503,8 @@ public sealed partial class TypePool
 		
 		if (loop is null || item is null ||
 		    loop.Kind is not (MetadataListKind.TypeParameters or MetadataListKind.Functions
-			    or MetadataListKind.Methods) && item.Type is { } type && ContainsTypeParameters(type) ||
+			    or MetadataListKind.Methods) && item.Function?.Symbol.DeclaredTypeParameters.IsEmpty != false &&
+		    item.Type is { } type && ContainsTypeParameters(type) ||
 		    ContainsTypeParameters(Concrete(loop.Described)))
 			return null;
 		
@@ -456,13 +520,19 @@ public sealed partial class TypePool
 			MetadataKind.HasItem => true,
 			MetadataKind.CaseHasDefault => GetPayloadTypes((EnumSymbol)Concrete(loop.Described), item.Case!)
 				.All(HasDefault),
-			MetadataKind.FieldIsWritable => item.Field is { } field
-				? loop.View.CanWrite(Concrete(loop.Described), field)
-				: item.Setter is not null,
+			MetadataKind.FieldIsWritable => item switch
+			{
+				{ Field: { } field } => loop.View.CanWrite(Concrete(loop.Described), field),
+				{ Global: { Symbol: var global } } => global.IsMutable &&
+				                                      loop.View.Modules?.IsVisible(global, global.WriteVisibility,
+					                                      loop.View.File) != false,
+				_ => item.Setter is not null
+			},
 			MetadataKind.AttributeTest => FindAttribute(item, null, Concrete(tested!)) is not null,
-			MetadataKind.TraitTest => Concrete(tested!) is TraitType trait && (requiresConstant
-				? IsConstantConformance(item.Type!, trait)
-				: Conforms(item.Type!, trait)),
+			MetadataKind.TraitTest => item.Function is not { Symbol.DeclaredTypeParameters.IsEmpty: false } &&
+			                          Concrete(tested!) is TraitType trait && (requiresConstant
+				                          ? IsConstantConformance(item.Type!, trait)
+				                          : Conforms(item.Type!, trait)),
 			MetadataKind.ConstraintTest => item.Function is not { Symbol.DeclaredTypeParameters.IsEmpty: false } &&
 			                               FindConstraintViolation((TypeParameterSymbol)tested!, item.Type!,
 				                               substitution) is null,
@@ -475,5 +545,81 @@ public sealed partial class TypePool
 		TypeSymbol Concrete(TypeSymbol type) => Substitute(type, substitution);
 	}
 	
-	public static bool IsMetadataType(TypeSymbol type) => type is TypeInfoType or MetadataListType or LoopItemType;
+	public static bool IsMetadataType(TypeSymbol type) =>
+		type is TypeInfoType or ModuleInfoType or MetadataListType or LoopItemType;
+	
+	private List<MetadataItem> FindModuleItems(MetadataLoop loop, ModuleType module,
+		IReadOnlyDictionary<MetadataLoop, MetadataItem> active) => loop.Kind switch
+	{
+		MetadataListKind.Functions =>
+		[
+			..GetModuleFunctions(module, loop.View).Select((function, k) =>
+				new MetadataItem(k, function.Symbol.DeclaredName, null, null, GetListedFunctionType(function))
+				{
+					Function = function,
+					Declaration = function.Symbol.Syntax
+				})
+		],
+		MetadataListKind.Constants or MetadataListKind.Variables =>
+		[
+			..GetModuleGlobals(module, loop.View, loop.Kind == MetadataListKind.Constants).Select(static (global, k) =>
+				new MetadataItem(k, global.Symbol.Name, null, null, global.Type)
+				{
+					Global = global,
+					Declaration = global.Symbol.Syntax
+				})
+		],
+		MetadataListKind.Types =>
+		[
+			..GetModuleTypes(module, loop.View)
+				.Select(static (type, k) => new MetadataItem(k, type.Name, null, null, type))
+		],
+		MetadataListKind.Modules =>
+		[
+			..GetNestedModules(module).Select((nested, k) =>
+				new MetadataItem(k, nested.Path.Name, null, null, nested))
+		],
+		_ => FindTypeItems(loop, module, active)
+	};
+	
+	private int CountModuleItems(ModuleType module, MetadataListKind kind, FieldView view) => kind switch
+	{
+		MetadataListKind.Functions => GetModuleFunctions(module, view).Count(),
+		MetadataListKind.Constants or MetadataListKind.Variables =>
+			GetModuleGlobals(module, view, kind == MetadataListKind.Constants).Count(),
+		MetadataListKind.Types => GetModuleTypes(module, view).Count(),
+		MetadataListKind.Modules => GetNestedModules(module).Count(),
+		_ => 0
+	};
+	
+	private static IEnumerable<Symbol> GetModuleMembers(ModuleType module, FieldView view) => module.Path.Members.Values
+		.SelectMany(static members => members)
+		.Where(symbol => view.Modules?.IsVisible(symbol, view.File) != false)
+		.OrderBy(symbol => view.Modules?.GetDeclarationOrder(symbol) ?? 0);
+	
+	private IEnumerable<FunctionInfo> GetModuleFunctions(ModuleType module, FieldView view) =>
+		GetModuleMembers(module, view)
+			.OfType<FunctionSymbol>()
+			.Where(static function => function is
+			{
+				Kind: FunctionKind.Free, Syntax: FunctionNode { Identifier.Type: TokenType.Identifier }
+			})
+			.Select(function => FunctionInfos?.Invoke(function))
+			.OfType<FunctionInfo>();
+	
+	private IEnumerable<GlobalInfo> GetModuleGlobals(ModuleType module, FieldView view, bool constants) =>
+		GetModuleMembers(module, view)
+			.OfType<GlobalSymbol>()
+			.Where(global => global.IsConstant == constants && !global.IsImport)
+			.Select(global => GlobalInfos?.Invoke(global))
+			.OfType<GlobalInfo>();
+	
+	private static IEnumerable<NamedTypeSymbol> GetModuleTypes(ModuleType module, FieldView view) =>
+		GetModuleMembers(module, view)
+			.OfType<NamedTypeSymbol>()
+			.Where(static type => type is RecordSymbol or EnumSymbol && type.TypeParameters.IsEmpty);
+	
+	private IEnumerable<ModuleType> GetNestedModules(ModuleType module) => module.Path.Children.Values
+		.OrderBy(static nested => nested.Name, StringComparer.Ordinal)
+		.Select(GetModuleType);
 }

@@ -35,7 +35,7 @@ public sealed partial class SignatureCollector
 			{
 				FunctionNode function => function.Attributes,
 				PropertyNode property => property.Attributes,
-				GlobalNode { IsConstant: true } constant => constant.Attributes,
+				GlobalNode global => global.Attributes,
 				_ => []
 			};
 			
