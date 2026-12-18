@@ -7,10 +7,11 @@ Suite: rec
 
 wrong[S]: fun
 {
-	for argument in typeOf(S).typeArguments
+	for A in typeOf(S).typeArguments
 	{
-		val value = argument.value
-		val kind = argument.type
+		val value = typeOf(A).value
+		val kind = typeOf(A).type
+		var made: A
 	}
 
 	for function in typeOf(S).functions

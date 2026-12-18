@@ -40,6 +40,15 @@ public sealed class NamingChecker(IReadOnlyDictionary<NamingCategory, NamingPatt
 		return [.._diagnostics];
 	}
 	
+	public IReadOnlyList<Diagnostic> CheckLoopBindings(IEnumerable<(Token Name, bool IsType)> bindings)
+	{
+		_diagnostics.Clear();
+		foreach (var (name, isType) in bindings)
+			CheckName(name, isType ? NamingCategory.TypeParameters : NamingCategory.Locals);
+		
+		return [.._diagnostics];
+	}
+	
 	public IReadOnlyList<Diagnostic> CheckDerivedTypeParameters(IEnumerable<FileNode> files,
 		Func<IDeclarationNode, IEnumerable<Token>> derivedNames)
 	{
@@ -175,7 +184,6 @@ public sealed class NamingChecker(IReadOnlyDictionary<NamingCategory, NamingPatt
 					break;
 				
 				case ForStatementNode loop:
-					CheckName(loop.Binding, NamingCategory.Locals);
 					if (loop.Index is { } index)
 						CheckName(index.Name, NamingCategory.Locals);
 					

@@ -122,11 +122,11 @@ main: fun
 	}
 
 	printf("%zu arguments\n", typeOf(Box[i32, Player]).typeArguments.length)
-	for argument, i in typeOf(Box[i32, Player]).typeArguments
+	for A, i in typeOf(Box[i32, Player]).typeArguments
 	{
-		if argument is SaveName name
-			printf("%d %s saved as %s\n", i, argument.name, name.text)
+		if typeOf(A) is SaveName name
+			printf("%d %s saved as %s\n", i, typeOf(A).name, name.text)
 		else
-			printf("%d %s with %zu fields\n", i, argument.name, argument.fields.length)
+			printf("%d %s with %zu fields\n", i, typeOf(A).name, typeOf(A).fields.length)
 	}
 }

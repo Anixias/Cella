@@ -26,6 +26,14 @@ public sealed partial class Resolver
 	private static bool IsReadOnlyTest((IResolvedExpressionNode Test, bool Holds) known) =>
 		known is { Holds: false, Test: ResolvedMetadataExpressionNode { Kind: MetadataKind.MethodIsMut } };
 	
+	private static bool IsTypeArgumentTest((IResolvedExpressionNode Test, bool Holds) known) =>
+		known is { Holds: false, Test: ResolvedMetadataExpressionNode { Kind: MetadataKind.ArgumentIsValue } };
+	
+	private static bool NarrowsType(ResolvedMetadataExpressionNode test) =>
+		test is { Kind: MetadataKind.ConstraintTest, Tested: TypeParameterSymbol { Origin: not null } }
+			and ({ Loop: null } or
+			{ Described: null, Loop.Kind: MetadataListKind.Types or MetadataListKind.TypeArguments });
+	
 	private static IEnumerable<LocalVariableSymbol> GetBindings(IResolvedExpressionNode condition, bool holds) =>
 		FindHeldTests(condition, holds).SelectMany(static test => test switch
 		{
@@ -118,14 +126,17 @@ public sealed partial class Resolver
 		}
 		
 		var typeNarrowings = tests.OfType<ResolvedMetadataExpressionNode>()
-			.Where(static test => test is { Kind: MetadataKind.ConstraintTest, Loop: null })
-			.Select(static test => test.Tested)
-			.OfType<TypeParameterSymbol>()
-			.Where(static narrowed => narrowed.Origin is not null)
+			.Where(NarrowsType)
+			.Select(static test => (TypeParameterSymbol)test.Tested!)
 			.ToList();
 		
 		ImmutableArray<TypeParameterSymbol> declared = [..tests.SelectMany(static test => GetDeclaredTypes(test))];
-		var scoped = typeNarrowings.Count > 0 || !declared.IsEmpty;
+		var typed = FindKnownTests(condition, holds)
+			.Where(IsTypeArgumentTest)
+			.Select(static known => ((ResolvedMetadataExpressionNode)known.Test).Loop!.ItemType)
+			.ToList();
+		
+		var scoped = typeNarrowings.Count > 0 || !declared.IsEmpty || typed.Count > 0;
 		if (scoped)
 		{
 			var context = CurrentResolutionContext;
@@ -145,7 +156,10 @@ public sealed partial class Resolver
 			_resolutionContexts.Push(context with
 			{
 				TypeNarrowings = map,
-				ScopedTypes = [..context.ScopedTypes.IsDefault ? [] : context.ScopedTypes, ..declared]
+				ScopedTypes = [..context.ScopedTypes.IsDefault ? [] : context.ScopedTypes, ..declared],
+				UntestedArguments = context.UntestedArguments.IsDefault
+					? context.UntestedArguments
+					: [..context.UntestedArguments.Where(argument => !typed.Contains(argument))]
 			});
 		}
 		
@@ -211,7 +225,8 @@ public sealed partial class Resolver
 			if (i + 1 < block.StatementNodes.Length &&
 			    statement is ResolvedIfStatementNode { Else: null } exiting && Exits(exiting.Then) &&
 			    (FindHeldTests(exiting.Condition, false).Any(Narrows) ||
-			     FindKnownTests(exiting.Condition, false).Any(IsReadOnlyTest)))
+			     FindKnownTests(exiting.Condition, false)
+				     .Any(known => IsReadOnlyTest(known) || IsTypeArgumentTest(known))))
 			{
 				var rest = WithNarrowings(exiting.Condition, false, () =>
 				{

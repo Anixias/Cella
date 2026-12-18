@@ -91,10 +91,10 @@ zeroAll[T]: fun(value: ptr[T])
 
 arguments[T]: fun
 {
-	for argument in typeOf(T).typeArguments
+	for A in typeOf(T).typeArguments
 	{
-		for field in argument.fields
-			printf("  %s.%s\n", argument.name, field.name)
+		for field in typeOf(A).fields
+			printf("  %s.%s\n", typeOf(A).name, field.name)
 	}
 }
 

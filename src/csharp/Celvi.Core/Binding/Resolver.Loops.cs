@@ -11,6 +11,11 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class Resolver
 {
+	private readonly OrderedDictionary<Token, bool> _loopBindings = [];
+	
+	public IEnumerable<(Token Name, bool IsType)> LoopBindings =>
+		_loopBindings.Select(static binding => (binding.Key, binding.Value));
+	
 	private sealed record ForHeader
 	(
 		LocalVariableSymbol? Binding,
@@ -18,6 +23,7 @@ public sealed partial class Resolver
 	)
 	{
 		public MetadataLoop? Loop { get; init; }
+		public TypeParameterSymbol? ScopedType { get; init; }
 	}
 	
 	private ForHeader ResolveRange(ForStatementNode node, IExpressionNode endNode)

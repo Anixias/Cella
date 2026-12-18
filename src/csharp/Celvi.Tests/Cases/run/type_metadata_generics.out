@@ -13,12 +13,12 @@ Hint at type_metadata_generics.ce:33:2
 33 │ label[T]: fun -> cstr => typeOf(T).name
      ╘═══╛ 'label' is never used
 
-0: type u8
+0: type u8, 1 bytes
 1: value 4 of usize, doubled 8
 2: value -2 of i32, doubled -4
-0: type i32
+0: type i32, 4 bytes
 1: value 3 of usize, doubled 6
-0: type f32
+0: type f32, 4 bytes
 2
 method sizes, generic 1
   0: T, copy 0

@@ -12,8 +12,8 @@ main: fun
 	for function in modOf(shapes).functions
 		printLine("{function.name}: {function.parameters.length} parameters")
 
-	for type in modOf(shapes).types
-		printLine("{type.name}: {type.fields.length} fields")
+	for T in modOf(shapes).types
+		printLine("{typeOf(T).name}: {typeOf(T).fields.length} fields")
 }
 ```
 
@@ -53,7 +53,7 @@ modOf(module).modules
 for name in modOf(module).variables statement
 name.value
 name.isWritable
-for name in modOf(module).types statement
+for Name in modOf(module).types statement
 for name in modOf(module).modules statement
 ```
 
@@ -68,7 +68,7 @@ Each list is a `for` loop's source, and each has a `length`.
 - **`functions`:** the module's functions, with the members of the items of `typeOf(T).functions`: `name`, `type`, `value`, `parameters`, `typeParameters`, `isGeneric` and attributes.
 - **`constants`:** the module's constants, with `name`, `type`, `value` and attributes.
 - **`variables`:** the module's variables. `name.value` is the variable itself. It can be read anywhere, and changed where `name.isWritable` is known to hold, which needs a `var` that code at the loop could change.
-- **`types`:** the module's records and enums without type parameters. The loop variable describes a type as `typeOf` would.
+- **`types`:** the module's records and enums without type parameters. The loop variable is the type, named like a type parameter: `typeOf(T)` describes it, and it can be used wherever a type can, as in `run[T]()` or `var value: T`.
 - **`modules`:** the modules nested directly in it, in order of their names. The loop variable describes a module as `modOf` would.
 
 A list holds only what code at the loop could name, as for a type's members. Functions, constants, variables and types are in order of their projects, libraries before the program, then of their files' paths, then of their place in a file. External functions and variables, operators and generic types aren't listed.

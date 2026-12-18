@@ -160,12 +160,12 @@ arguments[T]: fun
 {
 	for field in typeOf(T).fields
 	{
-		for argument in field.type.typeArguments
+		for A in field.type.typeArguments
 		{
-			if argument: copy
-				printf("%s.%s: %s copies\n", typeOf(T).name, field.name, argument.name)
+			if typeOf(A): copy
+				printf("%s.%s: %s copies\n", typeOf(T).name, field.name, typeOf(A).name)
 			else
-				printf("%s.%s: %s doesn't copy\n", typeOf(T).name, field.name, argument.name)
+				printf("%s.%s: %s doesn't copy\n", typeOf(T).name, field.name, typeOf(A).name)
 		}
 	}
 }

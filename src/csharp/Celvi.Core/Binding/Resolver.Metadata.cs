@@ -42,7 +42,11 @@ public sealed partial class Resolver
 	
 	public IResolvedExpressionNode Visit(TypeOfExpressionNode node)
 	{
-		var described = CurrentResolutionContext.ResolveType(node.Target);
+		var described = (CurrentResolutionContext with { UntestedArguments = default }).ResolveType(node.Target);
+		if (described is TypeParameterSymbol parameter && _fieldTypeLoops.TryGetValue(parameter, out var loop) &&
+		    loop.Kind is MetadataListKind.Types or MetadataListKind.TypeArguments)
+			return new ResolvedTypeOfExpressionNode(loop.ItemType, _typePool.CreateLoopVariableType(loop), node);
+		
 		return IsInvalid(described)
 			? new ResolvedInvalidExpressionNode(node, CurrentTargetType)
 			: new ResolvedTypeOfExpressionNode(described, _typePool.GetTypeInfoType(described), node);
@@ -223,6 +227,9 @@ public sealed partial class Resolver
 		MetadataListKind.Constants => "constants",
 		MetadataListKind.Properties => "properties",
 		MetadataListKind.Parameters => "parameters",
+		MetadataListKind.Variables => "variables",
+		MetadataListKind.Types => "types",
+		MetadataListKind.Modules => "modules",
 		_ => "type arguments"
 	};
 	
@@ -253,10 +260,15 @@ public sealed partial class Resolver
 			IsLoopBinding = true
 		};
 		
-		return new(variable, (body, label, index) =>
+		var bindsType = loop.Kind is MetadataListKind.Types or MetadataListKind.TypeArguments;
+		if (bindsType)
+			RecordName?.Invoke(node.Binding, loop.ItemType);
+		
+		return new(bindsType ? null : variable, (body, label, index) =>
 			new ResolvedMetadataLoopStatementNode(loop, variable, body, label, node) { Index = index })
 		{
-			Loop = loop
+			Loop = loop,
+			ScopedType = bindsType ? loop.ItemType : null
 		};
 	}
 	

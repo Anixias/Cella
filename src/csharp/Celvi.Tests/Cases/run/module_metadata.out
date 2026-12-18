@@ -42,10 +42,10 @@ label
 counter is tagged count
 6
 fixed is fixed
-type Point, 2 fields
+type Point, 2 fields, 8 bytes
   tested
   has a default
-type Color, 0 fields
+type Color, 0 fields, 1 bytes
   has a default
 module game.physics, 1 functions
   falls

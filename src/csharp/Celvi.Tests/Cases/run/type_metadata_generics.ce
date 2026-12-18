@@ -35,25 +35,25 @@ Suite: rec
 
 show[T]: fun
 {
-	for argument, i in typeOf(T).typeArguments
+	for A, i in typeOf(T).typeArguments
 	{
-		if argument.isValue
+		if typeOf(A).isValue
 		{
-			val doubled: i64 = argument.value * 2
-			printf("%d: value %d of %s, doubled %lld\n", i32(i), i32(argument.value), argument.type.name, doubled)
+			val doubled: i64 = typeOf(A).value * 2
+			printf("%d: value %d of %s, doubled %lld\n", i32(i), i32(typeOf(A).value), typeOf(A).type.name, doubled)
 		}
 		else
-			printf("%d: type %s\n", i32(i), argument.name)
+			printf("%d: type %s, %d bytes\n", i32(i), typeOf(A).name, i32(sizeOf(A)))
 	}
 }
 
 total[T]: const fun -> i64
 {
 	var sum: i64 = 0
-	for argument in typeOf(T).typeArguments
+	for A in typeOf(T).typeArguments
 	{
-		if argument.isValue
-			sum += argument.value
+		if typeOf(A).isValue
+			sum += typeOf(A).value
 	}
 
 	ret sum

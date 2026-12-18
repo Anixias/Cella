@@ -56,10 +56,10 @@ value is name
 name.value
 name.hasDefault
 for name in name.fields statement
-for name in typeOf(Type).typeArguments statement
-name.isValue
-name.value
-name.type
+for Name in typeOf(Type).typeArguments statement
+typeOf(Name).isValue
+typeOf(Name).value
+typeOf(Name).type
 for name in typeOf(Type).functions statement
 for name in typeOf(Type).methods statement
 name.value(arguments)
@@ -126,7 +126,7 @@ A `for` loop over `typeOf(T).cases` runs its body once per case, in declaration 
 
 ## Loops over type arguments
 
-A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. Arrays list their element type and length, and pointers their target type. The loop variable describes a type argument as `typeOf` would. `name.isValue` is a constant `bool`, true for a value argument. Where it's known to hold, `name.value` is the value, an integer that takes the type its context needs, as a literal does, and `name.type` describes the value parameter's type.
+A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. Arrays list their element type and length, and pointers their target type. The loop variable is the argument, named like a type parameter, and `typeOf(Name)` describes it. `typeOf(Name).isValue` is a constant `bool`, true for a value argument. Where it's known to hold, `typeOf(Name).value` is the value, an integer that takes the type its context needs, as a literal does, and `typeOf(Name).type` describes the value parameter's type. Where it's known not to hold, `Name` can be used as a type, and elsewhere that's an error.
 
 ## Loops over functions and methods
 
@@ -168,7 +168,8 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot use 'field' in lambdas | A lambda uses a loop variable or a value whose type is a field's type. |
 | Cannot change 'field.of(*target)' | A field is changed or given to `@` outside a test of `isWritable`. |
 | Cannot change 'fixture' | `name.of(value)` is called on a value that can't be changed, where `isMut` isn't known to be false. |
-| Cannot use 'argument.value' outside a test of 'isValue' | `value` or `type` of a type argument is used where it might be a type. |
+| Cannot use 'typeOf(A).value' outside a test of 'isValue' | `value` or `type` of a type argument is used where it might be a type. |
+| Cannot use 'A' as a type outside a test of 'isValue' | A type argument is used as a type where it might be a value. |
 | Cannot call a value of type 'function.type[i32]' | An instance of a generic function is called outside a constraint test on it. |
 | Cannot use 'method.of' outside a call | `name.of(value)` of a method or property is used without a value. |
 | Cannot change 'property.of(*target)' | A property is written outside a test of `isWritable`. |

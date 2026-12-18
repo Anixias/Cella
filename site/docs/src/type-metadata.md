@@ -989,7 +989,7 @@ A constant function can call a field's trait members only if they can run while 
 
 ## Type arguments
 
-A loop over `typeOf(T).typeArguments` runs once for each generic argument of the type. Each one is described as `typeOf` would describe it:
+A loop over `typeOf(T).typeArguments` runs once for each generic argument of the type. Its variable is the argument itself, named like a type parameter, so `typeOf(A)` describes it:
 
 ```celvi
 ~ mod example
@@ -1004,8 +1004,8 @@ Pair[A, B]: rec
 
 main: fun
 {
-	for argument, i in typeOf(Pair[i32, str]).typeArguments
-		printLine("{i}: {argument.name}")
+	for A, i in typeOf(Pair[i32, str]).typeArguments
+		printLine("{i}: {typeOf(A).name}")
 }
 ```
 
@@ -1014,7 +1014,7 @@ main: fun
 1: str
 ```
 
-A value argument, such as the `4` of `Grid[u8, 4]`, is listed too. `argument.isValue` tests for one, and where it's known to hold, `argument.value` is the value, an integer that takes the type its context needs, and `argument.type` describes the value parameter's type. Arrays list their element type and length, and pointers their target type:
+A value argument, such as the `4` of `Grid[u8, 4]`, is listed too. `typeOf(A).isValue` tests for one, and where it's known to hold, `typeOf(A).value` is the value, an integer that takes the type its context needs, and `typeOf(A).type` describes the value parameter's type. Where it's known not to hold, `A` is a type that code can use, as in `sizeOf(A)`. Arrays list their element type and length, and pointers their target type:
 
 ```celvi
 ~ mod example
@@ -1028,12 +1028,12 @@ Grid[T, const size: usize]: rec
 
 show[T]: fun
 {
-	for argument in typeOf(T).typeArguments
+	for A in typeOf(T).typeArguments
 	{
-		if argument.isValue
-			printLine("value {argument.value} of {argument.type.name}")
+		if typeOf(A).isValue
+			printLine("value {typeOf(A).value} of {typeOf(A).type.name}")
 		else
-			printLine("type {argument.name}")
+			printLine("type {typeOf(A).name}, {sizeOf(A)} bytes")
 	}
 }
 
@@ -1045,9 +1045,9 @@ main: fun
 ```
 
 ```output
-type u8
+type u8, 1 bytes
 value 4 of usize
-type f32
+type f32, 4 bytes
 value 2 of usize
 ```
 
@@ -1279,7 +1279,7 @@ tests.strings has 1 functions
 
 A function can take a module as a generic argument, with the `mod` constraint, so a library can list the modules of the program that uses it: `run[M: mod]` loops over `modOf(M)`, and the program calls `run[tests]()`. [Module parameters](language/modof.md#module-parameters) has an example.
 
-Items come in a fixed order: by project, libraries before the program, then by file path, then by their place in a file. Nested modules come in order of their names. `variable.value` is a module variable itself, and it can be changed where `variable.isWritable` is known to hold. A loop over `types` describes each record and enum as `typeOf` would. [`modOf`](language/modof.md) has the details.
+Items come in a fixed order: by project, libraries before the program, then by file path, then by their place in a file. Nested modules come in order of their names. `variable.value` is a module variable itself, and it can be changed where `variable.isWritable` is known to hold. A loop over `types` names each record and enum as a type, so `typeOf(T)` describes it and `run[T]()` passes it on. [`modOf`](language/modof.md) has the details.
 
 ## Private fields
 

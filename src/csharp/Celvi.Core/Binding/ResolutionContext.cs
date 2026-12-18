@@ -36,6 +36,7 @@ public readonly struct ResolutionContext
 	public ImmutableArray<TypeParameterSymbol> TypeParameters { get; init; }
 	public IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? TypeNarrowings { get; init; }
 	public ImmutableArray<TypeParameterSymbol> ScopedTypes { get; init; }
+	public ImmutableArray<TypeParameterSymbol> UntestedArguments { get; init; }
 	public Dictionary<Token, TypeParameterSymbol>? Discards { get; init; }
 	public ImmutableArray<TypeParameterSymbol> ExcludedParameters { get; init; }
 	public string? ExclusionPlace { get; init; }
@@ -206,6 +207,9 @@ public readonly struct ResolutionContext
 	
 	public Symbol? ResolveNear(string name) =>
 		ResolveScoped(name) ?? ResolveFrom(name, [..GetModuleSymbols(name).Where(IsVisible)]);
+	
+	private bool IsUntestedArgument(TypeParameterSymbol parameter) =>
+		!UntestedArguments.IsDefault && UntestedArguments.Contains(parameter.Origin ?? parameter);
 	
 	private Symbol Narrow(TypeParameterSymbol parameter) =>
 		TypeNarrowings?.GetValueOrDefault(parameter) ?? parameter;
@@ -957,6 +961,12 @@ public readonly struct ResolutionContext
 				Diagnostics.Add(new(DiagnosticSeverity.Error, name.SourceLocation, $"'{name.Text}' is not a type"));
 				break;
 			
+			case TypeParameterSymbol untested when IsUntestedArgument(untested):
+				Diagnostics.Add(new(DiagnosticSeverity.Error, name.SourceLocation,
+					$"Cannot use '{name.Text}' as a type outside a test of 'isValue'"));
+				
+				break;
+			
 			case TypeSymbol type:
 				return type;
 			
@@ -1461,6 +1471,12 @@ public readonly struct ResolutionContext
 		{
 			case NamedTypeSymbol { IsGenericDefinition: true } generic when expression is not IndexerExpressionNode:
 				return InstantiateType(generic, [], [], expression.SourceLocation);
+			
+			case TypeParameterSymbol untested when IsUntestedArgument(untested):
+				Report(expression,
+					$"Cannot use '{expression.SourceLocation.GetText()}' as a type outside a test of 'isValue'");
+				
+				return NativeSymbols.Invalid;
 			
 			case not null:
 				return type;

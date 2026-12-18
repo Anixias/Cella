@@ -44,7 +44,7 @@ public sealed partial class Resolver
 				: _narrowings.GetValueOrDefault(loop, loop.ItemType);
 		
 		if (BuildConstraintTest(node.Constraints, current?.Name ?? described.Name, current,
-			    owner is null ? narrowed?.Origin ?? narrowed : null) is not { } tested)
+			    owner is null ? narrowed?.Origin ?? narrowed ?? GetTypeLoopOrigin(loop) : null) is not { } tested)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
 		AssignDerivations(names,
@@ -67,6 +67,9 @@ public sealed partial class Resolver
 			DeclaredTypes = names.Named
 		};
 	}
+	
+	private static TypeParameterSymbol? GetTypeLoopOrigin(MetadataLoop? loop) =>
+		loop is { Kind: MetadataListKind.Types or MetadataListKind.TypeArguments } ? loop.ItemType : null;
 	
 	private TypeParameterSymbol? BuildConstraintTest(TypeParameterNode node, string name,
 		TypeParameterSymbol? current, TypeParameterSymbol? origin)

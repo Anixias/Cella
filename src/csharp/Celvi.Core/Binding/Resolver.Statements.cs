@@ -357,13 +357,25 @@ public sealed partial class Resolver
 	{
 		RejectBuiltInName(node.Binding);
 		var header = node.End is { } end ? ResolveRange(node, end) : ResolveIteration(node);
+		_loopBindings[node.Binding] = header.ScopedType is not null;
 		var index = node.Index is { } indexNode ? ResolveLoopIndex(indexNode, header.Loop) : null;
 		if (header.Binding is { } binding && index is not null)
 			ReportRepeatedBindings([binding, index]);
 		
 		var label = CreateLabel(node.Label);
 		var scope = CurrentScope.With([header.Binding, index, label]);
-		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = scope });
+		var context = CurrentResolutionContext;
+		_resolutionContexts.Push(header.ScopedType is { } scoped
+			? context with
+			{
+				LocalScope = scope,
+				ScopedTypes = [..context.ScopedTypes.IsDefault ? [] : context.ScopedTypes, scoped],
+				UntestedArguments = header.Loop?.Kind == MetadataListKind.TypeArguments
+					? [..context.UntestedArguments.IsDefault ? [] : context.UntestedArguments, scoped]
+					: context.UntestedArguments
+			}
+			: context with { LocalScope = scope });
+		
 		ReportWholeBody(node.Body);
 		var body = InLoop(() => VisitNode(node.Body));
 		_resolutionContexts.Pop();
