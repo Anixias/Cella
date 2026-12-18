@@ -211,6 +211,7 @@ public sealed partial class Resolver
 	
 	private ResolvedPattern? ResolveArmPattern(PatternNode syntax, TypeSymbol subjectType, bool isMut, bool ownsValue)
 	{
+		RejectConstantPattern(syntax);
 		ProbePattern(syntax, subjectType);
 		if (IsInvalid(subjectType))
 			return null;
@@ -624,16 +625,6 @@ public sealed partial class Resolver
 			}
 		}
 	}
-	
-	private IEnumerable<LocalVariableSymbol> GetTrueBindings(IResolvedExpressionNode condition) =>
-		condition switch
-		{
-			ResolvedIsExpressionNode node => node.Pattern.AllBindings,
-			ResolvedInvalidExpressionNode node => node.Bindings,
-			ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpAmpersandAmpersand } } node =>
-				GetTrueBindings(node.Left).Concat(GetTrueBindings(node.Right)),
-			_ => []
-		};
 	
 	private void ReportWholeBody(IStatementNode body)
 	{

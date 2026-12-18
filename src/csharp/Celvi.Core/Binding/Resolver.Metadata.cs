@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Collections.Immutable;
+using System.Numerics;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
 using Celvi.Core.Symbols;
@@ -13,51 +14,7 @@ public sealed partial class Resolver
 	private readonly Dictionary<TypeParameterSymbol, MetadataLoop> _fieldTypeLoops = [];
 	private readonly Dictionary<MetadataLoop, TypeParameterSymbol> _narrowings = [];
 	private readonly HashSet<MetadataLoop> _writableLoops = [];
-	
-	private T WithNarrowings<T>(IResolvedExpressionNode condition, Func<T> resolve)
-	{
-		var narrowings = FindNarrowings(condition).ToList();
-		var previous = narrowings.Select(narrowing => (narrowing.Loop, _narrowings.GetValueOrDefault(narrowing.Loop)))
-			.ToList();
-		
-		foreach (var (loop, narrowed) in narrowings)
-			_narrowings[loop] = narrowed;
-		
-		var writable = FindWritableTests(condition).Where(_writableLoops.Add).ToList();
-		try
-		{
-			return resolve();
-		}
-		finally
-		{
-			foreach (var (loop, narrowed) in previous)
-			{
-				if (narrowed is null)
-					_narrowings.Remove(loop);
-				else
-					_narrowings[loop] = narrowed;
-			}
-			
-			_writableLoops.ExceptWith(writable);
-		}
-	}
-	
-	private static IEnumerable<MetadataLoop> FindWritableTests(IResolvedExpressionNode condition) => condition switch
-	{
-		ResolvedMetadataExpressionNode { Kind: MetadataKind.FieldIsWritable, Loop: { } loop } => [loop],
-		ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpAmpersandAmpersand } } node =>
-			FindWritableTests(node.Left).Concat(FindWritableTests(node.Right)),
-		_ => []
-	};
-	
-	private static IEnumerable<(MetadataLoop Loop, TypeParameterSymbol Narrowed)> FindNarrowings(
-		IResolvedExpressionNode condition) => condition switch
-	{
-		ResolvedIsExpressionNode { Pattern: { TraitLoop: { } loop, NarrowedType: { } narrowed } } => [(loop, narrowed)],
-		ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpAmpersandAmpersand } } node =>
-			FindNarrowings(node.Left).Concat(FindNarrowings(node.Right)),
-		_ => []
-	};
+	private readonly List<string> _openIndexNames = [];
 	
 	public IResolvedExpressionNode Visit(TypeOfExpressionNode node)
 	{
@@ -98,6 +55,13 @@ public sealed partial class Resolver
 			(NativeMemberIntrinsic.FieldType, LoopItemType info) =>
 				new ResolvedTypeOfExpressionNode(info.Loop.ItemType, _typePool.GetTypeOfMember(property), node),
 			(NativeMemberIntrinsic.CaseValue, LoopItemType info) => ResolveCaseValue(node, info.Loop),
+			(NativeMemberIntrinsic.CaseFields, LoopItemType info) =>
+				new ResolvedTypeOfExpressionNode(info.Loop.Described, _typePool.GetPayloadListType(info.Loop), node),
+			(NativeMemberIntrinsic.CaseHasDefault, LoopItemType info) =>
+				new ResolvedMetadataExpressionNode(MetadataKind.CaseHasDefault, NativeSymbols.Bool, node)
+				{
+					Loop = info.Loop
+				},
 			(NativeMemberIntrinsic.FieldIsWritable, LoopItemType info) =>
 				new ResolvedMetadataExpressionNode(MetadataKind.FieldIsWritable, NativeSymbols.Bool, node)
 				{
@@ -120,6 +84,13 @@ public sealed partial class Resolver
 		if (list is { Kind: MetadataListKind.Fields, Described: RecordSymbol { IsUnion: true } })
 			return Error(node, "Cannot list the fields of unions", CurrentTargetType);
 		
+		if (list.CaseLoop is { } caseLoop)
+			return new ResolvedMetadataExpressionNode(MetadataKind.ListLength, NativeSymbols.UIntSize, node)
+			{
+				Loop = caseLoop,
+				ListKind = MetadataListKind.Payload
+			};
+		
 		var view = ViewFields(list.Described);
 		return TypePool.ContainsTypeParameters(list.Described)
 			? new ResolvedMetadataExpressionNode(MetadataKind.ListLength, NativeSymbols.UIntSize, node)
@@ -139,25 +110,9 @@ public sealed partial class Resolver
 			described is TypeParameterSymbol { IsSelf: true });
 	}
 	
-	private IResolvedExpressionNode ResolveCaseValue(AccessExpressionNode node, MetadataLoop loop)
-	{
-		var message = loop.Described switch
-		{
-			EnumSymbol { HasPayload: true } payload => $"'{payload.Name}' has payloads",
-			EnumSymbol => null,
-			TypeParameterSymbol { IsEnum: true } => null,
-			TypeParameterSymbol parameter => $"'{node.Member.Text}' requires '{parameter.Name}: enum'",
-			var other => $"'{other.Name}' isn't an enum"
-		};
-		
-		return message is null
-			? new ResolvedMetadataExpressionNode(MetadataKind.CaseValue, loop.Described, node) { Loop = loop }
-			: Error(node, message, CurrentTargetType, node.Member.SourceLocation);
-	}
-	
 	private static string DescribeList(MetadataListKind kind) => kind switch
 	{
-		MetadataListKind.Fields => "fields",
+		MetadataListKind.Fields or MetadataListKind.Payload => "fields",
 		MetadataListKind.Cases => "cases",
 		_ => "type arguments"
 	};
@@ -175,7 +130,9 @@ public sealed partial class Resolver
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Source.SourceLocation,
 				"Cannot list the fields of unions"));
 		
-		var loop = new MetadataLoop(list, node.Binding.Text, node.Index?.Name.Text ?? "i")
+		var indexName = node.Index?.Name.Text ?? FindFreeIndexName();
+		_openIndexNames.Add(indexName);
+		var loop = new MetadataLoop(list, node.Binding.Text, indexName)
 		{
 			Owner = CurrentResolutionContext.ContainingFunction?.Symbol,
 			View = ViewFields(list.Described)
@@ -190,8 +147,18 @@ public sealed partial class Resolver
 		};
 		
 		return new(variable, (body, label, index) =>
-			new ResolvedMetadataLoopStatementNode(loop, variable, body, label, node) { Index = index });
+		{
+			_openIndexNames.RemoveAt(_openIndexNames.Count - 1);
+			return new ResolvedMetadataLoopStatementNode(loop, variable, body, label, node) { Index = index };
+		})
+		{
+			Loop = loop
+		};
 	}
+	
+	private string FindFreeIndexName() => new[] { "i", "j", "k" }
+		.Concat(Enumerable.Range(0, _openIndexNames.Count + 1).Select(static n => $"x{n}"))
+		.First(name => !_openIndexNames.Contains(name));
 	
 	private IResolvedExpressionNode? TryVisitFieldOf(CallExpressionNode node)
 	{
@@ -223,12 +190,17 @@ public sealed partial class Resolver
 		if (receiver.Type is PointerType { BaseType: var pointee } && IsDescribedBy(pointee, described))
 			receiver = new ResolvedUnaryOpExpressionNode(receiver, new NativeImpl(TokenType.OpStar, pointee), argument);
 		
-		return IsDescribedBy(receiver.Type, described)
-			? new ResolvedAccessExpressionNode(receiver,
-				_writableLoops.Contains(info.Loop) ? info.Loop.WritableMember : info.Loop.Member,
-				_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node)
-			: Error(node, $"Cannot convert type '{receiver.Type.Name}' to '{described.Name}'", CurrentTargetType,
+		if (!IsDescribedBy(receiver.Type, described))
+			return Error(node, $"Cannot convert type '{receiver.Type.Name}' to '{described.Name}'", CurrentTargetType,
 				argument);
+		
+		if (info.Loop.CaseLoop is { } caseLoop && !ReadsKnownCase(receiver, caseLoop))
+			return Error(node, $"'{argument.SourceLocation.GetText().ToString()}' might not be '{caseLoop.ItemName}'",
+				CurrentTargetType, argument);
+		
+		return new ResolvedAccessExpressionNode(receiver,
+			_writableLoops.Contains(info.Loop) ? info.Loop.WritableMember : info.Loop.Member,
+			_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node);
 	}
 	
 	private bool IsDescribedBy(TypeSymbol type, TypeSymbol described) =>
@@ -267,6 +239,7 @@ public sealed partial class Resolver
 	
 	private IResolvedExpressionNode ResolveAttributeTest(IsExpressionNode node, MetadataLoop? loop, TypeSymbol? owner)
 	{
+		RejectConstantPattern(node.Pattern);
 		if (GetTestedTypeNode(node) is not { } typeNode)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
@@ -318,6 +291,11 @@ public sealed partial class Resolver
 		
 		var current = _narrowings.GetValueOrDefault(loop, loop.ItemType);
 		_typePool.SetBounds(narrowed, [.._typePool.GetBounds(current), trait]);
+		_typePool.CopyConstantBounds(current, narrowed);
+		var isConstant = node.Pattern.Constant is not null;
+		if (isConstant)
+			_typePool.AddConstantBound(narrowed, trait);
+		
 		_typePool.InheritSelfConstraints(narrowed);
 		loop.Narrowed.Add(narrowed);
 		_fieldTypeLoops[narrowed] = loop;
@@ -347,19 +325,56 @@ public sealed partial class Resolver
 			TestedType = trait,
 			TypeBinding = binding,
 			TraitLoop = loop,
-			NarrowedType = narrowed
+			NarrowedType = narrowed,
+			IsConstantTest = isConstant
 		};
 		
 		return new ResolvedIsExpressionNode(value, pattern, isMut, false, node);
 	}
 	
-	private ResolvedInvalidStatementNode RejectMetadataMatch(MatchStatementNode node, IResolvedExpressionNode value)
+	private void RejectConstantPattern(PatternNode pattern)
 	{
-		Diagnostics.Add(new(DiagnosticSeverity.Error, node.Value.SourceLocation,
-			$"Cannot use 'match' on '{value.Type.Name}'"));
-		
-		return new(node);
+		if (pattern.Constant is { } constant)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, constant.SourceLocation,
+				$"Cannot use '{constant.Text}' in this pattern"));
 	}
+	
+	private bool IsMetadataSubject(IResolvedExpressionNode value) =>
+		TypePool.IsMetadataType(value.Type) ||
+		value.Type is TypeParameterSymbol parameter && _fieldTypeLoops.ContainsKey(parameter);
+	
+	private (List<ResolvedPattern> Patterns, IResolvedExpressionNode? Guard) ResolveMetadataArm(IExpressionNode subject,
+		ImmutableArray<PatternNode> patterns, IExpressionNode? guard)
+	{
+		if (patterns.IsEmpty)
+			return ([], null);
+		
+		var tests = patterns
+			.Select(pattern =>
+				VisitNode(new IsExpressionNode(subject, pattern, pattern.SourceLocation), NativeSymbols.Bool))
+			.ToList();
+		
+		if (tests.Count > 1)
+		{
+			foreach (var binding in tests.SelectMany(GetTrueBindings))
+				Diagnostics.Add(new(DiagnosticSeverity.Error, binding.Identifier.SourceLocation,
+					"Cannot bind names in arms with several patterns"));
+		}
+		
+		var test = tests.Aggregate((left, right) => Combine(left, right, TokenType.OpBarBar));
+		List<ResolvedPattern> matchesAll = [new ResolvedPattern(null, []) { Record = NativeSymbols.Bool }];
+		if (guard is null)
+			return (matchesAll, test);
+		
+		var condition = WithNarrowings(test, true,
+			() => VisitInScope(guard, GetTrueBindings(test), new(NativeSymbols.Bool, false)));
+		
+		return (matchesAll, Combine(test, condition, TokenType.OpAmpersandAmpersand));
+	}
+	
+	private static ResolvedBinaryOpExpressionNode Combine(IResolvedExpressionNode left, IResolvedExpressionNode right,
+		TokenType op) =>
+		new(left, right, new NativeImpl(op, NativeSymbols.Bool, NativeSymbols.Bool, NativeSymbols.Bool), right.Syntax);
 	
 	private bool IsInLambda(MetadataLoop loop, ISyntaxNode node, string name)
 	{

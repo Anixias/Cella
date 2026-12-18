@@ -1,0 +1,123 @@
+﻿using Celvi.Core.Binding.Nodes;
+using Celvi.Core.Symbols;
+
+namespace Celvi.Core.Binding.Constants;
+
+public sealed partial class ConstantEvaluator
+{
+	private readonly Dictionary<MetadataLoop, MetadataItem> _activeItems = [];
+	
+	private static bool IsMetadataPattern(ResolvedPattern pattern) =>
+		pattern.AttributeLoop is not null || pattern.AttributeOwner is not null || pattern.TraitLoop is not null ||
+		pattern.CaseLoop is not null;
+	
+	private Flow ExecuteMetadataLoop(ResolvedMetadataLoopStatementNode node)
+	{
+		var loop = node.Loop;
+		var outer = substitution;
+		try
+		{
+			foreach (var item in typePool.FindItems(loop, SubstituteType(loop.Described), _activeItems))
+			{
+				Step();
+				_activeItems[loop] = item;
+				substitution = item.Type is { } type ? Extend(outer, loop, type) : outer;
+				if (node.Index is { } index)
+					Declare(index, Integer(index.Type, item.Index));
+				
+				if (Exits(Execute(node.Body), node.Label, out var exit))
+					return exit;
+			}
+			
+			return default;
+		}
+		finally
+		{
+			substitution = outer;
+			_activeItems.Remove(loop);
+		}
+	}
+	
+	private static Dictionary<TypeParameterSymbol, TypeSymbol> Extend(
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? outer, MetadataLoop loop, TypeSymbol type)
+	{
+		var map = outer?.ToDictionary() ?? [];
+		map[loop.ItemType] = type;
+		foreach (var narrowed in loop.Narrowed)
+			map[narrowed] = type;
+		
+		return map;
+	}
+	
+	private Constant? FoldMetadata(ResolvedMetadataExpressionNode node)
+	{
+		var item = node.Loop is { } loop ? _activeItems.GetValueOrDefault(loop) : null;
+		if (node.Loop is not null && item is null)
+			return null;
+		
+		if (typePool.FoldMetadataTest(node.Kind, node.Loop, item, substitution, node.Tested, node.Described,
+			    false) is { } test)
+			return BoolConstant.From(test);
+		
+		return node.Kind switch
+		{
+			MetadataKind.TypeName => FoldConcrete(node.Described!, described => new StringConstant(node.Type,
+				described.Name)),
+			MetadataKind.ListLength when node.ListKind == MetadataListKind.Payload =>
+				Integer(node.Type, item!.Case!.Fields.Length),
+			MetadataKind.ListLength => FoldConcrete(node.Described!, described =>
+				Integer(node.Type, typePool.CountItems(described, node.ListKind, node.View!))),
+			MetadataKind.ItemName => new StringConstant(node.Type, item!.Name),
+			MetadataKind.ItemIndex => Integer(node.Type, item!.Index),
+			MetadataKind.CaseValue => FoldCaseValue(node, item!),
+			_ => null
+		};
+	}
+	
+	private Constant? FoldConcrete(TypeSymbol type, Func<TypeSymbol, Constant> fold) =>
+		SubstituteType(type) is var concrete && !TypePool.ContainsTypeParameters(concrete) ? fold(concrete) : null;
+	
+	private EnumConstant FoldCaseValue(ResolvedMetadataExpressionNode node, MetadataItem item)
+	{
+		var enumType = (EnumSymbol)SubstituteType(node.Type);
+		return new EnumConstant(enumType, item.Case!, typePool.GetPayloadTypes(enumType, item.Case!).Select(Zero));
+	}
+	
+	private Constant? FoldMetadataTest(ResolvedIsExpressionNode node)
+	{
+		var pattern = node.Pattern;
+		if (pattern.CaseLoop is { } caseLoop)
+			return _activeItems.GetValueOrDefault(caseLoop) is { } active && Value(node.Value) is EnumConstant value
+				? BoolConstant.From(value.Case.Index == active.Case!.Index)
+				: null;
+		
+		var loop = pattern.AttributeLoop ?? pattern.TraitLoop;
+		var item = loop is null ? null : _activeItems.GetValueOrDefault(loop);
+		var kind = pattern.TraitLoop is null ? MetadataKind.AttributeTest : MetadataKind.TraitTest;
+		if (typePool.FoldMetadataTest(kind, loop, item, substitution, pattern.TestedType, pattern.AttributeOwner,
+			    pattern.IsConstantTest) is not { } matches)
+			return null;
+		
+		if (matches && pattern.TypeBinding is { } binding)
+		{
+			var place = kind == MetadataKind.TraitTest
+				? EvalPlace(node.Value)
+				: Temporary(typePool.FindAttribute(item,
+					pattern.AttributeOwner is { } owner ? SubstituteType(owner) : null,
+					SubstituteType(pattern.TestedType!))!.Value);
+			
+			_bindings[binding] = new ReferenceConstant(binding.Type, place);
+			_patternBindings.Add(binding);
+		}
+		
+		return BoolConstant.From(matches);
+	}
+	
+	private PlaceStep LoopStep(LoopFieldSymbol field)
+	{
+		var item = _activeItems[field.Loop];
+		return field.Loop.CaseLoop is { } caseLoop
+			? new PayloadStep(_activeItems[caseLoop].Case!, item.Index)
+			: new FieldStep(item.Field!);
+	}
+}

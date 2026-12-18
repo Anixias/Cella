@@ -330,7 +330,7 @@ public sealed partial class SignatureCollector
 		return types.Any(static type => type is InvalidType) ? null : types;
 	}
 	
-	private static bool HasSameParameters(FunctionSignature first, FunctionSignature second) =>
+	internal static bool HasSameParameters(FunctionSignature first, FunctionSignature second) =>
 		first.IsVariadic == second.IsVariadic && first.HasVariadicParameter == second.HasVariadicParameter &&
 		first.ParameterTypes.Length == second.ParameterTypes.Length &&
 		Enumerable.Range(0, first.ParameterTypes.Length).All(i =>

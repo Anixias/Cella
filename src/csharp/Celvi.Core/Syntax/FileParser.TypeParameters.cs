@@ -273,6 +273,27 @@ public sealed partial class FileParser
 		return null;
 	}
 	
+	private TypeParameterNode ParseConstraintTest(ref int index, Token colon)
+	{
+		var keywords = new List<Token>();
+		var traits = new List<ITypeNode>();
+		var constructors = new List<ConstructorConstraintNode>();
+		var enumTags = new List<ITypeNode>();
+		var constantTraits = new List<ITypeNode>();
+		var reported = Diagnostics.Count;
+		if (ParseConstraints(ref index, keywords, traits, constructors, enumTags, true, null, constantTraits))
+			return new(colon, keywords, traits, constructors)
+			{
+				EnumTag = enumTags.FirstOrDefault(),
+				ConstantTraits = [..constantTraits]
+			};
+		
+		if (Diagnostics.Count == reported)
+			ReportExpected(index, "a constraint");
+		
+		throw new ParseException(Diagnostics.Last());
+	}
+	
 	private TypeParameterNode ParseDeclaredParameter(ref int index)
 	{
 		var name = Tokens[index];
@@ -302,7 +323,7 @@ public sealed partial class FileParser
 	{
 		try
 		{
-			return ParseExpression(ref index);
+			return ParseParameterDefault(ref index);
 		}
 		catch (ParseException e)
 		{

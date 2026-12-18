@@ -282,6 +282,7 @@ public sealed partial class Resolver
 		{
 			var candidates = _operatorRegistry.GetBinaryCandidates(op.Type);
 			var isConjunction = op.Type == TokenType.OpAmpersandAmpersand;
+			var isDisjunction = op.Type == TokenType.OpBarBar;
 			IResolvedExpressionNode left, right;
 			var leftTrial = OpenCheckpoint();
 			left = AsPlace(VisitOperand(node.Left, candidates, 0));
@@ -294,13 +295,17 @@ public sealed partial class Resolver
 			else
 			{
 				Commit(leftTrial);
-				right = isConjunction
-					? AsPlace(WithNarrowings(left, () => VisitInScope(node.Right, GetTrueBindings(left))))
+				right = isConjunction || isDisjunction
+					? AsPlace(WithNarrowings(left, isConjunction,
+						() => VisitInScope(node.Right, GetBindings(left, isConjunction))))
 					: VisitRightOperand(node.Right, op, left);
 			}
 			
 			if (isConjunction)
 				ReportRepeatedBindings(GetTrueBindings(left).Concat(GetTrueBindings(right)));
+			
+			if (isDisjunction)
+				ReportRepeatedBindings(GetBindings(left, false).Concat(GetBindings(right, false)));
 			
 			var result = ResolveBinaryOperation(node, op, left, right);
 			return isConjunction && result is ResolvedInvalidExpressionNode invalid

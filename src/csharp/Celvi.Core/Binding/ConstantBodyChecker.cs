@@ -425,8 +425,7 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	{
 	}
 	
-	public void Visit(ResolvedMetadataLoopStatementNode node) =>
-		Report(node.Syntax.SourceLocation, "Cannot loop over fields in constant functions");
+	public void Visit(ResolvedMetadataLoopStatementNode node) => VisitNode(node.Body);
 	
 	public void Visit(ResolvedTrapExpressionNode node)
 	{

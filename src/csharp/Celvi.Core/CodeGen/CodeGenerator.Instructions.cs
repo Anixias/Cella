@@ -242,7 +242,7 @@ public sealed partial class CodeGenerator
 		AlignOfValue v => EmitAlignOf(v),
 		ValueParameterValue v => EmitValueParameter(v),
 		TypeConstantValue v => EmitTypeConstant(v, builder),
-		MetadataValue v => EmitMetadata(v),
+		MetadataValue v => EmitMetadata(v, builder),
 		FoldedValue v => EmitFolded(v.Type, v.Constant, builder),
 		NewValue v => EmitNew(v, builder),
 		FStrValue v => EmitFStr(v, builder),

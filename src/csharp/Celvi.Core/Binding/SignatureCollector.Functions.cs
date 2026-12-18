@@ -364,6 +364,11 @@ public sealed partial class SignatureCollector
 	{
 		ResolvedVarExpressionNode { Symbol: LocalVariableSymbol { ConstantValue: ParametricConstant } } => true,
 		ResolvedSizeOfExpressionNode or ResolvedAlignOfExpressionNode or ResolvedValueParameterExpressionNode => true,
+		ResolvedMetadataExpressionNode
+		{
+			Kind: MetadataKind.TypeName or MetadataKind.ListLength or MetadataKind.ItemName or MetadataKind.ItemIndex or
+			MetadataKind.CaseValue or MetadataKind.FieldIsWritable or MetadataKind.CaseHasDefault
+		} => true,
 		ResolvedTypeConstantExpressionNode n => TypePool.ContainsTypeParameters(n.Owner),
 		ResolvedUnaryOpExpressionNode { Operation: NativeImpl } n => IsParametric(n.Operand),
 		ResolvedBinaryOpExpressionNode { Operation: NativeImpl } n => IsParametricOperand(n.Left) &&

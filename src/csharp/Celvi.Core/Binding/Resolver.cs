@@ -45,6 +45,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	private readonly ConstantEvaluator _evaluator;
 	private readonly PatternCoverage _coverage;
 	private readonly TypePool _typePool;
+	private readonly ConstraintLists _constraintLists;
 	
 	private readonly Dictionary<(FileSymbol File, TypeSymbol Type, MethodQuery Query), List<MethodSymbol>>
 		_methodCache = [];
@@ -96,6 +97,7 @@ public sealed partial class Resolver : IStatementNodeVisitor<IResolvedStatementN
 	public Resolver(SymbolTable symbolTable, SignatureCollector signatures, TypePool typePool, uint pointerBitSize)
 	{
 		_typePool = typePool;
+		_constraintLists = new(typePool, Diagnostics);
 		_extSignatureTypes = new(typePool);
 		_conversionTable = typePool.ConversionTable;
 		_inference = new(typePool);

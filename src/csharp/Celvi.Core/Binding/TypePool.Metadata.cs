@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Symbols;
 
 namespace Celvi.Core.Binding;
@@ -42,6 +43,21 @@ public sealed partial class TypePool
 		return type;
 	}
 	
+	public MetadataListType GetPayloadListType(MetadataLoop caseLoop)
+	{
+		if (caseLoop.PayloadList is { } existing)
+			return existing;
+		
+		var type = new MetadataListType(caseLoop.Described, MetadataListKind.Payload, $"{caseLoop.ItemName}.fields")
+		{
+			CaseLoop = caseLoop
+		};
+		
+		RegisterNativeMember(type, "length", NativeMemberIntrinsic.ListLength, NativeSymbols.UIntSize);
+		caseLoop.PayloadList = type;
+		return type;
+	}
+	
 	public TypeSymbol CreateLoopVariableType(MetadataLoop loop)
 	{
 		if (loop.Kind == MetadataListKind.TypeArguments)
@@ -52,6 +68,8 @@ public sealed partial class TypePool
 		if (loop.Kind == MetadataListKind.Cases)
 		{
 			RegisterNativeMember(type, "value", NativeMemberIntrinsic.CaseValue, loop.Described);
+			RegisterNativeMember(type, "fields", NativeMemberIntrinsic.CaseFields, GetPayloadListType(loop));
+			RegisterNativeMember(type, "hasDefault", NativeMemberIntrinsic.CaseHasDefault, NativeSymbols.Bool);
 			return type;
 		}
 		
@@ -87,8 +105,18 @@ public sealed partial class TypePool
 		_ => []
 	};
 	
-	private ImmutableArray<AttributeValue> GetAttributes(object? node) =>
-		node is not null && _attributes.TryGetValue(node, out var attributes) ? attributes : [];
+	public Action<object>? ResolveAttributes { get; set; }
+	
+	private ImmutableArray<AttributeValue> GetAttributes(object? node)
+	{
+		if (node is null)
+			return [];
+		
+		if (!_attributes.ContainsKey(node))
+			ResolveAttributes?.Invoke(node);
+		
+		return _attributes.TryGetValue(node, out var attributes) ? attributes : [];
+	}
 	
 	public IEnumerable<FieldSymbol> GetRecordFields(TypeSymbol type, FieldView view) =>
 		type is RecordSymbol { IsUnion: false }
@@ -99,8 +127,87 @@ public sealed partial class TypePool
 	{
 		MetadataListKind.Fields => GetRecordFields(type, view).Count(),
 		MetadataListKind.Cases => type is EnumSymbol enumType ? enumType.Cases.Length : 0,
-		_ => type.TypeArguments.Length
+		MetadataListKind.TypeArguments => type.TypeArguments.Length,
+		_ => throw new InvalidOperationException()
 	};
+	
+	public List<MetadataItem> FindItems(MetadataLoop loop, TypeSymbol described,
+		IReadOnlyDictionary<MetadataLoop, MetadataItem> active) => loop.Kind switch
+	{
+		MetadataListKind.Fields =>
+		[
+			..GetRecordFields(described, loop.View).Select((field, k) =>
+				new MetadataItem(k, field.Name, field, null, GetTypeOfMember(field)))
+		],
+		MetadataListKind.Cases => described is EnumSymbol enumType
+			?
+			[
+				..enumType.Cases.Select(static (enumCase, k) =>
+					new MetadataItem(k, enumCase.Name, null, enumCase, null))
+			]
+			: [],
+		MetadataListKind.TypeArguments =>
+		[
+			..described.TypeArguments.Select(static (argument, k) =>
+				new MetadataItem(k, argument.Name, null, null, argument))
+		],
+		_ => FindPayloadItems((EnumSymbol)described, active[loop.CaseLoop!].Case!)
+	};
+	
+	private List<MetadataItem> FindPayloadItems(EnumSymbol enumType, EnumCaseSymbol enumCase)
+	{
+		var types = GetPayloadTypes(enumType, enumCase);
+		return [..enumCase.Fields.Select((field, k) => new MetadataItem(k, field.Name, field, null, types[k]))];
+	}
+	
+	public AttributeValue? FindAttribute(MetadataItem? item, TypeSymbol? owner, TypeSymbol tested)
+	{
+		var attributes = item switch
+		{
+			{ Field: { } field } => GetAttributes(field),
+			{ Case: { } enumCase } => GetAttributes(enumCase),
+			_ when owner is not null => GetAttributes(owner),
+			_ => []
+		};
+		
+		return attributes.FirstOrDefault(attribute => attribute.Type == tested);
+	}
+	
+	public bool? FoldMetadataTest(MetadataKind kind, MetadataLoop? loop, MetadataItem? item,
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? substitution, TypeSymbol? tested, TypeSymbol? owner,
+		bool requiresConstant)
+	{
+		if (kind == MetadataKind.ConstraintTest && loop is null)
+			return Concrete(owner!) is var concrete && !ContainsTypeParameters(concrete)
+				? FindConstraintViolation((TypeParameterSymbol)tested!, concrete, substitution) is null
+				: null;
+		
+		if (kind == MetadataKind.AttributeTest && loop is null && owner is not null)
+			return Concrete(owner) is var described && !ContainsTypeParameters(described)
+				? FindAttribute(null, described, Concrete(tested!)) is not null
+				: null;
+		
+		if (loop is null || item is null || item.Type is { } type && ContainsTypeParameters(type) ||
+		    ContainsTypeParameters(Concrete(loop.Described)))
+			return null;
+		
+		return kind switch
+		{
+			MetadataKind.HasItem => true,
+			MetadataKind.CaseHasDefault => GetPayloadTypes((EnumSymbol)Concrete(loop.Described), item.Case!)
+				.All(HasDefault),
+			MetadataKind.FieldIsWritable => loop.View.CanWrite(Concrete(loop.Described), item.Field!),
+			MetadataKind.AttributeTest => FindAttribute(item, null, Concrete(tested!)) is not null,
+			MetadataKind.TraitTest => Concrete(tested!) is TraitType trait && (requiresConstant
+				? IsConstantConformance(item.Type!, trait)
+				: Conforms(item.Type!, trait)),
+			MetadataKind.ConstraintTest =>
+				FindConstraintViolation((TypeParameterSymbol)tested!, item.Type!, substitution) is null,
+			_ => null
+		};
+		
+		TypeSymbol Concrete(TypeSymbol type) => substitution is null ? type : Substitute(type, substitution);
+	}
 	
 	public static bool IsMetadataType(TypeSymbol type) => type is TypeInfoType or MetadataListType or LoopItemType;
 }

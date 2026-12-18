@@ -1,0 +1,100 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Shape: enum
+{
+	empty
+	circle(radius: i32)
+}
+
+Name: own rec
+{
+	id: i32
+
+	drop: op => printf("drop %d\n", self.id)
+}
+
+Holder: own enum
+{
+	none
+	named(name: Name)
+}
+
+radius: fun(shape: Shape) -> i32
+{
+	if !(shape is circle(val r))
+		ret 0
+
+	ret r * 2
+}
+
+either: fun(shape: Shape) -> bool => !(shape is circle(val r)) || r > 3
+
+flip: fun(shape: Shape) -> i32
+{
+	if !(shape is circle(val r))
+		ret -1
+	else
+		ret r
+}
+
+take: fun(holder: Holder) -> i32
+{
+	if !(holder is named(val name))
+		ret 0
+
+	printf("got %d\n", name.id)
+	ret name.id
+}
+
+ignore: fun(holder: Holder) -> i32
+{
+	if !(holder is named(val name))
+		ret 0
+
+	ret 1
+}
+
+sum: fun(shapes: array[Shape, 3]) -> i32
+{
+	var total = 0
+	for shape in shapes
+	{
+		if !(shape is circle(val r))
+			cont
+
+		total += r
+	}
+
+	ret total
+}
+
+untilEmpty: fun(shapes: array[Shape, 3]) -> i32
+{
+	var total = 0
+	for shape in shapes
+	{
+		if !(shape is circle(val r))
+			break
+
+		total += r
+	}
+
+	ret total
+}
+
+main: fun
+{
+	printf("%d %d\n", radius(Shape.circle(5)), radius(Shape.empty))
+	printf("%d %d %d\n", i32(either(Shape.circle(5))), i32(either(Shape.circle(2))), i32(either(Shape.empty)))
+	printf("%d %d\n", flip(Shape.circle(7)), flip(Shape.empty))
+	printf("%d\n", take(Holder.named(Name(4))))
+	printf("%d\n", take(Holder.none))
+	printf("%d\n", ignore(Holder.named(Name(6))))
+	printf("%d\n", sum([Shape.circle(1), Shape.empty, Shape.circle(10)]))
+	printf("%d\n", untilEmpty([Shape.circle(1), Shape.empty, Shape.circle(10)]))
+}

@@ -44,16 +44,24 @@ name.type
 name.of(value)
 name.of(value) is Trait binding
 name.of(value) is Trait @binding
+name.of(value) is const Trait binding
 name.isWritable
+name.type: constraints
+typeOf(Type): constraints
 name is Attribute binding
+match name { arms }
+match name.of(value) { arms }
 for name in typeOf(Type).cases statement
+value is name
 name.value
+name.hasDefault
+for name in name.fields statement
 for name in typeOf(Type).typeArguments statement
 ```
 
 ## Descriptions
 
-`typeOf(T).name` is the type's name, with its generic arguments, as a constant string. `fields.length`, `cases.length` and `typeArguments.length` count the fields, cases and generic arguments, as a `usize`. In a generic function both are worked out for each compiled copy: `typeOf(T).name` is `"Box[i32]"` in the copy for `Box[i32]`.
+`typeOf(T).name` is the type's name, with its generic arguments, as a constant string. `fields.length`, `cases.length` and `typeArguments.length` count the fields, cases and generic arguments, as a `usize`. In a generic function both are worked out for each compiled copy: `typeOf(T).name` is `"Box[i32]"` in the copy for `Box[i32]`. Both, and the names, indexes and values a loop gives, can initialize a `const`.
 
 A description exists only while compiling. It can be read, but not stored in a variable, passed to a function or used when the program runs.
 
@@ -63,11 +71,13 @@ Only records have fields and only enums have cases. Other types have none, and u
 
 A `for` loop over `typeOf(T).fields` runs its body once per field, in declaration order. The loop variable stands for the field: `name.name` is its name, as a string, and `name.of(value)` is that field of `value`. An index variable counts from 0.
 
-`break`, `cont`, `ret` and labels work as in other loops. A loop over fields can't be used in a constant function, and its variable can't be stored, used in a lambda or given to `match`.
+`break`, `cont`, `ret` and labels work as in other loops, and so do [constant functions](../constant-functions.md). The loop variable can't be stored or used in a lambda. In messages and on hover, an unnamed index shows as `i`, and the loops inside it as `j`, `k`, `x0`, `x1` and so on.
 
 ## Field values
 
-The body of a loop over fields is checked once, for all the fields together, so a field's value has no members. `name.of(value) is Trait binding` tests whether the field's type implements `Trait`. When it does, `binding` is the field as a value of that trait; when it doesn't, the test is false. `@binding` gives a pointer that can change the field, when the field can be changed and `value` can. For the rest of the `if`, and of an `&&` that follows the test, the field of any value is known to implement the trait.
+The body of a loop over fields is checked once, for all the fields together, so a field's value has no members. `name.of(value) is Trait binding` tests whether the field's type implements `Trait`. When it does, `binding` is the field as a value of that trait; when it doesn't, the test is false. `@binding` gives a pointer that can change the field, when the field can be changed and `value` can. Wherever the test is known to have passed, by the rules for [`is` bindings](is.md#scope-of-bindings), the field of any value is known to implement the trait.
+
+`is const Trait` holds only when the field's type has an `impl const Trait`, so its members can be called in a constant function.
 
 `name.of` takes a value of the described type or a pointer to one. The field follows the rules of a field written by name.
 
@@ -75,19 +85,33 @@ The body of a loop over fields is checked once, for all the fields together, so 
 
 ## Changing fields
 
-`name.of(value)` is read-only. `name.isWritable` is a constant `bool`, true when the field could be changed by name where the loop is written. In the type's own members, and in a trait's default body looping over `Self`, every field can be changed. For the rest of an `if` that tests `name.isWritable`, and of an `&&` that follows the test, `name.of(value)` can be changed, moved out of and given to `@`.
+`name.of(value)` is read-only. `name.isWritable` is a constant `bool`, true when the field could be changed by name where the loop is written. In the type's own members, and in a trait's default body looping over `Self`, every field can be changed. Where the test is known to have passed, `name.of(value)` can be changed and given to `@`.
+
+A field can't be moved out of a value, unless its type is known to copy.
+
+## Testing constraints
+
+`description: constraints` is a constant `bool`, true when the described type meets the [constraints](constraints.md). They're written as after a type parameter's `:`, on the same line. The description is `typeOf(T)`, `name.type` or the variable of a loop over type arguments. Where a test on `name.type` is known to have passed, the field's type meets the constraints: `name.of(value)` is copied under `copy`, and a trait's members can be called on it. A test on `typeOf(T)` or a type argument doesn't change what the code can do with the type.
 
 ## Loops over cases
 
-A `for` loop over `typeOf(T).cases` runs its body once per case, in declaration order. `name.name` is the case's name, and `name.value` is the case as a value of the enum. `value` needs an enum without payloads: a concrete one, or a type parameter with the `enum` constraint.
+A `for` loop over `typeOf(T).cases` runs its body once per case, in declaration order. `name.name` is the case's name.
+
+`value is name` tests whether `value` is that case. Where the test is known to have passed, `value` is known to be the case, and a loop over `name.fields` lists its payload. Each payload field works like a record field: `field.of(value)` is that payload value of `value`. Reading the payload of a value that isn't known to be the case is an error.
+
+`name.value` is the case as a value of the enum, with every payload value set to its default. `name.hasDefault` is a constant `bool`, true when every payload type has a default. `value` can be used where `hasDefault` is known to hold, and anywhere for an enum without payloads: a concrete one, or a type parameter with the `enum` constraint. A variable that starts as `name.value` is known to be the case until it's assigned again, given to `@` or passed to a `mut` parameter. Changing it inside a loop that reads its payload is an error.
 
 ## Loops over type arguments
 
-A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. The loop variable describes the argument as `typeOf` would. Its fields can't be listed.
+A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. The loop variable describes the argument as `typeOf` would.
 
 ## Attributes
 
 `name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. `name is Attribute` only tests. `typeOf(T) is Attribute binding`, `name.type is Attribute binding` and the same test on a type argument read the attributes of a type. [Attributes](attributes.md) covers how they're written.
+
+## `match`
+
+`match` takes a field, a case, a type description or a field's value. Its arms are attribute types, or traits for a field's value, and are tested in order: the first one that holds runs. A `match` expression needs an `else`. Bindings, `@` and guards work as with `is`.
 
 ## Private fields
 
@@ -100,13 +124,18 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot use 'typeOf(Point)' at run time | A description is stored, passed on or used as a value. |
 | Cannot use 'typeOf(Point).fields[i]' at run time | A loop variable is stored, passed on or used as a value. |
 | Cannot list the fields of unions | `fields` is used on a union. |
-| 'Shape' has payloads | `value` is used on a case of an enum with payloads. |
-| 'value' requires 'T: enum' | `value` is used on a case of a type parameter without the `enum` constraint. |
+| Cannot use 'value' outside a test of 'hasDefault' | `value` is used on a case that might have a payload without a default. |
 | 'Point' isn't an enum | `value` is used on a case of a type that isn't an enum. |
-| Cannot loop over fields in constant functions | A loop over fields is in a constant function. |
+| 'value' might not be 'typeOf(E).cases[i]' | A payload is read from a value not known to be the case. |
+| Cannot change 'result' in a loop that reads its payload | A variable known to be a case is changed in a loop that reads its payload. |
 | Cannot use 'field' in lambdas | A lambda uses a loop variable or a value whose type is a field's type. |
-| Cannot use 'match' on 'typeOf(Point).fields[i]' | A loop variable is given to `match`. |
-| Cannot change 'field.of(*target)' | A field is changed, moved out of or given to `@` outside a test of `isWritable`. |
+| Cannot change 'field.of(*target)' | A field is changed or given to `@` outside a test of `isWritable`. |
+| Cannot move values out of 'T' | A field whose type isn't known to copy is moved out of a value. |
+| This match doesn't handle every value of 'typeOf(Point).fields[i]' | A `match` expression on a description has no `else`. |
+| 'value' isn't a type description | The left side of a constraint test isn't a description of a type. |
+| Cannot test 'trait' | A constraint test uses `trait`. |
+| Expected a constraint | Nothing follows a constraint test's `:` on its line. |
+| Cannot use 'const' in this pattern | `const` is used in a pattern other than a trait test on a field's value. |
 | Cannot convert type 'Other' to 'Point' | `of` is given a value of another type. |
 | Cannot change attributes | An attribute test uses `@`. |
 | Expected a type | A test on a field names something other than a type, or takes it apart with parentheses. |

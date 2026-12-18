@@ -62,6 +62,10 @@ public sealed partial class LanguageServerTests
 		await SetTextAsync(string.Join('\n', lines));
 		Assert.Equal(["length"], ItemsOf(await AskAsync("textDocument/completion", 24, 36)).Keys.Order());
 		
+		lines[24] = "\t\tval copies = field.type: c";
+		await SetTextAsync(string.Join('\n', lines));
+		Assert.Contains("copy", ItemsOf(await AskAsync("textDocument/completion", 24, 28)).Keys);
+		
 		lines[10] = "\t#Ra";
 		await SetTextAsync(string.Join('\n', lines));
 		Assert.Contains("Range", ItemsOf(await AskAsync("textDocument/completion", 10, 4)).Keys);
@@ -107,7 +111,9 @@ public sealed partial class LanguageServerTests
 		var lines = (await File.ReadAllTextAsync(SourcePath, Token)).Split('\n');
 		lines[17] = "\t\tval value = case.";
 		await SetTextAsync(string.Join('\n', lines));
-		Assert.Equal(["name", "value"], ItemsOf(await AskAsync("textDocument/completion", 17, 19)).Keys.Order());
+		Assert.Equal(["fields", "hasDefault", "name", "value"],
+			ItemsOf(await AskAsync("textDocument/completion", 17, 19)).Keys.Order());
+		
 		Assert.Equal(0, await ShutDownAsync());
 	}
 }

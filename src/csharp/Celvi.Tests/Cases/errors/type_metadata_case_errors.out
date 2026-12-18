@@ -21,11 +21,11 @@ Error at type_metadata_case_errors.ce:27:1
 Error at type_metadata_case_errors.ce:34:21
 33 │ for case in typeOf(T).cases
 34 │     total += i32(case.value)
-                           ╘═══╛ 'value' requires 'T: enum'
+                           ╘═══╛ Cannot use 'value' outside a test of 'hasDefault'
 
 Error at type_metadata_case_errors.ce:43:20
 42 │ {
 43 │     val shape = case.value
-                          ╘═══╛ 'Shape' has payloads
+                          ╘═══╛ Cannot use 'value' outside a test of 'hasDefault'
 
 [compilation failed]

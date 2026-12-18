@@ -62,7 +62,7 @@ public sealed class SymbolCollector : IDeclarationNodeVisitor<Symbol>
 		string owner, IEnumerable<string> outer) =>
 		CreateTypeParameters(nodes, owner).AddRange(CreateDerivedParameters(nodes, owner, outer));
 	
-	private static IEnumerable<Token> GetConstraintKeywords(TypeParameterNode parameter) => parameter.Keywords.Concat(
+	internal static IEnumerable<Token> GetConstraintKeywords(TypeParameterNode parameter) => parameter.Keywords.Concat(
 		parameter.Constructors.Where(static constructor => constructor.Types.IsEmpty)
 			.Select(static constructor => constructor.Keyword));
 	

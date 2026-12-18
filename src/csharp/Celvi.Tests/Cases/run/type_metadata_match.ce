@@ -1,0 +1,129 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Hidden: rec
+
+Range: rec
+{
+	low: i32
+	high: i32
+}
+
+Title: rec
+{
+	text: cstr
+}
+
+Save: trait
+{
+	save: fun(self) -> i32
+}
+
+i32: impl Save
+{
+	save: fun(self) -> i32 => self
+}
+
+Bump: trait
+{
+	bump: fun(mut self)
+}
+
+i32: impl Bump
+{
+	bump: fun(mut self)
+	{
+		self += 100
+	}
+}
+
+#Title("the hero")
+Player: rec
+{
+	#Hidden
+	secret: i32
+
+	#Range(0, 10)
+	speed: i32
+
+	name: cstr
+	level: i32
+}
+
+Plain: rec
+{
+	value: i32
+}
+
+describe[T]: fun(value: T)
+{
+	val title = match typeOf(T)
+	{
+		Title t => t.text
+		else => "untitled"
+	}
+
+	printf("%s\n", title)
+	for field in typeOf(T).fields
+	{
+		match field
+		{
+			Hidden => cont
+			Range range => printf("%s in %d..%d\n", field.name, range.low, range.high)
+			else => printf("%s\n", field.name)
+		}
+
+		val kind = match field.of(value)
+		{
+			Save saved if saved.save() > 3 => "big"
+			Save => "small"
+			else => "other"
+		}
+
+		printf("  %s\n", kind)
+	}
+}
+
+skipped[T]: fun -> i32
+{
+	var count = 0
+	for field in typeOf(T).fields
+	{
+		match field
+		{
+			Hidden, Range => count += 1
+			else => {}
+		}
+	}
+
+	ret count
+}
+
+bumpAll[T]: fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		if !field.isWritable
+			cont
+
+		match field.of(*value)
+		{
+			Bump @bumped => bumped.bump()
+			else => {}
+		}
+	}
+}
+
+main: fun
+{
+	var player = Player(1, 5, "p", 2)
+	describe(player)
+	describe(Plain(9))
+	printf("%d\n", skipped[Player]())
+	bumpAll(@player)
+	printf("%d %d %d\n", player.secret, player.speed, player.level)
+}

@@ -1,0 +1,58 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+copyAll[T]: fun(target: ptr[T], source: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable
+			field.of(*target) = field.of(*source)
+
+		if field.isWritable && field.type: copy
+		{
+		}
+
+		field.of(*target) = field.of(*source)
+	}
+}
+
+wrong[T]: fun(value: T)
+{
+	if value: copy
+		printf("value\n")
+
+	for field in typeOf(T).fields
+	{
+		if field: copy
+			printf("field\n")
+	}
+
+	if typeOf(T): trait
+		printf("trait\n")
+
+	if typeOf(T): copy + drop
+		printf("both\n")
+
+	if typeOf(T): Missing
+		printf("missing\n")
+
+	if typeOf(T): copy + copy
+		printf("twice\n")
+
+	if typeOf(T): dyn[Missing]
+		printf("dyn\n")
+
+	if typeOf(T): fun[i32 -> i32] + fun[i64 -> i64]
+		printf("functions\n")
+
+	if typeOf(T):
+		printf("nothing\n")
+}
+
+main: fun
+{
+}

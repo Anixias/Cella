@@ -9,6 +9,12 @@ public sealed partial class TypePool
 	public void AddConstantBound(TypeParameterSymbol parameter, TraitType trait) =>
 		_constantBounds.GetOrAdd(parameter).Add(trait);
 	
+	public void CopyConstantBounds(TypeParameterSymbol source, TypeParameterSymbol target)
+	{
+		if (_constantBounds.TryGetValue(source, out var bounds))
+			_constantBounds.GetOrAdd(target).AddRange(bounds);
+	}
+	
 	public bool HasConstantBound(TypeParameterSymbol parameter, TraitSymbol trait) =>
 		_constantBounds.TryGetValue(parameter, out var bounds) &&
 		bounds.Any(bound => Requires(bound, trait, parameter));

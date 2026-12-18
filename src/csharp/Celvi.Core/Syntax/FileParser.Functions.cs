@@ -519,7 +519,7 @@ public sealed partial class FileParser
 			return new(identifier, type, null) { Ellipsis = ellipsis };
 		}
 		
-		var defaultValue = ParseExpression(ref index);
+		var defaultValue = ParseParameterDefault(ref index);
 		return new(identifier, type, defaultValue) { Ellipsis = ellipsis };
 	}
 	

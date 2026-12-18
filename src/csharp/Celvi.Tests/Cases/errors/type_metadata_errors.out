@@ -1,9 +1,7 @@
-Error at type_metadata_errors.ce:39:2
-38 │ var n = 0
-39 │ for field in typeOf(Point).fields
-     ╘═══════════════════════════════╛
-40 │     n += 1
-         ╘════╛ Cannot loop over fields in constant functions
+Hint at type_metadata_errors.ce:36:1
+35 │ 
+36 │ count: const fun -> i32
+     ╘═══╛ 'count' is never used
 
 Error at type_metadata_errors.ce:59:3
 58 │ {
@@ -28,7 +26,7 @@ Error at type_metadata_errors.ce:66:14
 Error at type_metadata_errors.ce:66:34
 65 │ if inner.isWritable
 66 │     inner.of(field.of(*value)) = inner.of(field.of(*value))
-                                      ╘════════════════════════╛ Cannot move 'typeOf(T).fields[i].type.fields[i].type' values implicitly
+                                      ╘════════════════════════╛ Cannot move 'typeOf(T).fields[i].type.fields[j].type' values implicitly
 
 Error at type_metadata_errors.ce:72:11
 71 │ {
@@ -74,11 +72,6 @@ Error at type_metadata_errors.ce:96:21
 95 │ 
 96 │ if field is Range @range
                        ^ Cannot change attributes
-
-Error at type_metadata_errors.ce:100:9
- 99 │ 
-100 │ match field
-            ╘═══╛ Cannot use 'match' on 'typeOf(Point).fields[i]'
 
 Error at type_metadata_errors.ce:106:22
 105 │ 

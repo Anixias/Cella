@@ -1,0 +1,141 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+i32: impl Show
+{
+	show: fun(self) -> i32 => self
+}
+
+Load: trait
+{
+	load: fun(mut self, input: i32)
+}
+
+i32: impl Load
+{
+	load: fun(mut self, input: i32)
+	{
+		self = input
+	}
+}
+
+f64: impl Load
+{
+	load: fun(mut self, input: i32)
+	{
+		self = f64(input) + 0.5
+	}
+}
+
+Big: enum
+{
+	none
+	pair(left: f64, right: f64)
+}
+
+Shape: enum
+{
+	empty
+	circle(radius: i32)
+	rect(width: i32, height: i32)
+}
+
+Strict: rec
+{
+	value: i32
+
+	new: op(value: i32)
+	{
+		self.value = value
+	}
+}
+
+Mixed: enum
+{
+	plain
+	strict(inner: Strict)
+	loose(count: i32)
+}
+
+describe[E]: fun(value: E)
+{
+	for case in typeOf(E).cases
+	{
+		if value is case
+		{
+			printf("%s with %d\n", case.name, i32(case.fields.length))
+			for field in case.fields
+			{
+				if field.of(value) is Show shown
+					printf("  %s = %d\n", field.name, shown.show())
+			}
+		}
+	}
+}
+
+load[E]: fun(name: cstr, input: i32, target: ptr[E])
+{
+	for case in typeOf(E).cases
+	{
+		if case.name == name && case.hasDefault
+		{
+			var result = case.value
+			for field in case.fields
+			{
+				if field.isWritable && field.of(result) is Load @loaded
+					loaded.load(input)
+			}
+
+			*target = result
+		}
+	}
+}
+
+bump[E]: fun(value: ptr[E])
+{
+	for case in typeOf(E).cases
+	{
+		if !(*value is case)
+			cont
+
+		for field, n in case.fields
+		{
+			if field.isWritable && field.of(value) is Load @loaded
+				loaded.load(i32(n) + 40)
+		}
+	}
+}
+
+defaults[E]: fun
+{
+	for case in typeOf(E).cases
+		printf("%s %d\n", case.name, i32(case.hasDefault))
+}
+
+main: fun
+{
+	describe(Shape.circle(5))
+	describe(Shape.rect(2, 3))
+	describe(Shape.empty)
+	var shape = Shape.empty
+	load("rect", 7, @shape)
+	describe(shape)
+	bump(@shape)
+	describe(shape)
+	defaults[Mixed]()
+	var big = Big.pair(1, 2)
+	load("none", 0, @big)
+	printf("%d\n", i32(big is none))
+	load("pair", 4, @big)
+	if big is pair(val left, val right)
+		printf("%g %g\n", left, right)
+}

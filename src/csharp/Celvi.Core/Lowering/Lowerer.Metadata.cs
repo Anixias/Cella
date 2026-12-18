@@ -57,7 +57,8 @@ public sealed partial class Lowerer
 		public Value Visit(ResolvedTypeOfExpressionNode node) => new UndefValue(node.Type);
 		
 		private static bool IsMetadataTest(ResolvedPattern pattern) =>
-			pattern.AttributeLoop is not null || pattern.AttributeOwner is not null || pattern.TraitLoop is not null;
+			pattern.AttributeLoop is not null || pattern.AttributeOwner is not null || pattern.TraitLoop is not null ||
+			pattern.CaseLoop is not null;
 		
 		private Value LowerMetadataTest(ResolvedIsExpressionNode node)
 		{
@@ -108,6 +109,13 @@ public sealed partial class Lowerer
 			var location = node.Syntax.SourceLocation;
 			var pattern = node.Pattern;
 			var binding = pattern.TypeBinding;
+			if (pattern.CaseLoop is { } caseLoop)
+				return (new MetadataValue(MetadataKind.CaseTest, NativeSymbols.Bool, location)
+				{
+					Loop = caseLoop,
+					Subject = LowerScrutinee(node.Value)
+				}, null);
+			
 			if (pattern.AttributeLoop is not null || pattern.AttributeOwner is not null)
 			{
 				var attributeTest = new MetadataValue(MetadataKind.AttributeTest, NativeSymbols.Bool, location)
@@ -132,7 +140,8 @@ public sealed partial class Lowerer
 			var traitTest = new MetadataValue(MetadataKind.TraitTest, NativeSymbols.Bool, location)
 			{
 				Loop = pattern.TraitLoop,
-				Tested = pattern.TestedType
+				Tested = pattern.TestedType,
+				IsConstantTest = pattern.IsConstantTest
 			};
 			
 			return (traitTest, binding is null || address is null

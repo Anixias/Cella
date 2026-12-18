@@ -1,0 +1,198 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Size: trait
+{
+	size: const fun(self) -> i32
+}
+
+i32: impl const Size
+{
+	size: const fun(self) -> i32 => 4
+}
+
+u8: impl Size
+{
+	size: const fun(self) -> i32 => 1
+}
+
+Color: enum(u8)
+{
+	red
+	green
+}
+
+Wide: enum(u32)
+{
+	left
+	right
+}
+
+Point: rec
+{
+	x: i32
+	y: i32
+
+	new: op(value: i32)
+	{
+		self.x = value
+		self.y = value
+	}
+}
+
+Name: own rec
+{
+	id: i32
+
+	drop: op => printf("drop %d\n", self.id)
+}
+
+Holder: own rec
+{
+	name: Name
+	level: i32
+	speed: i32
+}
+
+Plain: rec
+{
+	value: i32
+}
+
+Box[T]: own rec
+{
+	item: T
+}
+
+Pair: own rec
+{
+	first: Box[i32]
+	second: Box[Name]
+}
+
+copyFields[T]: fun(target: ptr[T], source: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable && field.type: copy
+			field.of(*target) = field.of(*source)
+	}
+}
+
+countCopies[T]: fun -> i32
+{
+	var count = 0
+	for field in typeOf(T).fields
+	{
+		if !(field.type: copy)
+			cont
+
+		count += 1
+	}
+
+	ret count
+}
+
+copyable[T]: const fun -> i32
+{
+	var count = 0
+	for field in typeOf(T).fields
+	{
+		if field.type: copy
+			count += 1
+	}
+
+	ret count
+}
+
+holderCount: const i32 = copyable[Holder]()
+holderCopies: const bool = typeOf(Holder): copy
+nameDrops: const bool = typeOf(Name): drop
+
+check[T]: fun
+{
+	val name = typeOf(T).name
+	if typeOf(T): copy
+		printf("%s: copy\n", name)
+
+	if typeOf(T): drop
+		printf("%s: drop\n", name)
+
+	if typeOf(T): null
+		printf("%s: null\n", name)
+
+	if typeOf(T): ext
+		printf("%s: ext\n", name)
+
+	if typeOf(T): atomic
+		printf("%s: atomic\n", name)
+
+	if typeOf(T): enum
+		printf("%s: enum\n", name)
+
+	if typeOf(T): enum(u8)
+		printf("%s: enum(u8)\n", name)
+
+	if typeOf(T): new
+		printf("%s: new\n", name)
+
+	if typeOf(T): new(i32)
+		printf("%s: new(i32)\n", name)
+
+	if typeOf(T): Size
+		printf("%s: Size\n", name)
+
+	if typeOf(T): const Size
+		printf("%s: const Size\n", name)
+
+	if typeOf(T): fun[i32 -> i32]
+		printf("%s: fun[i32 -> i32]\n", name)
+
+	if typeOf(T): default + copy
+		printf("%s: default + copy\n", name)
+}
+
+arguments[T]: fun
+{
+	for field in typeOf(T).fields
+	{
+		for argument in field.type.typeArguments
+		{
+			if argument: copy
+				printf("%s.%s: %s copies\n", typeOf(T).name, field.name, argument.name)
+			else
+				printf("%s.%s: %s doesn't copy\n", typeOf(T).name, field.name, argument.name)
+		}
+	}
+}
+
+main: fun
+{
+	var a = Holder(Name(1), 10, 20)
+	val b = Holder(Name(2), 30, 40)
+	copyFields(@a, @b)
+	printf("%d %d %d\n", a.name.id, a.level, a.speed)
+	printf("%d %d\n", countCopies[Holder](), countCopies[Plain]())
+	printf("%d %d %d\n", holderCount, holderCopies, nameDrops)
+	if typeOf(Plain): copy
+		printf("Plain copies\n")
+
+	check[i32]()
+	check[u8]()
+	check[Color]()
+	check[Wide]()
+	check[Point]()
+	check[Name]()
+	check[ptr[i32]]()
+	check[fun[i32 -> i32]]()
+	arguments[Pair]()
+	outer: for i in 0..2
+	{
+		for j in 0..2
+			break outer
+	}
+}

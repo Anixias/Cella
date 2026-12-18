@@ -300,6 +300,9 @@ public sealed unsafe partial class CodeGenerator
 	
 	private LLVMValueRef EmitAccessAddress(AccessValue v, LLVMBuilderRef builder)
 	{
+		if (ExpandPayload(v) is { } payload)
+			return EmitEnumPayloadAddress(payload, builder);
+		
 		var targetPtr = EmitAddress(v.Target, builder);
 		if (Substitute(v.Target.Type) is RecordSymbol { IsUnion: true })
 			return targetPtr;
@@ -441,6 +444,9 @@ public sealed unsafe partial class CodeGenerator
 	
 	private LLVMValueRef EmitAccessValue(AccessValue v, LLVMBuilderRef builder)
 	{
+		if (ExpandPayload(v) is { } payload)
+			return EmitEnumPayload(payload, builder);
+		
 		// Intrinsic properties
 		switch (v.Member)
 		{

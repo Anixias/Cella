@@ -1,0 +1,133 @@
+mod test
+
+Name: own rec
+{
+	id: i32
+
+	drop: op
+	{
+	}
+}
+
+Hidden: rec
+
+Weight: rec
+{
+	value: i32
+}
+
+Point: rec
+{
+	x: i32
+
+	#Weight(count[Point]())
+	y: i32
+}
+
+Holder: own rec
+{
+	name: Name
+}
+
+Shape: enum
+{
+	empty
+	circle(radius: i32)
+}
+
+count[T]: const fun -> i32
+{
+	var total = 0
+	for field in typeOf(T).fields
+	{
+		if field is Weight weight
+			total += weight.value
+	}
+
+	ret total
+}
+
+payloads[E]: fun(value: E)
+{
+	for case in typeOf(E).cases
+	{
+		for field in case.fields
+		{
+			val outside = field.of(value)
+		}
+
+		val made = case.value
+		if case.hasDefault
+		{
+			var result = case.value
+			for field in case.fields
+			{
+				if field.isWritable
+				{
+					val read = field.of(result)
+				}
+
+				result = case.value
+			}
+		}
+	}
+}
+
+moves[T]: fun(value: T)
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable
+		{
+			val moved = field.of(value)
+		}
+	}
+}
+
+patterns[T]: fun
+{
+	for field in typeOf(T).fields
+	{
+		val missing = match field
+		{
+			Hidden => 1
+		}
+
+		match field
+		{
+			Hidden, Weight weight => {}
+			else => {}
+		}
+
+		if field is const Weight weight
+		{
+		}
+	}
+}
+
+nested[T]: fun
+{
+	for field in typeOf(T).fields
+	{
+		for inner in field.type.fields
+		{
+			for third in inner.type.fields
+			{
+				for fourth in third.type.fields
+				{
+					val stored = fourth.type
+				}
+			}
+		}
+	}
+}
+
+wrong: fun(shape: Shape) -> bool => shape is const circle(_)
+
+main: fun
+{
+	payloads(Shape.empty)
+	moves(Holder(Name(1)))
+	patterns[Point]()
+	nested[Point]()
+}

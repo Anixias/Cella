@@ -315,6 +315,7 @@ public sealed partial class ConstantEvaluator
 		ResolvedTrapExpressionNode => throw Fault(node),
 		ResolvedBinaryOpExpressionNode n when IsShortCircuit(n) => FoldShortCircuit(n),
 		ResolvedMatchExpressionNode n => FoldMatchInFrame(n),
+		ResolvedIsExpressionNode n when IsMetadataPattern(n.Pattern) => FoldMetadataTest(n),
 		ResolvedIsExpressionNode { IsMut: true } n => FoldMutIs(n),
 		ResolvedQuestionExpressionNode n => FoldQuestion(n),
 		ResolvedChainedExpressionNode n => FoldDeclaredChain(n),
@@ -362,6 +363,8 @@ public sealed partial class ConstantEvaluator
 		ResolvedFunctionReferenceExpressionNode n => ReferenceFunction(n),
 		ResolvedEnumCaseExpressionNode n =>
 			FoldAll(n.Payload, values => new EnumConstant(SubstituteType(n.Type), n.Case, values)),
+		ResolvedMetadataExpressionNode n => FoldMetadata(n),
+		ResolvedIsExpressionNode n when IsMetadataPattern(n.Pattern) => FoldMetadataTest(n),
 		ResolvedIsExpressionNode n when foldsBindings || !n.Pattern.HasBindings => FoldIs(n),
 		ResolvedMatchExpressionNode n => FoldMatch(n),
 		_ => null

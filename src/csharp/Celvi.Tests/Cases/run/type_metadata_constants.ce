@@ -1,0 +1,146 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Weight: rec
+{
+	value: i32
+}
+
+Hash: trait
+{
+	hash: fun(self) -> u64
+}
+
+i32: impl const Hash
+{
+	hash: const fun(self) -> u64 => u64(self) * 3
+}
+
+cstr: impl Hash
+{
+	hash: fun(self) -> u64 => 7
+}
+
+Point: rec
+{
+	x: i32
+
+	#Weight(5)
+	y: i32
+
+	label: cstr
+}
+
+Shape: enum
+{
+	empty
+	circle(radius: i32)
+	rect(width: i32, height: i32)
+}
+
+Color: enum
+{
+	red
+	green
+}
+
+lastIndex[T]: const fun -> usize
+{
+	var last: usize = 0
+	for field, i in typeOf(T).fields
+		last = i
+
+	ret last
+}
+
+totalWeight[T]: const fun -> i32
+{
+	var total = 0
+	for field in typeOf(T).fields
+	{
+		match field
+		{
+			Weight weight => total += weight.value
+			else => total += 1
+		}
+	}
+
+	ret total
+}
+
+layoutHash[T: copy]: const fun(value: T) -> u64
+{
+	var hash: u64 = 0
+	for field in typeOf(T).fields
+	{
+		if field.of(value) is const Hash h
+			hash = hash * 31 + h.hash()
+	}
+
+	ret hash
+}
+
+payloadCount[E: copy]: const fun(value: E) -> usize
+{
+	for case in typeOf(E).cases
+	{
+		if value is case
+			ret case.fields.length
+	}
+
+	ret 0
+}
+
+payloadSum[E: copy]: const fun(value: E) -> i32
+{
+	var sum = 0
+	for case in typeOf(E).cases
+	{
+		if !(value is case)
+			cont
+
+		for field in case.fields
+		{
+			if field.of(value) is const Hash h
+				sum += i32(h.hash())
+		}
+	}
+
+	ret sum
+}
+
+lastField: const usize = lastIndex[Point]()
+weight: const i32 = totalWeight[Point]()
+digest: const u64 = layoutHash(Point(2, 3, "p"))
+rectCount: const usize = payloadCount(Shape.rect(1, 2))
+rectSum: const i32 = payloadSum(Shape.rect(1, 2))
+
+names[T]: fun
+{
+	const count = typeOf(T).fields.length
+	const typeName = typeOf(T).name
+	printf("%s %d\n", typeName, i32(count))
+	for field, i in typeOf(T).fields
+	{
+		const name = field.name
+		const index = i
+		const writable = field.isWritable
+		printf("%d %s %d\n", i32(index), name, i32(writable))
+	}
+
+	for case in typeOf(Color).cases
+	{
+		const value = case.value
+		printf("%s %d\n", case.name, i32(value))
+	}
+}
+
+main: fun
+{
+	printf("%d %d %d %d %d\n", i32(lastField), weight, i32(digest), i32(rectCount), rectSum)
+	names[Point]()
+}

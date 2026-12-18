@@ -97,6 +97,9 @@ public sealed partial class ConstantEvaluator
 			case ResolvedCursorForStatementNode loop:
 				return ExecuteCursor(loop);
 			
+			case ResolvedMetadataLoopStatementNode loop:
+				return ExecuteMetadataLoop(loop);
+			
 			case ResolvedMatchStatementNode match:
 				return SelectArm(match.Value, match.IsMut, match.Arms.Length, i => match.Arms[i].Patterns,
 					i => match.Arms[i].Guard) is { } arm
@@ -513,6 +516,9 @@ public sealed partial class ConstantEvaluator
 			case ResolvedVarExpressionNode { Symbol: LocalVariableSymbol local } when
 				_bindings.Remove(local, out var bound):
 				return new Place(Declare(local, bound), []);
+			
+			case ResolvedAccessExpressionNode { Member: LoopFieldSymbol loopField } access:
+				return Through(EvalPlace(access.Target), access.Target.Type).Then(LoopStep(loopField));
 			
 			case ResolvedAccessExpressionNode { Member: FieldSymbol field } access:
 				return Through(EvalPlace(access.Target), access.Target.Type).Then(new FieldStep(field));

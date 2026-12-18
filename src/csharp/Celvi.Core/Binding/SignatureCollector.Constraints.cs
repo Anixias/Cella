@@ -66,7 +66,7 @@ public sealed partial class SignatureCollector
 			using var frame = Own(traitNode);
 			var trait = (TraitSymbol)_symbolTable.DeclarationSymbols[traitNode];
 			var context = _declarations[trait].Context with { ContainingType = trait.Self, Trait = trait };
-			if (ResolveEnumTag(tagNode, context) is { } tag)
+			if (_constraintLists.ResolveEnumTag(tagNode, context) is { } tag)
 				_typePool.SetEnumTag(trait.Self, tag);
 		}
 	}
@@ -90,7 +90,7 @@ public sealed partial class SignatureCollector
 			if (nodes[i].ValueType is { } valueType)
 				parameters[i].ValueType = ResolveValueType(valueType, context);
 			
-			ReportConstraintConflicts(nodes[i]);
+			_constraintLists.ReportConflicts(nodes[i]);
 			var traits = RegisterConstraintList(nodes[i], parameters[i], context, owner);
 			if (!traits.IsEmpty)
 				_typePool.SetBounds(parameters[i], traits);
@@ -113,8 +113,9 @@ public sealed partial class SignatureCollector
 		};
 		
 		var bounds = node.Traits.Select(deferring.ResolveTraitReference).ToList();
-		ReportRepeatedTraits(node.Traits, bounds);
-		if (node.EnumTag is { } tagNode && !parameter.IsSelf && ResolveEnumTag(tagNode, context) is { } tag)
+		_constraintLists.ReportRepeatedTraits(node.Traits, bounds);
+		if (node.EnumTag is { } tagNode && !parameter.IsSelf &&
+		    _constraintLists.ResolveEnumTag(tagNode, context) is { } tag)
 			_typePool.SetEnumTag(parameter, tag);
 		
 		if (owner is not null)
@@ -191,24 +192,6 @@ public sealed partial class SignatureCollector
 		}
 	}
 	
-	private TypeSymbol? ResolveEnumTag(ITypeNode node, ResolutionContext context)
-	{
-		switch (context.ResolveType(node))
-		{
-			case var tag when tag is IntegerType or TypeParameterSymbol { IsValue: false, IsTrait: false }:
-				return tag;
-			
-			case InvalidType:
-				return null;
-			
-			case var other:
-				Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation,
-					$"'{other.Name}' isn't an integer type"));
-				
-				return null;
-		}
-	}
-	
 	private TypeSymbol ResolveValueType(ITypeNode node, ResolutionContext context)
 	{
 		var type = context.ResolveType(node);
@@ -225,18 +208,8 @@ public sealed partial class SignatureCollector
 		foreach (var keyword in requirements.Keywords.Where(static keyword => keyword.Type == TokenType.KeywordTrait))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, "Cannot use 'trait' in 'req'"));
 		
-		ReportKeywordConflicts(requirements.Keywords);
+		_constraintLists.ReportKeywordConflicts(requirements.Keywords);
 		_typePool.SetRequiredTraits(trait, RegisterConstraintList(requirements, trait.Self, context, trait));
-	}
-	
-	private void ReportRepeatedTraits(ImmutableArray<ITypeNode> nodes, IReadOnlyList<TypeSymbol?> traits)
-	{
-		for (var i = 0; i < nodes.Length; i++)
-		{
-			if (traits[i] is { } trait && traits.Where((other, j) => j != i && other == trait).Any())
-				Diagnostics.Add(new(DiagnosticSeverity.Error, nodes[i].SourceLocation,
-					$"'{trait.Name}' is required more than once"));
-		}
 	}
 	
 	private void ReportRedundantBounds()
@@ -337,7 +310,7 @@ public sealed partial class SignatureCollector
 				.ToList();
 			
 			var drops = sources.Where(static source => source.Keyword == TokenType.KeywordDrop).ToList();
-			foreach (var copying in _copyingConstraints)
+			foreach (var copying in ConstraintLists.CopyingConstraints)
 			{
 				var conflicting = sources.Where(source => source.Keyword == copying).Concat(drops).ToList();
 				if (drops.Count == 0 || conflicting.Count == drops.Count ||
@@ -419,7 +392,7 @@ public sealed partial class SignatureCollector
 			using var frame = Own(errorOwner);
 			var deferring = context with { DeferConstraintCheck = DeferAlways };
 			var constructors = node.Constructors
-				.Select(constructor => CollectConstructorBound(constructor, parameter, deferring))
+				.Select(constructor => _constraintLists.CollectConstructorBound(constructor, parameter, deferring))
 				.ToList();
 			
 			if (owner is not null)
@@ -432,7 +405,7 @@ public sealed partial class SignatureCollector
 							owner.Name);
 				}
 			
-			ReportRepeatedConstructors(node.Constructors, constructors);
+			_constraintLists.ReportRepeatedConstructors(node.Constructors, constructors);
 			_typePool.SetConstructorBounds(parameter,
 				[..constructors.Where(static constructor => constructor.Signature.ParameterTypes.Length > 1)]);
 		}
@@ -444,93 +417,5 @@ public sealed partial class SignatureCollector
 	{
 		_deferredChecks.Add((check, CurrentOwner));
 		return true;
-	}
-	
-	private FunctionInfo CollectConstructorBound(ConstructorConstraintNode node, TypeParameterSymbol parameter,
-		ResolutionContext context)
-	{
-		var types = new List<TypeSymbol> { _typePool.GetPointerType(parameter) };
-		var parameters = new List<ParameterSymbol>
-		{
-			new("self", node.SourceLocation) { Mode = ParameterMode.Mut, IsReceiver = true }
-		};
-		
-		for (var i = 0; i < node.Types.Length; i++)
-		{
-			var typeNode = node.Types[i];
-			var type = RejectValueDyn(typeNode, context.ResolveType(typeNode));
-			types.Add(type);
-			parameters.Add(new($"${i + 1}", typeNode.SourceLocation) { IsNamed = false });
-		}
-		
-		var symbol = new FunctionSymbol($"{parameter.Name}.new", node, Visibility.Public, null, parameters,
-			FunctionKind.Constructor)
-		{
-			TypeParameters =
-			[
-				parameter,
-				..types.SelectMany(TypePool.FindTypeParameters).Where(found => found != parameter).ToOrderedSet()
-			]
-		};
-		
-		var signature = new FunctionSignature(types, NativeSymbols.Void, false, [ParameterMode.Mut]);
-		return new FunctionInfo(null, symbol, signature, null, null, context.File);
-	}
-	
-	private void ReportRepeatedConstructors(ImmutableArray<ConstructorConstraintNode> nodes,
-		IReadOnlyList<FunctionInfo> constructors)
-	{
-		for (var i = 0; i < nodes.Length; i++)
-		{
-			var signature = constructors[i].Signature;
-			if (constructors.Where((other, j) => j != i && HasSameParameters(other.Signature, signature)).Any())
-				Diagnostics.Add(new(DiagnosticSeverity.Error, nodes[i].SourceLocation,
-					$"'{TypePool.DescribeConstructorConstraint(TypePool.DescribeParameters(signature))}' is required more than once"));
-		}
-	}
-	
-	private void ReportConstraintConflicts(TypeParameterNode node)
-	{
-		var keywords = node.Keywords;
-		if (keywords.Any(static keyword => keyword.Type == TokenType.KeywordTrait) &&
-		    keywords.Length + node.Traits.Length + node.Constructors.Length > 1)
-		{
-			foreach (var location in keywords.Select(static k => k.SourceLocation)
-				         .Concat(node.Traits.Select(static trait => trait.SourceLocation))
-				         .Concat(node.Constructors.Select(static constructor => constructor.SourceLocation)))
-				Diagnostics.Add(new(DiagnosticSeverity.Error, location,
-					"Cannot combine 'trait' with other constraints"));
-			
-			return;
-		}
-		
-		ReportKeywordConflicts(keywords);
-	}
-	
-	private static readonly TokenType[] _copyingConstraints =
-	[
-		TokenType.KeywordCopy, TokenType.KeywordAtomic, TokenType.KeywordExt, TokenType.KeywordNull,
-		TokenType.KeywordEnum
-	];
-	
-	private void ReportKeywordConflicts(ImmutableArray<Token> keywords)
-	{
-		foreach (var repeated in keywords.GroupBy(static keyword => keyword.Type)
-			         .Where(static group => group.Count() > 1))
-		{
-			foreach (var keyword in repeated)
-				Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation,
-					$"'{keyword.Text}' is required more than once"));
-		}
-		
-		if (keywords.All(static keyword => keyword.Type != TokenType.KeywordDrop))
-			return;
-		
-		foreach (var copying in keywords.Where(static k => _copyingConstraints.Contains(k.Type)))
-		{
-			var message = $"Cannot combine '{copying.Text}' and 'drop'";
-			foreach (var keyword in keywords.Where(k => k == copying || k.Type == TokenType.KeywordDrop))
-				Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, message));
-		}
 	}
 }

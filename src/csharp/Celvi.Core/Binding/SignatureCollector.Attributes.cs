@@ -9,31 +9,63 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class SignatureCollector
 {
-	private readonly List<(object Node, IDeclarationNode Owner, ImmutableArray<AttributeNode> Attributes,
-		ResolutionContext Context)> _attributeOwners = [];
+	private readonly List<object> _attributeOrder = [];
+	
+	private readonly Dictionary<object, (IDeclarationNode Owner, ImmutableArray<AttributeNode> Attributes,
+		ResolutionContext Context)> _pendingAttributes = [];
+	
+	private readonly HashSet<object> _evaluatingAttributes = [];
+	
+	private void AddAttributeOwner(object node, IDeclarationNode owner, ImmutableArray<AttributeNode> attributes,
+		ResolutionContext context)
+	{
+		_attributeOrder.Add(node);
+		_pendingAttributes[node] = (owner, attributes, context);
+	}
 	
 	private void EvaluateAttributes()
 	{
-		foreach (var (node, owner, written, context) in _attributeOwners)
+		foreach (var node in _attributeOrder)
+			EvaluateAttributes(node);
+	}
+	
+	private void EvaluateAttributes(object node)
+	{
+		if (!_pendingAttributes.TryGetValue(node, out var pending))
+			return;
+		
+		var (owner, written, context) = pending;
+		using var frame = Own(owner);
+		if (!_evaluatingAttributes.Add(node))
 		{
-			using var frame = Own(owner);
-			var attributes = new List<AttributeValue>();
-			foreach (var attribute in written)
-			{
-				if (EvaluateAttribute(attribute, context) is { } evaluated)
-					attributes.Add(evaluated);
-			}
+			Diagnostics.Add(new(DiagnosticSeverity.Error, written[0].Value.SourceLocation,
+				"Attributes cannot depend on themselves"));
 			
-			foreach (var group in attributes.GroupBy(static attribute => attribute.Type)
-				         .Where(static g => g.Count() > 1))
-			{
-				foreach (var repeated in group)
-					Diagnostics.Add(new(DiagnosticSeverity.Error, repeated.Location,
-						$"'{repeated.Type.Name}' is given more than once"));
-			}
-			
-			_typePool.SetAttributes(node, [..attributes]);
+			_pendingAttributes.Remove(node);
+			_typePool.SetAttributes(node, []);
+			return;
 		}
+		
+		var attributes = new List<AttributeValue>();
+		foreach (var attribute in written)
+		{
+			if (EvaluateAttribute(attribute, context) is { } evaluated)
+				attributes.Add(evaluated);
+		}
+		
+		_evaluatingAttributes.Remove(node);
+		if (!_pendingAttributes.Remove(node))
+			return;
+		
+		foreach (var group in attributes.GroupBy(static attribute => attribute.Type)
+			         .Where(static g => g.Count() > 1))
+		{
+			foreach (var repeated in group)
+				Diagnostics.Add(new(DiagnosticSeverity.Error, repeated.Location,
+					$"'{repeated.Type.Name}' is given more than once"));
+		}
+		
+		_typePool.SetAttributes(node, [..attributes]);
 	}
 	
 	private AttributeValue? EvaluateAttribute(AttributeNode attribute, ResolutionContext context)

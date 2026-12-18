@@ -1097,7 +1097,7 @@ public sealed class TypeChecker
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move {DescribeUnstored(place)}"));
 		else if (FindGlobal(place) is { } global)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move {DescribeGlobals(global)}"));
-		else if (!typePool.IsCopy(node.Value.Type) && FindPlaceOwner(place) is { } owner)
+		else if (!typePool.IsCopy(node.Value.Type) && (FindLoopFieldOwner(place) ?? FindPlaceOwner(place)) is { } owner)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, $"Cannot move values out of '{owner.Name}'"));
 		else if (!typePool.IsCopy(node.Value.Type) && IsThroughReadOnlyPointer(place))
 			Diagnostics.Add(new(DiagnosticSeverity.Error, location, "Cannot move through read-only pointers"));
@@ -1120,7 +1120,7 @@ public sealed class TypeChecker
 		if (FindGlobal(place) is { } global)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
 				$"Cannot move {DescribeGlobals(global)}"));
-		else if (FindPlaceOwner(place) is { } owner)
+		else if ((FindLoopFieldOwner(place) ?? FindPlaceOwner(place)) is { } owner)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, value.Syntax.SourceLocation,
 				$"Cannot move values out of '{owner.Name}'"));
 		else if (IsThroughPointer(place))
@@ -1186,6 +1186,12 @@ public sealed class TypeChecker
 		},
 		_ => false
 	};
+	
+	private static TypeSymbol? FindLoopFieldOwner(IResolvedExpressionNode place) =>
+		place is ResolvedAccessExpressionNode { Member: LoopFieldSymbol, Target: var target } &&
+		!IsThroughPointer(target)
+			? target.Type
+			: null;
 	
 	private static TypeSymbol? FindPlaceOwner(IResolvedExpressionNode place) => place switch
 	{

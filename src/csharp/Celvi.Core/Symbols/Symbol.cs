@@ -181,8 +181,7 @@ public abstract class TypeSymbol(string name, TypeSymbol? containingType = null,
 
 public sealed class TypeParameterSymbol(string name, IEnumerable<Token> keywords) : TypeSymbol(name)
 {
-	private readonly ImmutableArray<Token> _keywords = keywords.ToImmutableArray();
-	
+	public ImmutableArray<Token> Keywords { get; } = keywords.ToImmutableArray();
 	public bool HasNull => Has(TokenType.KeywordNull);
 	public bool IsCopy => Has(TokenType.KeywordCopy) || IsAtomic || IsExt || IsEnum;
 	public bool IsAtomic => Has(TokenType.KeywordAtomic);
@@ -206,9 +205,9 @@ public sealed class TypeParameterSymbol(string name, IEnumerable<Token> keywords
 	public TypeSymbol? ValueType { get; internal set; }
 	public ImmutableArray<TokenType> InheritedConstraints { get; internal set; } = [];
 	
-	public IEnumerable<TokenType> DeclaredConstraints => _keywords.Select(static token => token.Type);
+	public IEnumerable<TokenType> DeclaredConstraints => Keywords.Select(static token => token.Type);
 	
-	public bool Declares(TokenType keyword) => _keywords.Any(token => token.Type == keyword);
+	public bool Declares(TokenType keyword) => Keywords.Any(token => token.Type == keyword);
 	
 	private bool Has(TokenType keyword) => Declares(keyword) || InheritedConstraints.Contains(keyword);
 }
@@ -997,6 +996,8 @@ public enum NativeMemberIntrinsic
 	FieldType,
 	FieldIsWritable,
 	CaseValue,
+	CaseFields,
+	CaseHasDefault,
 	StrByteLength,
 	StrData,
 	StrNew,

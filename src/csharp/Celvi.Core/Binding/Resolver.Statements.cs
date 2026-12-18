@@ -17,11 +17,8 @@ public sealed partial class Resolver
 			node.StatementNodes.OfType<VarStatementNode>().Select(static v => v.Identifier),
 			static name => $"'{name}' is declared more than once in this scope"));
 		
-		var statements = new List<IResolvedStatementNode>(node.StatementNodes.Length);
 		_resolutionContexts.Push(CurrentResolutionContext);
-		foreach (var child in node.StatementNodes)
-			statements.Add(VisitNode(child));
-		
+		var statements = VisitStatements(node, 0);
 		_resolutionContexts.Pop();
 		
 		return new ResolvedBlockStatementNode(statements, node);
@@ -178,12 +175,14 @@ public sealed partial class Resolver
 		var condition = VisitNode(node.Condition, NativeSymbols.Bool);
 		
 		ReportWholeBody(node.Then);
-		var then = WithNarrowings(condition, () => VisitInScope(node.Then, GetTrueBindings(condition)));
+		var then = WithNarrowings(condition, true, () => VisitInScope(node.Then, GetBindings(condition, true)));
 		
 		if (node.Else is { } elseNode)
 			ReportWholeBody(elseNode);
 		
-		var @else = node.Else is null ? null : VisitInScope(node.Else, []);
+		var @else = node.Else is null
+			? null
+			: WithNarrowings(condition, false, () => VisitInScope(node.Else, GetBindings(condition, false)));
 		
 		return new ResolvedIfStatementNode(condition, then, @else, node);
 	}
@@ -279,6 +278,9 @@ public sealed partial class Resolver
 		};
 		
 		DeclareLocal(symbol);
+		if (initializer is ResolvedMetadataExpressionNode { Kind: MetadataKind.CaseValue, Loop: { } caseLoop })
+			NarrowCase(symbol, caseLoop);
+		
 		if (open is not null)
 			survey!.Bind(symbol, open);
 		else if (node.Type is null && initializer is not null && FindOpenAddress(initializer) is { } address)
@@ -323,7 +325,7 @@ public sealed partial class Resolver
 		var scope = CurrentScope.With(GetTrueBindings(condition)).With(symbol);
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = scope });
 		ReportWholeBody(node.Body);
-		var body = VisitNode(node.Body);
+		var body = WithNarrowings(condition, true, () => InLoop(() => VisitNode(node.Body)));
 		_resolutionContexts.Pop();
 		
 		return new ResolvedWhileStatementNode(condition, body, symbol, node);
@@ -336,7 +338,7 @@ public sealed partial class Resolver
 		var symbol = CreateLabel(node.Label);
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(symbol) });
 		ReportWholeBody(node.Body);
-		var body = VisitNode(node.Body);
+		var body = InLoop(() => VisitNode(node.Body));
 		_resolutionContexts.Pop();
 		
 		return new ResolvedDoWhileStatementNode(body, condition, symbol, node);
@@ -346,7 +348,7 @@ public sealed partial class Resolver
 	{
 		RejectBuiltInName(node.Binding);
 		var header = node.End is { } end ? ResolveRange(node, end) : ResolveIteration(node);
-		var index = node.Index is { } indexNode ? ResolveLoopIndex(indexNode) : null;
+		var index = node.Index is { } indexNode ? ResolveLoopIndex(indexNode, header.Loop) : null;
 		if (header.Binding is { } binding && index is not null)
 			ReportRepeatedBindings([binding, index]);
 		
@@ -354,7 +356,7 @@ public sealed partial class Resolver
 		var scope = CurrentScope.With([header.Binding, index, label]);
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = scope });
 		ReportWholeBody(node.Body);
-		var body = VisitNode(node.Body);
+		var body = InLoop(() => VisitNode(node.Body));
 		_resolutionContexts.Pop();
 		return header.Build(body, label, index);
 	}
@@ -364,7 +366,7 @@ public sealed partial class Resolver
 		var symbol = CreateLabel(node.Label);
 		_resolutionContexts.Push(CurrentResolutionContext with { LocalScope = CurrentScope.With(symbol) });
 		ReportWholeBody(node.Body);
-		var body = VisitNode(node.Body);
+		var body = InLoop(() => VisitNode(node.Body));
 		_resolutionContexts.Pop();
 		
 		return new ResolvedLoopStatementNode(body, symbol, node);

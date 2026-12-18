@@ -57,6 +57,7 @@ health: Hit points
 | --- | --- |
 | 'Range' is given more than once | A declaration has two attributes of the same type. Each one is reported. |
 | Attributes must be constants | An attribute's value isn't a constant. |
+| Attributes cannot depend on themselves | An attribute's value reads the attributes it belongs to. |
 | Cannot use 'own' types as attributes | An attribute's type is `own`. |
 | Cannot use unions as attributes | An attribute's type is a union. |
 | Cannot use 'integer literal' as an attribute | An attribute isn't a record or enum value. |

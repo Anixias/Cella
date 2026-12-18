@@ -46,6 +46,7 @@ public sealed partial class SignatureCollector
 	private bool dropsEntryPoint;
 	private readonly SymbolTable _symbolTable;
 	private readonly TypePool _typePool;
+	private readonly ConstraintLists _constraintLists;
 	private readonly SignatureTable _dependencyTable;
 	private readonly SignatureTable.Builder _builder = new();
 	private readonly OrderedDictionary<Symbol, Declaration> _declarations = [];
@@ -118,6 +119,7 @@ public sealed partial class SignatureCollector
 		_entryPointName = entryPointName;
 		_symbolTable = symbolTable;
 		_typePool = typePool;
+		_constraintLists = new(typePool, Diagnostics);
 		_extSignatureTypes = new(typePool);
 		_copiedParameters = new(typePool);
 		_pointerBitSize = pointerBitSize;
@@ -128,6 +130,7 @@ public sealed partial class SignatureCollector
 		
 		Evaluator = new ConstantEvaluator(typePool, pointerBitSize, GetGlobalValue) { ReportFault = Diagnostics.Add };
 		typePool.FoldParametric = Evaluator.EvaluateInstance;
+		typePool.ResolveAttributes = EvaluateAttributes;
 		typePool.TypeConstantValue = EvaluateTypeConstant;
 		typePool.GlobalTypeOf = GetGlobalType;
 		typePool.FindParametricFault = Evaluator.FindInstanceFault;

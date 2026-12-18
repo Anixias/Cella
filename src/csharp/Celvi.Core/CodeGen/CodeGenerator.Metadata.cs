@@ -11,33 +11,30 @@ namespace Celvi.Core.CodeGen;
 
 public sealed partial class CodeGenerator
 {
-	private sealed record ActiveItem
-	(
-		int Index,
-		string Name,
-		FieldSymbol? Field,
-		EnumCaseSymbol? Case,
-		TypeSymbol? Type
-	);
+	private readonly Dictionary<MetadataLoop, MetadataItem> _activeItems = [];
 	
-	private readonly Dictionary<MetadataLoop, ActiveItem> _activeItems = [];
+	private EnumPayloadValue? ExpandPayload(AccessValue v) =>
+		v.Member is LoopFieldSymbol { Loop: { CaseLoop: { } caseLoop } loop }
+			? new EnumPayloadValue(_activeItems[loop].Type!, v.Target, _activeItems[caseLoop].Case!,
+				_activeItems[loop].Index, v.SourceLocation)
+			: null;
 	
-	private List<ActiveItem> FindItems(MetadataLoop loop, TypeSymbol described) => loop.Kind switch
+	private LLVMValueRef EmitCaseTest(MetadataValue v, MetadataItem active, LLVMBuilderRef builder)
 	{
-		MetadataListKind.Fields =>
-		[
-			.._typePool.GetRecordFields(described, loop.View).Select((field, k) =>
-				new ActiveItem(k, field.Name, field, null, _typePool.GetTypeOfMember(field)))
-		],
-		MetadataListKind.Cases => described is EnumSymbol enumType
-			? [..enumType.Cases.Select(static (enumCase, k) => new ActiveItem(k, enumCase.Name, null, enumCase, null))]
-			: [],
-		_ =>
-		[
-			..described.TypeArguments.Select(static (argument, k) =>
-				new ActiveItem(k, argument.Name, null, null, argument))
-		]
-	};
+		var enumType = (EnumSymbol)Substitute(v.Subject!.Type);
+		var tagType = _typePool.GetTagType(enumType);
+		var tag = EmitValue(new EnumTagValue(tagType, v.Subject, v.SourceLocation), builder);
+		var caseTag = EmitIntegerConstant(new IntegerConstant(tagType, _typePool.GetCaseValue(enumType, active.Case!)));
+		return builder.BuildICmp(LLVMIntPredicate.LLVMIntEQ, tag, caseTag, "is_case");
+	}
+	
+	private LLVMValueRef EmitCaseValue(MetadataValue v, MetadataItem active, LLVMBuilderRef builder)
+	{
+		var enumType = (EnumSymbol)Substitute(v.Type);
+		var enumCase = active.Case!;
+		var payload = _typePool.GetPayloadTypes(enumType, enumCase).Select(static type => new DefaultValue(type));
+		return EmitValue(new EnumValue(enumType, enumCase, payload, v.SourceLocation), builder);
+	}
 	
 	private static List<MetadataLoopRegion> FindOutermostRegions(IEnumerable<MetadataLoopRegion> regions)
 	{
@@ -56,7 +53,7 @@ public sealed partial class CodeGenerator
 			Diagnostics.Add(new(DiagnosticSeverity.Error, region.Head.Terminator.SourceLocation,
 				"Cannot list the fields of unions"));
 		
-		var items = FindItems(loop, described);
+		var items = _typePool.FindItems(loop, described, _activeItems);
 		var blocks = function.Blocks.Where(region.Blocks.Contains).ToList();
 		var nested = FindOutermostRegions(function.MetadataLoops.Where(other =>
 			other != region && region.Blocks.Contains(other.Head)));
@@ -167,41 +164,11 @@ public sealed partial class CodeGenerator
 		_ => []
 	};
 	
-	private bool? FoldMetadata(Value value)
-	{
-		if (value is not MetadataValue metadata)
-			return null;
-		
-		if (metadata is { Kind: MetadataKind.AttributeTest, Loop: null, Described: not null })
-			return FindAttribute(null, metadata) is not null;
-		
-		if (metadata.Loop is not { } loop || !_activeItems.TryGetValue(loop, out var active))
-			return null;
-		
-		return metadata.Kind switch
-		{
-			MetadataKind.HasItem => true,
-			MetadataKind.FieldIsWritable => loop.View.CanWrite(Substitute(loop.Described), active.Field!),
-			MetadataKind.AttributeTest => FindAttribute(active, metadata) is not null,
-			MetadataKind.TraitTest => Substitute(metadata.Tested!) is TraitType trait &&
-			                          _typePool.Conforms(Substitute(loop.ItemType), trait),
-			_ => null
-		};
-	}
-	
-	private AttributeValue? FindAttribute(ActiveItem? active, MetadataValue metadata)
-	{
-		var tested = Substitute(metadata.Tested!);
-		var attributes = active switch
-		{
-			{ Field: { } field } => _typePool.GetAttributes(field),
-			{ Case: { } enumCase } => _typePool.GetAttributes(enumCase),
-			_ when metadata.Described is { } owner => _typePool.GetAttributes(Substitute(owner)),
-			_ => []
-		};
-		
-		return attributes.FirstOrDefault(attribute => attribute.Type == tested);
-	}
+	private bool? FoldMetadata(Value value) => value is MetadataValue metadata
+		? _typePool.FoldMetadataTest(metadata.Kind, metadata.Loop,
+			metadata.Loop is { } loop ? _activeItems.GetValueOrDefault(loop) : null, substitution, metadata.Tested,
+			metadata.Described, metadata.IsConstantTest)
+		: null;
 	
 	private LLVMValueRef EmitName(TypeSymbol type, string name)
 	{
@@ -213,7 +180,7 @@ public sealed partial class CodeGenerator
 		return EmitConstant(new ConstantValue(NativeSymbols.CStr, bytes));
 	}
 	
-	private LLVMValueRef EmitMetadata(MetadataValue v)
+	private LLVMValueRef EmitMetadata(MetadataValue v, LLVMBuilderRef builder)
 	{
 		if (FoldMetadata(v) is { } folded)
 			return folded ? _true : _false;
@@ -223,11 +190,15 @@ public sealed partial class CodeGenerator
 		{
 			MetadataKind.TypeName => EmitName(v.Type, Substitute(v.Described!).Name),
 			MetadataKind.ListLength => EmitIntegerConstant(new IntegerConstant(v.Type,
-				_typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!))),
+				v.ListKind == MetadataListKind.Payload
+					? active!.Case!.Fields.Length
+					: _typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!))),
 			MetadataKind.ItemName => EmitName(v.Type, active!.Name),
 			MetadataKind.ItemIndex => EmitIntegerConstant(new IntegerConstant(v.Type, new BigInteger(active!.Index))),
-			MetadataKind.CaseValue => EmitStaticConstant(new EnumConstant(Substitute(v.Type), active!.Case!, [])),
-			MetadataKind.AttributeAddress => FindAttribute(active, v) is { } attribute
+			MetadataKind.CaseValue => EmitCaseValue(v, active!, builder),
+			MetadataKind.CaseTest => EmitCaseTest(v, active!, builder),
+			MetadataKind.AttributeAddress => _typePool.FindAttribute(active,
+				v.Described is { } owner ? Substitute(owner) : null, Substitute(v.Tested!)) is { } attribute
 				? GetConstantStorage(attribute.Type, attribute.Value)
 				: LLVMValueRef.CreateConstNull(MapTypeSymbol(v.Type)),
 			_ => throw new InvalidOperationException()

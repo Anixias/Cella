@@ -47,6 +47,7 @@ public sealed class PatternNode
 	public Token? Operator { get; private init; }
 	public Token? Field { get; private init; }
 	public PatternNode? Binding { get; private init; }
+	public Token? Constant { get; private init; }
 	
 	public bool IsInclusive => Operator?.Type == TokenType.OpDotDotEqual;
 	
@@ -112,11 +113,12 @@ public sealed class PatternNode
 	                                                              element.Kind == PatternKind.Binding ||
 	                                                              element.Binding is not null);
 	
-	public PatternNode WithValue(IExpressionNode value) => Copy(value, Field, Binding);
-	public PatternNode WithField(Token field) => Copy(Value, field, Binding);
-	public PatternNode WithBinding(PatternNode binding) => Copy(Value, Field, binding);
+	public PatternNode WithValue(IExpressionNode value) => Copy(value, Field, Binding, Constant);
+	public PatternNode WithField(Token field) => Copy(Value, field, Binding, Constant);
+	public PatternNode WithBinding(PatternNode binding) => Copy(Value, Field, binding, Constant);
+	public PatternNode WithConstant(Token constant) => Copy(Value, Field, Binding, constant);
 	
-	private PatternNode Copy(IExpressionNode? value, Token? field, PatternNode? binding) =>
+	private PatternNode Copy(IExpressionNode? value, Token? field, PatternNode? binding, Token? constant) =>
 		new(Kind, SourceLocation)
 		{
 			TypePath = TypePath,
@@ -129,6 +131,7 @@ public sealed class PatternNode
 			Upper = Upper,
 			Operator = Operator,
 			Field = field,
-			Binding = binding
+			Binding = binding,
+			Constant = constant
 		};
 }

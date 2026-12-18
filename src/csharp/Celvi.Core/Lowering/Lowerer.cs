@@ -495,8 +495,12 @@ public sealed partial class Lowerer
 		private static bool BindsNames(IResolvedExpressionNode condition) => condition switch
 		{
 			ResolvedIsExpressionNode node => node.Pattern.AllBindings.Any(),
-			ResolvedBinaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpAmpersandAmpersand } } node =>
-				BindsNames(node.Left) || BindsNames(node.Right),
+			ResolvedBinaryOpExpressionNode
+			{
+				Operation: NativeImpl { Op: TokenType.OpAmpersandAmpersand or TokenType.OpBarBar }
+			} node => BindsNames(node.Left) || BindsNames(node.Right),
+			ResolvedUnaryOpExpressionNode { Operation: NativeImpl { Op: TokenType.OpBang } } node =>
+				BindsNames(node.Operand),
 			_ => false
 		};
 		

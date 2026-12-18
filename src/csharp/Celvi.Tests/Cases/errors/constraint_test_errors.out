@@ -1,0 +1,81 @@
+Hint at constraint_test_errors.ce:8:1
+7 │ 
+8 │ copyAll[T]: fun(target: ptr[T], source: imm[T])
+    ╘═════╛ 'copyAll' is never used
+
+Error at constraint_test_errors.ce:13:24
+12 │ if field.isWritable
+13 │     field.of(*target) = field.of(*source)
+                             ╘═══════════════╛ Cannot move 'typeOf(T).fields[i].type' values implicitly
+
+Error at constraint_test_errors.ce:19:3
+18 │ 
+19 │ field.of(*target) = field.of(*source)
+     ╘═══════════════╛ Cannot change 'field.of(*target)'
+
+Error at constraint_test_errors.ce:19:23
+18 │ 
+19 │ field.of(*target) = field.of(*source)
+                         ╘═══════════════╛ Cannot move 'typeOf(T).fields[i].type' values implicitly
+
+Error at constraint_test_errors.ce:25:5
+24 │ {
+25 │     if value: copy
+            ╘═══╛ 'value' isn't a type description
+
+Error at constraint_test_errors.ce:30:6
+29 │ {
+30 │     if field: copy
+            ╘═══╛ 'field' isn't a type description
+
+Error at constraint_test_errors.ce:34:16
+33 │ 
+34 │ if typeOf(T): trait
+                   ╘═══╛ Cannot test 'trait'
+
+Error at constraint_test_errors.ce:37:16
+36 │ 
+37 │ if typeOf(T): copy + drop
+                   ╘══╛ Cannot combine 'copy' and 'drop'
+
+Error at constraint_test_errors.ce:37:23
+36 │ 
+37 │ if typeOf(T): copy + drop
+                          ╘══╛ Cannot combine 'copy' and 'drop'
+
+Error at constraint_test_errors.ce:40:16
+39 │ 
+40 │ if typeOf(T): Missing
+                   ╘═════╛ Trait 'Missing' not found in this scope
+
+Error at constraint_test_errors.ce:43:16
+42 │ 
+43 │ if typeOf(T): copy + copy
+                   ╘══╛ 'copy' is required more than once
+
+Error at constraint_test_errors.ce:43:23
+42 │ 
+43 │ if typeOf(T): copy + copy
+                          ╘══╛ 'copy' is required more than once
+
+Error at constraint_test_errors.ce:46:16
+45 │ 
+46 │ if typeOf(T): dyn[Missing]
+                   ╘═╛ Cannot use 'dyn' types as constraints
+
+Error at constraint_test_errors.ce:49:16
+48 │ 
+49 │ if typeOf(T): fun[i32 -> i32] + fun[i64 -> i64]
+                   ╘═════════════╛ Cannot require more than one function type
+
+Error at constraint_test_errors.ce:49:34
+48 │ 
+49 │ if typeOf(T): fun[i32 -> i32] + fun[i64 -> i64]
+                                     ╘═════════════╛ Cannot require more than one function type
+
+Error at constraint_test_errors.ce:52:15
+51 │ 
+52 │ if typeOf(T):
+                  ^ Expected a constraint
+
+[compilation failed]

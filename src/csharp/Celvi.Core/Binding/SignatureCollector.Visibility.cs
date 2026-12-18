@@ -14,14 +14,8 @@ public sealed partial class SignatureCollector
 				? context.ResolveReturnType(node)
 				: context.ResolveType(node);
 	
-	private TypeSymbol RejectValueDyn(ITypeNode node, TypeSymbol type, ParameterMode mode = ParameterMode.Value)
-	{
-		if (type is DynType && mode != ParameterMode.Value || TypePool.FindValueDyn(type) is not { } dyn)
-			return type;
-		
-		Diagnostics.Add(new(DiagnosticSeverity.Error, node.SourceLocation, $"Cannot use '{dyn.Name}' by value"));
-		return NativeSymbols.Invalid;
-	}
+	private TypeSymbol RejectValueDyn(ITypeNode node, TypeSymbol type, ParameterMode mode = ParameterMode.Value) =>
+		_constraintLists.RejectValueDyn(node, type, mode);
 	
 	private void ReportHiddenType(ITypeNode node, TypeSymbol type, Visibility visibility, string name)
 	{

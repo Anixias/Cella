@@ -8,7 +8,8 @@ public enum MetadataListKind
 {
 	Fields,
 	Cases,
-	TypeArguments
+	TypeArguments,
+	Payload
 }
 
 public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol(name)
@@ -20,6 +21,7 @@ public sealed class MetadataListType(TypeSymbol described, MetadataListKind kind
 {
 	public TypeSymbol Described { get; } = described;
 	public MetadataListKind Kind { get; } = kind;
+	public MetadataLoop? CaseLoop { get; init; }
 }
 
 public sealed class LoopItemType(MetadataLoop loop) : TypeSymbol(loop.ItemName)
@@ -31,7 +33,9 @@ public sealed class MetadataLoop(MetadataListType list, string variableName, str
 {
 	public TypeSymbol Described { get; } = list.Described;
 	public MetadataListKind Kind { get; } = list.Kind;
+	public MetadataLoop? CaseLoop { get; } = list.CaseLoop;
 	public string ItemName { get; } = $"{list.Name}[{indexName}]";
+	public MetadataListType? PayloadList { get; set; }
 	
 	public TypeParameterSymbol ItemType => field ??= new(Kind == MetadataListKind.TypeArguments
 		? ItemName
@@ -59,4 +63,5 @@ public sealed class LoopFieldSymbol(MetadataLoop loop, string name, bool isWrita
 	public bool IsWritable { get; } = isWritable;
 }
 
+public sealed record MetadataItem(int Index, string Name, FieldSymbol? Field, EnumCaseSymbol? Case, TypeSymbol? Type);
 public sealed record AttributeValue(TypeSymbol Type, Constant Value, SourceLocation Location);

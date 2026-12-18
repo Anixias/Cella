@@ -1,0 +1,56 @@
+Error at type_metadata_narrowing_errors.ce:23:3
+22 │ 
+23 │ #Weight(count[Point]())
+      ╘════════════════════╛ Attributes cannot depend on themselves
+
+Error at type_metadata_narrowing_errors.ce:56:27
+55 │ {
+56 │     val outside = field.of(value)
+                                ╘═══╛ 'value' might not be 'typeOf(E).cases[i]'
+
+Error at type_metadata_narrowing_errors.ce:59:19
+58 │ 
+59 │ val made = case.value
+                     ╘═══╛ Cannot use 'value' outside a test of 'hasDefault'
+
+Error at type_metadata_narrowing_errors.ce:67:17
+66 │ {
+67 │     val read = field.of(result)
+                    ╘══════════════╛ Cannot move values out of 'E'
+
+Error at type_metadata_narrowing_errors.ce:70:5
+69 │ 
+70 │ result = case.value
+     ╘════╛ Cannot change 'result' in a loop that reads its payload
+
+Error at type_metadata_narrowing_errors.ce:82:16
+81 │ {
+82 │     val moved = field.of(value)
+                     ╘═════════════╛ Cannot move values out of 'T'
+
+Error at type_metadata_narrowing_errors.ce:91:17
+90 │ {
+91 │     val missing = match field
+                       ╘═══╛ This match doesn't handle every value of 'typeOf(T).fields[i]'
+
+Error at type_metadata_narrowing_errors.ce:98:19
+97 │ {
+98 │     Hidden, Weight weight => {}
+                        ╘════╛ Cannot bind names in arms with several patterns
+
+Error at type_metadata_narrowing_errors.ce:102:15
+101 │ 
+102 │ if field is const Weight weight
+                  ╘═══╛ Cannot use 'const' in this pattern
+
+Error at type_metadata_narrowing_errors.ce:118:19
+117 │ {
+118 │     val stored = fourth.type
+                       ╘═════════╛ Cannot use 'typeOf(T).fields[i].type.fields[j].type.fields[k].type.fields[x0].type' at run time
+
+Error at type_metadata_narrowing_errors.ce:125:46
+124 │ 
+125 │ wrong: fun(shape: Shape) -> bool => shape is const circle(_)
+                                                   ╘═══╛ Cannot use 'const' in this pattern
+
+[compilation failed]

@@ -1,0 +1,50 @@
+1 30 40
+2 1
+2 0 1
+Plain copies
+i32: copy
+i32: ext
+i32: atomic
+i32: new
+i32: new(i32)
+i32: Size
+i32: const Size
+i32: default + copy
+u8: copy
+u8: ext
+u8: atomic
+u8: new
+u8: new(i32)
+u8: Size
+u8: default + copy
+Color: copy
+Color: atomic
+Color: enum
+Color: enum(u8)
+Color: new
+Color: new(i32)
+Color: default + copy
+Wide: copy
+Wide: atomic
+Wide: enum
+Wide: new
+Wide: new(i32)
+Wide: default + copy
+Point: copy
+Point: ext
+Point: new(i32)
+Name: drop
+Name: new(i32)
+ptr[i32]: copy
+ptr[i32]: null
+ptr[i32]: ext
+ptr[i32]: atomic
+ptr[i32]: new
+ptr[i32]: default + copy
+fun[i32 -> i32]: copy
+fun[i32 -> i32]: fun[i32 -> i32]
+Pair.first: i32 copies
+Pair.second: Name doesn't copy
+drop 2
+drop 1
+[exit code 0]

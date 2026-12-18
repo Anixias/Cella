@@ -93,6 +93,8 @@ public sealed class MetadataValue(MetadataKind kind, TypeSymbol type, SourceLoca
 	public TypeSymbol? Tested { get; init; }
 	public MetadataListKind ListKind { get; init; }
 	public FieldView? View { get; init; }
+	public Value? Subject { get; init; }
+	public bool IsConstantTest { get; init; }
 }
 
 public sealed class TypeConstantValue(TypeConstantUse use, TypeSymbol type, SourceLocation sourceLocation)

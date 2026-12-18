@@ -209,7 +209,7 @@ true false
 
 ## Changing fields
 
-`field.of(value)` is read-only, since some fields can't be changed where the loop is. `field.isWritable` tests whether this one can. For the rest of an `if` that tests it, and of an `&&` that follows, `field.of(value)` can be changed, and `is Zero @zero` gives a pointer that changes the field, as with [trait objects](trait-objects.md#testing-the-type). A `pvt set` field can be read anywhere, but changed only by its type, so `clear` skips it:
+`field.of(value)` is read-only, since some fields can't be changed where the loop is. `field.isWritable` tests whether this one can. Wherever the test is known to have passed, `field.of(value)` can be changed, and `is Zero @zero` gives a pointer that changes the field, as with [trait objects](trait-objects.md#testing-the-type). A `pvt set` field can be read anywhere, but changed only by its type, so `clear` skips it:
 
 ```celvi
 ~ mod example
@@ -258,7 +258,9 @@ main: fun
 0 9
 ```
 
-Moving a field out of a value changes it too, so a field passed on by value needs the test, unless its type is known to copy. `Same` above requires `copy`, so inside `is Same`, `field.of(right)` is copied. Changing a field without the test is an error:
+A test is known to have passed by the same rules as the bindings of [`is`](language/is.md#scope-of-bindings): in the body of its `if`, after `&&`, in the `else` of a test under `!`, and in the rest of a block after an `if` that leaves. `if !field.isWritable cont` at the top of a loop makes every field of the rest of the body changeable.
+
+A field passed on by value would be moved out of its value, which is an error unless its type is known to copy. `Same` above requires `copy`, so inside `is Same`, `field.of(right)` is copied. Changing a field without the test is an error too:
 
 ```celvi error
 ~ mod example
@@ -279,6 +281,51 @@ copy[T]: fun(target: ptr[T], source: T)
 ```errors
 Cannot change 'field.of(*target)'
 ```
+
+## Testing constraints
+
+A description followed by `:` and [constraints](language/constraints.md) tests whether the type meets them, written as after a type parameter's `:`. Where a test on `field.type` is known to have passed, the field's type meets the constraints, so inside `field.type: copy`, `field.of(value)` is copied:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Log: own rec
+{
+	count: i32
+}
+
+Settings: own rec
+{
+	volume: i32
+	log: Log
+	speed: f32
+}
+
+copyValues[T]: fun(target: ptr[T], source: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable && field.type: copy
+			field.of(*target) = field.of(*source)
+	}
+}
+
+main: fun
+{
+	var current = Settings(1, Log(7), 1.5)
+	val saved = Settings(9, Log(3), 2)
+	copyValues(@current, @saved)
+	printLine("{current.volume} {current.log.count} {current.speed}")
+}
+```
+
+```output
+9 7 2
+```
+
+Anything that can follow a type parameter's `:` can follow the colon, such as `copy + default`, `new(i32)`, `enum(u8)`, a trait or `const Hash`. The test also works on `typeOf(T)` and on a type argument, but there it only tests: what the code can do with `T` stays the same.
 
 ## Traits that loop over `Self`
 
@@ -548,7 +595,209 @@ green
 green was verde
 ```
 
-`case.value` needs an enum without payloads: a concrete one, or a type parameter with the [`enum`](generics.md#enum) constraint. Types other than enums have no cases, so the loop doesn't run.
+Types other than enums have no cases, so the loop doesn't run.
+
+### Payloads
+
+A case's payload is listed like the fields of a record. `value is case` tests whether a value is that case, and where the test is known to have passed, a loop over `case.fields` reaches the payload with `field.of(value)`:
+
+```celvi
+~ mod example
+~
+~ use std.fmt.Display
+~ use std.io.printLine
+~
+Shape: enum
+{
+	empty
+	circle(radius: f64)
+	rect(width: f64, height: f64)
+}
+
+describe[E]: fun(value: E)
+{
+	for case in typeOf(E).cases
+	{
+		if !(value is case)
+			cont
+
+		printLine(case.name)
+		for field in case.fields
+		{
+			if field.of(value) is Display shown
+				printLine("  {field.name} = {shown}")
+		}
+	}
+}
+
+main: fun
+{
+	describe(Shape.rect(2.5, 4))
+	describe(Shape.empty)
+}
+```
+
+```output
+rect
+  width = 2.5
+  height = 4
+empty
+```
+
+`case.value` is the case with each payload value set to its default, so it needs every payload type to have one. `case.hasDefault` tests that; for an enum without payloads, a concrete one or a type parameter with the [`enum`](generics.md#enum) constraint, `case.value` needs no test. A variable that starts as `case.value` is known to be that case, so its payload can be filled in:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Shape: enum
+{
+	empty
+	circle(radius: f64)
+	rect(width: f64, height: f64)
+}
+
+Fill: trait
+{
+	fill: fun(mut self, size: f64)
+}
+
+f64: impl Fill
+{
+	fill: fun(mut self, size: f64)
+	{
+		self = size
+	}
+}
+
+make[E]: fun(name: str, size: f64, target: ptr[E])
+{
+	for case in typeOf(E).cases
+	{
+		if case.name == name && case.hasDefault
+		{
+			var result = case.value
+			for field in case.fields
+			{
+				if field.isWritable && field.of(result) is Fill @slot
+					slot.fill(size)
+			}
+
+			*target = result
+		}
+	}
+}
+
+main: fun
+{
+	var shape = Shape.empty
+	make("rect", 3, @shape)
+	if shape is rect(val width, val height)
+		printLine("{width} by {height}")
+}
+```
+
+```output
+3 by 3
+```
+
+## Matching
+
+`match` takes a field, a case or a type description, with attribute types as arms, and a field's value, with traits as arms. The first arm that holds runs, and a `match` expression needs an `else`:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Hidden: rec
+
+Range: rec
+{
+	low: i32
+	high: i32
+}
+
+Player: rec
+{
+	#Hidden
+	id: i32
+
+	#Range(0, 10)
+	speed: i32
+
+	name: str
+}
+
+main: fun
+{
+	for field in typeOf(Player).fields
+	{
+		match field
+		{
+			Hidden => cont
+			Range range => printLine("{field.name} in {range.low}..{range.high}")
+			else => printLine(field.name)
+		}
+	}
+}
+```
+
+```output
+speed in 0..10
+name
+```
+
+## Constants
+
+Everything a description gives is a constant: names, lengths, indexes, case values and the results of tests. A `const` can hold one, and loops over fields, cases and type arguments run in [constant functions](constant-functions.md):
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Weight: rec
+{
+	value: i32
+}
+
+Crate: rec
+{
+	#Weight(5)
+	items: i32
+
+	label: str
+}
+
+totalWeight[T]: const fun -> i32
+{
+	var total = 0
+	for field in typeOf(T).fields
+	{
+		if field is Weight weight
+			total += weight.value
+		else
+			total += 1
+	}
+
+	ret total
+}
+
+weight: const i32 = totalWeight[Crate]()
+
+main: fun
+{
+	printLine("{weight}")
+}
+```
+
+```output
+6
+```
+
+A constant function can call a field's trait members only if they can run while compiling. `field.of(value) is const Trait name` holds only for field types with an `impl const Trait`, and skips the others.
 
 ## Type arguments
 
@@ -608,7 +857,8 @@ main: fun
 
 ## Limits
 
-- Loops over fields can't be used in constant functions.
-- `match` can't take a field, so attributes are tested one at a time with `is`.
 - Unions have no fields to list, since nothing says which one holds a value.
+- A field can't be moved out of a value unless its type is known to copy.
+- Testing `typeOf(T)` doesn't change what the code can do with `T`. Only a test on a field's type narrows it.
+- An array's length can't come from a description, just as it can't come from `sizeOf(T)` in generic code.
 - Only fields, records, enums and enum cases take attributes.

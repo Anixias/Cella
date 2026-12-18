@@ -11,10 +11,13 @@ public enum MetadataKind
 	ItemIndex,
 	HasItem,
 	CaseValue,
+	CaseTest,
+	CaseHasDefault,
 	FieldIsWritable,
 	AttributeTest,
 	AttributeAddress,
-	TraitTest
+	TraitTest,
+	ConstraintTest
 }
 
 public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol type, IExpressionNode syntax)

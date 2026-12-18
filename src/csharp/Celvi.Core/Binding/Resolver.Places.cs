@@ -57,6 +57,9 @@ public sealed partial class Resolver
 	{
 		switch (place)
 		{
+			case ResolvedAccessExpressionNode { Member: LoopFieldSymbol { Loop.CaseLoop: not null } }:
+				return place;
+			
 			case ResolvedAccessExpressionNode { Member: FieldSymbol } node:
 			{
 				var target = MakeWritable(node.Target);
@@ -84,6 +87,7 @@ public sealed partial class Resolver
 				return WriteThrough(place, call, reader);
 			
 			default:
+				EndCaseNarrowing(place);
 				return place;
 		}
 	}

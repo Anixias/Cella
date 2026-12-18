@@ -733,9 +733,14 @@ public sealed partial class FileParser
 	
 	private IExpressionNode ParseExpression(ref int index) => CreateExpressionParser().Parse(ref index);
 	
-	private ExpressionParser CreateExpressionParser() => new(Tokens, ContextualKeywords)
+	private IExpressionNode ParseParameterDefault(ref int index) =>
+		CreateExpressionParser(true).Parse(ref index);
+	
+	private ExpressionParser CreateExpressionParser(bool namesDeclare = false) => new(Tokens, ContextualKeywords)
 	{
 		ParseBlock = ParseBlockStatement,
+		ParseConstraintList = ParseConstraintTest,
+		NamesDeclare = namesDeclare,
 		ReportRecovered = Diagnostics.Add,
 		ReportInactive = MarkInactive,
 		ParseWhenCondition = ParseCondition
