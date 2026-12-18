@@ -49,6 +49,7 @@ public sealed partial class Resolver
 		FindSharedParameter(List<ImmutableArray<TypeParameterSymbol>> shapes, int index) =>
 		shapes is [var first, ..] && shapes.All(shape => shape[index].IsValue == first[index].IsValue &&
 		                                                 shape[index].IsTrait == first[index].IsTrait &&
+		                                                 shape[index].IsModule == first[index].IsModule &&
 		                                                 shape[index].ValueType == first[index].ValueType)
 			? first[index]
 			: null;

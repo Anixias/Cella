@@ -1,0 +1,23 @@
+mod game
+
+use runner.Test
+use runner.printf
+
+#Test
+first: pub fun
+{
+	printf("  first ran\n")
+}
+
+#Test
+hidden: fun
+{
+}
+
+helper: pub fun -> i32 => 1
+
+#Test
+second: pub fun
+{
+	printf("  second ran\n")
+}

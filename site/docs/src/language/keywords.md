@@ -97,7 +97,7 @@ main: fun
 | [`is`](is.md) | Tests a value against a pattern, as in `shape is circle(_)`. |
 | [`loop`](loop.md) | Repeats a statement until a jump leaves it. |
 | [`match`](match.md) | Picks an arm by matching a value against patterns. |
-| [`mod`](mod.md) | Starts a file's `mod` line, keeps a declaration within its module, and starts a path at the root module. |
+| [`mod`](mod.md) | Starts a file's `mod` line, keeps a declaration within its module, and starts a path at the root module. `M: mod` makes a parameter that takes a module. |
 | [`modOf`](modof.md) | Describes a module while compiling: its name and its declarations. |
 | [`mut`](../methods.md#receivers) | Marks a receiver that can be changed, the left side of a compound assignment operator, and a [trait object](dyn.md) that can change its value. |
 | [`nameOf`](sizeof.md) | The name of a declaration as a string, as in `nameOf(Point)`. |

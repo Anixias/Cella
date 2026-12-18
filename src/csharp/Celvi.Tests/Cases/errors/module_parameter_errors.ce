@@ -1,0 +1,24 @@
+mod test
+
+run[M: mod]: fun
+{
+	var value: M
+	val described = typeOf(M).name
+}
+
+both[M: mod + copy]: fun
+{
+}
+
+pick[T]: fun -> usize => sizeOf(T)
+
+main: fun
+{
+	run[i32]()
+	pick[test]()
+	run()
+	run[nowhere]()
+	if typeOf(i32): mod
+	{
+	}
+}

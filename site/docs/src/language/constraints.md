@@ -62,6 +62,7 @@ trait
 | `const Shape` | types with an `impl const Shape` | call its members while compiling |
 | `fun[i32 -> i32]` | functions, `ext` functions, and closures that can be called that way | call a `T` |
 | `trait` | traits, so the parameter takes a trait instead of a type | write `dyn[K]`, and bound other parameters with `T: K` |
+| `mod` | modules, so the parameter takes a module instead of a type | describe it with [`modOf(M)`](modof.md#module-parameters) |
 
 A [constraint test](typeof.md#testing-constraints) also takes a record or enum, such as `Box[V]`, which holds for that type.
 

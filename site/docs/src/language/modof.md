@@ -41,6 +41,9 @@ Square: 1 fields
 modOf(module)
 modOf(mod.module)
 modOf(mod)
+modOf(M)
+name[M: mod]: fun
+name[module]()
 modOf(module).name
 modOf(module).functions
 modOf(module).constants
@@ -70,6 +73,65 @@ Each list is a `for` loop's source, and each has a `length`.
 
 A list holds only what code at the loop could name, as for a type's members. Functions, constants, variables and types are in order of their projects, libraries before the program, then of their files' paths, then of their place in a file. External functions and variables, operators and generic types aren't listed.
 
+## Module parameters
+
+A generic parameter with the `mod` constraint takes a module instead of a type, as in `run[M: mod]`. Its argument is a module's name, `mod` for the top of the tree, another module parameter, or the variable of a loop over `modules`. `modOf(M)` describes it, and each module it's given gets its own compiled copy, made in the project that uses it. A module parameter can't be inferred and can't be used as a type, and `mod` can't be combined with other constraints.
+
+```celvi group=parameters file=main.ce
+~ mod example
+~
+~ use std.io.printLine
+~
+Test: rec
+
+run[M: mod]: fun
+{
+	for function in modOf(M).functions
+	{
+		if function is Test && function.type: fun[]
+		{
+			printLine("{modOf(M).name}.{function.name}")
+			function.value()
+		}
+	}
+
+	for inner in modOf(M).modules
+		run[inner]()
+}
+
+main: fun
+{
+	run[game]()
+}
+```
+
+```celvi group=parameters file=game.ce
+mod game
+
+use example.Test
+
+#Test
+starts: fun
+{
+}
+```
+
+```celvi group=parameters file=game/physics.ce
+mod game.physics
+
+use example.Test
+
+#Test
+falls: fun
+{
+}
+```
+
+```output
+game.starts
+game.physics.falls
+```
+
 ## Attributes
 
 Functions, constants and variables at the top of a module take attributes on the line before, and the parameters of those functions before their names. `name is Attribute binding` reads them as for a type's members.
@@ -81,6 +143,11 @@ Functions, constants and variables at the top of a module take attributes on the
 | 'shapes' is not a module | `modOf` names something other than a module, such as a variable that hides it. |
 | Cannot use 'modOf[shapes]' at run time | A description is stored, passed on or used as a value. |
 | Cannot change 'variable.value' | A variable is changed where `isWritable` isn't known to hold. |
+| 'i32' is not a module | A module parameter is given something other than a module. |
+| 'game' is not a type | A type parameter is given a module. |
+| 'M' is not a type | A module parameter is used as a type. |
+| Cannot combine 'mod' with other constraints | A parameter has `mod` and another constraint. |
+| Cannot test 'mod' | A constraint test asks for `mod`. |
 
 ## See also
 

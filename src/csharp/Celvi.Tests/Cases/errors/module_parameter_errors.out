@@ -1,0 +1,46 @@
+Error at module_parameter_errors.ce:5:13
+4 │ {
+5 │     var value: M
+                   ^ 'M' is not a type
+
+Error at module_parameter_errors.ce:6:25
+5 │ var value: M
+6 │ val described = typeOf(M).name
+                           ^ 'M' is not a type
+
+Error at module_parameter_errors.ce:9:9
+8 │ 
+9 │ both[M: mod + copy]: fun
+            ╘═╛ Cannot combine 'mod' with other constraints
+
+Error at module_parameter_errors.ce:9:15
+8 │ 
+9 │ both[M: mod + copy]: fun
+                  ╘══╛ Cannot combine 'mod' with other constraints
+
+Error at module_parameter_errors.ce:17:6
+16 │ {
+17 │     run[i32]()
+             ╘═╛ 'i32' is not a module
+
+Error at module_parameter_errors.ce:18:7
+17 │ run[i32]()
+18 │ pick[test]()
+          ╘══╛ 'test' is not a type
+
+Error at module_parameter_errors.ce:19:2
+18 │ pick[test]()
+19 │ run()
+     ╘═╛ Cannot infer 'M' for 'run'
+
+Error at module_parameter_errors.ce:20:6
+19 │ run()
+20 │ run[nowhere]()
+         ╘═════╛ 'nowhere' is not a module
+
+Error at module_parameter_errors.ce:21:18
+20 │ run[nowhere]()
+21 │ if typeOf(i32): mod
+                     ╘═╛ Cannot test 'mod'
+
+[compilation failed]

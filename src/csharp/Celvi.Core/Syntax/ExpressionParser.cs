@@ -832,7 +832,8 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 			node = new TypeExpressionNode(ParseType(ref index));
 		else if (Match(ref index, out var identifier, TokenType.Identifier))
 			node = new VarExpressionNode(identifier);
-		else if (Peek(index + 1, TokenType.OpDot) && Match(ref index, out var root, TokenType.KeywordMod))
+		else if ((Peek(index + 1, TokenType.OpDot) || Peek(index + 1, TokenType.OpCloseBracket) ||
+		          Peek(index + 1, TokenType.OpComma)) && Match(ref index, out var root, TokenType.KeywordMod))
 			node = new VarExpressionNode(root);
 		else if (Match(ref index, out var self, TokenType.KeywordSelf))
 			node = new VarExpressionNode(self);

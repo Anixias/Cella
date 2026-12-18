@@ -1,0 +1,37 @@
+mod runner
+
+ext
+{
+	printf: pub fun(format: cstr, ...) -> i32
+}
+
+Test: pub rec
+
+run[M: mod]: pub fun
+{
+	for function in modOf(M).functions
+	{
+		if function is Test && function.type: fun[]
+		{
+			printf("%s.%s\n", modOf(M).name, function.name)
+			function.value()
+		}
+	}
+
+	for inner in modOf(M).modules
+		run[inner]()
+}
+
+count[M: mod]: pub const fun -> i32
+{
+	var total = 0
+	for function in modOf(M).functions
+	{
+		if function is Test
+			total += 1
+	}
+
+	for inner in modOf(M).modules
+		total += count[inner]()
+	ret total
+}

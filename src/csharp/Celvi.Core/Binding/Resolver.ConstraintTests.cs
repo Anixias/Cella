@@ -85,9 +85,12 @@ public sealed partial class Resolver
 	
 	private bool ApplyConstraints(TypeParameterSymbol tested, TypeParameterNode node, TypeParameterSymbol? current)
 	{
-		var traitKeywords = node.Keywords.Where(static keyword => keyword.Type == TokenType.KeywordTrait).ToList();
+		var traitKeywords = node.Keywords
+			.Where(static keyword => keyword.Type is TokenType.KeywordTrait or TokenType.KeywordMod)
+			.ToList();
+		
 		foreach (var keyword in traitKeywords)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, "Cannot test 'trait'"));
+			Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, $"Cannot test '{keyword.Text}'"));
 		
 		if (traitKeywords.Count > 0)
 			return false;

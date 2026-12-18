@@ -1,0 +1,21 @@
+mod test
+
+use runner.printf
+
+Registry[M: mod]: rec
+{
+	size: i32
+
+	name: fun(self) -> cstr => modOf(M).name
+}
+
+main: fun
+{
+	runner.run[game]()
+	printf("--\n")
+	runner.run[game.physics]()
+	const total = runner.count[game]()
+	printf("%d tests\n", total)
+	val registry = Registry[game.physics](1)
+	printf("%s %d\n", registry.name(), registry.size)
+}

@@ -33,7 +33,7 @@ public sealed partial class FileParser
 	
 	private static readonly HashSet<TokenType> _constraintTypes =
 	[
-		TokenType.KeywordCopy, TokenType.KeywordDrop, TokenType.KeywordTrait,
+		TokenType.KeywordCopy, TokenType.KeywordDrop, TokenType.KeywordTrait, TokenType.KeywordMod,
 		TokenType.KeywordExt, TokenType.KeywordDefault, TokenType.KeywordEnum
 	];
 	

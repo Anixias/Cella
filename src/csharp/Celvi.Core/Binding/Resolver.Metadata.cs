@@ -22,6 +22,9 @@ public sealed partial class Resolver
 	public IResolvedExpressionNode Visit(ModOfExpressionNode node)
 	{
 		var symbol = CurrentResolutionContext.Resolve(node.Path[0]);
+		if (node.Path.Length == 1 && symbol is TypeParameterSymbol { IsModule: true } parameter)
+			return new ResolvedTypeOfExpressionNode(parameter, _typePool.GetModuleInfoType(parameter), node);
+		
 		foreach (var part in node.Path.Skip(1))
 		{
 			symbol = (symbol as ModulePathSymbol)?.Children.GetValueOrDefault(part.Text);
@@ -33,7 +36,7 @@ public sealed partial class Resolver
 			return Error(node, $"'{string.Join('.', node.Path.Select(static part => part.Text))}' is not a module",
 				CurrentTargetType);
 		
-		var module = _typePool.GetModuleType(path);
+		var module = _typePool.GetModuleType(path, CurrentResolutionContext.Modules!);
 		return new ResolvedTypeOfExpressionNode(module, _typePool.GetModuleInfoType(module), node);
 	}
 	

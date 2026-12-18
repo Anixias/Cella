@@ -27,9 +27,11 @@ public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol
 	public TypeSymbol Described { get; } = described;
 }
 
-public sealed class ModuleType(ModulePathSymbol path) : TypeSymbol(path.Path.Length == 0 ? "mod" : path.Path)
+public sealed class ModuleType(ModulePathSymbol path, ModuleIndex index)
+	: TypeSymbol(path.Path.Length == 0 ? "mod" : path.Path)
 {
 	public ModulePathSymbol Path { get; } = path;
+	public ModuleIndex Index { get; } = index;
 	
 	public static bool Describes(TypeSymbol type) => type is ModuleType or TypeParameterSymbol { IsModule: true };
 	

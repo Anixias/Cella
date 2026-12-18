@@ -1,0 +1,10 @@
+game.first
+  first ran
+game.second
+  second ran
+game.physics.falls
+--
+game.physics.falls
+3 tests
+game.physics 1
+[exit code 0]

@@ -13,6 +13,8 @@ public sealed partial class TypePool
 		_ when parameter.IsTrait => IsTraitArgument(argument) || IsFunctionTrait(argument)
 			? null
 			: $"'{argument.Name}' is not a trait",
+		_ when parameter.IsModule => ModuleType.Describes(argument) ? null : $"'{argument.Name}' is not a module",
+		_ when ModuleType.Describes(argument) => $"'{argument.Name}' is not a type",
 		_ when parameter.IsValue => FindValueViolation(parameter, argument),
 		ValueArgumentType or TypeParameterSymbol { IsValue: true } => $"'{argument.Name}' is not a type",
 		_ when IsTraitArgument(argument) => $"'{argument.Name}' is not a type",

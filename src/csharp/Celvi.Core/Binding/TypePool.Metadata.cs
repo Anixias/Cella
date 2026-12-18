@@ -48,10 +48,10 @@ public sealed partial class TypePool
 		return type;
 	}
 	
-	public ModuleType GetModuleType(ModulePathSymbol path)
+	public ModuleType GetModuleType(ModulePathSymbol path, ModuleIndex index)
 	{
 		if (!_moduleTypes.TryGetValue(path, out var type))
-			_moduleTypes[path] = type = new(path);
+			_moduleTypes[path] = type = new(path, index);
 		
 		return type;
 	}
@@ -595,7 +595,7 @@ public sealed partial class TypePool
 	private static IEnumerable<Symbol> GetModuleMembers(ModuleType module, FieldView view) => module.Path.Members.Values
 		.SelectMany(static members => members)
 		.Where(symbol => view.Modules?.IsVisible(symbol, view.File) != false)
-		.OrderBy(symbol => view.Modules?.GetDeclarationOrder(symbol) ?? 0);
+		.OrderBy(module.Index.GetDeclarationOrder);
 	
 	private IEnumerable<FunctionInfo> GetModuleFunctions(ModuleType module, FieldView view) =>
 		GetModuleMembers(module, view)
@@ -621,5 +621,5 @@ public sealed partial class TypePool
 	
 	private IEnumerable<ModuleType> GetNestedModules(ModuleType module) => module.Path.Children.Values
 		.OrderBy(static nested => nested.Name, StringComparer.Ordinal)
-		.Select(GetModuleType);
+		.Select(nested => GetModuleType(nested, module.Index));
 }

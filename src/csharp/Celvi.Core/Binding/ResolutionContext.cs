@@ -952,7 +952,8 @@ public readonly struct ResolutionContext
 			case NamedTypeSymbol { IsGenericDefinition: true } generic:
 				return InstantiateType(generic, [], [], name.SourceLocation);
 			
-			case TypeParameterSymbol { IsTrait: true } or TypeParameterSymbol { IsValue: true }:
+			case TypeParameterSymbol { IsTrait: true } or TypeParameterSymbol { IsValue: true }
+				or TypeParameterSymbol { IsModule: true }:
 				Diagnostics.Add(new(DiagnosticSeverity.Error, name.SourceLocation, $"'{name.Text}' is not a type"));
 				break;
 			
@@ -1111,6 +1112,9 @@ public readonly struct ResolutionContext
 	
 	public TypeSymbol ResolveGenericArgumentExpression(IExpressionNode expression, TypeParameterSymbol? parameter)
 	{
+		if (parameter is { IsModule: true })
+			return ResolveModuleArgument(expression);
+		
 		if (expression is AccessExpressionNode { Target: VarExpressionNode target } projected &&
 		    Resolve(target.Identifier) is TypeParameterSymbol { IsValue: false, IsTrait: false } owner &&
 		    TypePool.GetBounds(owner)
@@ -1140,6 +1144,43 @@ public readonly struct ResolutionContext
 			_ => ResolveValueExpression(expression, parameter)
 		};
 	}
+	
+	private TypeSymbol ResolveModuleArgument(IExpressionNode expression)
+	{
+		var symbol = expression switch
+		{
+			VarExpressionNode variable => Resolve(variable.Identifier),
+			AccessExpressionNode access when FindModulePath(access.Target) is { } parent =>
+				Record(access.Member, parent.Children.GetValueOrDefault(access.Member.Text)),
+			_ => null
+		};
+		
+		switch (symbol)
+		{
+			case ModulePathSymbol path:
+				return TypePool.GetModuleType(path, Modules!);
+			
+			case TypeParameterSymbol { IsModule: true } parameter:
+				return parameter;
+			
+			case LocalVariableSymbol { Type: ModuleInfoType info } local:
+				MarkUsed?.Invoke(local);
+				return info.Described;
+			
+			default:
+				Report(expression, $"'{expression.SourceLocation.GetText()}' is not a module");
+				return NativeSymbols.Invalid;
+		}
+	}
+	
+	private ModulePathSymbol? FindModulePath(IExpressionNode expression) => expression switch
+	{
+		VarExpressionNode variable => Resolve(variable.Identifier) as ModulePathSymbol,
+		AccessExpressionNode access => FindModulePath(access.Target) is { } parent
+			? Record(access.Member, parent.Children.GetValueOrDefault(access.Member.Text)) as ModulePathSymbol
+			: null,
+		_ => null
+	};
 	
 	private TypeParameterSymbol? UseParametricArgument(LocalVariableSymbol local, Token? name)
 	{
