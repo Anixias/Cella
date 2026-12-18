@@ -53,74 +53,64 @@ Error at constant_function_bodies.ce:65:20
 65 │ stop: const fun -> never
                         ╘═══╛ Cannot return 'never' from constant functions
 
-Error at constant_function_bodies.ce:72:46
-71 │ 
-72 │ pointers: const fun(p: ptr[i32]) -> i32 => *(p + 1) + p[2]
-                                                  ╘═══╛ Cannot use pointers in constant functions
-
-Error at constant_function_bodies.ce:72:55
-71 │ 
-72 │ pointers: const fun(p: ptr[i32]) -> i32 => *(p + 1) + p[2]
-                                                           ╘══╛ Cannot use pointers in constant functions
-
-Error at constant_function_bodies.ce:77:6
-76 │ val g = fun(x: i32) -> i32 => x + 1
-77 │ ret f(1) + g(2)
+Error at constant_function_bodies.ce:75:6
+74 │ val g = fun(x: i32) -> i32 => x + 1
+75 │ ret f(1) + g(2)
          ╘══╛ Cannot call function values in constant functions
 
-Error at constant_function_bodies.ce:77:13
-76 │ val g = fun(x: i32) -> i32 => x + 1
-77 │ ret f(1) + g(2)
+Error at constant_function_bodies.ce:75:13
+74 │ val g = fun(x: i32) -> i32 => x + 1
+75 │ ret f(1) + g(2)
                 ╘══╛ Cannot call function values in constant functions
 
-Error at constant_function_bodies.ce:80:19
-79 │ 
-80 │ tokens: const fun(token: Token) -> i32
+Error at constant_function_bodies.ce:78:19
+77 │ 
+78 │ tokens: const fun(token: Token) -> i32
                        ╘═══╛ Cannot use values with destructors in constant functions
 
-Error at constant_function_bodies.ce:82:6
-81 │ {
-82 │     var other: Token
+Error at constant_function_bodies.ce:80:6
+79 │ {
+80 │     var other: Token
              ╘═══╛ Cannot use values with destructors in constant functions
 
-Error at constant_function_bodies.ce:88:2
-87 │ {
-88 │     drop *p
+Error at constant_function_bodies.ce:86:2
+85 │ {
+86 │     drop *p
          ╘═════╛ Cannot use 'drop' in constant functions
 
-Error at constant_function_bodies.ce:93:15
-92 │ {
-93 │     var x: i32 = undef
+Error at constant_function_bodies.ce:91:15
+90 │ {
+91 │     var x: i32 = undef
                       ╘═══╛ Cannot use 'undef' in constant functions
 
-Error at constant_function_bodies.ce:97:42
-96 │ 
-97 │ pinned: const fun(p: ptr[i32]) -> i32 => atomic *p
+Error at constant_function_bodies.ce:95:42
+94 │ 
+95 │ pinned: const fun(p: ptr[i32]) -> i32 => atomic *p
                                               ╘═══════╛ Cannot use 'atomic' in constant functions
 
-Error at constant_function_bodies.ce:99:33
-98 │ 
-99 │ made[T: new]: const fun -> T => T()
+Error at constant_function_bodies.ce:97:33
+96 │ 
+97 │ made[T: new]: const fun -> T => T()
                                      ╘═╛ Cannot construct 'T' in constant functions
 
-Error at constant_function_bodies.ce:101:20
-100 │ 
-101 │ same[T]: const fun(x: T) -> T => x
-                         ^ 'same' requires 'T: copy'
+Error at constant_function_bodies.ce:99:20
+98 │ 
+99 │ same[T]: const fun(x: T) -> T => x
+                        ^ 'same' requires 'T: copy'
 
-Hint at constant_function_bodies.ce:105:1
-104 │ 
-105 │ pick: fun -> fun[-> i32] => answer
+Hint at constant_function_bodies.ce:103:1
+102 │ 
+103 │ pick: fun -> fun[-> i32] => answer
       ╘══╛ 'pick' is never used
 
-Error at constant_function_bodies.ce:107:10
-106 │ 
-107 │ say: ext const fun(text: cstr) -> i32 => 0
+Error at constant_function_bodies.ce:105:10
+104 │ 
+105 │ say: ext const fun(text: cstr) -> i32 => 0
                ╘═══╛ Cannot combine 'const' and 'ext'
 
-Error at constant_function_bodies.ce:119:2
-118 │ 
-119 │ value: fun(own self) -> i32 => self.amount
+Error at constant_function_bodies.ce:117:2
+116 │ 
+117 │ value: fun(own self) -> i32 => self.amount
       ╘═══╛ 'value' must be 'const' to match 'Score.value'
 
 [compilation failed]

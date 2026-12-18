@@ -146,6 +146,7 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 		RecordConstant c => c.Fields.SelectMany(FindFunctions),
 		ArrayConstant c => c.Elements.SelectMany(FindFunctions),
 		EnumConstant c => c.Payload.SelectMany(FindFunctions),
+		ReferenceConstant c => FindFunctions(c.Place.Root.Value),
 		_ => []
 	};
 	

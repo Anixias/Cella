@@ -575,6 +575,51 @@ score is a Score
 
 `field.type` describes the field's type, as `typeOf` does, fields included, so loops over fields can nest.
 
+### Lists of values
+
+A declaration takes one attribute of each type, so an attribute that holds several values points at them. A pointer in a constant points at data stored once in the program ([Pointers in constants](language/const.md#pointers-in-constants)), and a `View` converts from a pointer to an array:
+
+```celvi
+~ mod example
+~
+~ use std.View
+~ use std.io.printLine
+~
+Choices: rec
+{
+	names: View[str]
+}
+
+Settings: rec
+{
+	#Choices(@["low", "medium", "high"])
+	quality: i32
+
+	#Choices(@["off", "on"])
+	shadows: i32
+}
+
+main: fun
+{
+	for field in typeOf(Settings).fields
+	{
+		if field is Choices choices
+		{
+			for name in choices.names
+				printLine("{field.name}: {name}")
+		}
+	}
+}
+```
+
+```output
+quality: low
+quality: medium
+quality: high
+shadows: off
+shadows: on
+```
+
 ## Enum cases
 
 A loop over `typeOf(E).cases` runs once for each case of an enum, in declaration order. `case.name` is the case's name, `case.value` is the case itself, and attributes written before a case are read with `case is Attribute name`:

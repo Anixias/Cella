@@ -13,11 +13,13 @@ View[T]: pub rec
 	isEmpty: get(self) -> bool => self.length == 0
 	
 	/// Creates a view of @[length] elements starting at @[data].
-	new: op(data: imm[T], length: usize)
+	new: const op(data: imm[T], length: usize)
 	{
 		self.data = data
 		self.length = length
 	}
+	
+	as[const count: usize]: const op(items: imm[array[T, count]]) -> View[T] => View[T](@items[0], count)
 	
 	// TODO Accept ranges like v[a..b]
 	/// Creates a view of the elements from @[start] to @[end].

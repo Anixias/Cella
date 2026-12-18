@@ -1,0 +1,22 @@
+mod test
+
+local: const fun -> imm[i32]
+{
+	var x = 5
+	val p = @x
+	ret p
+}
+
+counter: var i32 = 0
+stored: val i32 = 1
+values: const array[i32, 3] = [1, 2, 3]
+
+escaped: const imm[i32] = local()
+mutable: const imm[i32] = @counter
+storage: const imm[i32] = @stored
+beyond: const i32 = *(@values[0] + 5)
+before: const i32 = *(@values[0] - 1)
+
+main: fun
+{
+}

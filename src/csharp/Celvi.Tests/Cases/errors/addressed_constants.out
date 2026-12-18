@@ -8,11 +8,6 @@ Hint at addressed_constants.ce:34:1
 34 │ shared: val imm[Rect] = @origin
      ╘════╛ 'shared' is never used
 
-Error at addressed_constants.ce:34:25
-33 │ grid: const array[array[i32, 100], 2] = cells()
-34 │ shared: val imm[Rect] = @origin
-                             ╘═════╛ The initial value of 'shared' must be a constant
-
 Hint at addressed_constants.ce:46:1
 45 │ 
 46 │ give: fun -> imm[Rect] => @origin

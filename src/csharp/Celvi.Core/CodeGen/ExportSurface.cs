@@ -328,6 +328,10 @@ public sealed class ExportSurface
 					ReachConstant(value);
 				
 				break;
+			
+			case ReferenceConstant { Place.Root.Value: { } root }:
+				ReachConstant(root);
+				break;
 		}
 	}
 	

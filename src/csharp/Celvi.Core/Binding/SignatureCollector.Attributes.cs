@@ -31,6 +31,12 @@ public sealed partial class SignatureCollector
 	
 	private void EvaluateAttributes(object node)
 	{
+		if (_pendingAttributes.ContainsKey(node))
+			Evaluator.Isolate(() => EvaluatePendingAttributes(node));
+	}
+	
+	private void EvaluatePendingAttributes(object node)
+	{
 		if (!_pendingAttributes.TryGetValue(node, out var pending))
 			return;
 		

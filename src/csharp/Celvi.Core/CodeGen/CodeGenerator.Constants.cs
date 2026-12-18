@@ -25,8 +25,44 @@ public sealed unsafe partial class CodeGenerator
 		EnumTagConstant c => EmitEnumTagConstant(c),
 		FunctionConstant c => EmitFunctionReference(c.Function, c.Type),
 		ZeroConstant c => LLVMValueRef.CreateConstNull(MapTypeSymbol(c.Type)),
+		ReferenceConstant { IsStatic: true } c => EmitStaticReference(c),
 		_ => throw new InvalidOperationException()
 	};
+	
+	private LLVMValueRef EmitStaticReference(ReferenceConstant reference)
+	{
+		var root = reference.Place.Root.Value!;
+		var storage = GetConstantStorage(root.Type, root);
+		if (reference.Place.Path.IsEmpty)
+			return storage;
+		
+		var indices = new List<LLVMValueRef> { LLVMValueRef.CreateConstInt(_context.Int32Type, 0) };
+		var type = root.Type;
+		foreach (var step in reference.Place.Path)
+		{
+			switch (step, type)
+			{
+				case (FieldStep { Field: var field }, _):
+					var index = _typePool.GetFieldIndex(type, field);
+					indices.Add(LLVMValueRef.CreateConstInt(_context.Int32Type, (ulong)index));
+					type = _typePool.TryGetTypeOfMember(_typePool.GetMembers(type)[index], out var fieldType)
+						? fieldType
+						: throw new InvalidOperationException();
+					
+					break;
+				
+				case (ElementStep { Position: var position }, ArrayType array):
+					indices.Add(LLVMValueRef.CreateConstInt(_context.Int64Type, (ulong)position));
+					type = array.ElementType;
+					break;
+				
+				default:
+					throw new InvalidOperationException();
+			}
+		}
+		
+		return LLVMValueRef.CreateConstInBoundsGEP2(MapTypeSymbol(root.Type), storage, indices.ToArray());
+	}
 	
 	private LLVMValueRef EmitFloatBits(LLVMTypeRef type, ulong bits) => LLVM.ConstBitCast(
 		LLVMValueRef.CreateConstInt(

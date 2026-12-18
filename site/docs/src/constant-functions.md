@@ -114,7 +114,7 @@ main: fun
 1996959894 2657392035 6
 ```
 
-The body may only call constant functions and operators. Built-in operators and conversions are always constant. It can't call other functions, including `ext` functions, read or write module and static values that aren't constants, use pointers, take addresses, call function values or use values with destructors:
+The body may only call constant functions and operators. Built-in operators and conversions are always constant. It can't call other functions, including `ext` functions, read or write module and static values that aren't constants, call function values or use values with destructors. Pointers work as they do at run time, but a result can only point at [constant data](language/const.md#pointers-in-constants), never at the function's own locals:
 
 ```celvi error
 ~ mod example

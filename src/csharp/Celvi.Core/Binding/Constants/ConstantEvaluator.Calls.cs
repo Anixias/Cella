@@ -109,7 +109,7 @@ public sealed partial class ConstantEvaluator
 	
 	private static bool HoldsReference(Constant value) => value switch
 	{
-		ReferenceConstant => true,
+		ReferenceConstant reference => !reference.IsStatic,
 		RecordConstant record => record.Fields.Any(HoldsReference),
 		ArrayConstant array => array.Parts.Any(static part => HoldsReference(part.Value)),
 		EnumConstant enumValue => enumValue.Payload.Any(HoldsReference),
@@ -536,6 +536,40 @@ public sealed partial class ConstantEvaluator
 			Step((int)BigInteger.Min(size / BytesPerStep, StepLimit));
 	}
 	
+	public void Isolate(Action evaluate)
+	{
+		var frames = _frames.ToArray();
+		var saved = new SavedState(substitution, foldsBindings, steps, false,
+			new Dictionary<LocalVariableSymbol, Constant>(_bindings), [.._patternBindings]);
+		
+		var outerCalls = foldsCalls;
+		_frames.Clear();
+		_bindings.Clear();
+		_patternBindings.Clear();
+		substitution = null;
+		foldsBindings = false;
+		foldsCalls = false;
+		try
+		{
+			evaluate();
+		}
+		finally
+		{
+			foreach (var frame in frames.Reverse())
+				_frames.Push(frame);
+			
+			substitution = saved.Substitution;
+			foldsBindings = saved.FoldsBindings;
+			foldsCalls = outerCalls;
+			_bindings.Clear();
+			foreach (var (binding, value) in saved.Bindings)
+				_bindings[binding] = value;
+			
+			_patternBindings.Clear();
+			_patternBindings.AddRange(saved.PatternBindings);
+		}
+	}
+	
 	private SavedState Enter(CallFrame frame, bool resetsSteps)
 	{
 		var saved = new SavedState(substitution, foldsBindings, steps, resetsSteps,
@@ -583,29 +617,6 @@ public sealed partial class ConstantEvaluator
 		public FunctionInfo Function { get; } = function;
 		public IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? Substitution { get; } = map;
 		public Dictionary<VariableSymbol, Cell> Locals { get; } = [];
-	}
-	
-	private sealed class Cell(Constant? value)
-	{
-		public Constant? Value { get; set; } = value;
-	}
-	
-	private sealed record Place(Cell Root, ImmutableArray<PlaceStep> Path)
-	{
-		public Place Then(PlaceStep step) => this with { Path = Path.Add(step) };
-	}
-	
-	private abstract record PlaceStep;
-	
-	private sealed record FieldStep(FieldSymbol Field) : PlaceStep;
-	
-	private sealed record ElementStep(BigInteger Position) : PlaceStep;
-	
-	private sealed record PayloadStep(EnumCaseSymbol Case, int Position) : PlaceStep;
-	
-	private sealed class ReferenceConstant(TypeSymbol type, Place place) : Constant(type)
-	{
-		public Place Place { get; } = place;
 	}
 	
 	private enum FaultKind

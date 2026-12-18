@@ -1,0 +1,51 @@
+Hint at constant_pointer_errors.ce:14:1
+13 │ 
+14 │ escaped: const imm[i32] = local()
+     ╘═════╛ 'escaped' is never used
+
+Error at constant_pointer_errors.ce:14:27
+13 │ 
+14 │ escaped: const imm[i32] = local()
+                               ╘═════╛ The initial value of 'escaped' must be a constant
+
+Hint at constant_pointer_errors.ce:15:1
+14 │ escaped: const imm[i32] = local()
+15 │ mutable: const imm[i32] = @counter
+     ╘═════╛ 'mutable' is never used
+
+Error at constant_pointer_errors.ce:15:27
+14 │ escaped: const imm[i32] = local()
+15 │ mutable: const imm[i32] = @counter
+                               ╘══════╛ The initial value of 'mutable' must be a constant
+
+Hint at constant_pointer_errors.ce:16:1
+15 │ mutable: const imm[i32] = @counter
+16 │ storage: const imm[i32] = @stored
+     ╘═════╛ 'storage' is never used
+
+Error at constant_pointer_errors.ce:16:27
+15 │ mutable: const imm[i32] = @counter
+16 │ storage: const imm[i32] = @stored
+                               ╘═════╛ The initial value of 'storage' must be a constant
+
+Hint at constant_pointer_errors.ce:17:1
+16 │ storage: const imm[i32] = @stored
+17 │ beyond: const i32 = *(@values[0] + 5)
+     ╘════╛ 'beyond' is never used
+
+Error at constant_pointer_errors.ce:17:21
+16 │ storage: const imm[i32] = @stored
+17 │ beyond: const i32 = *(@values[0] + 5)
+                         ╘═══════════════╛ The initial value of 'beyond' must be a constant
+
+Hint at constant_pointer_errors.ce:18:1
+17 │ beyond: const i32 = *(@values[0] + 5)
+18 │ before: const i32 = *(@values[0] - 1)
+     ╘════╛ 'before' is never used
+
+Error at constant_pointer_errors.ce:18:21
+17 │ beyond: const i32 = *(@values[0] + 5)
+18 │ before: const i32 = *(@values[0] - 1)
+                         ╘═══════════════╛ The initial value of 'before' must be a constant
+
+[compilation failed]

@@ -1,0 +1,12 @@
+20 40 2 8
+1 0 1 4
+5 on
+10 30
+0 0
+quality: low
+quality: medium
+quality: high
+shadows: off
+shadows: on
+shadows steps: 1 10
+[exit code 0]

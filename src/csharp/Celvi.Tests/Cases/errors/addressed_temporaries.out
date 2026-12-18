@@ -8,11 +8,6 @@ Hint at addressed_temporaries.ce:49:1
 49 │ shared: val imm[Rect] = @Rect(1, 2)
      ╘════╛ 'shared' is never used
 
-Error at addressed_temporaries.ce:49:25
-48 │ 
-49 │ shared: val imm[Rect] = @Rect(1, 2)
-                             ╘═════════╛ The initial value of 'shared' must be a constant
-
 Hint at addressed_temporaries.ce:62:1
 61 │ limit: const i32 = 5
 62 │ direct: fun -> imm[Rect] => @Rect(1, 2)

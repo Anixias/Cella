@@ -1,0 +1,104 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Seq[T]: rec
+{
+	data: imm[T]
+	length: usize
+
+	as[const count: usize]: const op(items: imm[array[T, count]]) -> Seq[T] => Seq[T](@items[0], count)
+}
+
+Choices: rec
+{
+	names: Seq[cstr]
+}
+
+Steps: rec
+{
+	values: Seq[i32]
+}
+
+qualities: const array[cstr, 3] = ["low", "medium", "high"]
+toggles: const array[cstr, 2] = ["off", "on"]
+
+Player: rec
+{
+	#Choices(@qualities)
+	quality: i32
+
+	#Choices(@toggles)
+	#Steps(@[1, 5, 10])
+	shadows: i32
+
+	level: i32
+}
+
+countChoices[T]: const fun -> usize
+{
+	var total: usize = 0
+	for field in typeOf(T).fields
+	{
+		if field is Choices choices
+			total += choices.names.length
+	}
+
+	ret total
+}
+
+lastName[T]: const fun -> cstr
+{
+	var name: cstr = "none"
+	for field in typeOf(T).fields
+	{
+		if field is Choices choices
+			name = choices.names.data[choices.names.length - 1]
+	}
+
+	ret name
+}
+
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+values: const array[i32, 4] = [10, 20, 30, 40]
+table: const Seq[i32] = @values
+literal: const Seq[i32] = @[7, 8]
+second: const i32 = *(table.data + 1)
+last: const i32 = table.data[table.length - 1]
+distance: const isize = (@values[0] + 3) - @values[1]
+same: const bool = @values[2] == @values[1] + 1
+different: const bool = @values[2] != @values[2]
+point: const imm[Point] = @Point(3, 4)
+pointX: const i32 = point.y - point.x
+total: const usize = countChoices[Player]()
+lastChoice: const cstr = lastName[Player]()
+emptyTable: const Seq[i32] = @array[i32, 0]()
+zeroY: const imm[i32] = @Point().y
+
+main: fun
+{
+	printf("%d %d %d %d\n", second, last, i32(distance), i32(literal.data[1]))
+	printf("%d %d %d %d\n", same, different, pointX, point.y)
+	printf("%d %s\n", i32(total), lastChoice)
+	printf("%d %d\n", table.data[0], *(table.data + 2))
+	printf("%d %d\n", i32(emptyTable.length), *zeroY)
+	for field in typeOf(Player).fields
+	{
+		if field is Choices choices
+		{
+			for i in 0..choices.names.length
+				printf("%s: %s\n", field.name, choices.names.data[i])
+		}
+
+		if field is Steps steps
+			printf("%s steps: %d %d\n", field.name, steps.values.data[0], steps.values.data[steps.values.length - 1])
+	}
+}

@@ -69,8 +69,6 @@ stop: const fun -> never
 	}
 }
 
-pointers: const fun(p: ptr[i32]) -> i32 => *(p + 1) + p[2]
-
 functions: const fun(f: fun[i32 -> i32]) -> i32
 {
 	val g = fun(x: i32) -> i32 => x + 1

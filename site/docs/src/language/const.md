@@ -78,6 +78,37 @@ A constant is a value, not a place in memory, so each use is the value itself. `
 
 A constant cannot be assigned, and its type cannot have a destructor.
 
+## Pointers in constants
+
+In a value worked out while compiling, such as a constant, an attribute or the initial value of a module-level variable, `@` on a literal or a constant points at data stored once in the program, for the whole run. So a constant can hold a pointer. Reading through such a pointer, moving it along an array and comparing it are constants too:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Names: rec
+{
+	data: imm[str]
+	length: usize
+}
+
+options: const array[str, 3] = ["low", "medium", "high"]
+names: const Names = Names(@options[0], 3)
+last: const str = names.data[names.length - 1]
+
+main: fun
+{
+	printLine("{names.data[1]} {last}")
+}
+```
+
+```output
+medium high
+```
+
+The pointer is read-only. A pointer to anything else, such as a `var`, a module `val` or a local of a constant function, isn't a constant.
+
 ## Constants in types
 
 A constant in a type's body belongs to the type. It is named through the type, as `Board.width`, or by its bare name inside the type, and never through a value.

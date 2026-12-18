@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Numerics;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
 using Celvi.Core.Symbols;
@@ -548,6 +549,12 @@ public sealed partial class ConstantEvaluator
 	
 	private Place IndexPlace(ResolvedIndexerExpressionNode node)
 	{
+		if (node.Target.Type is PointerType { BaseType: not ArrayType })
+			return Value(node.Index) is IntegerConstant { Value: var offset } &&
+			       Value(node.Target) is ReferenceConstant pointer && Offset(pointer.Place, offset) is { } element
+				? element
+				: throw Fault(node);
+		
 		var target = Through(EvalPlace(node.Target), node.Target.Type);
 		if (Value(node.Index) is not IntegerConstant { Value: var position } ||
 		    SubstituteType(ArrayOf(node.Target.Type)) is not ArrayType { Length: var length } ||
@@ -555,6 +562,51 @@ public sealed partial class ConstantEvaluator
 			throw Fault(node);
 		
 		return target.Then(new ElementStep(position));
+	}
+	
+	private ReferenceConstant? StaticReference(ResolvedUnaryOpExpressionNode node)
+	{
+		if (_bindings.Count > 0)
+			return null;
+		
+		try
+		{
+			var place = EvalPlace(node.Operand is ResolvedTemporaryExpressionNode { Value: var copied }
+				? copied
+				: node.Operand);
+			
+			place.Root.IsStatic = true;
+			return new ReferenceConstant(node.Type, place);
+		}
+		catch (Exception exception) when (exception is EvaluationFault or AbortedEvaluation)
+		{
+			return null;
+		}
+	}
+	
+	private Constant? TryRead(Place place)
+	{
+		try
+		{
+			return Read(place);
+		}
+		catch (AbortedEvaluation)
+		{
+			return null;
+		}
+	}
+	
+	private Place? Offset(Place place, BigInteger offset)
+	{
+		if (offset.IsZero)
+			return place;
+		
+		if (place.Path is not [.., ElementStep { Position: var position }] path ||
+		    TryRead(place with { Path = path[..^1] })?.Type is not ArrayType { Length: var length } ||
+		    position + offset < 0 || position + offset > length)
+			return null;
+		
+		return place with { Path = path.SetItem(path.Length - 1, new ElementStep(position + offset)) };
 	}
 	
 	private static TypeSymbol ArrayOf(TypeSymbol type) => type switch

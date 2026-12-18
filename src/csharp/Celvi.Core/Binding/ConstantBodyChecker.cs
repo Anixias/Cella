@@ -1,6 +1,5 @@
 ﻿using Celvi.Core.Binding.Conversions;
 using Celvi.Core.Binding.Nodes;
-using Celvi.Core.Binding.Operations;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -243,9 +242,6 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	
 	public void Visit(ResolvedBinaryOpExpressionNode node)
 	{
-		if (node.Operation is PointerOffsetImpl or PointerDifferenceImpl)
-			Report(node.Syntax.SourceLocation, "Cannot use pointers in constant functions");
-		
 		VisitNode(node.Left);
 		VisitNode(node.Right);
 	}
@@ -336,9 +332,6 @@ public sealed class ConstantBodyChecker(TypePool typePool, DiagnosticList diagno
 	
 	public void Visit(ResolvedIndexerExpressionNode node)
 	{
-		if (node.Target.Type is PointerType { BaseType: not ArrayType })
-			Report(node.Syntax.SourceLocation, "Cannot use pointers in constant functions");
-		
 		VisitNode(node.Target);
 		VisitNode(node.Index);
 	}
