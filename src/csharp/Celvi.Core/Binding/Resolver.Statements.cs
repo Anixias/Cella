@@ -153,6 +153,9 @@ public sealed partial class Resolver
 		if (TryVisitMethodCall(node) is { } methodCall)
 			return methodCall;
 		
+		if (TryVisitPropertyRead(node) is { } propertyRead)
+			return propertyRead;
+		
 		if (node.Target is VarExpressionNode callee && ResolveTargetCase(callee.Identifier, node) is { } targetCase)
 			return targetCase;
 		

@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using System.Text;
+using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Lowering;
@@ -38,14 +39,21 @@ public sealed partial class CodeGenerator
 	
 	private static MetadataValue? FindBoundMethod(Value target) => target switch
 	{
-		ConversionValue { Source: MetadataValue { Kind: MetadataKind.BoundMethod } method } => method,
-		MetadataValue { Kind: MetadataKind.BoundMethod } method => method,
+		ConversionValue
+			{
+				Source: MetadataValue { Kind: MetadataKind.BoundMethod or MetadataKind.BoundSetter } method
+			} =>
+			method,
+		MetadataValue { Kind: MetadataKind.BoundMethod or MetadataKind.BoundSetter } method => method,
 		_ => null
 	};
 	
-	private LLVMValueRef EmitBoundMethodCall(IndirectCallValue call, MetadataValue method, LLVMBuilderRef builder) =>
-		EmitValue(new CallValue(_activeItems[method.Loop!].Function!.Value, [method.Subject!, ..call.Arguments],
-			call.SourceLocation), builder);
+	private LLVMValueRef EmitBoundMethodCall(IndirectCallValue call, MetadataValue method, LLVMBuilderRef builder)
+	{
+		var item = _activeItems[method.Loop!];
+		var function = method.Kind == MetadataKind.BoundSetter ? item.Setter!.Value : item.Function!.Value;
+		return EmitValue(new CallValue(function, [method.Subject!, ..call.Arguments], call.SourceLocation), builder);
+	}
 	
 	private static List<MetadataLoopRegion> FindOutermostRegions(IEnumerable<MetadataLoopRegion> regions)
 	{
@@ -201,13 +209,16 @@ public sealed partial class CodeGenerator
 		{
 			MetadataKind.TypeName => EmitName(v.Type, Substitute(v.Described!).Name),
 			MetadataKind.ListLength => EmitIntegerConstant(new IntegerConstant(v.Type,
-				v.ListKind == MetadataListKind.Payload
-					? active!.Case!.Fields.Length
-					: _typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!))),
+				v.ListKind == MetadataListKind.Parameters
+					? TypePool.CountParameters(active!.Function!.Value)
+					: v.ListKind == MetadataListKind.Payload
+						? active!.Case!.Fields.Length
+						: _typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!))),
 			MetadataKind.ItemName => EmitName(v.Type, active!.Name),
 			MetadataKind.ItemIndex => EmitIntegerConstant(new IntegerConstant(v.Type, new BigInteger(active!.Index))),
 			MetadataKind.CaseValue => EmitCaseValue(v, active!, builder),
 			MetadataKind.FunctionValue => EmitFunctionReference(active!.Function!.Value, Substitute(v.Type)),
+			MetadataKind.ConstantValue => EmitGlobalLoad(active!.Global!.Value, builder),
 			MetadataKind.CaseTest => EmitCaseTest(v, active!, builder),
 			MetadataKind.AttributeAddress => _typePool.FindAttribute(active,
 				v.Described is { } owner ? Substitute(owner) : null, Substitute(v.Tested!)) is { } attribute

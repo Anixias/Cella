@@ -132,6 +132,7 @@ public sealed partial class SignatureCollector
 		typePool.FoldParametric = Evaluator.EvaluateInstance;
 		typePool.ResolveAttributes = EvaluateAttributes;
 		typePool.FunctionInfos = FindFunctionInfo;
+		typePool.GlobalInfos = GetGlobalInfo;
 		typePool.TypeConstantValue = EvaluateTypeConstant;
 		typePool.GlobalTypeOf = GetGlobalType;
 		typePool.FindParametricFault = Evaluator.FindInstanceFault;
@@ -200,6 +201,7 @@ public sealed partial class SignatureCollector
 		LinkRefinedDefaults(files);
 		CheckConformances();
 		CompleteDeferredGlobals();
+		ReportUnreadAttributes();
 		EvaluateAttributes();
 		CheckImplBlocks();
 		ReportVariadicTypes();

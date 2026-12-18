@@ -11,7 +11,10 @@ public enum MetadataListKind
 	TypeArguments,
 	Payload,
 	Functions,
-	Methods
+	Methods,
+	Constants,
+	Properties,
+	Parameters
 }
 
 public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol(name)
@@ -24,6 +27,7 @@ public sealed class MetadataListType(TypeSymbol described, MetadataListKind kind
 	public TypeSymbol Described { get; } = described;
 	public MetadataListKind Kind { get; } = kind;
 	public MetadataLoop? CaseLoop { get; init; }
+	public MetadataLoop? FunctionLoop { get; init; }
 }
 
 public sealed class LoopItemType(MetadataLoop loop) : TypeSymbol(loop.ItemName)
@@ -36,6 +40,8 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 	public TypeSymbol Described { get; } = list.Described;
 	public MetadataListKind Kind { get; } = list.Kind;
 	public MetadataLoop? CaseLoop { get; } = list.CaseLoop;
+	public MetadataLoop? FunctionLoop { get; } = list.FunctionLoop;
+	public MetadataListType? ParameterList { get; set; }
 	public string VariableName { get; } = variableName;
 	public string ItemName { get; } = $"typeOf[{list.Described.Name}].{DescribeItem(list.Kind)}";
 	public MetadataListType? PayloadList { get; set; }
@@ -57,6 +63,9 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 		MetadataListKind.TypeArguments => "typeArgument",
 		MetadataListKind.Functions => "function",
 		MetadataListKind.Methods => "method",
+		MetadataListKind.Constants => "constant",
+		MetadataListKind.Properties => "property",
+		MetadataListKind.Parameters => "parameter",
 		_ => "case.field"
 	};
 }
@@ -81,6 +90,9 @@ public sealed class LoopFieldSymbol(MetadataLoop loop, string name, bool isWrita
 public sealed record MetadataItem(int Index, string Name, FieldSymbol? Field, EnumCaseSymbol? Case, TypeSymbol? Type)
 {
 	public FunctionInfo? Function { get; init; }
+	public FunctionInfo? Setter { get; init; }
+	public GlobalInfo? Global { get; init; }
+	public object? Declaration { get; init; }
 }
 
 public sealed record AttributeValue(TypeSymbol Type, Constant Value, SourceLocation Location);

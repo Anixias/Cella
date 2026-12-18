@@ -55,7 +55,7 @@ public sealed partial class LanguageServerTests
 		
 		lines[24] = "\t\tval name = typeOf(Player).";
 		await SetTextAsync(string.Join('\n', lines));
-		Assert.Equal(["cases", "fields", "functions", "methods", "name", "typeArguments"],
+		Assert.Equal(["cases", "constants", "fields", "functions", "methods", "name", "properties", "typeArguments"],
 			ItemsOf(await AskAsync("textDocument/completion", 24, 28)).Keys.Order());
 		
 		lines[24] = "\t\tval count = typeOf(Player).fields.";

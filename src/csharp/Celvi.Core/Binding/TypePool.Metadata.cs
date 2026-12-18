@@ -37,6 +37,12 @@ public sealed partial class TypePool
 		RegisterNativeMember(type, "methods", NativeMemberIntrinsic.TypeMethods,
 			GetMetadataListType(type, MetadataListKind.Methods, "methods"));
 		
+		RegisterNativeMember(type, "constants", NativeMemberIntrinsic.TypeConstants,
+			GetMetadataListType(type, MetadataListKind.Constants, "constants"));
+		
+		RegisterNativeMember(type, "properties", NativeMemberIntrinsic.TypeProperties,
+			GetMetadataListType(type, MetadataListKind.Properties, "properties"));
+		
 		return type;
 	}
 	
@@ -67,6 +73,26 @@ public sealed partial class TypePool
 		return type;
 	}
 	
+	public MetadataListType GetParameterListType(MetadataLoop functionLoop)
+	{
+		if (functionLoop.ParameterList is { } existing)
+			return existing;
+		
+		var owner = functionLoop.Kind == MetadataListKind.Methods ? "method" : "function";
+		var type = new MetadataListType(functionLoop.Described, MetadataListKind.Parameters,
+			$"typeOf[{functionLoop.Described.Name}].{owner}.parameters")
+		{
+			FunctionLoop = functionLoop
+		};
+		
+		RegisterNativeMember(type, "length", NativeMemberIntrinsic.ListLength, NativeSymbols.UIntSize);
+		functionLoop.ParameterList = type;
+		return type;
+	}
+	
+	public static int CountParameters(FunctionInfo function) =>
+		function.Signature.ParameterTypes.Length - (function.Symbol.Kind == FunctionKind.Method ? 1 : 0);
+	
 	public TypeSymbol CreateLoopVariableType(MetadataLoop loop)
 	{
 		if (loop.Kind == MetadataListKind.TypeArguments)
@@ -74,9 +100,26 @@ public sealed partial class TypePool
 		
 		var type = new LoopItemType(loop);
 		RegisterNativeMember(type, "name", NativeMemberIntrinsic.ItemName, NativeSymbols.Str);
+		if (loop.Kind is MetadataListKind.Constants or MetadataListKind.Properties or MetadataListKind.Parameters)
+		{
+			RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType, GetTypeInfoType(loop.ItemType));
+			if (loop.Kind == MetadataListKind.Constants)
+				RegisterNativeMember(type, "value", NativeMemberIntrinsic.ConstantValue, loop.ItemType);
+			else if (loop.Kind == MetadataListKind.Properties)
+			{
+				RegisterNativeMember(type, "of", NativeMemberIntrinsic.PropertyOf, loop.ItemType);
+				RegisterNativeMember(type, "isWritable", NativeMemberIntrinsic.FieldIsWritable, NativeSymbols.Bool);
+			}
+			
+			return type;
+		}
+		
 		if (loop.Kind is MetadataListKind.Functions or MetadataListKind.Methods)
 		{
 			RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType, GetTypeInfoType(loop.ItemType));
+			RegisterNativeMember(type, "parameters", NativeMemberIntrinsic.FunctionParameters,
+				GetParameterListType(loop));
+			
 			if (loop.Kind == MetadataListKind.Functions)
 				RegisterNativeMember(type, "value", NativeMemberIntrinsic.FunctionValue, loop.ItemType);
 			else
@@ -151,10 +194,38 @@ public sealed partial class TypePool
 		MetadataListKind.Cases => type is EnumSymbol enumType ? enumType.Cases.Length : 0,
 		MetadataListKind.TypeArguments => type.TypeArguments.Length,
 		MetadataListKind.Functions or MetadataListKind.Methods => GetListedFunctions(type, kind, view).Count(),
+		MetadataListKind.Constants => GetListedConstants(type, view).Count(),
+		MetadataListKind.Properties => GetListedProperties(type, view).Count(),
 		_ => throw new InvalidOperationException()
 	};
 	
 	public Func<FunctionSymbol, FunctionInfo?>? FunctionInfos { get; set; }
+	public Func<GlobalSymbol, GlobalInfo?>? GlobalInfos { get; set; }
+	
+	private IEnumerable<GlobalInfo> GetListedConstants(TypeSymbol type, FieldView view) =>
+		type is NamedTypeSymbol named
+			? named.StaticFields
+				.Where(global => global.IsConstant && view.CanUse(type, global.Visibility))
+				.Select(global => GlobalInfos?.Invoke(global))
+				.OfType<GlobalInfo>()
+			: [];
+	
+	private IEnumerable<(PropertySymbol Property, FunctionInfo Getter, FunctionInfo? Setter)> GetListedProperties(
+		TypeSymbol type, FieldView view) => type is NamedTypeSymbol named
+		? named.Properties
+			.Where(property => !property.IsStatic && view.CanUse(type, property.Visibility))
+			.Select(property => (Property: property, Getter: FindAccessor(type, property.Getter, view),
+				Setter: FindAccessor(type, property.Setter, view)))
+			.Where(static found => found.Getter is not null &&
+			                       found.Getter.Value.DeclaredSignature.GetMode(0) != ParameterMode.Value)
+			.Select(static found => (found.Property, found.Getter!.Value, found.Setter))
+		: [];
+	
+	private FunctionInfo? FindAccessor(TypeSymbol type, AccessorImpl? accessor, FieldView view) =>
+		accessor is FunctionAccessor { Function: var function } && view.CanUse(type, function.Visibility) &&
+		FunctionInfos?.Invoke(function) is { } info
+			? InstantiateFunction(info, GetWitnessArguments(type, function, default, []))
+			: null;
 	
 	private IEnumerable<FunctionInfo> GetListedFunctions(TypeSymbol type, MetadataListKind kind, FieldView view) =>
 		type.Methods
@@ -212,11 +283,47 @@ public sealed partial class TypePool
 			..GetListedFunctions(described, loop.Kind, loop.View).Select((function, k) =>
 				new MetadataItem(k, function.Symbol.DeclaredName, null, null, GetListedFunctionType(function))
 				{
-					Function = function
+					Function = function,
+					Declaration = function.Symbol.Syntax
 				})
 		],
+		MetadataListKind.Constants =>
+		[
+			..GetListedConstants(described, loop.View).Select(static (constant, k) =>
+				new MetadataItem(k, constant.Symbol.Name, null, null, constant.Type)
+				{
+					Global = constant,
+					Declaration = constant.Symbol.Syntax
+				})
+		],
+		MetadataListKind.Properties =>
+		[
+			..GetListedProperties(described, loop.View).Select(static (found, k) =>
+				new MetadataItem(k, found.Property.Name, null, null, found.Getter.Signature.ReturnType)
+				{
+					Function = found.Getter,
+					Setter = found.Setter,
+					Declaration = found.Property.Node
+				})
+		],
+		MetadataListKind.Parameters => FindParameterItems(active[loop.FunctionLoop!].Function!.Value),
 		_ => FindPayloadItems((EnumSymbol)described, active[loop.CaseLoop!].Case!)
 	};
+	
+	private static List<MetadataItem> FindParameterItems(FunctionInfo function)
+	{
+		var receivers = function.Symbol.Kind == FunctionKind.Method ? 1 : 0;
+		var nodes = function.Symbol.Syntax is FunctionNode node ? node.Parameters : [];
+		return
+		[
+			..Enumerable.Range(0, CountParameters(function)).Select(k =>
+				new MetadataItem(k, k < nodes.Length ? nodes[k].Identifier.Text : "", null, null,
+					function.Signature.ParameterTypes[k + receivers])
+				{
+					Declaration = k < nodes.Length ? nodes[k] : null
+				})
+		];
+	}
 	
 	private List<MetadataItem> FindPayloadItems(EnumSymbol enumType, EnumCaseSymbol enumCase)
 	{
@@ -230,7 +337,7 @@ public sealed partial class TypePool
 		{
 			{ Field: { } field } => GetAttributes(field),
 			{ Case: { } enumCase } => GetAttributes(enumCase),
-			{ Function: { } function } => GetAttributes(function.Symbol.Syntax),
+			{ Declaration: { } declaration } => GetAttributes(declaration),
 			_ when owner is not null => GetAttributes(owner),
 			_ => []
 		};
@@ -261,7 +368,9 @@ public sealed partial class TypePool
 			MetadataKind.HasItem => true,
 			MetadataKind.CaseHasDefault => GetPayloadTypes((EnumSymbol)Concrete(loop.Described), item.Case!)
 				.All(HasDefault),
-			MetadataKind.FieldIsWritable => loop.View.CanWrite(Concrete(loop.Described), item.Field!),
+			MetadataKind.FieldIsWritable => item.Field is { } field
+				? loop.View.CanWrite(Concrete(loop.Described), field)
+				: item.Setter is not null,
 			MetadataKind.AttributeTest => FindAttribute(item, null, Concrete(tested!)) is not null,
 			MetadataKind.TraitTest => Concrete(tested!) is TraitType trait && (requiresConstant
 				? IsConstantConformance(item.Type!, trait)

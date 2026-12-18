@@ -1,0 +1,164 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Range: rec
+{
+	low: i32
+	high: i32
+}
+
+Positive: rec
+
+Int: trait
+{
+	toInt: fun(self) -> i32
+}
+
+i32: impl Int
+{
+	toInt: fun(self) -> i32 => self
+}
+
+bool: impl Int
+{
+	toInt: fun(self) -> i32 => i32(self)
+}
+
+Unit: rec
+{
+	hp: i32
+	volume: i32
+
+	#Range(0, 100)
+	maxHealth: const i32 = 50
+
+	speed: const f64 = 1.5
+
+	hidden: pvt const i32 = 7
+
+	#Range(0, 10)
+	health: prop i32
+	{
+		get(self) => self.hp
+		set(mut self, value) => self.hp = value
+	}
+
+	isAlive: get(self) -> bool => self.hp > 0
+
+	loudness: set(mut self, value: i32)
+	{
+		self.volume = value * 10
+	}
+
+	shared: prop i32
+	{
+		get => 9
+		set(value) => printf("static %d\n", value)
+	}
+
+	heal: fun(mut self, #Positive amount: i32, #Range(1, 3) times: i32)
+	{
+		self.hp += amount * times
+	}
+
+	rest: fun(self)
+	{
+	}
+}
+
+Box[T]: rec
+{
+	item: T
+
+	size: const usize = sizeOf(T)
+	twice: const usize = sizeOf(T) * 2
+}
+
+describe[T]: fun(value: imm[T])
+{
+	for constant in typeOf(T).constants
+	{
+		if constant.value is Int number
+			printf("const %s = %d\n", constant.name, number.toInt())
+
+		if constant is Range range
+			printf("  in %d..%d\n", range.low, range.high)
+	}
+
+	for property in typeOf(T).properties
+	{
+		if property.of(*value) is Int number
+			printf("prop %s = %d, writable %d\n", property.name, number.toInt(), property.isWritable)
+
+		if property is Range range
+			printf("  in %d..%d\n", range.low, range.high)
+	}
+
+	for method in typeOf(T).methods
+	{
+		printf("method %s takes %d\n", method.name, i32(method.parameters.length))
+		for parameter, i in method.parameters
+		{
+			printf("  %d: %s: %s\n", i32(i), parameter.name, parameter.type.name)
+			if parameter is Positive
+				printf("    positive\n")
+
+			if parameter is Range range
+				printf("    in %d..%d\n", range.low, range.high)
+		}
+	}
+}
+
+copyProperties[T]: fun(target: ptr[T], source: imm[T])
+{
+	for property in typeOf(T).properties
+	{
+		if property.isWritable && property.type: copy
+			property.of(*target) = property.of(*source)
+	}
+}
+
+sizes[T]: fun
+{
+	for constant in typeOf(T).constants
+	{
+		if constant.type: copy + Int
+			printf("%s = %d\n", constant.name, constant.value.toInt())
+	}
+}
+
+usize: impl Int
+{
+	toInt: fun(self) -> i32 => i32(self)
+}
+
+parameterCount[T]: const fun -> usize
+{
+	var count: usize = 0
+	for method in typeOf(T).methods
+		count += method.parameters.length
+
+	ret count
+}
+
+unitParameters: const usize = parameterCount[Unit]()
+
+main: fun
+{
+	val unit = Unit(5, 0)
+	describe(@unit)
+	printf("%d constants, %d properties\n", i32(typeOf(Unit).constants.length),
+		i32(typeOf(Unit).properties.length))
+
+	var a = Unit(1, 0)
+	val b = Unit(8, 0)
+	copyProperties(@a, @b)
+	printf("%d\n", a.hp)
+	sizes[Box[i64]]()
+	sizes[Box[u8]]()
+	printf("%d\n", i32(unitParameters))
+}

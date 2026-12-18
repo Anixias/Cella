@@ -20,7 +20,9 @@ public enum MetadataKind
 	ConstraintTest,
 	FunctionValue,
 	BoundMethod,
-	MethodIsMut
+	MethodIsMut,
+	ConstantValue,
+	BoundSetter
 }
 
 public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol type, IExpressionNode syntax)

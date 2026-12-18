@@ -486,6 +486,16 @@ public sealed partial class FileParser
 	
 	private ParameterNode? ParseParameter(ref int index)
 	{
+		var attributes = ParseAttributes(ref index);
+		var parameter = ParseParameterBody(ref index);
+		if (parameter is not null && attributes.Count > 0)
+			parameter.Attributes = [..attributes];
+		
+		return parameter;
+	}
+	
+	private ParameterNode? ParseParameterBody(ref int index)
+	{
 		Token? ellipsis = Match(ref index, out var dots, TokenType.OpDotDotDot) ? dots : null;
 		
 		if (!Match(ref index, out var identifier, TokenType.Identifier))

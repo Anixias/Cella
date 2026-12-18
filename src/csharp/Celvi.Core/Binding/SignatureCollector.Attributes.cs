@@ -23,11 +23,59 @@ public sealed partial class SignatureCollector
 		_pendingAttributes[node] = (owner, attributes, context);
 	}
 	
-	private void AddFunctionAttributes(IEnumerable<IDeclarationNode> members)
+	private void AddMemberAttributes(IEnumerable<IDeclarationNode> members)
 	{
-		foreach (var function in members.OfType<FunctionNode>().Where(static function => !function.Attributes.IsEmpty))
-			AddAttributeOwner(function, function, function.Attributes,
-				_declarations[_symbolTable.DeclarationSymbols[function]].Context);
+		foreach (var member in members)
+		{
+			if (!_symbolTable.DeclarationSymbols.TryGetValue(member, out var symbol) ||
+			    !_declarations.TryGetValue(symbol, out var declaration))
+				continue;
+			
+			var attributes = member switch
+			{
+				FunctionNode function => function.Attributes,
+				PropertyNode property => property.Attributes,
+				GlobalNode { IsConstant: true } constant => constant.Attributes,
+				_ => []
+			};
+			
+			if (!attributes.IsEmpty)
+				AddAttributeOwner(member, member, attributes, declaration.Context);
+			
+			if (member is not FunctionNode owner)
+				continue;
+			
+			foreach (var parameter in owner.Parameters.Where(static parameter => !parameter.Attributes.IsEmpty))
+				AddAttributeOwner(parameter, owner, parameter.Attributes, declaration.Context);
+		}
+	}
+	
+	private void ReportUnreadAttributes()
+	{
+		var registered = _attributeOrder.ToHashSet(ReferenceEqualityComparer.Instance);
+		foreach (var (_, declaration) in _declarations)
+		{
+			var node = declaration.Node;
+			var attributes = node switch
+			{
+				FunctionNode written => written.Attributes,
+				PropertyNode property => property.Attributes,
+				GlobalNode constant => constant.Attributes,
+				_ => []
+			};
+			
+			if (!attributes.IsEmpty && !registered.Contains(node))
+				Diagnostics.Add(new(DiagnosticSeverity.Error, attributes[0].Hash.SourceLocation,
+					"Cannot give attributes to members of traits and 'impl' blocks"));
+			
+			if (node is not IFunctionNode function)
+				continue;
+			
+			foreach (var parameter in function.Parameters.Where(parameter =>
+				         !parameter.Attributes.IsEmpty && !registered.Contains(parameter)))
+				Diagnostics.Add(new(DiagnosticSeverity.Error, parameter.Attributes[0].Hash.SourceLocation,
+					"Cannot give attributes to these parameters"));
+		}
 	}
 	
 	private void EvaluateAttributes()

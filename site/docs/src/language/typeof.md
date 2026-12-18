@@ -62,6 +62,10 @@ for name in typeOf(Type).methods statement
 name.value(arguments)
 name.of(value)(arguments)
 name.isMut
+for name in typeOf(Type).constants statement
+for name in typeOf(Type).properties statement
+for name in name.parameters statement
+name.of(value) = value
 ```
 
 ## Descriptions
@@ -74,7 +78,7 @@ Only records have fields and only enums have cases. Other types have none, and u
 
 ## Names
 
-Hover and messages name these values by what they describe: `typeOf(Point)` is a `typeOf[Point]`, its fields list a `typeOf[Point].fields`, and one of its fields a `typeOf[Point].field`. Cases, type arguments, payload fields, functions and methods are a `typeOf[Color].case`, a `typeOf[Box[i32]].typeArgument`, a `typeOf[Shape].case.field`, a `typeOf[Point].function` and a `typeOf[Point].method`. A field's type is named by its loop variable, `field.type`, so its description is a `typeOf[field.type]`. These names can't be written in code.
+Hover and messages name these values by what they describe: `typeOf(Point)` is a `typeOf[Point]`, its fields list a `typeOf[Point].fields`, and one of its fields a `typeOf[Point].field`. Cases, type arguments, payload fields, functions and methods are a `typeOf[Color].case`, a `typeOf[Box[i32]].typeArgument`, a `typeOf[Shape].case.field`, a `typeOf[Point].function` and a `typeOf[Point].method`. Constants, properties and parameters are a `typeOf[Point].constant`, a `typeOf[Point].property` and a `typeOf[Point].parameter`. A field's type is named by its loop variable, `field.type`, so its description is a `typeOf[field.type]`. These names can't be written in code.
 
 ## Loops over fields
 
@@ -122,6 +126,10 @@ The function's type is checked once for every function, so it can be called only
 
 `name.isMut` is a constant `bool`, true for a `mut self` method. `value` must be a place that can be changed, except where `name.isMut` is known to be false, by the same rules as other tests, as in the `else` of a test or after `if name.isMut cont`. There, `value` can be anything, a value behind an `imm` included.
 
+## Constants, properties and parameters
+
+A loop over `typeOf(T).constants` runs once per constant of the type, and `name.value` is that constant. A loop over `typeOf(T).properties` runs once per property that can be read, leaving out static properties and setters without a getter. `name.of(value)` calls the getter and is a value, not a place. Where `name.isWritable` is known to hold, `name.of(value) = x` calls the setter, and `value` must be a place that can be changed. A loop over `name.parameters` of a function or method runs once per parameter, without the receiver, and `length` counts them. Each item has a `name`, a `type` and attributes.
+
 ## Attributes
 
 `name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. `name is Attribute` only tests. `typeOf(T) is Attribute binding`, `name.type is Attribute binding` and the same test on a type argument read the attributes of a type. [Attributes](attributes.md) covers how they're written.
@@ -148,7 +156,8 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot use 'field' in lambdas | A lambda uses a loop variable or a value whose type is a field's type. |
 | Cannot change 'field.of(*target)' | A field is changed or given to `@` outside a test of `isWritable`. |
 | Cannot change 'fixture' | `name.of(value)` is called on a value that can't be changed, where `isMut` isn't known to be false. |
-| Cannot use 'method.of' outside a call | `name.of(value)` is used without calling it. |
+| Cannot use 'method.of' outside a call | `name.of(value)` of a method or property is used without a value. |
+| Cannot change 'property.of(*target)' | A property is written outside a test of `isWritable`. |
 | Cannot call a value of type 'function.type' | A function from a loop is called outside a constraint test on its type. |
 | Cannot move values out of 'T' | A field whose type isn't known to copy is moved out of a value. |
 | This match doesn't handle every value of 'typeOf[Point].field' | A `match` expression on a description has no `else`. |

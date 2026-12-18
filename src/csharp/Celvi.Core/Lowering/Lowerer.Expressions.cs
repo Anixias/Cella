@@ -194,7 +194,7 @@ public sealed partial class Lowerer
 			if (FindBoundMethod(node.Target) is { Subject: { } receiver } method)
 			{
 				var parts = LowerOperands([receiver, ..node.Arguments], GetOperandPassing(node.FunctionType));
-				var bound = new MetadataValue(MetadataKind.BoundMethod, method.Type, method.Syntax.SourceLocation)
+				var bound = new MetadataValue(method.Kind, method.Type, method.Syntax.SourceLocation)
 				{
 					Loop = method.Loop,
 					Subject = parts[0]
@@ -213,9 +213,15 @@ public sealed partial class Lowerer
 		{
 			ResolvedConversionExpressionNode
 			{
-				Source: ResolvedMetadataExpressionNode { Kind: MetadataKind.BoundMethod } method
+				Source: ResolvedMetadataExpressionNode
+				{
+					Kind: MetadataKind.BoundMethod or MetadataKind.BoundSetter
+				} method
 			} => method,
-			ResolvedMetadataExpressionNode { Kind: MetadataKind.BoundMethod } method => method,
+			ResolvedMetadataExpressionNode
+			{
+				Kind: MetadataKind.BoundMethod or MetadataKind.BoundSetter
+			} method => method,
 			_ => null
 		};
 		

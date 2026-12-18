@@ -81,7 +81,7 @@ public sealed partial class SignatureCollector
 		foreach (var member in node.Members)
 			Complete(_symbolTable.DeclarationSymbols[member]);
 		
-		AddFunctionAttributes(node.Members);
+		AddMemberAttributes(node.Members);
 		var parsed = ParsedMembers(node.Members);
 		var functions = parsed.OfType<FunctionNode>().ToLookup(IsModeOperator);
 		ReportMemberConflicts(enumType.Name, [

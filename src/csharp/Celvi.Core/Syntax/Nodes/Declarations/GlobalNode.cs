@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Text;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Text;
 
 namespace Celvi.Core.Syntax.Nodes;
 
@@ -24,4 +25,5 @@ public sealed class GlobalNode
 	public Token? ExternalName { get; init; }
 	public string? Origin { get; init; }
 	public SourceLocation? OriginLocation { get; init; }
+	public ImmutableArray<AttributeNode> Attributes { get; internal set; } = [];
 }

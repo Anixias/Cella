@@ -29,6 +29,10 @@ public sealed partial class FileParser
 	{
 		if (member is FunctionNode { Identifier.Type: TokenType.Identifier } function)
 			function.Attributes = [..attributes];
+		else if (member is PropertyNode property)
+			property.Attributes = [..attributes];
+		else if (member is GlobalNode { IsConstant: true } constant)
+			constant.Attributes = [..attributes];
 		else if (member is not null)
 			_misplacedAttributes[attributes[0].Hash.SourceLocation] =
 				$"Cannot give attributes to {DescribeAttributeTarget(member)}";

@@ -1,0 +1,54 @@
+mod test
+
+Tag: rec
+
+Shape: trait
+{
+	#Tag
+	area: fun(self) -> i32
+}
+
+Unit: rec
+{
+	hp: i32
+
+	health: prop i32
+	{
+		get(self) => self.hp
+		set(mut self, value) => self.hp = value
+	}
+
+	#Tag
+	counter: var i32 = 0
+}
+
+Unit: impl Shape
+{
+	#Tag
+	area: fun(self) -> i32 => 1
+}
+
+loose: fun(#Tag value: i32)
+{
+}
+
+ext
+{
+	puts: fun(#Tag text: cstr) -> i32
+}
+
+wrong[T]: fun(target: ptr[T], source: imm[T])
+{
+	for property in typeOf(T).properties
+	{
+		property.of(*target) = property.of(*source)
+		if property.isWritable && property.type: copy
+			property.of(*source) = property.of(*target)
+
+		val getter = property.of
+	}
+}
+
+main: fun
+{
+}

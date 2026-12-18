@@ -63,6 +63,9 @@ public sealed partial class ConstantEvaluator
 		{
 			MetadataKind.TypeName => FoldConcrete(node.Described!, described => new StringConstant(node.Type,
 				described.Name)),
+			MetadataKind.ListLength when node.ListKind == MetadataListKind.Parameters =>
+				Integer(node.Type, TypePool.CountParameters(item!.Function!.Value)),
+			MetadataKind.ConstantValue => FoldStored(item!.Global!.Value.Value),
 			MetadataKind.ListLength when node.ListKind == MetadataListKind.Payload =>
 				Integer(node.Type, item!.Case!.Fields.Length),
 			MetadataKind.ListLength => FoldConcrete(node.Described!, described =>

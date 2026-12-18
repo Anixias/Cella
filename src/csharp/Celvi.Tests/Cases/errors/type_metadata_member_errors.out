@@ -1,0 +1,51 @@
+Error at type_metadata_member_errors.ce:7:2
+6 │ {
+7 │     #Tag
+        ^ Cannot give attributes to members of traits and 'impl' blocks
+
+Error at type_metadata_member_errors.ce:21:2
+20 │ 
+21 │ #Tag
+     ^ Cannot give attributes to variables
+
+Hint at type_metadata_member_errors.ce:22:2
+21 │ #Tag
+22 │ counter: var i32 = 0
+     ╘═════╛ 'counter' is never used
+
+Error at type_metadata_member_errors.ce:27:2
+26 │ {
+27 │     #Tag
+         ^ Cannot give attributes to members of traits and 'impl' blocks
+
+Hint at type_metadata_member_errors.ce:31:1
+30 │ 
+31 │ loose: fun(#Tag value: i32)
+     ╘═══╛ 'loose' is never used
+
+Error at type_metadata_member_errors.ce:31:12
+30 │ 
+31 │ loose: fun(#Tag value: i32)
+                ^ Cannot give attributes to these parameters
+
+Error at type_metadata_member_errors.ce:37:12
+36 │ {
+37 │     puts: fun(#Tag text: cstr) -> i32
+                   ^ Cannot give attributes to these parameters
+
+Error at type_metadata_member_errors.ce:44:3
+43 │ {
+44 │     property.of(*target) = property.of(*source)
+         ╘══════════════════╛ Cannot change 'property.of(*target)'
+
+Error at type_metadata_member_errors.ce:46:16
+45 │ if property.isWritable && property.type: copy
+46 │     property.of(*source) = property.of(*target)
+                     ╘═════╛ Cannot change '*source'
+
+Error at type_metadata_member_errors.ce:48:16
+47 │ 
+48 │ val getter = property.of
+                  ╘═════════╛ Cannot use 'property.of' outside a call
+
+[compilation failed]

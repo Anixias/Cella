@@ -957,6 +957,71 @@ startsEmpty: true
 
 `method.of(value)` is always called right away. `value` must be something that can change, since some methods change it, unless `method.isMut` is known to be false: `if !method.isMut && method.type: fun[-> i32]` calls only methods that read, on a value behind an `imm` too. A type such as `fun[]` holds for functions that return something as well, and the result is discarded. Methods that take `own self`, generic functions and operators aren't listed.
 
+## Constants, properties and parameters
+
+`typeOf(T).constants` lists a type's constants, and `constant.value` is the constant. `typeOf(T).properties` lists the properties that can be read: `property.of(value)` calls the getter, and where `property.isWritable` is known to hold, `property.of(value) = x` calls the setter. A function's or method's `parameters` lists its parameters, without the receiver. Each has a `name`, a `type` and attributes, and parameters take attributes written before them:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Range: rec
+{
+	low: i32
+	high: i32
+}
+
+Unit: rec
+{
+	hp: i32
+
+	maxHealth: const i32 = 50
+
+	health: prop i32
+	{
+		get(self) => self.hp
+		set(mut self, value) => self.hp = value
+	}
+
+	heal: fun(mut self, #Range(1, 10) amount: i32)
+	{
+		self.hp += amount
+	}
+}
+
+copyProperties[T]: fun(target: ptr[T], source: imm[T])
+{
+	for property in typeOf(T).properties
+	{
+		if property.isWritable && property.type: copy
+			property.of(*target) = property.of(*source)
+	}
+}
+
+main: fun
+{
+	var a = Unit(1)
+	copyProperties(@a, @Unit(8))
+	printLine("{a.health}")
+	for method in typeOf(Unit).methods
+	{
+		for parameter in method.parameters
+		{
+			if parameter is Range range
+				printLine("{method.name}.{parameter.name} in {range.low}..{range.high}")
+		}
+	}
+}
+```
+
+```output
+8
+heal.amount in 1..10
+```
+
+Static properties, setters without a getter and `own self` getters aren't listed.
+
 ## Private fields
 
 A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.
@@ -991,4 +1056,4 @@ main: fun
 - Unions have no fields to list, since nothing says which one holds a value.
 - A field can't be moved out of a value unless its type is known to copy.
 - An array's length can't come from a description, just as it can't come from `sizeOf(T)` in generic code.
-- Only fields, records, enums, enum cases and the functions of records and enums take attributes.
+- Only fields, records, enums, enum cases, and the functions, parameters, properties and constants of records and enums take attributes.

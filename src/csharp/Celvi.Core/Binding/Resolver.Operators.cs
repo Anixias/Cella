@@ -245,6 +245,9 @@ public sealed partial class Resolver
 		var op = node.Op;
 		if (IsAssignment(op.Type))
 		{
+			if (TryVisitPropertyStore(node) is { } propertyStore)
+				return propertyStore;
+			
 			var isOwnStore = node.Left is OwnExpressionNode;
 			var outerTarget = storeTarget;
 			storeTarget = node.Left is OwnExpressionNode target ? target.Value : node.Left;
