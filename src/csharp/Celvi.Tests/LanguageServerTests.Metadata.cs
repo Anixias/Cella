@@ -50,11 +50,13 @@ public sealed partial class LanguageServerTests
 		var lines = (await File.ReadAllTextAsync(SourcePath, Token)).Split('\n');
 		lines[24] = "\t\tval name = field.";
 		await SetTextAsync(string.Join('\n', lines));
-		Assert.Equal(["name", "of"], ItemsOf(await AskAsync("textDocument/completion", 24, 19)).Keys.Order());
+		Assert.Equal(["isWritable", "name", "of", "type"],
+			ItemsOf(await AskAsync("textDocument/completion", 24, 19)).Keys.Order());
 		
 		lines[24] = "\t\tval name = typeOf(Player).";
 		await SetTextAsync(string.Join('\n', lines));
-		Assert.Equal(["fields", "name"], ItemsOf(await AskAsync("textDocument/completion", 24, 28)).Keys.Order());
+		Assert.Equal(["cases", "fields", "name", "typeArguments"],
+			ItemsOf(await AskAsync("textDocument/completion", 24, 28)).Keys.Order());
 		
 		lines[24] = "\t\tval count = typeOf(Player).fields.";
 		await SetTextAsync(string.Join('\n', lines));
@@ -63,6 +65,49 @@ public sealed partial class LanguageServerTests
 		lines[10] = "\t#Ra";
 		await SetTextAsync(string.Join('\n', lines));
 		Assert.Contains("Range", ItemsOf(await AskAsync("textDocument/completion", 10, 4)).Keys);
+		Assert.Equal(0, await ShutDownAsync());
+	}
+	
+	[Fact]
+	public async Task HoversCaseAndTypeArgumentMetadata()
+	{
+		await File.WriteAllTextAsync(SourcePath, """
+		                                         mod test
+		                                         
+		                                         Color: enum
+		                                         {
+		                                         	red
+		                                         	green
+		                                         }
+		                                         
+		                                         Box[T]: rec
+		                                         {
+		                                         	value: T
+		                                         }
+		                                         
+		                                         main: fun
+		                                         {
+		                                         	for case in typeOf(Color).cases
+		                                         	{
+		                                         		val value = case.value
+		                                         	}
+		                                         
+		                                         	for argument in typeOf(Box[i32]).typeArguments
+		                                         	{
+		                                         		val name = argument.name
+		                                         	}
+		                                         }
+		                                         """, Token);
+		
+		await InitializeAsync();
+		Assert.Equal(Code("val case: typeOf(Color).cases[i]"), await HoverAsync(15, 6));
+		Assert.Equal(Code("val value: Color"), await HoverAsync(17, 7));
+		Assert.Equal(Code("val argument: typeOf(Box[i32]).typeArguments[i]"), await HoverAsync(20, 6));
+		
+		var lines = (await File.ReadAllTextAsync(SourcePath, Token)).Split('\n');
+		lines[17] = "\t\tval value = case.";
+		await SetTextAsync(string.Join('\n', lines));
+		Assert.Equal(["name", "value"], ItemsOf(await AskAsync("textDocument/completion", 17, 19)).Keys.Order());
 		Assert.Equal(0, await ShutDownAsync());
 	}
 }

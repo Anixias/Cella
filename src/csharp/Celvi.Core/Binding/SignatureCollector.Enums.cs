@@ -18,6 +18,12 @@ public sealed partial class SignatureCollector
 		
 		var node = enumType.Node;
 		var context = declaration.Context;
+		if (!node.Attributes.IsEmpty)
+			_attributeOwners.Add((node, node, node.Attributes, context));
+		
+		foreach (var enumCase in node.Cases.Where(static enumCase => !enumCase.Attributes.IsEmpty))
+			_attributeOwners.Add((enumCase, node, enumCase.Attributes, context));
+		
 		var memberContext = context with { ContainingType = enumType };
 		if (node.Cases.IsEmpty)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Identifier.SourceLocation,

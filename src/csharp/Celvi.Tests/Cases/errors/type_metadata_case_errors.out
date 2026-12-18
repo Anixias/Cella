@@ -1,0 +1,31 @@
+Error at type_metadata_case_errors.ce:18:2
+17 │ 
+18 │ #Tag
+     ^ Cannot give attributes to members of enums
+
+Hint at type_metadata_case_errors.ce:19:2
+18 │ #Tag
+19 │ shade: fun(self) -> i32 => 1
+     ╘═══╛ 'shade' is never used
+
+Error at type_metadata_case_errors.ce:22:1
+21 │ 
+22 │ #Tag
+     ^ Cannot give attributes to functions
+
+Error at type_metadata_case_errors.ce:27:1
+26 │ 
+27 │ #Tag
+     ^ Cannot give attributes to traits
+
+Error at type_metadata_case_errors.ce:34:21
+33 │ for case in typeOf(T).cases
+34 │     total += i32(case.value)
+                           ╘═══╛ 'value' requires 'T: enum'
+
+Error at type_metadata_case_errors.ce:43:20
+42 │ {
+43 │     val shape = case.value
+                          ╘═══╛ 'Shape' has payloads
+
+[compilation failed]

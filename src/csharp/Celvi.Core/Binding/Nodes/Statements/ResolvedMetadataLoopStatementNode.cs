@@ -3,16 +3,16 @@ using Celvi.Core.Syntax.Nodes;
 
 namespace Celvi.Core.Binding.Nodes;
 
-public sealed class ResolvedFieldLoopStatementNode
+public sealed class ResolvedMetadataLoopStatementNode
 (
-	FieldLoop loop,
+	MetadataLoop loop,
 	LocalVariableSymbol variable,
 	IResolvedStatementNode body,
 	LabelSymbol? label,
 	IStatementNode syntax
 ) : IResolvedStatementNode
 {
-	public FieldLoop Loop { get; } = loop;
+	public MetadataLoop Loop { get; } = loop;
 	public LocalVariableSymbol Variable { get; } = variable;
 	public LocalVariableSymbol? Index { get; init; }
 	public IResolvedStatementNode Body { get; } = body;

@@ -1,0 +1,47 @@
+mod test
+
+Tag: rec
+
+Shape: enum
+{
+	circle(radius: f32)
+	square
+}
+
+Color: enum
+{
+	red
+
+	#Tag
+	green
+
+	#Tag
+	shade: fun(self) -> i32 => 1
+}
+
+#Tag
+helper: fun
+{
+}
+
+#Tag
+Marker: trait
+
+values[T]: fun -> i32
+{
+	var total = 0
+	for case in typeOf(T).cases
+		total += i32(case.value)
+
+	ret total
+}
+
+main: fun
+{
+	for case in typeOf(Shape).cases
+	{
+		val shape = case.value
+	}
+
+	helper()
+}

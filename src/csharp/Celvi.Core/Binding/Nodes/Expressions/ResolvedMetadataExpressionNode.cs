@@ -6,10 +6,12 @@ namespace Celvi.Core.Binding.Nodes;
 public enum MetadataKind
 {
 	TypeName,
-	FieldCount,
-	FieldName,
-	FieldIndex,
-	HasField,
+	ListLength,
+	ItemName,
+	ItemIndex,
+	HasItem,
+	CaseValue,
+	FieldIsWritable,
 	AttributeTest,
 	AttributeAddress,
 	TraitTest
@@ -22,14 +24,18 @@ public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol
 	public TypeSymbol Type { get; } = type;
 	public IExpressionNode Syntax { get; } = syntax;
 	public TypeSymbol? Described { get; init; }
-	public FieldLoop? Loop { get; init; }
+	public MetadataLoop? Loop { get; init; }
 	public TypeSymbol? Tested { get; init; }
+	public MetadataListKind ListKind { get; init; }
+	public FieldView? View { get; init; }
 	
 	public ResolvedMetadataExpressionNode WithType(TypeSymbol type) => new(Kind, type, Syntax)
 	{
 		Described = Described,
 		Loop = Loop,
-		Tested = Tested
+		Tested = Tested,
+		ListKind = ListKind,
+		View = View
 	};
 }
 

@@ -42,6 +42,39 @@ count: const fun -> i32
 	ret n
 }
 
+Bump: trait
+{
+	bump: fun(mut self)
+}
+
+Color: enum
+{
+	red
+}
+
+writes[T]: fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		field.of(*value) = field.of(*value)
+		if field.of(*value) is Bump @bumped
+			bumped.bump()
+
+		for inner in field.type.fields
+		{
+			if inner.isWritable
+				inner.of(field.of(*value)) = inner.of(field.of(*value))
+		}
+	}
+
+	for case in typeOf(Color).cases
+	{
+		if case.isWritable
+		{
+		}
+	}
+}
+
 main: fun
 {
 	val point = Point(1, 2)

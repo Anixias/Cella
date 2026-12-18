@@ -1,0 +1,12 @@
+hero Color blue on
+3 0 2
+0 red = 0
+1 green was verde = 1
+2 blue = 7
+1 7 5
+player: Player saved as hero
+color: Color with 3 cases
+2 arguments
+0 i32 with 0 fields
+1 Player saved as hero
+[exit code 0]

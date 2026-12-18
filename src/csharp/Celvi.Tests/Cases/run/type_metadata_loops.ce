@@ -128,12 +128,12 @@ clear[T]: fun(value: ptr[T])
 {
 	for field in typeOf(T).fields
 	{
-		if field.of(value) is Reset @s
+		if field.isWritable && field.of(value) is Reset @s
 			s.reset()
 	}
 }
 
-Same: trait
+Same: trait req copy
 {
 	same: fun(self, other: Self) -> bool
 	{

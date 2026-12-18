@@ -1,44 +1,68 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Symbols;
-using Celvi.Core.Syntax.Nodes;
 
 namespace Celvi.Core.Binding;
 
 public sealed partial class TypePool
 {
 	private readonly Dictionary<TypeSymbol, TypeInfoType> _typeInfoTypes = [];
-	private readonly Dictionary<TypeSymbol, FieldListType> _fieldListTypes = [];
-	private readonly Dictionary<FieldNode, ImmutableArray<FieldAttribute>> _fieldAttributes = [];
+	private readonly Dictionary<(TypeSymbol, MetadataListKind), MetadataListType> _metadataListTypes = [];
 	
-	public TypeInfoType GetTypeInfoType(TypeSymbol described)
+	private readonly Dictionary<object, ImmutableArray<AttributeValue>> _attributes =
+		new(ReferenceEqualityComparer.Instance);
+	
+	public TypeInfoType GetTypeInfoType(TypeSymbol described, string? name = null)
 	{
 		if (_typeInfoTypes.TryGetValue(described, out var existing))
 			return existing;
 		
-		var type = new TypeInfoType(described);
+		var type = new TypeInfoType(described, name ?? $"typeOf({described.Name})");
 		_typeInfoTypes[described] = type;
 		RegisterNativeMember(type, "name", NativeMemberIntrinsic.TypeName, NativeSymbols.Str);
-		RegisterNativeMember(type, "fields", NativeMemberIntrinsic.TypeFields, GetFieldListType(described));
+		RegisterNativeMember(type, "fields", NativeMemberIntrinsic.TypeFields,
+			GetMetadataListType(type, MetadataListKind.Fields, "fields"));
+		
+		RegisterNativeMember(type, "cases", NativeMemberIntrinsic.TypeCases,
+			GetMetadataListType(type, MetadataListKind.Cases, "cases"));
+		
+		RegisterNativeMember(type, "typeArguments", NativeMemberIntrinsic.TypeArguments,
+			GetMetadataListType(type, MetadataListKind.TypeArguments, "typeArguments"));
+		
 		return type;
 	}
 	
-	private FieldListType GetFieldListType(TypeSymbol described)
+	private MetadataListType GetMetadataListType(TypeInfoType info, MetadataListKind kind, string member)
 	{
-		if (_fieldListTypes.TryGetValue(described, out var existing))
+		if (_metadataListTypes.TryGetValue((info.Described, kind), out var existing))
 			return existing;
 		
-		var type = new FieldListType(described);
-		_fieldListTypes[described] = type;
-		RegisterNativeMember(type, "length", NativeMemberIntrinsic.FieldCount, NativeSymbols.UIntSize);
+		var type = new MetadataListType(info.Described, kind, $"{info.Name}.{member}");
+		_metadataListTypes[(info.Described, kind)] = type;
+		RegisterNativeMember(type, "length", NativeMemberIntrinsic.ListLength, NativeSymbols.UIntSize);
 		return type;
 	}
 	
-	public FieldInfoType CreateFieldInfoType(FieldLoop loop)
+	public TypeSymbol CreateLoopVariableType(MetadataLoop loop)
 	{
-		var type = new FieldInfoType(loop);
-		RegisterNativeMember(type, "name", NativeMemberIntrinsic.FieldName, NativeSymbols.Str);
-		RegisterNativeMember(type, "of", NativeMemberIntrinsic.FieldOf, loop.FieldType);
-		_memberTypes[loop.Member] = loop.FieldType;
+		if (loop.Kind == MetadataListKind.TypeArguments)
+			return GetTypeInfoType(loop.ItemType, loop.ItemType.Name);
+		
+		var type = new LoopItemType(loop);
+		RegisterNativeMember(type, "name", NativeMemberIntrinsic.ItemName, NativeSymbols.Str);
+		if (loop.Kind == MetadataListKind.Cases)
+		{
+			RegisterNativeMember(type, "value", NativeMemberIntrinsic.CaseValue, loop.Described);
+			return type;
+		}
+		
+		RegisterNativeMember(type, "of", NativeMemberIntrinsic.FieldOf, loop.ItemType);
+		RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType,
+			GetTypeInfoType(loop.ItemType, loop.ItemType.Name));
+		
+		RegisterNativeMember(type, "isWritable", NativeMemberIntrinsic.FieldIsWritable, NativeSymbols.Bool);
+		
+		_memberTypes[loop.Member] = loop.ItemType;
+		_memberTypes[loop.WritableMember] = loop.ItemType;
 		return type;
 	}
 	
@@ -50,15 +74,33 @@ public sealed partial class TypePool
 		_memberTypes[member] = memberType;
 	}
 	
-	public void SetFieldAttributes(FieldNode field, ImmutableArray<FieldAttribute> attributes) =>
-		_fieldAttributes[field] = attributes;
+	public void SetAttributes(object node, ImmutableArray<AttributeValue> attributes) => _attributes[node] = attributes;
 	
-	public ImmutableArray<FieldAttribute> GetFieldAttributes(FieldSymbol field) =>
-		field.Node is { } node ? _fieldAttributes.GetValueOrDefault(node, []) : [];
+	public ImmutableArray<AttributeValue> GetAttributes(FieldSymbol field) => GetAttributes(field.Node);
 	
-	public IEnumerable<FieldSymbol> GetRecordFields(TypeSymbol type) => type is RecordSymbol { IsUnion: false }
-		? GetMembers(type).OfType<FieldSymbol>()
-		: [];
+	public ImmutableArray<AttributeValue> GetAttributes(EnumCaseSymbol enumCase) => GetAttributes(enumCase.Node);
 	
-	public static bool IsMetadataType(TypeSymbol type) => type is TypeInfoType or FieldListType or FieldInfoType;
+	public ImmutableArray<AttributeValue> GetAttributes(TypeSymbol type) => type switch
+	{
+		RecordSymbol record => GetAttributes(record.Node),
+		EnumSymbol enumType => GetAttributes(enumType.Node),
+		_ => []
+	};
+	
+	private ImmutableArray<AttributeValue> GetAttributes(object? node) =>
+		node is not null && _attributes.TryGetValue(node, out var attributes) ? attributes : [];
+	
+	public IEnumerable<FieldSymbol> GetRecordFields(TypeSymbol type, FieldView view) =>
+		type is RecordSymbol { IsUnion: false }
+			? GetMembers(type).OfType<FieldSymbol>().Where(field => view.CanRead(type, field))
+			: [];
+	
+	public int CountItems(TypeSymbol type, MetadataListKind kind, FieldView view) => kind switch
+	{
+		MetadataListKind.Fields => GetRecordFields(type, view).Count(),
+		MetadataListKind.Cases => type is EnumSymbol enumType ? enumType.Cases.Length : 0,
+		_ => type.TypeArguments.Length
+	};
+	
+	public static bool IsMetadataType(TypeSymbol type) => type is TypeInfoType or MetadataListType or LoopItemType;
 }

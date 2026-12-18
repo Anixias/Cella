@@ -1,0 +1,35 @@
+concrete
+  name
+  gold
+  length 2
+generic
+  name
+  gold
+  length 2
+own members 4
+trait default 4
+other module 3
+nested
+  player
+    name
+    gold
+  turn
+narrowed
+  inner named
+    a 1
+    a 1
+    b 2
+    b 2
+type arguments
+  Player.name
+  Player.gold
+  Game.player
+  Game.turn
+writable here
+  name is writable
+  total 21
+writable in game
+  total 14
+own reset 0
+trait default reset 0
+[exit code 0]

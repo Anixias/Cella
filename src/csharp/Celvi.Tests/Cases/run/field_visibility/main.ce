@@ -1,0 +1,134 @@
+mod test
+
+use game.*
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Show: trait
+{
+	show: fun(self) -> i32
+}
+
+i32: impl Show
+{
+	show: fun(self) -> i32 => self
+}
+
+Named: trait
+{
+	label: fun(self) -> cstr => "named"
+}
+
+Inner: rec impl Named
+{
+	a: i32
+	b: i32
+}
+
+Outer: rec
+{
+	inner: Inner
+	c: i32
+}
+
+Box[A, B]: rec
+{
+	first: A
+	second: B
+}
+
+names[T]: fun
+{
+	for field in typeOf(T).fields
+		printf("  %s\n", field.name)
+
+	printf("  length %d\n", i32(typeOf(T).fields.length))
+}
+
+nested[T]: fun
+{
+	for field in typeOf(T).fields
+	{
+		printf("  %s\n", field.name)
+		for inner in field.type.fields
+			printf("    %s\n", inner.name)
+	}
+}
+
+narrowed[T]: fun(value: T)
+{
+	for field in typeOf(T).fields
+	{
+		if field.of(value) is Named named
+		{
+			printf("  %s %s\n", field.name, named.label())
+			for inner in field.type.fields
+			{
+				if inner.of(field.of(value)) is Show shown
+					printf("    %s %d\n", inner.name, shown.show())
+
+				if inner.of(named) is Show again
+					printf("    %s %d\n", inner.name, again.show())
+			}
+		}
+	}
+}
+
+zeroAll[T]: fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable
+			printf("  %s is writable\n", field.name)
+
+		if field.isWritable && field.of(*value) is Zero @zero
+			zero.zero()
+	}
+}
+
+arguments[T]: fun
+{
+	for argument in typeOf(T).typeArguments
+	{
+		for field in argument.fields
+			printf("  %s.%s\n", argument.name, field.name)
+	}
+}
+
+main: fun
+{
+	val player = Player()
+	printf("concrete\n")
+	for field in typeOf(Player).fields
+		printf("  %s\n", field.name)
+
+	printf("  length %d\n", i32(typeOf(Player).fields.length))
+	printf("generic\n")
+	names[Player]()
+	printf("own members %d\n", i32(player.listed()))
+	printf("trait default %d\n", i32(player.count()))
+	printf("other module %d\n", i32(countHere[Player]()))
+	printf("nested\n")
+	nested[Game]()
+	printf("narrowed\n")
+	narrowed(Outer(Inner(1, 2), 3))
+	printf("type arguments\n")
+	arguments[Box[Player, Game]]()
+	printf("writable here\n")
+	var here = Player.filled()
+	zeroAll(@here)
+	printf("  total %d\n", here.total())
+	printf("writable in game\n")
+	var there = Player.filled()
+	zeroHere(@there)
+	printf("  total %d\n", there.total())
+	var mine = Player.filled()
+	mine.resetHere()
+	printf("own reset %d\n", mine.total())
+	var defaulted = Player.filled()
+	defaulted.reset()
+	printf("trait default reset %d\n", defaulted.total())
+}

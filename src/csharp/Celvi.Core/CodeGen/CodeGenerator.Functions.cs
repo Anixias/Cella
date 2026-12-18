@@ -237,7 +237,7 @@ public sealed partial class CodeGenerator
 		var allocaBlock = _context.AppendBasicBlock(functionValue, "allocas");
 		
 		// Create blocks
-		var regions = FindOutermostRegions(function.FieldLoops);
+		var regions = FindOutermostRegions(function.MetadataLoops);
 		var regionBlocks = regions.SelectMany(static region => region.Blocks).ToHashSet();
 		var blockMap = new Dictionary<BasicBlock, LLVMBasicBlockRef>();
 		foreach (var block in function.Blocks.Where(block =>
@@ -255,7 +255,7 @@ public sealed partial class CodeGenerator
 			if (regionBlocks.Contains(block))
 			{
 				if (regions.FirstOrDefault(region => region.Head == block) is { } region)
-					EmitFieldLoop(function, region, blockMap, builder);
+					EmitMetadataLoop(function, region, blockMap, builder);
 				
 				continue;
 			}

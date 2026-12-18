@@ -426,6 +426,12 @@ public sealed partial class FileParser
 				continue;
 			
 			RecordSite(index, CompletionSite.TopLevel);
+			var caseAttributes = ParseAttributes(ref index);
+			if (caseAttributes.Count > 0 && !StartsEnumCase(index))
+				_misplacedAttributes[caseAttributes[0].Hash.SourceLocation] = StartsEnumMember(index)
+					? "Cannot give attributes to members of enums"
+					: "Cannot give attributes to these declarations";
+			
 			if (Match(ref index, TokenType.KeywordWhen))
 			{
 				if (!ParseWhen(ref index, (ref i, open, isActive) => isActive
@@ -523,11 +529,15 @@ public sealed partial class FileParser
 			if (block is { } caseBlock)
 				Report(enumCase.Identifier, $"Cannot declare '{caseBlock.Text}' cases");
 			
+			enumCase.Attributes = [..caseAttributes];
 			cases.Add(enumCase);
 		}
 		
 		return true;
 	}
+	
+	private bool StartsEnumCase(int index) => Peek(index, TokenType.Identifier) && !StartsEnumMember(index) &&
+	                                          !Peek(index, TokenType.KeywordWhen);
 	
 	private bool StartsEnumMember(int index) => Peek(index, TokenType.Identifier) &&
 	                                            (Peek(index + 1, TokenType.OpColon) ||

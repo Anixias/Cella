@@ -23,6 +23,7 @@ public sealed class RecordNode
 	public ImmutableArray<ITypeNode> Traits { get; init; } = [];
 	public ImmutableArray<ITypeNode> ConstantTraits { get; init; } = [];
 	public bool IsUnion { get; init; }
+	public ImmutableArray<AttributeNode> Attributes { get; internal set; } = [];
 }
 
 public sealed class FieldNode

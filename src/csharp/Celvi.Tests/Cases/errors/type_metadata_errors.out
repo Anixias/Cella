@@ -5,59 +5,89 @@ Error at type_metadata_errors.ce:39:2
 40 │     n += 1
          ╘════╛ Cannot loop over fields in constant functions
 
-Error at type_metadata_errors.ce:48:13
-47 │ val point = Point(1, 2)
-48 │ val info = typeOf(Point)
+Error at type_metadata_errors.ce:59:3
+58 │ {
+59 │     field.of(*value) = field.of(*value)
+         ╘══════════════╛ Cannot change 'field.of(*value)'
+
+Error at type_metadata_errors.ce:59:22
+58 │ {
+59 │     field.of(*value) = field.of(*value)
+                            ╘══════════════╛ Cannot move 'typeOf(T).fields[i].type' values implicitly
+
+Error at type_metadata_errors.ce:61:4
+60 │ if field.of(*value) is Bump @bumped
+61 │     bumped.bump()
+         ╘════╛ Cannot write through read-only pointers
+
+Error at type_metadata_errors.ce:66:14
+65 │ if inner.isWritable
+66 │     inner.of(field.of(*value)) = inner.of(field.of(*value))
+                  ╘══════════════╛ Cannot change 'field.of(*value)'
+
+Error at type_metadata_errors.ce:66:34
+65 │ if inner.isWritable
+66 │     inner.of(field.of(*value)) = inner.of(field.of(*value))
+                                      ╘════════════════════════╛ Cannot move 'typeOf(T).fields[i].type.fields[i].type' values implicitly
+
+Error at type_metadata_errors.ce:72:11
+71 │ {
+72 │     if case.isWritable
+                 ╘════════╛ Type 'typeOf(Color).cases[i]' has no member 'isWritable'
+
+Error at type_metadata_errors.ce:81:13
+80 │ val point = Point(1, 2)
+81 │ val info = typeOf(Point)
                 ╘═══════════╛ Cannot use 'typeOf(Point)' at run time
 
-Error at type_metadata_errors.ce:49:13
-48 │ val info = typeOf(Point)
-49 │ val size = typeOf(Shape).fields.length
+Error at type_metadata_errors.ce:82:13
+81 │ val info = typeOf(Point)
+82 │ val size = typeOf(Shape).fields.length
                 ╘═════════════════════════╛ Cannot list the fields of unions
 
-Error at type_metadata_errors.ce:50:15
-49 │ val size = typeOf(Shape).fields.length
-50 │ for field in typeOf(Shape).fields
+Error at type_metadata_errors.ce:83:15
+82 │ val size = typeOf(Shape).fields.length
+83 │ for field in typeOf(Shape).fields
                   ╘══════════════════╛ Cannot list the fields of unions
 
-Error at type_metadata_errors.ce:56:14
-55 │ {
-56 │     val copy = field
+Error at type_metadata_errors.ce:89:14
+88 │ {
+89 │     val copy = field
                     ╘═══╛ Cannot use 'typeOf(Point).fields[i]' at run time
 
-Error at type_metadata_errors.ce:57:24
-56 │ val copy = field
-57 │ val wrong = field.of(Other(1))
+Error at type_metadata_errors.ce:90:24
+89 │ val copy = field
+90 │ val wrong = field.of(Other(1))
                           ╘══════╛ Cannot convert type 'Other' to 'Point'
 
-Error at type_metadata_errors.ce:58:22
-57 │ val wrong = field.of(Other(1))
-58 │ val method = field.of
+Error at type_metadata_errors.ce:91:22
+90 │ val wrong = field.of(Other(1))
+91 │ val method = field.of
                         ╘╛ Cannot use methods as values
 
-Error at type_metadata_errors.ce:59:15
-58 │ val method = field.of
-59 │ if field is Range(low: 0)
+Error at type_metadata_errors.ce:92:15
+91 │ val method = field.of
+92 │ if field is Range(low: 0)
                  ╘═══════════╛ Expected a type
 
-Error at type_metadata_errors.ce:63:21
-62 │ 
-63 │ if field is Range @range
+Error at type_metadata_errors.ce:96:21
+95 │ 
+96 │ if field is Range @range
                        ^ Cannot change attributes
 
-Error at type_metadata_errors.ce:67:9
-66 │ 
-67 │ match field
-           ╘═══╛ Cannot use 'match' on 'typeOf(Point).fields[i]'
+Error at type_metadata_errors.ce:100:9
+ 99 │ 
+100 │ match field
+            ╘═══╛ Cannot use 'match' on 'typeOf(Point).fields[i]'
 
-Error at type_metadata_errors.ce:73:22
-72 │ 
-73 │ val later = fun => field.name
-                        ╘═══╛ Cannot use 'field' in lambdas
+Error at type_metadata_errors.ce:106:22
+105 │ 
+106 │ val later = fun => field.name
+                         ╘═══╛ Cannot use 'field' in lambdas
 
-Error at type_metadata_errors.ce:76:22
-75 │ {
-76 │     val kept = fun => shown.show()
-                           ╘═══╛ Cannot use 'shown' in lambdas
+Error at type_metadata_errors.ce:109:22
+108 │ {
+109 │     val kept = fun => shown.show()
+                            ╘═══╛ Cannot use 'shown' in lambdas
 
 [compilation failed]

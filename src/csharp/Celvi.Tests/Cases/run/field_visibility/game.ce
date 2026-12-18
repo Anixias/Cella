@@ -1,0 +1,82 @@
+mod game
+
+Count: trait
+{
+	count: fun(self) -> usize
+	{
+		var total: usize = 0
+		for field in typeOf(Self).fields
+			total += 1
+
+		ret total
+	}
+
+	reset: fun(mut self)
+	{
+		for field in typeOf(Self).fields
+		{
+			if field.isWritable && field.of(self) is Zero @zero
+				zero.zero()
+		}
+	}
+}
+
+Zero: trait
+{
+	zero: fun(mut self)
+}
+
+i32: impl Zero
+{
+	zero: fun(mut self)
+	{
+		self = 0
+	}
+}
+
+Player: rec impl Count
+{
+	name: str
+	health: pvt i32
+	level: mod i32
+	gold: pvt set i32
+
+	listed: fun(self) -> usize => typeOf(Player).fields.length
+
+	total: fun(self) -> i32 => self.health + self.level + self.gold
+
+	filled: fun -> Player => Player("hero", 5, 7, 9)
+
+	resetHere: fun(mut self)
+	{
+		for field in typeOf(Player).fields
+		{
+			if field.isWritable && field.of(self) is Zero @zero
+				zero.zero()
+		}
+	}
+}
+
+Game: rec
+{
+	player: Player
+	turn: i32
+}
+
+countHere[T]: fun -> usize
+{
+	var total: usize = 0
+	for field in typeOf(T).fields
+		total += 1
+
+	ret total
+}
+
+zeroHere[T]: fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable && field.of(*value) is Zero @zero
+			zero.zero()
+	}
+}

@@ -11,44 +11,67 @@ namespace Celvi.Core.CodeGen;
 
 public sealed partial class CodeGenerator
 {
-	private sealed record ActiveField(FieldSymbol Field, int Index);
+	private sealed record ActiveItem
+	(
+		int Index,
+		string Name,
+		FieldSymbol? Field,
+		EnumCaseSymbol? Case,
+		TypeSymbol? Type
+	);
 	
-	private readonly Dictionary<FieldLoop, ActiveField> _activeFields = [];
+	private readonly Dictionary<MetadataLoop, ActiveItem> _activeItems = [];
 	
-	private static List<FieldLoopRegion> FindOutermostRegions(IEnumerable<FieldLoopRegion> regions)
+	private List<ActiveItem> FindItems(MetadataLoop loop, TypeSymbol described) => loop.Kind switch
+	{
+		MetadataListKind.Fields =>
+		[
+			.._typePool.GetRecordFields(described, loop.View).Select((field, k) =>
+				new ActiveItem(k, field.Name, field, null, _typePool.GetTypeOfMember(field)))
+		],
+		MetadataListKind.Cases => described is EnumSymbol enumType
+			? [..enumType.Cases.Select(static (enumCase, k) => new ActiveItem(k, enumCase.Name, null, enumCase, null))]
+			: [],
+		_ =>
+		[
+			..described.TypeArguments.Select(static (argument, k) =>
+				new ActiveItem(k, argument.Name, null, null, argument))
+		]
+	};
+	
+	private static List<MetadataLoopRegion> FindOutermostRegions(IEnumerable<MetadataLoopRegion> regions)
 	{
 		var list = regions.ToList();
 		return [..list.Where(region => !list.Any(other => other != region && other.Blocks.Contains(region.Head)))];
 	}
 	
-	private void EmitFieldLoop(LoweredFunction function, FieldLoopRegion region,
+	private void EmitMetadataLoop(LoweredFunction function, MetadataLoopRegion region,
 		Dictionary<BasicBlock, LLVMBasicBlockRef> outerMap, LLVMBuilderRef builder)
 	{
 		var loop = region.Loop;
 		var entry = outerMap[region.Head];
 		var done = ((ConditionalBranchTerminator)region.Head.Terminator).FalseTarget;
 		var described = Substitute(loop.Described);
-		if (described is RecordSymbol { IsUnion: true })
+		if (loop.Kind == MetadataListKind.Fields && described is RecordSymbol { IsUnion: true })
 			Diagnostics.Add(new(DiagnosticSeverity.Error, region.Head.Terminator.SourceLocation,
 				"Cannot list the fields of unions"));
 		
-		var fields = _typePool.GetRecordFields(described).ToList();
+		var items = FindItems(loop, described);
 		var blocks = function.Blocks.Where(region.Blocks.Contains).ToList();
-		var nested = FindOutermostRegions(function.FieldLoops.Where(other =>
+		var nested = FindOutermostRegions(function.MetadataLoops.Where(other =>
 			other != region && region.Blocks.Contains(other.Head)));
 		
 		var nestedBlocks = nested.SelectMany(static other => other.Blocks).ToHashSet();
 		var functionValue = entry.Parent;
-		var heads = fields.Select((_, k) => _context.AppendBasicBlock(functionValue, $"{region.Head.Label}.{k}"))
+		var heads = items.Select((_, k) => _context.AppendBasicBlock(functionValue, $"{region.Head.Label}.{k}"))
 			.ToList();
 		
 		builder.PositionAtEnd(entry);
 		builder.BuildBr(heads.Count > 0 ? heads[0] : outerMap[done]);
 		
 		var outerSubstitution = substitution;
-		for (var k = 0; k < fields.Count; k++)
+		for (var k = 0; k < items.Count; k++)
 		{
-			var fieldType = _typePool.GetTypeOfMember(fields[k]);
 			var map = new Dictionary<BasicBlock, LLVMBasicBlockRef>(outerMap);
 			foreach (var block in blocks.Where(block => block != region.Head &&
 			                                            (!nestedBlocks.Contains(block) ||
@@ -56,16 +79,16 @@ public sealed partial class CodeGenerator
 				map[block] = _context.AppendBasicBlock(functionValue, $"{block.Label}.{k}");
 			
 			map[region.Head] = k + 1 < heads.Count ? heads[k + 1] : outerMap[done];
-			var copySubstitution = new Dictionary<TypeParameterSymbol, TypeSymbol>(outerSubstitution)
+			var copySubstitution = new Dictionary<TypeParameterSymbol, TypeSymbol>(outerSubstitution);
+			if (items[k].Type is { } itemType)
 			{
-				[loop.FieldType] = fieldType
-			};
-			
-			foreach (var narrowed in loop.Narrowed)
-				copySubstitution[narrowed] = fieldType;
+				copySubstitution[loop.ItemType] = itemType;
+				foreach (var narrowed in loop.Narrowed)
+					copySubstitution[narrowed] = itemType;
+			}
 			
 			substitution = copySubstitution;
-			_activeFields[loop] = new(fields[k], k);
+			_activeItems[loop] = items[k];
 			AllocateLocals(blocks.Where(block => !nestedBlocks.Contains(block)), builder);
 			var reachable = FindReachableInCopy(region);
 			foreach (var block in blocks)
@@ -76,7 +99,7 @@ public sealed partial class CodeGenerator
 						continue;
 					
 					if (reachable.Contains(block))
-						EmitFieldLoop(function, inner, map, builder);
+						EmitMetadataLoop(function, inner, map, builder);
 					else
 					{
 						builder.PositionAtEnd(map[block]);
@@ -100,7 +123,7 @@ public sealed partial class CodeGenerator
 				EmitTerminator(builder, block.Terminator, map);
 			}
 			
-			_activeFields.Remove(loop);
+			_activeItems.Remove(loop);
 		}
 		
 		substitution = outerSubstitution;
@@ -114,7 +137,7 @@ public sealed partial class CodeGenerator
 				: BuildEntryAlloca(builder, MapTypeSymbol(local.Symbol.Type), local.Symbol.Name);
 	}
 	
-	private HashSet<BasicBlock> FindReachableInCopy(FieldLoopRegion region)
+	private HashSet<BasicBlock> FindReachableInCopy(MetadataLoopRegion region)
 	{
 		var reachable = new HashSet<BasicBlock>();
 		var pending = new Stack<BasicBlock>([region.Head]);
@@ -146,24 +169,38 @@ public sealed partial class CodeGenerator
 	
 	private bool? FoldMetadata(Value value)
 	{
-		if (value is not MetadataValue { Loop: { } loop } metadata ||
-		    !_activeFields.TryGetValue(loop, out var active))
+		if (value is not MetadataValue metadata)
+			return null;
+		
+		if (metadata is { Kind: MetadataKind.AttributeTest, Loop: null, Described: not null })
+			return FindAttribute(null, metadata) is not null;
+		
+		if (metadata.Loop is not { } loop || !_activeItems.TryGetValue(loop, out var active))
 			return null;
 		
 		return metadata.Kind switch
 		{
-			MetadataKind.HasField => true,
+			MetadataKind.HasItem => true,
+			MetadataKind.FieldIsWritable => loop.View.CanWrite(Substitute(loop.Described), active.Field!),
 			MetadataKind.AttributeTest => FindAttribute(active, metadata) is not null,
 			MetadataKind.TraitTest => Substitute(metadata.Tested!) is TraitType trait &&
-			                          _typePool.Conforms(Substitute(loop.FieldType), trait),
+			                          _typePool.Conforms(Substitute(loop.ItemType), trait),
 			_ => null
 		};
 	}
 	
-	private FieldAttribute? FindAttribute(ActiveField active, MetadataValue metadata)
+	private AttributeValue? FindAttribute(ActiveItem? active, MetadataValue metadata)
 	{
 		var tested = Substitute(metadata.Tested!);
-		return _typePool.GetFieldAttributes(active.Field).FirstOrDefault(attribute => attribute.Type == tested);
+		var attributes = active switch
+		{
+			{ Field: { } field } => _typePool.GetAttributes(field),
+			{ Case: { } enumCase } => _typePool.GetAttributes(enumCase),
+			_ when metadata.Described is { } owner => _typePool.GetAttributes(Substitute(owner)),
+			_ => []
+		};
+		
+		return attributes.FirstOrDefault(attribute => attribute.Type == tested);
 	}
 	
 	private LLVMValueRef EmitName(TypeSymbol type, string name)
@@ -181,16 +218,18 @@ public sealed partial class CodeGenerator
 		if (FoldMetadata(v) is { } folded)
 			return folded ? _true : _false;
 		
-		var active = v.Loop is { } loop ? _activeFields[loop] : null;
+		var active = v.Loop is { } loop ? _activeItems[loop] : null;
 		return v.Kind switch
 		{
 			MetadataKind.TypeName => EmitName(v.Type, Substitute(v.Described!).Name),
-			MetadataKind.FieldCount => EmitIntegerConstant(new IntegerConstant(v.Type,
-				_typePool.GetRecordFields(Substitute(v.Described!)).Count())),
-			MetadataKind.FieldName => EmitName(v.Type, active!.Field.Name),
-			MetadataKind.FieldIndex => EmitIntegerConstant(new IntegerConstant(v.Type, new BigInteger(active!.Index))),
-			MetadataKind.AttributeAddress when FindAttribute(active!, v) is { } attribute =>
-				GetConstantStorage(attribute.Type, attribute.Value),
+			MetadataKind.ListLength => EmitIntegerConstant(new IntegerConstant(v.Type,
+				_typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!))),
+			MetadataKind.ItemName => EmitName(v.Type, active!.Name),
+			MetadataKind.ItemIndex => EmitIntegerConstant(new IntegerConstant(v.Type, new BigInteger(active!.Index))),
+			MetadataKind.CaseValue => EmitStaticConstant(new EnumConstant(Substitute(v.Type), active!.Case!, [])),
+			MetadataKind.AttributeAddress => FindAttribute(active, v) is { } attribute
+				? GetConstantStorage(attribute.Type, attribute.Value)
+				: LLVMValueRef.CreateConstNull(MapTypeSymbol(v.Type)),
 			_ => throw new InvalidOperationException()
 		};
 	}

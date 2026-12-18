@@ -28,6 +28,7 @@ public sealed class EnumNode
 	public bool IsMatch => MatchedType is not null;
 	public ImmutableArray<ITypeNode> Traits { get; init; } = [];
 	public ImmutableArray<ITypeNode> ConstantTraits { get; init; } = [];
+	public ImmutableArray<AttributeNode> Attributes { get; internal set; } = [];
 }
 
 public sealed class EnumCaseNode
@@ -43,4 +44,5 @@ public sealed class EnumCaseNode
 	public ImmutableArray<IExpressionNode> Values { get; } = values.ToImmutableArray();
 	public Token? Else { get; } = elseKeyword;
 	public IExpressionNode? Value => Values.IsEmpty ? null : Values[0];
+	public ImmutableArray<AttributeNode> Attributes { get; internal set; } = [];
 }

@@ -655,7 +655,7 @@ public sealed class TypeChecker
 		VisitLoopBody(node.Body, node.Label);
 	}
 	
-	public void Visit(ResolvedFieldLoopStatementNode node) => VisitLoopBody(node.Body, node.Label);
+	public void Visit(ResolvedMetadataLoopStatementNode node) => VisitLoopBody(node.Body, node.Label);
 	
 	public void Visit(ResolvedCursorForStatementNode node)
 	{
@@ -1132,6 +1132,9 @@ public sealed class TypeChecker
 	
 	private Diagnostic? ReportUnwritable(IResolvedExpressionNode place) => place switch
 	{
+		ResolvedAccessExpressionNode { Member: LoopFieldSymbol { IsWritable: false } } node =>
+			new Diagnostic(DiagnosticSeverity.Error, node.Syntax.SourceLocation,
+				$"Cannot change '{node.Syntax.SourceLocation.GetText().ToString()}'"),
 		ResolvedAccessExpressionNode { Member: FieldSymbol field } node =>
 			ReportUnwritable(node.Target.Type, field, GetMemberLocation(node.Syntax)) ?? ReportUnwritable(node.Target),
 		ResolvedIndexerExpressionNode { Target.Type: ArrayType } node => ReportUnwritable(node.Target),

@@ -423,6 +423,30 @@ public sealed partial class FileParser
 	private bool ParseTopLevelDeclaration(ref int index, List<IDeclarationNode> declarations, Token? block,
 		bool insideBraces = false)
 	{
+		var attributes = ParseAttributes(ref index);
+		var count = declarations.Count;
+		var parsed = ParseTopLevelDeclarationBody(ref index, declarations, block, insideBraces);
+		if (attributes.Count == 0)
+			return parsed;
+		
+		if (declarations.Count == count + 1 && declarations[count] is RecordNode or EnumNode)
+		{
+			if (declarations[count] is RecordNode record)
+				record.Attributes = [..attributes];
+			else
+				((EnumNode)declarations[count]).Attributes = [..attributes];
+		}
+		else
+			_misplacedAttributes[attributes[0].Hash.SourceLocation] = declarations.Count > count
+				? $"Cannot give attributes to {DescribeAttributeTarget(declarations[count])}"
+				: "Cannot give attributes to these declarations";
+		
+		return parsed;
+	}
+	
+	private bool ParseTopLevelDeclarationBody(ref int index, List<IDeclarationNode> declarations, Token? block,
+		bool insideBraces)
+	{
 		var window = OpenErrorWindow(index);
 		var first = declarations.Count;
 		if (StartsContextualName(index))

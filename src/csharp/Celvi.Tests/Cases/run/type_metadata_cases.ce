@@ -1,0 +1,132 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+SaveName: rec
+{
+	text: cstr
+}
+
+Legacy: rec
+{
+	name: cstr
+}
+
+#SaveName("hero")
+Player: rec
+{
+	health: i32
+}
+
+Color: enum
+{
+	red
+
+	#Legacy("verde")
+	green
+	blue = 7
+}
+
+Mode: ext enum(u8)
+{
+	off
+	on = 5
+}
+
+Holder: rec
+{
+	player: Player
+	color: Color
+}
+
+Box[T, U]: rec
+{
+	value: T
+	other: U
+}
+
+caseName[E: enum]: fun(value: E) -> cstr
+{
+	for case in typeOf(E).cases
+	{
+		if value == case.value
+			ret case.name
+	}
+
+	ret "none"
+}
+
+parse[E: enum]: fun(name: cstr, fallback: E) -> E
+{
+	for case in typeOf(E).cases
+	{
+		if case is Legacy legacy
+		{
+			if same(name, legacy.name)
+				ret case.value
+		}
+
+		if same(name, case.name)
+			ret case.value
+	}
+
+	ret fallback
+}
+
+same: fun(left: cstr, right: cstr) -> bool
+{
+	val a = imm[u8](left)
+	val b = imm[u8](right)
+	var i: usize = 0
+	while *(a + i) == *(b + i)
+	{
+		if *(a + i) == 0
+			ret true
+
+		i += 1
+	}
+
+	ret false
+}
+
+saveName[T]: fun -> cstr
+{
+	if typeOf(T) is SaveName name
+		ret name.text
+
+	ret typeOf(T).name
+}
+
+main: fun
+{
+	printf("%s %s %s %s\n", saveName[Player](), saveName[Color](), caseName(Color.blue), caseName(Mode.on))
+	printf("%zu %zu %zu\n", typeOf(Color).cases.length, typeOf(Player).cases.length, typeOf(Mode).cases.length)
+	for case, i in typeOf(Color).cases
+	{
+		if case is Legacy legacy
+			printf("%d %s was %s = %d\n", i, case.name, legacy.name, i32(case.value))
+		else
+			printf("%d %s = %d\n", i, case.name, i32(case.value))
+	}
+
+	printf("%d %d %d\n", i32(parse("verde", Color.red)), i32(parse("blue", Color.red)), i32(parse("on", Mode.off)))
+	for field in typeOf(Holder).fields
+	{
+		if field.type is SaveName name
+			printf("%s: %s saved as %s\n", field.name, field.type.name, name.text)
+		else
+			printf("%s: %s with %zu cases\n", field.name, field.type.name, field.type.cases.length)
+	}
+
+	printf("%zu arguments\n", typeOf(Box[i32, Player]).typeArguments.length)
+	for argument, i in typeOf(Box[i32, Player]).typeArguments
+	{
+		if argument is SaveName name
+			printf("%d %s saved as %s\n", i, argument.name, name.text)
+		else
+			printf("%d %s with %zu fields\n", i, argument.name, argument.fields.length)
+	}
+}

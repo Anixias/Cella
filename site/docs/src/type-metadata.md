@@ -165,7 +165,7 @@ The test also holds for the rest of the `if`: there, the field of any value is k
 ~
 ~ use std.io.printLine
 ~
-Same: trait
+Same: trait req copy
 {
 	same: fun(self, other: Self) -> bool
 }
@@ -205,7 +205,80 @@ main: fun
 true false
 ```
 
-`is Show @shown` gives a pointer that can change the field, as with [trait objects](trait-objects.md#testing-the-type). `field.of` takes the value or a pointer to it, and the field follows the same rules as a field written by name.
+`field.of` takes the value or a pointer to it, and the field follows the same rules as a field written by name.
+
+## Changing fields
+
+`field.of(value)` is read-only, since some fields can't be changed where the loop is. `field.isWritable` tests whether this one can. For the rest of an `if` that tests it, and of an `&&` that follows, `field.of(value)` can be changed, and `is Zero @zero` gives a pointer that changes the field, as with [trait objects](trait-objects.md#testing-the-type). A `pvt set` field can be read anywhere, but changed only by its type, so `clear` skips it:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Zero: trait
+{
+	zero: fun(mut self)
+}
+
+i32: impl Zero
+{
+	zero: fun(mut self)
+	{
+		self = 0
+	}
+}
+
+Player: rec
+{
+	health: i32
+	gold: pvt set i32
+
+	filled: fun -> Player => Player(5, 9)
+}
+
+clear[T]: fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.isWritable && field.of(*value) is Zero @zero
+			zero.zero()
+	}
+}
+
+main: fun
+{
+	var player = Player.filled()
+	clear(@player)
+	printLine("{player.health} {player.gold}")
+}
+```
+
+```output
+0 9
+```
+
+Moving a field out of a value changes it too, so a field passed on by value needs the test, unless its type is known to copy. `Same` above requires `copy`, so inside `is Same`, `field.of(right)` is copied. Changing a field without the test is an error:
+
+```celvi error
+~ mod example
+~
+Point: rec
+{
+	x: i32
+	y: i32
+}
+
+copy[T]: fun(target: ptr[T], source: T)
+{
+	for field in typeOf(T).fields
+		field.of(*target) = field.of(source)
+}
+```
+
+```errors
+Cannot change 'field.of(*target)'
+```
 
 ## Traits that loop over `Self`
 
@@ -275,7 +348,7 @@ Player(health: 100, position: Vec2(x: 1.5, y: 2))
 
 ## Attributes
 
-An attribute attaches a value to a field. It's written on its own line before the field, after `#`, and it's any record or enum value that can be a constant:
+An attribute attaches a value to a field, a type or an enum case. It's written on its own line before the declaration, after `#`, and it's any record or enum value that can be a constant:
 
 ```celvi
 ~ mod example
@@ -324,7 +397,7 @@ speed
 
 The compiler knows nothing about these records. `Range` and `Hidden` are ordinary declarations, and the code that reads them decides what they mean.
 
-Each attribute is a constant, worked out once where it's written. Only fields take attributes, and a field takes one of each type:
+Each attribute is a constant, worked out once where it's written. A declaration takes one attribute of each type:
 
 ```celvi error
 ~ mod example
@@ -365,41 +438,172 @@ Cannot use 'own' types as attributes
 Attributes must be constants
 ```
 
+### On types
+
+An attribute before a record or an enum belongs to the type. `typeOf(T) is Attribute name` reads it, and `field.type` describes a field's type, so a loop can read the attributes of each field's type too:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+SaveName: rec
+{
+	text: str
+}
+
+#SaveName("hero")
+Player: rec
+{
+	health: i32
+}
+
+Score: rec
+{
+	value: i32
+}
+
+Game: rec
+{
+	player: Player
+	score: Score
+}
+
+savedName[T]: fun -> str
+{
+	if typeOf(T) is SaveName name
+		ret name.text
+
+	ret typeOf(T).name
+}
+
+main: fun
+{
+	printLine("{savedName[Player]()} {savedName[Score]()}")
+	for field in typeOf(Game).fields
+	{
+		if field.type is SaveName name
+			printLine("{field.name} is saved as {name.text}")
+		else
+			printLine("{field.name} is a {field.type.name}")
+	}
+}
+```
+
+```output
+hero Score
+player is saved as hero
+score is a Score
+```
+
+`field.type` describes the field's type, as `typeOf` does, fields included, so loops over fields can nest.
+
+## Enum cases
+
+A loop over `typeOf(E).cases` runs once for each case of an enum, in declaration order. `case.name` is the case's name, `case.value` is the case itself, and attributes written before a case are read with `case is Attribute name`:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Legacy: rec
+{
+	name: str
+}
+
+Color: enum
+{
+	red
+
+	#Legacy("verde")
+	green
+	blue
+}
+
+caseName[E: enum]: fun(value: E) -> str
+{
+	for case in typeOf(E).cases
+	{
+		if value == case.value
+			ret case.name
+	}
+
+	ret "none"
+}
+
+main: fun
+{
+	printLine("{caseName(Color.green)}")
+	for case in typeOf(Color).cases
+	{
+		if case is Legacy legacy
+			printLine("{case.name} was {legacy.name}")
+	}
+}
+```
+
+```output
+green
+green was verde
+```
+
+`case.value` needs an enum without payloads: a concrete one, or a type parameter with the [`enum`](generics.md#enum) constraint. Types other than enums have no cases, so the loop doesn't run.
+
+## Type arguments
+
+A loop over `typeOf(T).typeArguments` runs once for each generic argument of the type. Each one is described as `typeOf` would describe it:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Pair[A, B]: rec
+{
+	first: A
+	second: B
+}
+
+main: fun
+{
+	for argument, i in typeOf(Pair[i32, str]).typeArguments
+		printLine("{i}: {argument.name}")
+}
+```
+
+```output
+0: i32
+1: str
+```
+
 ## Private fields
 
-A loop lists a type's `pvt` fields only where its own code could read them: in the type's own members, and in a trait's default that the type implements. Anywhere else, listing them is an error, so a field is never quietly left out:
+A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.
 
-```celvi error
+```celvi
 ~ mod example
+~
+~ use std.io.printLine
 ~
 Player: rec
 {
 	health: i32
 	cooldown: pvt f32
+
+	listed: fun(self) -> usize => typeOf(Player).fields.length
 }
 
-count[T]: fun -> i32
-{
-	var total = 0
-	for field in typeOf(T).fields
-		total += 1
-
-	ret total
-}
+count[T]: fun -> usize => typeOf(T).fields.length
 
 main: fun
 {
-	for field in typeOf(Player).fields
-	{
-	}
-
-	val total = count[Player]()
+	printLine("{Player().listed()} {count[Player]()}")
 }
 ```
 
-```errors
-Cannot list the fields of 'Player'
-Cannot list the fields of 'Player'
+```output
+2 1
 ```
 
 ## Limits
@@ -407,4 +611,4 @@ Cannot list the fields of 'Player'
 - Loops over fields can't be used in constant functions.
 - `match` can't take a field, so attributes are tested one at a time with `is`.
 - Unions have no fields to list, since nothing says which one holds a value.
-- Only fields take attributes.
+- Only fields, records, enums and enum cases take attributes.

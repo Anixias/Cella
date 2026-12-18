@@ -51,7 +51,7 @@ Inspect: trait
 			if field is Layer layer
 				printf("layer %d\n", i32(layer))
 
-			if field.of(self) is Inspect @value
+			if field.isWritable && field.of(self) is Inspect @value
 				value.inspect(field.name, fieldHint)
 		}
 

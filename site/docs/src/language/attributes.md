@@ -1,6 +1,6 @@
 # Attributes
 
-An attribute attaches a constant value to a field, for code that loops over the field with [`typeOf`](typeof.md) to read.
+An attribute attaches a constant value to a field, a type or an enum case, for code that reads it with [`typeOf`](typeof.md).
 
 ```celvi
 ~ mod example
@@ -43,24 +43,25 @@ health: Hit points
 
 ## Rules
 
-- An attribute goes on its own line before a field, after `#`. A field can have several, one per line.
+- An attribute goes on its own line before a field, a record, an enum or an enum case, after `#`. A declaration can have several, one per line.
 - Its value is any record or enum value that can be a constant, as for a [`const`](const.md). It's worked out once, where it's written.
 - A record without arguments is written without parentheses: `#Hidden`. `#Hidden()` gets the hint "Redundant '()'".
 - `own` records and enums, unions and built-in types can't be attributes.
-- A field has at most one attribute of each type.
-- Only fields take attributes.
-- The compiler gives attributes no meaning of their own. Code reads them with `field is Type binding` in a loop over fields.
+- A declaration has at most one attribute of each type.
+- Only fields, records, enums and enum cases take attributes.
+- The compiler gives attributes no meaning of their own. Code reads them with `field is Type binding` in a loop over fields, `case is Type binding` in a loop over cases, and `typeOf(T) is Type binding` for a type.
 
 ## Diagnostics
 
 | Message | Cause |
 | --- | --- |
-| 'Range' is given more than once | A field has two attributes of the same type. Each one is reported. |
+| 'Range' is given more than once | A declaration has two attributes of the same type. Each one is reported. |
 | Attributes must be constants | An attribute's value isn't a constant. |
 | Cannot use 'own' types as attributes | An attribute's type is `own`. |
 | Cannot use unions as attributes | An attribute's type is a union. |
 | Cannot use 'integer literal' as an attribute | An attribute isn't a record or enum value. |
-| Cannot give attributes to functions | An attribute is on something other than a field. |
+| Cannot give attributes to functions | An attribute is on a declaration that doesn't take them. |
+| Cannot give attributes to members of enums | An attribute is on a function or property of an enum. |
 
 ## See also
 

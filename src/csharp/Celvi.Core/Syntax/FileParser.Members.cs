@@ -44,7 +44,9 @@ public sealed partial class FileParser
 		ConstructorNode => "constructors",
 		DestructorNode => "destructors",
 		GlobalNode { IsConstant: true } => "constants",
-		GlobalNode => "static fields",
+		GlobalNode => "variables",
+		TraitNode => "traits",
+		ImplNode => "'impl' blocks",
 		_ => "these declarations"
 	};
 	

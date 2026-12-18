@@ -166,6 +166,7 @@ public sealed partial class Resolver
 		ResolvedGlobalExpressionNode { Symbol: var global } => global.IsMutable &&
 		                                                       (global.ContainingType is not { } owner ||
 		                                                        CanAccess(owner, global.WriteVisibility)),
+		ResolvedAccessExpressionNode { Member: LoopFieldSymbol { IsWritable: false } } => false,
 		ResolvedAccessExpressionNode { Member: FieldSymbol field, Target: var target } =>
 			CanAccess(target.Type is PointerType pointer ? pointer.BaseType : target.Type, field.WriteVisibility) &&
 			(target.Type is PointerType through ? !through.IsReadOnly : IsWritablePlace(target)),

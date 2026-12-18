@@ -89,8 +89,10 @@ public sealed class MetadataValue(MetadataKind kind, TypeSymbol type, SourceLoca
 {
 	public MetadataKind Kind { get; } = kind;
 	public TypeSymbol? Described { get; init; }
-	public FieldLoop? Loop { get; init; }
+	public MetadataLoop? Loop { get; init; }
 	public TypeSymbol? Tested { get; init; }
+	public MetadataListKind ListKind { get; init; }
+	public FieldView? View { get; init; }
 }
 
 public sealed class TypeConstantValue(TypeConstantUse use, TypeSymbol type, SourceLocation sourceLocation)

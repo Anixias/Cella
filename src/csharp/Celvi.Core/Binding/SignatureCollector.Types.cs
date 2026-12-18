@@ -244,6 +244,9 @@ public sealed partial class SignatureCollector
 			return;
 		
 		var node = (RecordNode)declaration.Node;
+		if (!node.Attributes.IsEmpty)
+			_attributeOwners.Add((node, node, node.Attributes, declaration.Context));
+		
 		var destructors = node.Members.OfType<DestructorNode>().Select(static d => d.Keyword);
 		Diagnostics.AddRange(DiagnosticReporter.ReportDuplicates(destructors,
 			name => $"'{name}' is declared more than once in '{record.Name}'"));
@@ -273,7 +276,7 @@ public sealed partial class SignatureCollector
 						_requiredFields.Add((field, fieldType));
 					
 					if (!field.Attributes.IsEmpty)
-						_attributedFields.Add((field, context));
+						_attributeOwners.Add((field, field, field.Attributes, context));
 					
 					ReportHiddenType(field.Type, fieldType, GetEffectiveVisibility(fieldSymbol.Visibility, record),
 						field.Identifier.Text);

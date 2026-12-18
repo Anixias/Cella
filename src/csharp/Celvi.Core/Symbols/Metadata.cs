@@ -1,40 +1,62 @@
-﻿using Celvi.Core.Binding.Constants;
+﻿using Celvi.Core.Binding;
+using Celvi.Core.Binding.Constants;
 using Celvi.Core.Text;
 
 namespace Celvi.Core.Symbols;
 
-public sealed class TypeInfoType(TypeSymbol described) : TypeSymbol($"typeOf({described.Name})")
+public enum MetadataListKind
+{
+	Fields,
+	Cases,
+	TypeArguments
+}
+
+public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol(name)
 {
 	public TypeSymbol Described { get; } = described;
 }
 
-public sealed class FieldListType(TypeSymbol described) : TypeSymbol($"typeOf({described.Name}).fields")
+public sealed class MetadataListType(TypeSymbol described, MetadataListKind kind, string name) : TypeSymbol(name)
 {
 	public TypeSymbol Described { get; } = described;
+	public MetadataListKind Kind { get; } = kind;
 }
 
-public sealed class FieldInfoType
-	(FieldLoop loop) : TypeSymbol($"typeOf({loop.Described.Name}).fields[{loop.IndexName}]")
+public sealed class LoopItemType(MetadataLoop loop) : TypeSymbol(loop.ItemName)
 {
-	public FieldLoop Loop { get; } = loop;
+	public MetadataLoop Loop { get; } = loop;
 }
 
-public sealed class FieldLoop(TypeSymbol described, string variableName, string indexName)
+public sealed class MetadataLoop(MetadataListType list, string variableName, string indexName)
 {
-	public TypeSymbol Described { get; } = described;
-	public string IndexName { get; } = indexName;
+	public TypeSymbol Described { get; } = list.Described;
+	public MetadataListKind Kind { get; } = list.Kind;
+	public string ItemName { get; } = $"{list.Name}[{indexName}]";
 	
-	public TypeParameterSymbol FieldType { get; } =
-		new($"typeOf({described.Name}).fields[{indexName}].type", []) { IsImplicit = true };
+	public TypeParameterSymbol ItemType => field ??= new(Kind == MetadataListKind.TypeArguments
+		? ItemName
+		: $"{ItemName}.type", []) { IsImplicit = true };
 	
-	public LoopFieldSymbol Member => field ??= new(this, variableName);
+	public LoopFieldSymbol Member => field ??= new(this, variableName, false);
+	public LoopFieldSymbol WritableMember => field ??= new(this, variableName, true);
 	public List<TypeParameterSymbol> Narrowed { get; } = [];
 	public FunctionSymbol? Owner { get; init; }
+	public required FieldView View { get; init; }
 }
 
-public sealed class LoopFieldSymbol(FieldLoop loop, string name) : FieldSymbol(name, null, true)
+public sealed record FieldView(ModuleIndex? Modules, FileSymbol File, TypeSymbol? Within, bool SeesAll)
 {
-	public FieldLoop Loop { get; } = loop;
+	public bool CanRead(TypeSymbol owner, FieldSymbol field) =>
+		SeesAll || Modules?.IsAccessible(owner, field.Visibility, File, Within) != false;
+	
+	public bool CanWrite(TypeSymbol owner, FieldSymbol field) =>
+		SeesAll || Modules?.IsAccessible(owner, field.WriteVisibility, File, Within) != false;
 }
 
-public sealed record FieldAttribute(TypeSymbol Type, Constant Value, SourceLocation Location);
+public sealed class LoopFieldSymbol(MetadataLoop loop, string name, bool isWritable) : FieldSymbol(name, null, true)
+{
+	public MetadataLoop Loop { get; } = loop;
+	public bool IsWritable { get; } = isWritable;
+}
+
+public sealed record AttributeValue(TypeSymbol Type, Constant Value, SourceLocation Location);

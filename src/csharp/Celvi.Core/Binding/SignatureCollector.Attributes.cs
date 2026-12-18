@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Binding.Constants;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Binding.Constants;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
@@ -8,16 +9,17 @@ namespace Celvi.Core.Binding;
 
 public sealed partial class SignatureCollector
 {
-	private readonly List<(FieldNode Field, ResolutionContext Context)> _attributedFields = [];
+	private readonly List<(object Node, IDeclarationNode Owner, ImmutableArray<AttributeNode> Attributes,
+		ResolutionContext Context)> _attributeOwners = [];
 	
 	private void EvaluateAttributes()
 	{
-		foreach (var (field, context) in _attributedFields)
+		foreach (var (node, owner, written, context) in _attributeOwners)
 		{
-			var attributes = new List<FieldAttribute>();
-			foreach (var attribute in field.Attributes)
+			using var frame = Own(owner);
+			var attributes = new List<AttributeValue>();
+			foreach (var attribute in written)
 			{
-				using var frame = Own(field);
 				if (EvaluateAttribute(attribute, context) is { } evaluated)
 					attributes.Add(evaluated);
 			}
@@ -30,11 +32,11 @@ public sealed partial class SignatureCollector
 						$"'{repeated.Type.Name}' is given more than once"));
 			}
 			
-			_typePool.SetFieldAttributes(field, [..attributes]);
+			_typePool.SetAttributes(node, [..attributes]);
 		}
 	}
 	
-	private FieldAttribute? EvaluateAttribute(AttributeNode attribute, ResolutionContext context)
+	private AttributeValue? EvaluateAttribute(AttributeNode attribute, ResolutionContext context)
 	{
 		var value = attribute.Value;
 		if (value is CallExpressionNode { Arguments.IsEmpty: true, CloseParen: { } close } call &&

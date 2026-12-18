@@ -36,8 +36,8 @@ public sealed partial class TypePool
 		snapshot.SaveNested(_traitTypes);
 		snapshot.Save(_fstrTypes);
 		snapshot.Save(_typeInfoTypes);
-		snapshot.Save(_fieldListTypes);
-		snapshot.Save(_fieldAttributes);
+		snapshot.Save(_metadataListTypes);
+		snapshot.Save(_attributes);
 		snapshot.Save(_dynMembers);
 		snapshot.Save(_dynMemberInfos);
 		snapshot.Save(_functionTypes);
