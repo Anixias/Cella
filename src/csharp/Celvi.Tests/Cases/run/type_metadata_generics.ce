@@ -1,0 +1,122 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Test: rec
+
+Grid[T, const size: usize, const depth: i32]: rec
+{
+	cells: array[T, size]
+}
+
+Suite: rec
+{
+	#Test
+	sizes[T]: fun(self)
+	{
+		printf("size of %s is %d\n", typeOf(T).name, i32(sizeOf(T)))
+	}
+
+	#Test
+	plain: fun(self)
+	{
+		printf("plain\n")
+	}
+
+	copies[T: copy]: fun(self, value: T) -> T => value
+
+	make[T: default, const count: usize]: fun -> array[T, count] => array[T, count]()
+
+	label[T]: fun -> cstr => typeOf(T).name
+}
+
+show[T]: fun
+{
+	for argument, i in typeOf(T).typeArguments
+	{
+		if argument.isValue
+		{
+			val doubled: i64 = argument.value * 2
+			printf("%d: value %d of %s, doubled %lld\n", i32(i), i32(argument.value), argument.type.name, doubled)
+		}
+		else
+			printf("%d: type %s\n", i32(i), argument.name)
+	}
+}
+
+total[T]: const fun -> i64
+{
+	var sum: i64 = 0
+	for argument in typeOf(T).typeArguments
+	{
+		if argument.isValue
+			sum += argument.value
+	}
+
+	ret sum
+}
+
+gridTotal: const i64 = total[Grid[u8, 4, -2]]()
+
+describe[S]: fun
+{
+	for method in typeOf(S).methods
+	{
+		printf("method %s, generic %d\n", method.name, method.isGeneric)
+		for parameter, i in method.typeParameters
+		{
+			val copies = parameter: copy
+			printf("  %d: %s, copy %d\n", i32(i), parameter.name, copies)
+		}
+	}
+
+	for function in typeOf(S).functions
+	{
+		printf("function %s, generic %d, %d type parameters\n", function.name, function.isGeneric,
+			i32(function.typeParameters.length))
+
+		for parameter in function.typeParameters
+		{
+			if parameter.isValue
+				printf("  value %s of %s\n", parameter.name, parameter.type.name)
+		}
+
+		if function.type[i64]: fun[-> cstr]
+			printf("  label[i64] = %s\n", function.value[i64]())
+
+		if function.type[u8, 3]: fun[-> array[u8, 3]]
+			printf("  make[u8, 3] gives %d\n", i32(function.value[u8, 3]().length))
+	}
+}
+
+runTests[S: default]: fun
+{
+	var suite = S()
+	for method in typeOf(S).methods
+	{
+		if method is Test && method.type: fun[]
+			method.of(suite)()
+
+		if method is Test && method.type[i32]: fun[]
+			method.of(suite)[i32]()
+
+		if method is Test && method.type[S]: fun[]
+			method.of(suite)[S]()
+
+		if method.type[f64]: fun[f64 -> f64]
+			printf("copies[f64](2.5) = %.1f\n", method.of(suite)[f64](2.5))
+	}
+}
+
+main: fun
+{
+	show[Grid[u8, 4, -2]]()
+	show[array[i32, 3]]()
+	show[ptr[f32]]()
+	printf("%lld\n", gridTotal)
+	describe[Suite]()
+	runTests[Suite]()
+}

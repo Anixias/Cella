@@ -51,9 +51,23 @@ public sealed partial class CodeGenerator
 	private LLVMValueRef EmitBoundMethodCall(IndirectCallValue call, MetadataValue method, LLVMBuilderRef builder)
 	{
 		var item = _activeItems[method.Loop!];
-		var function = method.Kind == MetadataKind.BoundSetter ? item.Setter!.Value : item.Function!.Value;
+		var function = method.Kind == MetadataKind.BoundSetter ? item.Setter!.Value : FindItemFunction(method, item);
 		return EmitValue(new CallValue(function, [method.Subject!, ..call.Arguments], call.SourceLocation), builder);
 	}
+	
+	private BigInteger CountListItems(MetadataValue v, MetadataItem? active) => v.ListKind switch
+	{
+		MetadataListKind.Parameters or MetadataListKind.TypeParameters =>
+			TypePool.CountFunctionItems(active!.Function!.Value, v.ListKind),
+		MetadataListKind.Payload => active!.Case!.Fields.Length,
+		_ => _typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!)
+	};
+	
+	private FunctionInfo FindItemFunction(MetadataValue v, MetadataItem item) =>
+		v.Described is { } standIn && v.Loop!.FindInstantiation(standIn) is { } instantiation
+			? _typePool.InstantiateItem(Substitute(v.Loop.Described), item.Function!.Value,
+				[..instantiation.Arguments.Select(Substitute)])!.Value
+			: item.Function!.Value;
 	
 	private static List<MetadataLoopRegion> FindOutermostRegions(IEnumerable<MetadataLoopRegion> regions)
 	{
@@ -103,10 +117,26 @@ public sealed partial class CodeGenerator
 					copySubstitution[narrowed] = itemType;
 			}
 			
+			if (items[k].ValueType is { } valueType)
+				copySubstitution[loop.ValueType] = valueType;
+			
+			foreach (var instantiation in loop.Instantiations)
+			{
+				if (items[k].Function is not { } item ||
+				    _typePool.InstantiateItem(described, item,
+					    [..instantiation.Arguments.Select(Substitute)]) is not { } instance)
+					continue;
+				
+				var instanceType = _typePool.GetListedFunctionType(instance);
+				copySubstitution[instantiation.StandIn] = instanceType;
+				foreach (var narrowed in instantiation.Narrowed)
+					copySubstitution[narrowed] = instanceType;
+			}
+			
 			substitution = copySubstitution;
 			_activeItems[loop] = items[k];
-			AllocateLocals(blocks.Where(block => !nestedBlocks.Contains(block)), builder);
 			var reachable = FindReachableInCopy(region);
+			AllocateLocals(blocks.Where(block => !nestedBlocks.Contains(block) && reachable.Contains(block)), builder);
 			foreach (var block in blocks)
 			{
 				if (nestedBlocks.Contains(block))
@@ -208,17 +238,14 @@ public sealed partial class CodeGenerator
 		return v.Kind switch
 		{
 			MetadataKind.TypeName => EmitName(v.Type, Substitute(v.Described!).Name),
-			MetadataKind.ListLength => EmitIntegerConstant(new IntegerConstant(v.Type,
-				v.ListKind == MetadataListKind.Parameters
-					? TypePool.CountParameters(active!.Function!.Value)
-					: v.ListKind == MetadataListKind.Payload
-						? active!.Case!.Fields.Length
-						: _typePool.CountItems(Substitute(v.Described!), v.ListKind, v.View!))),
+			MetadataKind.ListLength => EmitIntegerConstant(new IntegerConstant(v.Type, CountListItems(v, active))),
 			MetadataKind.ItemName => EmitName(v.Type, active!.Name),
 			MetadataKind.ItemIndex => EmitIntegerConstant(new IntegerConstant(v.Type, new BigInteger(active!.Index))),
 			MetadataKind.CaseValue => EmitCaseValue(v, active!, builder),
-			MetadataKind.FunctionValue => EmitFunctionReference(active!.Function!.Value, Substitute(v.Type)),
+			MetadataKind.FunctionValue => EmitFunctionReference(FindItemFunction(v, active!), Substitute(v.Type)),
 			MetadataKind.ConstantValue => EmitGlobalLoad(active!.Global!.Value, builder),
+			MetadataKind.ArgumentValue => EmitIntegerConstant(new IntegerConstant(Substitute(v.Type),
+				((ValueArgumentType)active!.Type!).Value)),
 			MetadataKind.CaseTest => EmitCaseTest(v, active!, builder),
 			MetadataKind.AttributeAddress => _typePool.FindAttribute(active,
 				v.Described is { } owner ? Substitute(owner) : null, Substitute(v.Tested!)) is { } attribute

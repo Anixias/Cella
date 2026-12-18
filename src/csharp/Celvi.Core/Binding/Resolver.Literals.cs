@@ -324,6 +324,9 @@ public sealed partial class Resolver
 		if (node is ResolvedMetadataExpressionNode { Type: UntypedStringType } name)
 			return target is StringType ? name.WithType(target) : node;
 		
+		if (node is ResolvedMetadataExpressionNode { Type: UntypedIntegerType } value)
+			return target is IntegerType ? value.WithType(target) : node;
+		
 		if (node is not ResolvedLiteralExpressionNode literal)
 			return node;
 		

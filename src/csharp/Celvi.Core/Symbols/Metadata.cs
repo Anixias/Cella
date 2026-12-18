@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Binding;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
 using Celvi.Core.Text;
 
@@ -14,7 +15,8 @@ public enum MetadataListKind
 	Methods,
 	Constants,
 	Properties,
-	Parameters
+	Parameters,
+	TypeParameters
 }
 
 public sealed class TypeInfoType(TypeSymbol described, string name) : TypeSymbol(name)
@@ -42,6 +44,12 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 	public MetadataLoop? CaseLoop { get; } = list.CaseLoop;
 	public MetadataLoop? FunctionLoop { get; } = list.FunctionLoop;
 	public MetadataListType? ParameterList { get; set; }
+	public MetadataListType? TypeParameterList { get; set; }
+	public List<MetadataInstantiation> Instantiations { get; } = [];
+	
+	public MetadataInstantiation? FindInstantiation(TypeSymbol standIn) =>
+		Instantiations.FirstOrDefault(instantiation => instantiation.StandIn == standIn);
+	
 	public string VariableName { get; } = variableName;
 	public string ItemName { get; } = $"typeOf[{list.Described.Name}].{DescribeItem(list.Kind)}";
 	public MetadataListType? PayloadList { get; set; }
@@ -50,6 +58,7 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 		? VariableName
 		: $"{VariableName}.type", []) { IsImplicit = true };
 	
+	public TypeParameterSymbol ValueType => field ??= new($"{VariableName}.type", []) { IsImplicit = true };
 	public LoopFieldSymbol Member => field ??= new(this, VariableName, false);
 	public LoopFieldSymbol WritableMember => field ??= new(this, VariableName, true);
 	public List<TypeParameterSymbol> Narrowed { get; } = [];
@@ -66,6 +75,7 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 		MetadataListKind.Constants => "constant",
 		MetadataListKind.Properties => "property",
 		MetadataListKind.Parameters => "parameter",
+		MetadataListKind.TypeParameters => "typeParameter",
 		_ => "case.field"
 	};
 }
@@ -87,12 +97,20 @@ public sealed class LoopFieldSymbol(MetadataLoop loop, string name, bool isWrita
 	public bool IsWritable { get; } = isWritable;
 }
 
+public sealed class MetadataInstantiation(TypeParameterSymbol standIn, ImmutableArray<TypeSymbol> arguments)
+{
+	public TypeParameterSymbol StandIn { get; } = standIn;
+	public ImmutableArray<TypeSymbol> Arguments { get; } = arguments;
+	public List<TypeParameterSymbol> Narrowed { get; } = [];
+}
+
 public sealed record MetadataItem(int Index, string Name, FieldSymbol? Field, EnumCaseSymbol? Case, TypeSymbol? Type)
 {
 	public FunctionInfo? Function { get; init; }
 	public FunctionInfo? Setter { get; init; }
 	public GlobalInfo? Global { get; init; }
 	public object? Declaration { get; init; }
+	public TypeSymbol? ValueType { get; init; }
 }
 
 public sealed record AttributeValue(TypeSymbol Type, Constant Value, SourceLocation Location);

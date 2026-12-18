@@ -26,6 +26,9 @@ public sealed partial class Resolver
 			return Error(node, $"'{node.Subject.SourceLocation.GetText().ToString()}' isn't a type description",
 				NativeSymbols.Bool, node.Subject);
 		
+		if (described is TypeParameterSymbol standIn && _instantiationLoops.TryGetValue(standIn, out var owner))
+			return ResolveInstantiationTest(node, owner, standIn);
+		
 		var loop = described is TypeParameterSymbol parameter ? _fieldTypeLoops.GetValueOrDefault(parameter) : null;
 		var narrowed = loop is null ? described as TypeParameterSymbol : null;
 		var current = loop is null ? narrowed : _narrowings.GetValueOrDefault(loop, loop.ItemType);
@@ -43,6 +46,22 @@ public sealed partial class Resolver
 		{
 			Loop = loop,
 			Described = loop is null ? described : null,
+			Tested = tested
+		};
+	}
+	
+	private IResolvedExpressionNode ResolveInstantiationTest(ConstraintTestExpressionNode node, MetadataLoop loop,
+		TypeParameterSymbol standIn)
+	{
+		var current = _instantiationNarrowings.GetValueOrDefault(standIn, standIn);
+		if (BuildConstraintTest(node.Constraints, current.Name, current, null) is not { } tested)
+			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
+		
+		loop.FindInstantiation(standIn)!.Narrowed.Add(tested);
+		return new ResolvedMetadataExpressionNode(MetadataKind.ConstraintTest, NativeSymbols.Bool, node)
+		{
+			Loop = loop,
+			Described = standIn,
 			Tested = tested
 		};
 	}

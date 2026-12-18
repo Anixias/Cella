@@ -88,7 +88,7 @@ public sealed partial class Resolver
 		if (node == placeTarget || node == storeTarget ||
 		    FindOpenLocal(node.Target) is not { Value: { } array } || !TypePool.ContainsInvalid(array.Type) ||
 		    FindOpenLocal(node) is not { } element)
-			return ResolveExplicitFunctionValue(node) ?? RejectTypeValue(node) ??
+			return ResolveInstantiation(node) ?? ResolveExplicitFunctionValue(node) ?? RejectTypeValue(node) ??
 				ResolveIndexing(node, VisitIndexed(node));
 		
 		VisitNode(node.Arguments[0], NativeSymbols.UIntSize);

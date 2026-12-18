@@ -39,7 +39,10 @@ public sealed partial class Resolver
 	private static bool Narrows(IResolvedExpressionNode test) =>
 		test is ResolvedIsExpressionNode { Pattern.TraitLoop: not null } or
 			ResolvedIsExpressionNode { Pattern.CaseLoop: not null } or
-			ResolvedMetadataExpressionNode { Kind: MetadataKind.FieldIsWritable or MetadataKind.CaseHasDefault } or
+			ResolvedMetadataExpressionNode
+			{
+				Kind: MetadataKind.FieldIsWritable or MetadataKind.CaseHasDefault or MetadataKind.ArgumentIsValue
+			} or
 			ResolvedMetadataExpressionNode { Kind: MetadataKind.ConstraintTest, Loop: not null } or
 			ResolvedMetadataExpressionNode
 			{
@@ -63,9 +66,25 @@ public sealed partial class Resolver
 			.Where(static pattern => pattern is { TraitLoop: not null, NarrowedType: not null })
 			.Select(static pattern => (Loop: pattern.TraitLoop!, Narrowed: pattern.NarrowedType!))
 			.Concat(tests.OfType<ResolvedMetadataExpressionNode>()
-				.Where(static test => test is { Kind: MetadataKind.ConstraintTest, Loop: not null })
+				.Where(static test => test is { Kind: MetadataKind.ConstraintTest, Loop: not null, Described: null })
 				.Select(static test => (Loop: test.Loop!, Narrowed: (TypeParameterSymbol)test.Tested!)))
 			.ToList();
+		
+		var instantiations = tests.OfType<ResolvedMetadataExpressionNode>()
+			.Where(static test => test is
+			{
+				Kind: MetadataKind.ConstraintTest, Loop: not null, Described: TypeParameterSymbol
+			})
+			.Select(static test => (StandIn: (TypeParameterSymbol)test.Described!,
+				Narrowed: (TypeParameterSymbol)test.Tested!))
+			.ToList();
+		
+		var previousInstantiations = instantiations
+			.Select(found => (found.StandIn, _instantiationNarrowings.GetValueOrDefault(found.StandIn)))
+			.ToList();
+		
+		foreach (var (standIn, narrowed) in instantiations)
+			_instantiationNarrowings[standIn] = narrowed;
 		
 		var previous = narrowings.Select(narrowing => (narrowing.Loop, _narrowings.GetValueOrDefault(narrowing.Loop)))
 			.ToList();
@@ -81,6 +100,7 @@ public sealed partial class Resolver
 			.ToList();
 		
 		var defaulted = FindMetadataTests(tests, MetadataKind.CaseHasDefault).Where(_defaultLoops.Add).ToList();
+		var values = FindMetadataTests(tests, MetadataKind.ArgumentIsValue).Where(_valueArgumentLoops.Add).ToList();
 		var cases = new List<(Symbol Root, CaseNarrowing? Previous, CaseNarrowing Current)>();
 		foreach (var test in tests.OfType<ResolvedIsExpressionNode>())
 		{
@@ -121,9 +141,18 @@ public sealed partial class Resolver
 					_narrowings[loop] = narrowed;
 			}
 			
+			foreach (var (standIn, narrowed) in Enumerable.Reverse(previousInstantiations))
+			{
+				if (narrowed is null)
+					_instantiationNarrowings.Remove(standIn);
+				else
+					_instantiationNarrowings[standIn] = narrowed;
+			}
+			
 			_writableLoops.ExceptWith(writable);
 			_readOnlyMethodLoops.ExceptWith(readOnly);
 			_defaultLoops.ExceptWith(defaulted);
+			_valueArgumentLoops.ExceptWith(values);
 			foreach (var (root, earlier, current) in Enumerable.Reverse(cases))
 			{
 				if (_caseNarrowings.GetValueOrDefault(root) != current)

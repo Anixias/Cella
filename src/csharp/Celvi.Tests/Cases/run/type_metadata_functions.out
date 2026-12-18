@@ -83,6 +83,7 @@ helper: 41
 Box[i32]:
   method show
   method get
+  method convert
 Color:
   method describe
   function first

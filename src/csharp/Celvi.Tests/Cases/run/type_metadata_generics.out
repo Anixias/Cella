@@ -1,0 +1,47 @@
+Hint at type_metadata_generics.ce:18:2
+17 │ #Test
+18 │ sizes[T]: fun(self)
+     ╘═══╛ 'sizes' is never used
+
+Hint at type_metadata_generics.ce:24:2
+23 │ #Test
+24 │ plain: fun(self)
+     ╘═══╛ 'plain' is never used
+
+Hint at type_metadata_generics.ce:29:2
+28 │ 
+29 │ copies[T: copy]: fun(self, value: T) -> T => value
+     ╘════╛ 'copies' is never used
+
+Hint at type_metadata_generics.ce:31:2
+30 │ 
+31 │ make[T: default, const count: usize]: fun -> array[T, count] => array[T, count]()
+     ╘══╛ 'make' is never used
+
+Hint at type_metadata_generics.ce:33:2
+32 │ 
+33 │ label[T]: fun -> cstr => typeOf(T).name
+     ╘═══╛ 'label' is never used
+
+0: type u8
+1: value 4 of usize, doubled 8
+2: value -2 of i32, doubled -4
+0: type i32
+1: value 3 of usize, doubled 6
+0: type f32
+2
+method sizes, generic 1
+  0: T, copy 0
+method plain, generic 0
+method copies, generic 1
+  0: T, copy 1
+function make, generic 1, 2 type parameters
+  value count of usize
+  make[u8, 3] gives 3
+function label, generic 1, 1 type parameters
+  label[i64] = i64
+size of i32 is 4
+size of Suite is 0
+plain
+copies[f64](2.5) = 2.5
+[exit code 0]

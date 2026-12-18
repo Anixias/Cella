@@ -22,7 +22,10 @@ public enum MetadataKind
 	BoundMethod,
 	MethodIsMut,
 	ConstantValue,
-	BoundSetter
+	BoundSetter,
+	ArgumentIsValue,
+	ArgumentValue,
+	FunctionIsGeneric
 }
 
 public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol type, IExpressionNode syntax)

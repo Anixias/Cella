@@ -57,6 +57,9 @@ name.value
 name.hasDefault
 for name in name.fields statement
 for name in typeOf(Type).typeArguments statement
+name.isValue
+name.value
+name.type
 for name in typeOf(Type).functions statement
 for name in typeOf(Type).methods statement
 name.value(arguments)
@@ -65,6 +68,11 @@ name.isMut
 for name in typeOf(Type).constants statement
 for name in typeOf(Type).properties statement
 for name in name.parameters statement
+for name in name.typeParameters statement
+name.isGeneric
+name.type[arguments]
+name.value[arguments](arguments)
+name.of(value)[arguments](arguments)
 name.of(value) = value
 ```
 
@@ -116,13 +124,15 @@ A `for` loop over `typeOf(T).cases` runs its body once per case, in declaration 
 
 ## Loops over type arguments
 
-A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. The loop variable describes the argument as `typeOf` would.
+A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argument. Arrays list their element type and length, and pointers their target type. The loop variable describes a type argument as `typeOf` would. `name.isValue` is a constant `bool`, true for a value argument. Where it's known to hold, `name.value` is the value, an integer that takes the type its context needs, as a literal does, and `name.type` describes the value parameter's type.
 
 ## Loops over functions and methods
 
-A `for` loop over `typeOf(T).functions` runs its body once per static function, and one over `typeOf(T).methods` once per method, in declaration order. Functions that take `own self`, generic functions, operators, constructors and destructors aren't listed, and neither is anything code at the loop couldn't call by name. `name.name` is the function's name, and `name.type` describes its type without the receiver, as `typeOf` would.
+A `for` loop over `typeOf(T).functions` runs its body once per static function, and one over `typeOf(T).methods` once per method, in declaration order. Functions that take `own self`, operators, constructors and destructors aren't listed, and neither is anything code at the loop couldn't call by name. `name.name` is the function's name, and `name.type` describes its type without the receiver, as `typeOf` would.
 
 The function's type is checked once for every function, so it can be called only where a constraint test such as `name.type: fun[i32 -> i32]` is known to have passed. Then `name.value` is the static function as a value of that type, and `name.of(value)(arguments)` calls the method on `value`. A function type without a result, such as `fun[]`, also holds for functions that return something, and the result is discarded. `name.of(value)` can only be called, never stored.
+
+`name.isGeneric` is a constant `bool`, true for a generic function, and a loop over `name.typeParameters` runs once per type or value parameter, with `name`, `isValue`, and `type` for a value parameter. A constraint test on a generic function's own type is false. `name.type[arguments]` describes the function with those type arguments, and a constraint test on it holds only when they meet its constraints and the call fits; inside it, `name.value[arguments](...)` and `name.of(value)[arguments](...)` call that instance. Type arguments are always written. Calling a listed function isn't possible in a constant function.
 
 `name.isMut` is a constant `bool`, true for a `mut self` method. `value` must be a place that can be changed, except where `name.isMut` is known to be false, by the same rules as other tests, as in the `else` of a test or after `if name.isMut cont`. There, `value` can be anything, a value behind an `imm` included.
 
@@ -156,6 +166,8 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot use 'field' in lambdas | A lambda uses a loop variable or a value whose type is a field's type. |
 | Cannot change 'field.of(*target)' | A field is changed or given to `@` outside a test of `isWritable`. |
 | Cannot change 'fixture' | `name.of(value)` is called on a value that can't be changed, where `isMut` isn't known to be false. |
+| Cannot use 'argument.value' outside a test of 'isValue' | `value` or `type` of a type argument is used where it might be a type. |
+| Cannot call a value of type 'function.type[i32]' | An instance of a generic function is called outside a constraint test on it. |
 | Cannot use 'method.of' outside a call | `name.of(value)` of a method or property is used without a value. |
 | Cannot change 'property.of(*target)' | A property is written outside a test of `isWritable`. |
 | Cannot call a value of type 'function.type' | A function from a loop is called outside a constraint test on its type. |

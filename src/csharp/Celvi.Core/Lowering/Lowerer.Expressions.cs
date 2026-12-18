@@ -197,6 +197,7 @@ public sealed partial class Lowerer
 				var bound = new MetadataValue(method.Kind, method.Type, method.Syntax.SourceLocation)
 				{
 					Loop = method.Loop,
+					Described = method.Described,
 					Subject = parts[0]
 				};
 				

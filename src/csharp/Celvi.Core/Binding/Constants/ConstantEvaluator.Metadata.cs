@@ -21,7 +21,7 @@ public sealed partial class ConstantEvaluator
 			{
 				Step();
 				_activeItems[loop] = item;
-				substitution = item.Type is { } type ? Extend(outer, loop, type) : outer;
+				substitution = item.Type is not null ? Extend(outer, loop, item) : outer;
 				if (node.Index is { } index)
 					Declare(index, Integer(index.Type, item.Index));
 				
@@ -38,16 +38,35 @@ public sealed partial class ConstantEvaluator
 		}
 	}
 	
-	private static Dictionary<TypeParameterSymbol, TypeSymbol> Extend(
-		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? outer, MetadataLoop loop, TypeSymbol type)
+	private Dictionary<TypeParameterSymbol, TypeSymbol> Extend(
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? outer, MetadataLoop loop, MetadataItem item)
 	{
 		var map = outer?.ToDictionary() ?? [];
-		map[loop.ItemType] = type;
+		map[loop.ItemType] = item.Type!;
 		foreach (var narrowed in loop.Narrowed)
-			map[narrowed] = type;
+			map[narrowed] = item.Type!;
+		
+		if (item.ValueType is { } valueType)
+			map[loop.ValueType] = valueType;
+		
+		foreach (var instantiation in loop.Instantiations)
+		{
+			if (item.Function is not { } function ||
+			    typePool.InstantiateItem(Substitute(loop.Described, outer), function,
+				    [..instantiation.Arguments.Select(argument => Substitute(argument, outer))]) is not { } instance)
+				continue;
+			
+			var instanceType = typePool.GetListedFunctionType(instance);
+			map[instantiation.StandIn] = instanceType;
+			foreach (var narrowed in instantiation.Narrowed)
+				map[narrowed] = instanceType;
+		}
 		
 		return map;
 	}
+	
+	private TypeSymbol Substitute(TypeSymbol type, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? map) =>
+		map is null ? type : typePool.Substitute(type, map);
 	
 	private Constant? FoldMetadata(ResolvedMetadataExpressionNode node)
 	{
@@ -63,9 +82,11 @@ public sealed partial class ConstantEvaluator
 		{
 			MetadataKind.TypeName => FoldConcrete(node.Described!, described => new StringConstant(node.Type,
 				described.Name)),
-			MetadataKind.ListLength when node.ListKind == MetadataListKind.Parameters =>
-				Integer(node.Type, TypePool.CountParameters(item!.Function!.Value)),
+			MetadataKind.ListLength when node.ListKind is MetadataListKind.Parameters or MetadataListKind.TypeParameters
+				=>
+				Integer(node.Type, TypePool.CountFunctionItems(item!.Function!.Value, node.ListKind)),
 			MetadataKind.ConstantValue => FoldStored(item!.Global!.Value.Value),
+			MetadataKind.ArgumentValue => Integer(node.Type, ((ValueArgumentType)item!.Type!).Value),
 			MetadataKind.ListLength when node.ListKind == MetadataListKind.Payload =>
 				Integer(node.Type, item!.Case!.Fields.Length),
 			MetadataKind.ListLength => FoldConcrete(node.Described!, described =>
@@ -73,7 +94,11 @@ public sealed partial class ConstantEvaluator
 			MetadataKind.ItemName => new StringConstant(node.Type, item!.Name),
 			MetadataKind.ItemIndex => Integer(node.Type, item!.Index),
 			MetadataKind.CaseValue => FoldCaseValue(node, item!),
-			MetadataKind.FunctionValue => new FunctionConstant(item!.Function!.Value, SubstituteType(node.Type)),
+			MetadataKind.FunctionValue => new FunctionConstant(
+				node.Described is { } standIn && node.Loop!.FindInstantiation(standIn) is { } instantiation
+					? typePool.InstantiateItem(SubstituteType(node.Loop.Described), item!.Function!.Value,
+						[..instantiation.Arguments.Select(SubstituteType)])!.Value
+					: item!.Function!.Value, SubstituteType(node.Type)),
 			_ => null
 		};
 	}

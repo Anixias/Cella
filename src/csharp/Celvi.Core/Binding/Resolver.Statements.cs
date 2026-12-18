@@ -156,6 +156,9 @@ public sealed partial class Resolver
 		if (TryVisitPropertyRead(node) is { } propertyRead)
 			return propertyRead;
 		
+		if (node.Target is IndexerExpressionNode indexer && ResolveInstantiation(indexer) is { } instantiated)
+			return IsInvalid(instantiated) ? instantiated : VisitIndirectCall(node, instantiated);
+		
 		if (node.Target is VarExpressionNode callee && ResolveTargetCase(callee.Identifier, node) is { } targetCase)
 			return targetCase;
 		

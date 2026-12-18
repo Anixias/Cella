@@ -15,6 +15,9 @@ public sealed partial class Resolver
 	private readonly Dictionary<MetadataLoop, TypeParameterSymbol> _narrowings = [];
 	private readonly HashSet<MetadataLoop> _writableLoops = [];
 	private readonly HashSet<MetadataLoop> _readOnlyMethodLoops = [];
+	private readonly HashSet<MetadataLoop> _valueArgumentLoops = [];
+	private readonly Dictionary<TypeParameterSymbol, MetadataLoop> _instantiationLoops = [];
+	private readonly Dictionary<TypeParameterSymbol, TypeParameterSymbol> _instantiationNarrowings = [];
 	
 	public IResolvedExpressionNode Visit(TypeOfExpressionNode node)
 	{
@@ -79,18 +82,51 @@ public sealed partial class Resolver
 				{
 					Loop = info.Loop
 				},
+			(NativeMemberIntrinsic.ArgumentIsValue or NativeMemberIntrinsic.ArgumentValue
+				or NativeMemberIntrinsic.ArgumentType, TypeInfoType { Described: TypeParameterSymbol parameter }) when
+				_fieldTypeLoops.TryGetValue(parameter, out var arguments) =>
+				ResolveArgumentMember(node, intrinsic, arguments, property),
 			(NativeMemberIntrinsic.ConstantValue, LoopItemType info) =>
 				new ResolvedMetadataExpressionNode(MetadataKind.ConstantValue,
 					_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node)
 				{
 					Loop = info.Loop
 				},
+			(NativeMemberIntrinsic.FunctionIsGeneric, LoopItemType info) =>
+				new ResolvedMetadataExpressionNode(MetadataKind.FunctionIsGeneric, NativeSymbols.Bool, node)
+				{
+					Loop = info.Loop
+				},
+			(NativeMemberIntrinsic.FunctionTypeParameters, LoopItemType info) =>
+				new ResolvedTypeOfExpressionNode(info.Loop.Described, _typePool.GetTypeParameterListType(info.Loop),
+					node),
 			(NativeMemberIntrinsic.FunctionParameters, LoopItemType info) =>
 				new ResolvedTypeOfExpressionNode(info.Loop.Described, _typePool.GetParameterListType(info.Loop), node),
 			(NativeMemberIntrinsic.MethodOf or NativeMemberIntrinsic.PropertyOf, LoopItemType) => Error(node,
 				$"Cannot use '{node.SourceLocation.GetText().ToString()}' outside a call", CurrentTargetType),
 			_ => Error(node, "Cannot use methods as values", CurrentTargetType, node.Member.SourceLocation)
 		};
+	}
+	
+	private IResolvedExpressionNode ResolveArgumentMember(AccessExpressionNode node, NativeMemberIntrinsic intrinsic,
+		MetadataLoop loop, PropertySymbol property)
+	{
+		if (intrinsic == NativeMemberIntrinsic.ArgumentIsValue)
+			return new ResolvedMetadataExpressionNode(MetadataKind.ArgumentIsValue, NativeSymbols.Bool, node)
+			{
+				Loop = loop
+			};
+		
+		if (!_valueArgumentLoops.Contains(loop))
+			return Error(node, $"Cannot use '{node.SourceLocation.GetText().ToString()}' outside a test of 'isValue'",
+				CurrentTargetType);
+		
+		return intrinsic == NativeMemberIntrinsic.ArgumentValue
+			? new ResolvedMetadataExpressionNode(MetadataKind.ArgumentValue, NativeSymbols.UntypedInteger, node)
+			{
+				Loop = loop
+			}
+			: new ResolvedTypeOfExpressionNode(loop.ValueType, _typePool.GetTypeOfMember(property), node);
 	}
 	
 	private IResolvedExpressionNode DescribeTypeName(IExpressionNode node, TypeSymbol described) =>
@@ -117,7 +153,7 @@ public sealed partial class Resolver
 			return new ResolvedMetadataExpressionNode(MetadataKind.ListLength, NativeSymbols.UIntSize, node)
 			{
 				Loop = functionLoop,
-				ListKind = MetadataListKind.Parameters
+				ListKind = list.Kind
 			};
 		
 		var view = ViewFields(list.Described);
@@ -249,19 +285,81 @@ public sealed partial class Resolver
 		return null;
 	}
 	
-	private IResolvedExpressionNode? TryVisitMethodCall(CallExpressionNode node)
+	private MetadataInstantiation? ResolveInstantiationArguments(MetadataLoop loop, IndexerExpressionNode node)
 	{
-		if (MatchMetadataOf(node.Target, NativeMemberIntrinsic.MethodOf) is not var (loop, argument))
+		var arguments = node.Arguments
+			.Select(argument => CurrentResolutionContext.ResolveGenericArgumentExpression(argument, null))
+			.ToImmutableArray();
+		
+		if (arguments.Any(IsInvalid))
 			return null;
 		
-		if (argument is null ||
+		if (loop.Instantiations.FirstOrDefault(found => found.Arguments.SequenceEqual(arguments)) is { } existing)
+			return existing;
+		
+		var standIn = new TypeParameterSymbol(
+			$"{loop.VariableName}.type[{string.Join(", ", arguments.Select(static argument => argument.Name))}]", [])
+		{
+			IsImplicit = true
+		};
+		
+		var instantiation = new MetadataInstantiation(standIn, arguments);
+		loop.Instantiations.Add(instantiation);
+		_instantiationLoops[standIn] = loop;
+		return instantiation;
+	}
+	
+	private IResolvedExpressionNode? ResolveInstantiation(IndexerExpressionNode node)
+	{
+		if (node.Target is not AccessExpressionNode { Target: VarExpressionNode variable } access ||
+		    CurrentScope.Resolve(variable.Identifier.Text) is not LocalVariableSymbol
+		    {
+			    Type: LoopItemType { Loop.Kind: MetadataListKind.Functions or MetadataListKind.Methods } info
+		    } local ||
+		    _typePool.ResolveMember(info, access.Member.Text) is not PropertySymbol
+		    {
+			    Getter: NativeAccessor { Intrinsic: var intrinsic }
+		    } || intrinsic is not (NativeMemberIntrinsic.FieldType or NativeMemberIntrinsic.FunctionValue))
+			return null;
+		
+		MarkUsed(local);
+		RecordName?.Invoke(variable.Identifier, local);
+		if (IsInLambda(info.Loop, variable, local.Name) ||
+		    ResolveInstantiationArguments(info.Loop, node) is not { } instantiation)
+			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
+		
+		var standIn = instantiation.StandIn;
+		return intrinsic == NativeMemberIntrinsic.FieldType
+			? new ResolvedTypeOfExpressionNode(standIn, _typePool.GetTypeInfoType(standIn), node)
+			: new ResolvedMetadataExpressionNode(MetadataKind.FunctionValue,
+				_instantiationNarrowings.GetValueOrDefault(standIn, standIn), node)
+			{
+				Loop = info.Loop,
+				Described = standIn
+			};
+	}
+	
+	private IResolvedExpressionNode? TryVisitMethodCall(CallExpressionNode node)
+	{
+		var bound = node.Target is IndexerExpressionNode { Target: var inner } ? inner : node.Target;
+		if (MatchMetadataOf(bound, NativeMemberIntrinsic.MethodOf) is not var (loop, argument))
+			return null;
+		
+		var instantiation = node.Target is IndexerExpressionNode indexer
+			? ResolveInstantiationArguments(loop, indexer)
+			: null;
+		
+		if (argument is null || node.Target is IndexerExpressionNode && instantiation is null ||
 		    ResolveMetadataReceiver(loop, argument, !_readOnlyMethodLoops.Contains(loop)) is not { } receiver)
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		var method = new ResolvedMetadataExpressionNode(MetadataKind.BoundMethod,
-			_narrowings.GetValueOrDefault(loop, loop.ItemType), node.Target)
+			instantiation is { StandIn: var standIn }
+				? _instantiationNarrowings.GetValueOrDefault(standIn, standIn)
+				: _narrowings.GetValueOrDefault(loop, loop.ItemType), node.Target)
 		{
 			Loop = loop,
+			Described = instantiation?.StandIn,
 			Subject = receiver
 		};
 		

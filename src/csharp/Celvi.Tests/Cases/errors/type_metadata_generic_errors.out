@@ -1,0 +1,26 @@
+Hint at type_metadata_generic_errors.ce:5:2
+4 │ {
+5 │     label[T]: fun -> i32 => 0
+        ╘═══╛ 'label' is never used
+
+Error at type_metadata_generic_errors.ce:12:15
+11 │ {
+12 │     val value = argument.value
+                     ╘════════════╛ Cannot use 'argument.value' outside a test of 'isValue'
+
+Error at type_metadata_generic_errors.ce:13:14
+12 │ val value = argument.value
+13 │ val kind = argument.type
+                ╘═══════════╛ Cannot use 'argument.type' outside a test of 'isValue'
+
+Error at type_metadata_generic_errors.ce:18:3
+17 │ {
+18 │     function.value[i32]()
+         ╘═════════════════╛ Cannot call a value of type 'function.type[i32]'
+
+Error at type_metadata_generic_errors.ce:19:28
+18 │ function.value[i32]()
+19 │ val kind = function.type[Missing]
+                              ╘═════╛ 'Missing' is not a type
+
+[compilation failed]

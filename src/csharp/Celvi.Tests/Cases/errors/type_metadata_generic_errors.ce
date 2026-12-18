@@ -1,0 +1,25 @@
+mod test
+
+Suite: rec
+{
+	label[T]: fun -> i32 => 0
+}
+
+wrong[S]: fun
+{
+	for argument in typeOf(S).typeArguments
+	{
+		val value = argument.value
+		val kind = argument.type
+	}
+
+	for function in typeOf(S).functions
+	{
+		function.value[i32]()
+		val kind = function.type[Missing]
+	}
+}
+
+main: fun
+{
+}

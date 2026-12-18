@@ -901,6 +901,43 @@ main: fun
 1: str
 ```
 
+A value argument, such as the `4` of `Grid[u8, 4]`, is listed too. `argument.isValue` tests for one, and where it's known to hold, `argument.value` is the value, an integer that takes the type its context needs, and `argument.type` describes the value parameter's type. Arrays list their element type and length, and pointers their target type:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Grid[T, const size: usize]: rec
+{
+	cells: array[T, size]
+}
+
+show[T]: fun
+{
+	for argument in typeOf(T).typeArguments
+	{
+		if argument.isValue
+			printLine("value {argument.value} of {argument.type.name}")
+		else
+			printLine("type {argument.name}")
+	}
+}
+
+main: fun
+{
+	show[Grid[u8, 4]]()
+	show[array[f32, 2]]()
+}
+```
+
+```output
+type u8
+value 4 of usize
+type f32
+value 2 of usize
+```
+
 ## Functions and methods
 
 A loop over `typeOf(T).functions` runs once for each static function of the type, and a loop over `typeOf(T).methods` once for each method. Like fields, each has a `name`, attributes, and a `type`, here the function's type without its receiver. A constraint test on that type says how the function can be called, and inside it, `function.value(...)` calls a static function and `method.of(value)(...)` calls a method on a value:
@@ -955,7 +992,48 @@ adds: true
 startsEmpty: true
 ```
 
-`method.of(value)` is always called right away. `value` must be something that can change, since some methods change it, unless `method.isMut` is known to be false: `if !method.isMut && method.type: fun[-> i32]` calls only methods that read, on a value behind an `imm` too. A type such as `fun[]` holds for functions that return something as well, and the result is discarded. Methods that take `own self`, generic functions and operators aren't listed.
+`method.of(value)` is always called right away. `value` must be something that can change, since some methods change it, unless `method.isMut` is known to be false: `if !method.isMut && method.type: fun[-> i32]` calls only methods that read, on a value behind an `imm` too. A type such as `fun[]` holds for functions that return something as well, and the result is discarded. Methods that take `own self` and operators aren't listed.
+
+### Generic functions
+
+Generic functions and methods are listed too. `function.isGeneric` tests for one, and `function.typeParameters` lists its type and value parameters, each with a `name`, `isValue`, and for a value parameter a `type`. A constraint test on a type parameter holds when its declared constraints guarantee it. Calling one takes written type arguments: `function.type[i32]` describes the function with those arguments, and a constraint test on it holds only when they meet the function's constraints and the call shape fits. Inside it, `function.value[i32](...)` and `method.of(value)[i32](...)` call that instance:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Test: rec
+
+Suite: rec
+{
+	#Test
+	sizes[T]: fun(self)
+	{
+		printLine("size of {typeOf(T).name} is {sizeOf(T)}")
+	}
+}
+
+main: fun
+{
+	var suite = Suite()
+	for method in typeOf(Suite).methods
+	{
+		if method is Test && method.type[i32]: fun[]
+			method.of(suite)[i32]()
+
+		if method is Test && method.type[f64]: fun[]
+			method.of(suite)[f64]()
+	}
+}
+```
+
+```output
+size of i32 is 4
+size of f64 is 8
+```
+
+Without type arguments, a test on a generic function's type is false. Calling a listed function or method isn't possible in a constant function, as with other function values.
 
 ## Constants, properties and parameters
 
