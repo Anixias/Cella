@@ -29,23 +29,32 @@ public sealed class LoopItemType(MetadataLoop loop) : TypeSymbol(loop.ItemName)
 	public MetadataLoop Loop { get; } = loop;
 }
 
-public sealed class MetadataLoop(MetadataListType list, string variableName, string indexName)
+public sealed class MetadataLoop(MetadataListType list, string variableName)
 {
 	public TypeSymbol Described { get; } = list.Described;
 	public MetadataListKind Kind { get; } = list.Kind;
 	public MetadataLoop? CaseLoop { get; } = list.CaseLoop;
-	public string ItemName { get; } = $"{list.Name}[{indexName}]";
+	public string VariableName { get; } = variableName;
+	public string ItemName { get; } = $"typeOf[{list.Described.Name}].{DescribeItem(list.Kind)}";
 	public MetadataListType? PayloadList { get; set; }
 	
 	public TypeParameterSymbol ItemType => field ??= new(Kind == MetadataListKind.TypeArguments
-		? ItemName
-		: $"{ItemName}.type", []) { IsImplicit = true };
+		? VariableName
+		: $"{VariableName}.type", []) { IsImplicit = true };
 	
-	public LoopFieldSymbol Member => field ??= new(this, variableName, false);
-	public LoopFieldSymbol WritableMember => field ??= new(this, variableName, true);
+	public LoopFieldSymbol Member => field ??= new(this, VariableName, false);
+	public LoopFieldSymbol WritableMember => field ??= new(this, VariableName, true);
 	public List<TypeParameterSymbol> Narrowed { get; } = [];
 	public FunctionSymbol? Owner { get; init; }
 	public required FieldView View { get; init; }
+	
+	private static string DescribeItem(MetadataListKind kind) => kind switch
+	{
+		MetadataListKind.Fields => "field",
+		MetadataListKind.Cases => "case",
+		MetadataListKind.TypeArguments => "typeArgument",
+		_ => "case.field"
+	};
 }
 
 public sealed record FieldView(ModuleIndex? Modules, FileSymbol File, TypeSymbol? Within, bool SeesAll)

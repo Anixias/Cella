@@ -11,7 +11,7 @@ Error at type_metadata_errors.ce:59:3
 Error at type_metadata_errors.ce:59:22
 58 │ {
 59 │     field.of(*value) = field.of(*value)
-                            ╘══════════════╛ Cannot move 'typeOf(T).fields[i].type' values implicitly
+                            ╘══════════════╛ Cannot move 'field.type' values implicitly
 
 Error at type_metadata_errors.ce:61:4
 60 │ if field.of(*value) is Bump @bumped
@@ -26,17 +26,17 @@ Error at type_metadata_errors.ce:66:14
 Error at type_metadata_errors.ce:66:34
 65 │ if inner.isWritable
 66 │     inner.of(field.of(*value)) = inner.of(field.of(*value))
-                                      ╘════════════════════════╛ Cannot move 'typeOf(T).fields[i].type.fields[j].type' values implicitly
+                                      ╘════════════════════════╛ Cannot move 'inner.type' values implicitly
 
 Error at type_metadata_errors.ce:72:11
 71 │ {
 72 │     if case.isWritable
-                 ╘════════╛ Type 'typeOf(Color).cases[i]' has no member 'isWritable'
+                 ╘════════╛ Type 'typeOf[Color].case' has no member 'isWritable'
 
 Error at type_metadata_errors.ce:81:13
 80 │ val point = Point(1, 2)
 81 │ val info = typeOf(Point)
-                ╘═══════════╛ Cannot use 'typeOf(Point)' at run time
+                ╘═══════════╛ Cannot use 'typeOf[Point]' at run time
 
 Error at type_metadata_errors.ce:82:13
 81 │ val info = typeOf(Point)
@@ -51,7 +51,7 @@ Error at type_metadata_errors.ce:83:15
 Error at type_metadata_errors.ce:89:14
 88 │ {
 89 │     val copy = field
-                    ╘═══╛ Cannot use 'typeOf(Point).fields[i]' at run time
+                    ╘═══╛ Cannot use 'typeOf[Point].field' at run time
 
 Error at type_metadata_errors.ce:90:24
 89 │ val copy = field

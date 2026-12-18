@@ -14,7 +14,6 @@ public sealed partial class Resolver
 	private readonly Dictionary<TypeParameterSymbol, MetadataLoop> _fieldTypeLoops = [];
 	private readonly Dictionary<MetadataLoop, TypeParameterSymbol> _narrowings = [];
 	private readonly HashSet<MetadataLoop> _writableLoops = [];
-	private readonly List<string> _openIndexNames = [];
 	
 	public IResolvedExpressionNode Visit(TypeOfExpressionNode node)
 	{
@@ -130,9 +129,7 @@ public sealed partial class Resolver
 			Diagnostics.Add(new(DiagnosticSeverity.Error, node.Source.SourceLocation,
 				"Cannot list the fields of unions"));
 		
-		var indexName = node.Index?.Name.Text ?? FindFreeIndexName();
-		_openIndexNames.Add(indexName);
-		var loop = new MetadataLoop(list, node.Binding.Text, indexName)
+		var loop = new MetadataLoop(list, node.Binding.Text)
 		{
 			Owner = CurrentResolutionContext.ContainingFunction?.Symbol,
 			View = ViewFields(list.Described)
@@ -147,18 +144,11 @@ public sealed partial class Resolver
 		};
 		
 		return new(variable, (body, label, index) =>
-		{
-			_openIndexNames.RemoveAt(_openIndexNames.Count - 1);
-			return new ResolvedMetadataLoopStatementNode(loop, variable, body, label, node) { Index = index };
-		})
+			new ResolvedMetadataLoopStatementNode(loop, variable, body, label, node) { Index = index })
 		{
 			Loop = loop
 		};
 	}
-	
-	private string FindFreeIndexName() => new[] { "i", "j", "k" }
-		.Concat(Enumerable.Range(0, _openIndexNames.Count + 1).Select(static n => $"x{n}"))
-		.First(name => !_openIndexNames.Contains(name));
 	
 	private IResolvedExpressionNode? TryVisitFieldOf(CallExpressionNode node)
 	{
@@ -195,7 +185,8 @@ public sealed partial class Resolver
 				argument);
 		
 		if (info.Loop.CaseLoop is { } caseLoop && !ReadsKnownCase(receiver, caseLoop))
-			return Error(node, $"'{argument.SourceLocation.GetText().ToString()}' might not be '{caseLoop.ItemName}'",
+			return Error(node,
+				$"'{argument.SourceLocation.GetText().ToString()}' might not be '{caseLoop.VariableName}'",
 				CurrentTargetType, argument);
 		
 		return new ResolvedAccessExpressionNode(receiver,

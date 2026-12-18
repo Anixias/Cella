@@ -17,7 +17,7 @@ public sealed partial class TypePool
 		if (_typeInfoTypes.TryGetValue(described, out var existing))
 			return existing;
 		
-		var type = new TypeInfoType(described, name ?? $"typeOf({described.Name})");
+		var type = new TypeInfoType(described, name ?? $"typeOf[{described.Name}]");
 		_typeInfoTypes[described] = type;
 		RegisterNativeMember(type, "name", NativeMemberIntrinsic.TypeName, NativeSymbols.Str);
 		RegisterNativeMember(type, "fields", NativeMemberIntrinsic.TypeFields,
@@ -37,7 +37,7 @@ public sealed partial class TypePool
 		if (_metadataListTypes.TryGetValue((info.Described, kind), out var existing))
 			return existing;
 		
-		var type = new MetadataListType(info.Described, kind, $"{info.Name}.{member}");
+		var type = new MetadataListType(info.Described, kind, $"typeOf[{info.Described.Name}].{member}");
 		_metadataListTypes[(info.Described, kind)] = type;
 		RegisterNativeMember(type, "length", NativeMemberIntrinsic.ListLength, NativeSymbols.UIntSize);
 		return type;
@@ -48,7 +48,8 @@ public sealed partial class TypePool
 		if (caseLoop.PayloadList is { } existing)
 			return existing;
 		
-		var type = new MetadataListType(caseLoop.Described, MetadataListKind.Payload, $"{caseLoop.ItemName}.fields")
+		var type = new MetadataListType(caseLoop.Described, MetadataListKind.Payload,
+			$"typeOf[{caseLoop.Described.Name}].case.fields")
 		{
 			CaseLoop = caseLoop
 		};
@@ -61,7 +62,7 @@ public sealed partial class TypePool
 	public TypeSymbol CreateLoopVariableType(MetadataLoop loop)
 	{
 		if (loop.Kind == MetadataListKind.TypeArguments)
-			return GetTypeInfoType(loop.ItemType, loop.ItemType.Name);
+			return GetTypeInfoType(loop.ItemType, loop.ItemName);
 		
 		var type = new LoopItemType(loop);
 		RegisterNativeMember(type, "name", NativeMemberIntrinsic.ItemName, NativeSymbols.Str);
@@ -74,8 +75,7 @@ public sealed partial class TypePool
 		}
 		
 		RegisterNativeMember(type, "of", NativeMemberIntrinsic.FieldOf, loop.ItemType);
-		RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType,
-			GetTypeInfoType(loop.ItemType, loop.ItemType.Name));
+		RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType, GetTypeInfoType(loop.ItemType));
 		
 		RegisterNativeMember(type, "isWritable", NativeMemberIntrinsic.FieldIsWritable, NativeSymbols.Bool);
 		

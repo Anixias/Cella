@@ -45,7 +45,7 @@ main: fun
 ```
 
 ```errors
-Cannot use 'typeOf(Player)' at run time
+Cannot use 'typeOf[Player]' at run time
 ```
 
 In a generic function, `typeOf(T)` describes whatever type `T` stands for in each compiled copy, so `typeOf(T).name` is `"Player"` in one copy and `"Box[i32]"` in another.
@@ -155,7 +155,7 @@ main: fun
 ```
 
 ```errors
-'typeOf(Point).fields[i].type' doesn't implement 'Display'
+'field.type' doesn't implement 'Display'
 ```
 
 The test also holds for the rest of the `if`: there, the field of any value is known to implement the trait. That's how two values are compared field by field:

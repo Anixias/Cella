@@ -6,7 +6,7 @@ Error at type_metadata_narrowing_errors.ce:23:3
 Error at type_metadata_narrowing_errors.ce:56:27
 55 │ {
 56 │     val outside = field.of(value)
-                                ╘═══╛ 'value' might not be 'typeOf(E).cases[i]'
+                                ╘═══╛ 'value' might not be 'case'
 
 Error at type_metadata_narrowing_errors.ce:59:19
 58 │ 
@@ -31,7 +31,7 @@ Error at type_metadata_narrowing_errors.ce:82:16
 Error at type_metadata_narrowing_errors.ce:91:17
 90 │ {
 91 │     val missing = match field
-                       ╘═══╛ This match doesn't handle every value of 'typeOf(T).fields[i]'
+                       ╘═══╛ This match doesn't handle every value of 'typeOf[T].field'
 
 Error at type_metadata_narrowing_errors.ce:98:19
 97 │ {
@@ -46,7 +46,7 @@ Error at type_metadata_narrowing_errors.ce:102:15
 Error at type_metadata_narrowing_errors.ce:118:19
 117 │ {
 118 │     val stored = fourth.type
-                       ╘═════════╛ Cannot use 'typeOf(T).fields[i].type.fields[j].type.fields[k].type.fields[x0].type' at run time
+                       ╘═════════╛ Cannot use 'typeOf[fourth.type]' at run time
 
 Error at type_metadata_narrowing_errors.ce:125:46
 124 │ 

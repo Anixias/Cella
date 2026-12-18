@@ -67,11 +67,15 @@ A description exists only while compiling. It can be read, but not stored in a v
 
 Only records have fields and only enums have cases. Other types have none, and unions can't list their fields.
 
+## Names
+
+Hover and messages name these values by what they describe: `typeOf(Point)` is a `typeOf[Point]`, its fields list a `typeOf[Point].fields`, and one of its fields a `typeOf[Point].field`. Cases, type arguments and payload fields are a `typeOf[Color].case`, a `typeOf[Box[i32]].typeArgument` and a `typeOf[Shape].case.field`. A field's type is named by its loop variable, `field.type`, so its description is a `typeOf[field.type]`. These names can't be written in code.
+
 ## Loops over fields
 
 A `for` loop over `typeOf(T).fields` runs its body once per field, in declaration order. The loop variable stands for the field: `name.name` is its name, as a string, and `name.of(value)` is that field of `value`. An index variable counts from 0.
 
-`break`, `cont`, `ret` and labels work as in other loops, and so do [constant functions](../constant-functions.md). The loop variable can't be stored or used in a lambda. In messages and on hover, an unnamed index shows as `i`, and the loops inside it as `j`, `k`, `x0`, `x1` and so on.
+`break`, `cont`, `ret` and labels work as in other loops, and so do [constant functions](../constant-functions.md). The loop variable can't be stored or used in a lambda.
 
 ## Field values
 
@@ -121,17 +125,17 @@ A loop lists only the fields readable where it's written, and `length` counts th
 
 | Message | Cause |
 | --- | --- |
-| Cannot use 'typeOf(Point)' at run time | A description is stored, passed on or used as a value. |
-| Cannot use 'typeOf(Point).fields[i]' at run time | A loop variable is stored, passed on or used as a value. |
+| Cannot use 'typeOf[Point]' at run time | A description is stored, passed on or used as a value. |
+| Cannot use 'typeOf[Point].field' at run time | A loop variable is stored, passed on or used as a value. |
 | Cannot list the fields of unions | `fields` is used on a union. |
 | Cannot use 'value' outside a test of 'hasDefault' | `value` is used on a case that might have a payload without a default. |
 | 'Point' isn't an enum | `value` is used on a case of a type that isn't an enum. |
-| 'value' might not be 'typeOf(E).cases[i]' | A payload is read from a value not known to be the case. |
+| 'value' might not be 'case' | A payload is read from a value not known to be the case. |
 | Cannot change 'result' in a loop that reads its payload | A variable known to be a case is changed in a loop that reads its payload. |
 | Cannot use 'field' in lambdas | A lambda uses a loop variable or a value whose type is a field's type. |
 | Cannot change 'field.of(*target)' | A field is changed or given to `@` outside a test of `isWritable`. |
 | Cannot move values out of 'T' | A field whose type isn't known to copy is moved out of a value. |
-| This match doesn't handle every value of 'typeOf(Point).fields[i]' | A `match` expression on a description has no `else`. |
+| This match doesn't handle every value of 'typeOf[Point].field' | A `match` expression on a description has no `else`. |
 | 'value' isn't a type description | The left side of a constraint test isn't a description of a type. |
 | Cannot test 'trait' | A constraint test uses `trait`. |
 | Expected a constraint | Nothing follows a constraint test's `:` on its line. |

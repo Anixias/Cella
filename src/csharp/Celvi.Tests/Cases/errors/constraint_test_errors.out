@@ -6,7 +6,7 @@ Hint at constraint_test_errors.ce:8:1
 Error at constraint_test_errors.ce:13:24
 12 │ if field.isWritable
 13 │     field.of(*target) = field.of(*source)
-                             ╘═══════════════╛ Cannot move 'typeOf(T).fields[i].type' values implicitly
+                             ╘═══════════════╛ Cannot move 'field.type' values implicitly
 
 Error at constraint_test_errors.ce:19:3
 18 │ 
@@ -16,7 +16,7 @@ Error at constraint_test_errors.ce:19:3
 Error at constraint_test_errors.ce:19:23
 18 │ 
 19 │ field.of(*target) = field.of(*source)
-                         ╘═══════════════╛ Cannot move 'typeOf(T).fields[i].type' values implicitly
+                         ╘═══════════════╛ Cannot move 'field.type' values implicitly
 
 Error at constraint_test_errors.ce:25:5
 24 │ {

@@ -20,7 +20,8 @@ public sealed partial class Builder
 		Dictionary<string, List<(Token Name, Symbol Symbol)>> names, TypePool typePool, SignatureCollector signatures,
 		Resolver resolver) => new(path, file, names.GetValueOrDefault(path, []),
 		signatures.FindFunctionInfo, signatures.GetGlobalInfo, signatures.DescribeTypeConstant, typePool.GetCaseValue,
-		signatures.FindImports, signatures.Evaluator.FoldFunction, resolver.FindSignatureExpressions(path));
+		signatures.FindImports, signatures.Evaluator.FoldFunction, resolver.FindSignatureExpressions(path),
+		property => typePool.TryGetTypeOfMember(property, out var type) ? type : null);
 	
 	private async Task<AssemblyInfo> BuildProject(ProjectInfo project, ImmutableArray<ProjectInfo> references,
 		TypePool typePool, IEnumerable<AssemblyInfo> dependencies, SystemLinkPreference linkPreference,

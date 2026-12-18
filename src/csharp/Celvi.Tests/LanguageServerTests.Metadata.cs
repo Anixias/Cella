@@ -38,13 +38,13 @@ public sealed partial class LanguageServerTests
 		                                         """, Token);
 		
 		await InitializeAsync();
-		Assert.Equal(Code("val field: typeOf(Player).fields[i]"), await HoverAsync(17, 6));
-		Assert.Equal(Code("val field: typeOf(Player).fields[i]"), await HoverAsync(19, 6));
+		Assert.Equal(Code("val field: typeOf[Player].field"), await HoverAsync(17, 6));
+		Assert.Equal(Code("val field: typeOf[Player].field"), await HoverAsync(19, 6));
 		Assert.Equal(Code("Range: rec"), await HoverAsync(19, 15));
 		Assert.Equal(Code("val r: Range"), await HoverAsync(19, 21));
 		Assert.Equal(Code("Range: rec"), await HoverAsync(10, 3));
-		Assert.Equal(Code("fields: prop"), await HoverAsync(17, 31));
-		Assert.Equal(Code("name: prop"), await HoverAsync(24, 20));
+		Assert.Equal(Code("fields: prop typeOf[Player].fields"), await HoverAsync(17, 31));
+		Assert.Equal(Code("name: prop str"), await HoverAsync(24, 20));
 		Assert.Equal(2, (int)(await DefinitionAsync(10, 3))!["range"]!["start"]!["line"]!);
 		
 		var lines = (await File.ReadAllTextAsync(SourcePath, Token)).Split('\n');
@@ -104,9 +104,9 @@ public sealed partial class LanguageServerTests
 		                                         """, Token);
 		
 		await InitializeAsync();
-		Assert.Equal(Code("val case: typeOf(Color).cases[i]"), await HoverAsync(15, 6));
+		Assert.Equal(Code("val case: typeOf[Color].case"), await HoverAsync(15, 6));
 		Assert.Equal(Code("val value: Color"), await HoverAsync(17, 7));
-		Assert.Equal(Code("val argument: typeOf(Box[i32]).typeArguments[i]"), await HoverAsync(20, 6));
+		Assert.Equal(Code("val argument: typeOf[Box[i32]].typeArgument"), await HoverAsync(20, 6));
 		
 		var lines = (await File.ReadAllTextAsync(SourcePath, Token)).Split('\n');
 		lines[17] = "\t\tval value = case.";
