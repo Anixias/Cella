@@ -27,8 +27,10 @@ public sealed partial class Resolver
 				NativeSymbols.Bool, node.Subject);
 		
 		var loop = described is TypeParameterSymbol parameter ? _fieldTypeLoops.GetValueOrDefault(parameter) : null;
-		var current = loop is null ? null : _narrowings.GetValueOrDefault(loop, loop.ItemType);
-		if (BuildConstraintTest(node.Constraints, current?.Name ?? described.Name, current) is not { } tested)
+		var narrowed = loop is null ? described as TypeParameterSymbol : null;
+		var current = loop is null ? narrowed : _narrowings.GetValueOrDefault(loop, loop.ItemType);
+		if (BuildConstraintTest(node.Constraints, current?.Name ?? described.Name, current,
+			    narrowed?.Origin ?? narrowed) is not { } tested)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
 		if (loop is not null)
@@ -46,7 +48,7 @@ public sealed partial class Resolver
 	}
 	
 	private TypeParameterSymbol? BuildConstraintTest(TypeParameterNode node, string name,
-		TypeParameterSymbol? current)
+		TypeParameterSymbol? current, TypeParameterSymbol? origin)
 	{
 		var traitKeywords = node.Keywords.Where(static keyword => keyword.Type == TokenType.KeywordTrait).ToList();
 		foreach (var keyword in traitKeywords)
@@ -57,7 +59,13 @@ public sealed partial class Resolver
 		
 		_constraintLists.ReportConflicts(node);
 		var tested = new TypeParameterSymbol(name,
-			[..current?.Keywords ?? [], ..SymbolCollector.GetConstraintKeywords(node)]) { IsImplicit = true };
+			[..current?.Keywords ?? [], ..SymbolCollector.GetConstraintKeywords(node)])
+		{
+			IsImplicit = true,
+			Origin = origin,
+			Owner = origin?.Owner,
+			Definition = origin?.Definition
+		};
 		
 		var context = CurrentResolutionContext with
 		{

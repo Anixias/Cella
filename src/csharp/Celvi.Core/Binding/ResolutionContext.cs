@@ -34,6 +34,7 @@ public readonly struct ResolutionContext
 	public Dictionary<IndexerExpressionNode, TypeSymbol?>? GenericTypes { get; init; }
 	public Action<Action>? RecordUndo { get; init; }
 	public ImmutableArray<TypeParameterSymbol> TypeParameters { get; init; }
+	public IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? TypeNarrowings { get; init; }
 	public ImmutableArray<TypeParameterSymbol> ExcludedParameters { get; init; }
 	public string? ExclusionPlace { get; init; }
 	public TraitSymbol? Trait { get; init; }
@@ -202,6 +203,12 @@ public readonly struct ResolutionContext
 	public Symbol? ResolveNear(string name) =>
 		ResolveScoped(name) ?? ResolveFrom(name, [..GetModuleSymbols(name).Where(IsVisible)]);
 	
+	private Symbol Narrow(TypeParameterSymbol parameter) =>
+		TypeNarrowings?.GetValueOrDefault(parameter) ?? parameter;
+	
+	public TypeSymbol Narrow(TypeSymbol type) =>
+		TypeNarrowings is { } narrowings ? TypePool.Substitute(type, narrowings) : type;
+	
 	private Symbol? ResolveScoped(string name, Func<TypeSymbol, string, Symbol?>? findMember = null)
 	{
 		if (LocalScope?.Resolve(name) is { } localSymbol)
@@ -214,20 +221,20 @@ public readonly struct ResolutionContext
 			return captured;
 		
 		if (!TypeParameters.IsDefault && TypeParameters.FirstOrDefault(p => p.Name == name) is { } typeParameter)
-			return typeParameter;
+			return Narrow(typeParameter);
 		
 		if (Trait is { } trait && name == trait.Self.Name)
-			return trait.Self;
+			return Narrow(trait.Self);
 		
 		if (Trait?.TypeParameters.FirstOrDefault(p => p.Name == name) is { } traitParameter)
-			return traitParameter;
+			return Narrow(traitParameter);
 		
 		if (ImplBlock is { } block && block.TypeParameters.FirstOrDefault(p => p.Name == name && block.Declares(p)) is
 			    { } blockParameter)
-			return blockParameter;
+			return Narrow(blockParameter);
 		
 		if (ImplBlock?.FreeParameters.FirstOrDefault(p => p.Name == name) is { } freeParameter)
-			return freeParameter;
+			return Narrow(freeParameter);
 		
 		if (ImplBlock is { } impl && ResolveStatic(impl.Functions, impl.Properties, name) is { } blockMember)
 			return blockMember;

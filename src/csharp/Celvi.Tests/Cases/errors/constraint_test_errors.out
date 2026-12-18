@@ -78,4 +78,25 @@ Error at constraint_test_errors.ce:52:15
 52 │ if typeOf(T):
                   ^ Expected a constraint
 
+Error at constraint_test_errors.ce:65:20
+64 │ 
+65 │ val after = twice[T](*value)
+                       ^ 'twice' requires 'U: copy'
+                       | 'T' can't be copied
+
+Error at constraint_test_errors.ce:66:6
+65 │ val after = twice[T](*value)
+66 │ ret *value
+         ╘════╛ Cannot move 'T' values implicitly
+
+Hint at constraint_test_errors.ce:69:1
+68 │ 
+69 │ otherBranch[T]: fun(value: imm[T]) -> T
+     ╘═════════╛ 'otherBranch' is never used
+
+Error at constraint_test_errors.ce:74:7
+73 │ else
+74 │     ret *value
+             ╘════╛ Cannot move 'T' values implicitly
+
 [compilation failed]

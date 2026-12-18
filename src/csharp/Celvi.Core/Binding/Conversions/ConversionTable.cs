@@ -8,11 +8,13 @@ public sealed class ConversionTable
 	private readonly Dictionary<(TypeSymbol From, TypeSymbol To), Conversion> _conversions = [];
 	
 	public Action<TypeSymbol>? Completer { get; set; }
+	public Func<TypeSymbol, TypeSymbol>? RemoveNarrowing { get; set; }
 	
 	internal void Save(StateSnapshot snapshot)
 	{
 		snapshot.Save(_conversions);
 		snapshot.SaveValue(() => Completer, value => Completer = value);
+		snapshot.SaveValue(() => RemoveNarrowing, value => RemoveNarrowing = value);
 	}
 	
 	public void Add(Conversion conversion) => _conversions[(conversion.From, conversion.To)] = conversion;
@@ -22,7 +24,17 @@ public sealed class ConversionTable
 		Complete(from, to);
 		return _conversions.TryGetValue((from, to), out var conversion)
 			? conversion.Kind == ConversionKind.Implicit ? conversion : null
-			: FindFunctionConversion(from, to);
+			: FindNarrowedConversion(from, to) ?? FindFunctionConversion(from, to);
+	}
+	
+	private Conversion? FindNarrowedConversion(TypeSymbol from, TypeSymbol to)
+	{
+		if (from == to || RemoveNarrowing is not { } remove || remove(from) != remove(to))
+			return null;
+		
+		var conversion = new FreeConversion(from, to, ConversionKind.Implicit);
+		Add(conversion);
+		return conversion;
 	}
 	
 	public Conversion? FindExplicit(TypeSymbol from, TypeSymbol to)

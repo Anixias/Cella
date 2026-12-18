@@ -219,14 +219,14 @@ public sealed partial class Resolver
 		switch (symbol)
 		{
 			case LocalVariableSymbol { IsAlias: true, Type: PointerType } binding:
-				return ResolveDereference(TokenType.OpStar, new ResolvedVarExpressionNode(binding, binding.Type, node),
-					node);
+				return ResolveDereference(TokenType.OpStar,
+					new ResolvedVarExpressionNode(binding, CurrentResolutionContext.Narrow(binding.Type), node), node);
 			
 			case LocalVariableSymbol v when survey?.Find(v) is { } open && node != storeTarget && node != placeTarget:
 				return Substitute(open);
 			
 			case LocalVariableSymbol v:
-				return new ResolvedVarExpressionNode(v, v.Type, node);
+				return new ResolvedVarExpressionNode(v, CurrentResolutionContext.Narrow(v.Type), node);
 			
 			case GlobalSymbol { Trait: { } trait } constant:
 				return ResolveTypeConstant(node,
@@ -247,11 +247,14 @@ public sealed partial class Resolver
 				return ResolvePropertyUse(node, node.SourceLocation, property, property.ContainingType!, null);
 			
 			case ParameterSymbol { Mode: ParameterMode.Mut } parameter:
-				var pointer = new ResolvedVarExpressionNode(parameter, _signatures.GetVariableType(parameter), node);
+				var pointer = new ResolvedVarExpressionNode(parameter,
+					CurrentResolutionContext.Narrow(_signatures.GetVariableType(parameter)), node);
+				
 				return pointer.Type is PointerType ? ResolveDereference(TokenType.OpStar, pointer, node) : pointer;
 			
 			case VariableSymbol v:
-				return new ResolvedVarExpressionNode(v, _signatures.GetVariableType(v), node);
+				return new ResolvedVarExpressionNode(v, CurrentResolutionContext.Narrow(_signatures.GetVariableType(v)),
+					node);
 			
 			case AmbiguousSymbol when TypeOverloads.FindFamily(symbol) is [var member, ..]:
 				return RejectNamedValue(node, member, member is TraitSymbol

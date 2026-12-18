@@ -325,7 +325,37 @@ main: fun
 9 7 2
 ```
 
-Anything that can follow a type parameter's `:` can follow the colon, such as `copy + default`, `new(i32)`, `enum(u8)`, a trait or `const Hash`. The test also works on `typeOf(T)` and on a type argument, but there it only tests: what the code can do with `T` stays the same.
+Anything that can follow a type parameter's `:` can follow the colon, such as `copy + default`, `new(i32)`, `enum(u8)`, a trait or `const Hash`. A test on `typeOf(T)` works the same way for `T` itself: where it's known to have passed, every `T` meets the constraints, including values declared before the test:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Log: own rec
+{
+	count: i32
+}
+
+read[T]: fun(value: imm[T], fallback: T) -> T
+{
+	if typeOf(T): copy
+		ret *value
+
+	ret fallback
+}
+
+main: fun
+{
+	val number = 7
+	val log = Log(1)
+	printLine("{read(@number, 0)} {read(@log, Log(2)).count}")
+}
+```
+
+```output
+7 2
+```
 
 ## Traits that loop over `Self`
 
@@ -859,6 +889,5 @@ main: fun
 
 - Unions have no fields to list, since nothing says which one holds a value.
 - A field can't be moved out of a value unless its type is known to copy.
-- Testing `typeOf(T)` doesn't change what the code can do with `T`. Only a test on a field's type narrows it.
 - An array's length can't come from a description, just as it can't come from `sizeOf(T)` in generic code.
 - Only fields, records, enums and enum cases take attributes.

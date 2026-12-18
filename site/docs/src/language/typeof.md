@@ -91,7 +91,7 @@ A field can't be moved out of a value, unless its type is known to copy.
 
 ## Testing constraints
 
-`description: constraints` is a constant `bool`, true when the described type meets the [constraints](constraints.md). They're written as after a type parameter's `:`, on the same line. The description is `typeOf(T)`, `name.type` or the variable of a loop over type arguments. Where a test on `name.type` is known to have passed, the field's type meets the constraints: `name.of(value)` is copied under `copy`, and a trait's members can be called on it. A test on `typeOf(T)` or a type argument doesn't change what the code can do with the type.
+`description: constraints` is a constant `bool`, true when the described type meets the [constraints](constraints.md). They're written as after a type parameter's `:`, on the same line. The description is `typeOf(T)`, `name.type` or the variable of a loop over type arguments. Where a test on `name.type` is known to have passed, the field's type meets the constraints: `name.of(value)` is copied under `copy`, and a trait's members can be called on it. Where a test on `typeOf(T)` is known to have passed, `T` meets them: every value of type `T`, including those declared before the test, and every `T` written there. A test on a type argument only tests.
 
 ## Loops over cases
 

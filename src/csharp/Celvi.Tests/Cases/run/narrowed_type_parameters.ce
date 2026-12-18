@@ -1,0 +1,155 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Name: own rec
+{
+	id: i32
+
+	drop: op => printf("drop %d\n", self.id)
+}
+
+Size: trait
+{
+	size: fun(self) -> i32
+}
+
+i32: impl Size
+{
+	size: fun(self) -> i32 => 4
+}
+
+Same: trait
+{
+	same: fun(self, other: Self) -> bool
+}
+
+i32: impl Same
+{
+	same: fun(self, other: i32) -> bool => self == other
+}
+
+Twin: trait
+{
+	twin: fun(self) -> i32
+	{
+		if typeOf(Self): copy
+		{
+			val first = self
+			val second = self
+			ret 2
+		}
+
+		ret 1
+	}
+}
+
+i32: impl Twin
+Name: impl Twin
+
+Box[T]: own rec
+{
+	item: T
+
+	peek: fun(self, fallback: T) -> T
+	{
+		if typeOf(T): copy
+			ret self.item
+
+		ret fallback
+	}
+}
+
+read[T]: fun(value: imm[T], fallback: T) -> T
+{
+	if typeOf(T): copy
+		ret *value
+
+	ret fallback
+}
+
+reset[T]: fun(items: ptr[T], count: usize)
+{
+	if !(typeOf(T): default + copy)
+		ret
+
+	for i in 0..count
+	{
+		var empty: T
+		items[i] = empty
+	}
+}
+
+sizeOrZero[T]: fun(value: T) -> i32
+{
+	if typeOf(T): Size
+		ret value.size()
+
+	ret 0
+}
+
+twice[U: copy]: fun(value: U) -> i32 => 2
+
+nested[T]: fun(value: T) -> i32
+{
+	var outside: T = value
+	if typeOf(T): copy
+	{
+		val copied = outside
+		if typeOf(T): Size
+			ret copied.size() + outside.size() + twice[T](outside)
+
+		ret twice(copied)
+	}
+
+	ret -1
+}
+
+apply[T]: fun(value: imm[T]) -> i32
+{
+	if !(typeOf(T): copy)
+		ret 0
+	else
+	{
+		val copied = *value
+		val call = fun() -> i32 => 5
+		ret call()
+	}
+}
+
+same[T]: fun(a: imm[T], b: imm[T]) -> bool
+{
+	if typeOf(T): copy + Same
+	{
+		val left = *a
+		val right = *b
+		ret left.same(right)
+	}
+
+	ret false
+}
+
+main: fun
+{
+	val number = 7
+	printf("%d\n", read(@number, 0))
+	val name = Name(3)
+	val other = read(@name, Name(4))
+	printf("%d\n", other.id)
+	var items = [1, 2, 3]
+	reset(@items[0], 3)
+	printf("%d %d %d\n", items[0], items[1], items[2])
+	printf("%d %d\n", sizeOrZero(5), sizeOrZero(1.5))
+	printf("%d\n", nested(9))
+	printf("%d\n", nested(Name(5)))
+	val box = Box(3)
+	printf("%d\n", box.peek(0))
+	val named = Box(Name(1))
+	printf("%d\n", named.peek(Name(2)).id)
+	printf("%d %d\n", 7.twin(), Name(9).twin())
+	printf("%d\n", apply(@number))
+	printf("%d %d\n", same(@number, @number), same(@number, @box.item))
+}

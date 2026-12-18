@@ -53,6 +53,27 @@ wrong[T]: fun(value: T)
 		printf("nothing\n")
 }
 
+twice[U: copy]: fun(value: U) -> i32 => 2
+
+outsideScope[T]: fun(value: imm[T]) -> T
+{
+	if typeOf(T): copy
+	{
+		val inside = twice[T](*value)
+	}
+
+	val after = twice[T](*value)
+	ret *value
+}
+
+otherBranch[T]: fun(value: imm[T]) -> T
+{
+	if typeOf(T): copy
+		ret *value
+	else
+		ret *value
+}
+
 main: fun
 {
 }

@@ -312,6 +312,16 @@ public sealed partial class TypePool
 		_ => false
 	};
 	
+	public TypeSymbol RemoveNarrowing(TypeSymbol type)
+	{
+		var origins = FindTypeParameters(type)
+			.Where(static parameter => parameter.Origin is not null)
+			.Distinct()
+			.ToDictionary(static parameter => parameter, static TypeSymbol (parameter) => parameter.Origin!);
+		
+		return origins.Count == 0 ? type : Substitute(type, origins);
+	}
+	
 	public TypeSymbol Substitute(TypeSymbol type, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) =>
 		map.Count == 0 || !ContainsTypeParameters(type)
 			? type

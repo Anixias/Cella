@@ -1,0 +1,43 @@
+Hint at narrowed_type_parameters.ce:41:8
+40 │ {
+41 │     val first = self
+             ╘═══╛ 'first' is never used
+
+Hint at narrowed_type_parameters.ce:42:8
+41 │ val first = self
+42 │ val second = self
+         ╘════╛ 'second' is never used
+
+Hint at narrowed_type_parameters.ce:98:6
+97 │ {
+98 │     var outside: T = value
+             ╘═════╛ 'outside' is never changed
+
+Hint at narrowed_type_parameters.ce:117:7
+116 │ {
+117 │     val copied = *value
+              ╘════╛ 'copied' is never used
+
+Hint at narrowed_type_parameters.ce:118:17
+117 │ val copied = *value
+118 │ val call = fun() -> i32 => 5
+                    ╘╛ Redundant '()'
+
+7
+4
+0 0 0
+4 0
+10
+drop 5
+-1
+3
+2
+drop 2
+2 1
+5
+1 0
+drop 9
+drop 1
+drop 4
+drop 3
+[exit code 0]

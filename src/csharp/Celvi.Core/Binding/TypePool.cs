@@ -90,6 +90,7 @@ public sealed partial class TypePool
 		SizeTable = sizeTable;
 		SizeTable.Completer = Complete;
 		ConversionTable.Completer = CompleteGenericInstance;
+		ConversionTable.RemoveNarrowing = RemoveNarrowing;
 		
 		CreateNativeMembers();
 	}

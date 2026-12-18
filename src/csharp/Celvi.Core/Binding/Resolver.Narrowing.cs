@@ -35,7 +35,11 @@ public sealed partial class Resolver
 		test is ResolvedIsExpressionNode { Pattern.TraitLoop: not null } or
 			ResolvedIsExpressionNode { Pattern.CaseLoop: not null } or
 			ResolvedMetadataExpressionNode { Kind: MetadataKind.FieldIsWritable or MetadataKind.CaseHasDefault } or
-			ResolvedMetadataExpressionNode { Kind: MetadataKind.ConstraintTest, Loop: not null } ||
+			ResolvedMetadataExpressionNode { Kind: MetadataKind.ConstraintTest, Loop: not null } or
+			ResolvedMetadataExpressionNode
+			{
+				Kind: MetadataKind.ConstraintTest, Tested: TypeParameterSymbol { Origin: not null }
+			} ||
 		GetBindings(test, true).Any();
 	
 	private static IEnumerable<MetadataLoop> FindMetadataTests(List<IResolvedExpressionNode> tests,
@@ -73,12 +77,31 @@ public sealed partial class Resolver
 				cases.Add((root, _caseNarrowings.GetValueOrDefault(root), NarrowCase(root, caseLoop)));
 		}
 		
+		var typeNarrowings = tests.OfType<ResolvedMetadataExpressionNode>()
+			.Where(static test => test is { Kind: MetadataKind.ConstraintTest, Loop: null })
+			.Select(static test => test.Tested)
+			.OfType<TypeParameterSymbol>()
+			.Where(static narrowed => narrowed.Origin is not null)
+			.ToList();
+		
+		if (typeNarrowings.Count > 0)
+		{
+			var map = CurrentResolutionContext.TypeNarrowings?.ToDictionary() ?? [];
+			foreach (var narrowed in typeNarrowings)
+				map[narrowed.Origin!] = narrowed;
+			
+			_resolutionContexts.Push(CurrentResolutionContext with { TypeNarrowings = map });
+		}
+		
 		try
 		{
 			return resolve();
 		}
 		finally
 		{
+			if (typeNarrowings.Count > 0)
+				_resolutionContexts.Pop();
+			
 			foreach (var (loop, narrowed) in Enumerable.Reverse(previous))
 			{
 				if (narrowed is null)

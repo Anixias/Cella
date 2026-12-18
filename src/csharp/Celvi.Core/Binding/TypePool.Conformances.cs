@@ -213,7 +213,8 @@ public sealed partial class TypePool
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map)
 	{
 		if (parameter is not { ConstantOwner: { } owner, ConstantTrait: var trait, Constant: { } constant })
-			return map.GetValueOrDefault(parameter, parameter);
+			return map.GetValueOrDefault(parameter) ??
+			       (parameter.Origin is { } origin ? map.GetValueOrDefault(origin) : null) ?? parameter;
 		
 		var use = new TypeConstantUse(owner, trait, constant);
 		var substituted = Substitute(use, map);
