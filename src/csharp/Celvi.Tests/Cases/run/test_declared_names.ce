@@ -1,0 +1,223 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Seq[T]: rec
+{
+	data: imm[T]
+	length: usize
+
+	as[const count: usize]: const op(items: imm[array[T, count]]) -> Seq[T] => Seq[T](@items[0], count)
+}
+
+Cases[C]: rec
+{
+	items: Seq[C]
+}
+
+Table[K, V]: rec
+{
+	key: K
+	value: V
+}
+
+Grid[T, const size: usize]: rec
+{
+	cells: array[T, size]
+}
+
+Show: trait
+{
+	show: fun(self)
+}
+
+i32: impl Show
+{
+	show: fun(self) => printf("%d\n", self)
+}
+
+cstr: impl Show
+{
+	show: fun(self) => printf("%s\n", self)
+}
+
+Source[T]: trait
+{
+	first: fun(self) -> T
+}
+
+Box[T: copy]: rec impl Source[T]
+{
+	value: T
+
+	first: fun(self) -> T => self.value
+}
+
+Pair: rec
+{
+	left: i32
+	right: i32
+}
+
+Suite: rec
+{
+	#Cases(@[Pair(1, 2), Pair(3, 4)])
+	adds: fun(self, pair: Pair)
+	{
+		printf("adds %d\n", pair.left + pair.right)
+	}
+
+	#Cases(@[1, 4, 9])
+	squares: fun(self, n: i32)
+	{
+		printf("squares %d\n", n * n)
+	}
+
+	#Cases(@["x"])
+	wrong: fun(self, n: i32)
+	{
+	}
+
+	plain: fun(self)
+	{
+	}
+}
+
+BoxSuite: rec
+{
+	#Cases(@[Box[i32](7), Box[i32](8)])
+	boxes: fun(self, n: i32)
+	{
+		printf("boxes %d\n", n)
+	}
+}
+
+Holder: rec
+{
+	count: Box[i32]
+	label: Box[cstr]
+	plain: i64
+}
+
+#Table[cstr, i64]("a", 5)
+#Grid[u8, 4]([1, 2, 3, 4])
+Tagged: rec
+{
+	x: i32
+}
+
+run[T: default]: fun
+{
+	var suite = T()
+	for method in typeOf(T).methods
+	{
+		if method is Cases[C: copy] cases && method.type: fun[C]
+		{
+			for k in 0..cases.items.length
+				method.of(suite)(cases.items.data[k])
+		}
+		else if method is Cases[_] cases
+			printf("%s: %d not run\n", method.name, i32(cases.items.length))
+	}
+}
+
+firsts[T: default]: fun
+{
+	var suite = T()
+	for method in typeOf(T).methods
+	{
+		if method is Cases[C: copy + Source[Q]] cases && typeOf(Q): copy && method.type: fun[Q]
+		{
+			for k in 0..cases.items.length
+				method.of(suite)(cases.items.data[k].first())
+		}
+	}
+}
+
+values[T: default]: fun
+{
+	var suite = T()
+	for method in typeOf(T).methods
+	{
+		if method is Cases[C: copy] cases && typeOf(C): Box[Q: copy] && method.type: fun[Q]
+		{
+			for k in 0..cases.items.length
+				method.of(suite)(cases.items.data[k].value)
+		}
+	}
+}
+
+sources[T]: fun(value: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.of(*value) is Source[Q] source && typeOf(Q): Show
+			source.first().show()
+		else
+			printf("%s: none\n", field.name)
+	}
+}
+
+boxed[T]: fun(value: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.type: Box[Q: copy + Show]
+			field.of(*value).value.show()
+	}
+}
+
+exact[T, C]: fun -> bool => typeOf(T) is Table[C, _]
+
+keys[T]: fun
+{
+	if typeOf(T) is Table[K: Show, _] table
+		table.key.show()
+	else
+		printf("%s: no table\n", typeOf(T).name)
+}
+
+total[T]: const fun -> usize
+{
+	var count: usize = 0
+	for method in typeOf(T).methods
+	{
+		if method is Cases[_: copy] cases
+			count += cases.items.length
+	}
+
+	ret count
+}
+
+main: fun
+{
+	run[Suite]()
+	firsts[BoxSuite]()
+	values[BoxSuite]()
+	val holder = Holder(Box[i32](3), Box[cstr]("hi"), 5)
+	sources[Holder](@holder)
+	boxed[Holder](@holder)
+	printf("%d %d\n", i32(exact[Tagged, cstr]()), i32(exact[Tagged, i32]()))
+	keys[Tagged]()
+	keys[Holder]()
+	const counted = total[Suite]()
+	printf("total %d\n", i32(counted))
+	if typeOf(Tagged) is Table[_, V] table
+	{
+		val doubled: i64 = table.value * 2
+		printf("value %lld\n", doubled)
+	}
+
+	if typeOf(Tagged) is Table[cstr, i64] written
+		printf("written %s\n", written.key)
+	if typeOf(Tagged) is Grid[_, _] grid
+		printf("grid %d\n", i32(grid.cells.length))
+	if typeOf(Tagged) is Grid[E, 4] sized
+	{
+		val first: E = sized.cells[3]
+		printf("last %d\n", i32(first))
+	}
+}

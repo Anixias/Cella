@@ -63,6 +63,8 @@ trait
 | `fun[i32 -> i32]` | functions, `ext` functions, and closures that can be called that way | call a `T` |
 | `trait` | traits, so the parameter takes a trait instead of a type | write `dyn[K]`, and bound other parameters with `T: K` |
 
+A [constraint test](typeof.md#testing-constraints) also takes a record or enum, such as `Box[V]`, which holds for that type.
+
 ```celvi
 ~ mod example
 ~

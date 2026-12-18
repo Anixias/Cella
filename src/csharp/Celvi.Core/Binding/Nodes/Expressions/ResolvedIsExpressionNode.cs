@@ -36,6 +36,7 @@ public sealed class ResolvedPattern(EnumCaseSymbol? enumCase, IEnumerable<LocalV
 	public MetadataLoop? CaseLoop { get; init; }
 	public bool IsConstantTest { get; init; }
 	public TypeParameterSymbol? NarrowedType { get; init; }
+	public ImmutableArray<TypeParameterSymbol> DeclaredTypes { get; init; } = [];
 	public TypeSymbol? Record { get; init; }
 	public ImmutableArray<FieldSymbol> Fields { get; init; } = [];
 	public ImmutableArray<LocalVariableSymbol?> Bindings { get; } = bindings.ToImmutableArray();

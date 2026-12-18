@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Binding.Nodes;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Binding.Nodes;
 using Celvi.Core.Binding.Operations;
 using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
@@ -48,7 +49,15 @@ public sealed partial class Resolver
 			{
 				Kind: MetadataKind.ConstraintTest, Tested: TypeParameterSymbol { Origin: not null }
 			} ||
+		!GetDeclaredTypes(test).IsEmpty ||
 		GetBindings(test, true).Any();
+	
+	private static ImmutableArray<TypeParameterSymbol> GetDeclaredTypes(IResolvedExpressionNode test) => test switch
+	{
+		ResolvedIsExpressionNode node => node.Pattern.DeclaredTypes,
+		ResolvedMetadataExpressionNode node => node.DeclaredTypes,
+		_ => []
+	};
 	
 	private static IEnumerable<MetadataLoop> FindMetadataTests(List<IResolvedExpressionNode> tests,
 		MetadataKind kind) => tests.OfType<ResolvedMetadataExpressionNode>()
@@ -115,13 +124,29 @@ public sealed partial class Resolver
 			.Where(static narrowed => narrowed.Origin is not null)
 			.ToList();
 		
-		if (typeNarrowings.Count > 0)
+		ImmutableArray<TypeParameterSymbol> declared = [..tests.SelectMany(static test => GetDeclaredTypes(test))];
+		var scoped = typeNarrowings.Count > 0 || !declared.IsEmpty;
+		if (scoped)
 		{
-			var map = CurrentResolutionContext.TypeNarrowings?.ToDictionary() ?? [];
+			var context = CurrentResolutionContext;
+			var map = context.TypeNarrowings?.ToDictionary() ?? [];
 			foreach (var narrowed in typeNarrowings)
-				map[narrowed.Origin!] = narrowed;
+				map[narrowed.Origin!] = narrowed.Shapes is [var shape, ..] ? shape : narrowed;
 			
-			_resolutionContexts.Push(CurrentResolutionContext with { TypeNarrowings = map });
+			foreach (var parameter in declared)
+			{
+				if (_typePool.SubstituteKnown(parameter) is var value && value != parameter)
+					map[parameter] = value;
+			}
+			
+			foreach (var (origin, narrowed) in map.ToList())
+				map[origin] = _typePool.Substitute(narrowed, map);
+			
+			_resolutionContexts.Push(context with
+			{
+				TypeNarrowings = map,
+				ScopedTypes = [..context.ScopedTypes.IsDefault ? [] : context.ScopedTypes, ..declared]
+			});
 		}
 		
 		try
@@ -130,7 +155,7 @@ public sealed partial class Resolver
 		}
 		finally
 		{
-			if (typeNarrowings.Count > 0)
+			if (scoped)
 				_resolutionContexts.Pop();
 			
 			foreach (var (loop, narrowed) in Enumerable.Reverse(previous))

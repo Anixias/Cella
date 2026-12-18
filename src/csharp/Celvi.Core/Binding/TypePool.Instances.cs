@@ -319,11 +319,11 @@ public sealed partial class TypePool
 			.Distinct()
 			.ToDictionary(static parameter => parameter, static TypeSymbol (parameter) => parameter.Origin!);
 		
-		return origins.Count == 0 ? type : Substitute(type, origins);
+		return Substitute(type, origins);
 	}
 	
 	public TypeSymbol Substitute(TypeSymbol type, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> map) =>
-		map.Count == 0 || !ContainsTypeParameters(type)
+		map.Count == 0 && !ContainsDerived(type) || !ContainsTypeParameters(type)
 			? type
 			: type switch
 			{

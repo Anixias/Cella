@@ -1,0 +1,31 @@
+Error at test_declared_name_errors.ce:33:17
+32 │ {
+33 │     var missing: C
+                      ^ Type 'C' not found in this scope
+
+Error at test_declared_name_errors.ce:36:14
+35 │ 
+36 │ var after: C
+                ^ Type 'C' not found in this scope
+
+Hint at test_declared_name_errors.ce:40:1
+39 │ 
+40 │ uncopied[T]: fun
+     ╘══════╛ 'uncopied' is never used
+
+Error at test_declared_name_errors.ce:46:16
+45 │ {
+46 │     val first = cases.items.data[0]
+                     ╘═════════════════╛ Cannot move 'C' values implicitly
+
+Error at test_declared_name_errors.ce:56:27
+55 │ if field.type: Box[Q]
+56 │     field.of(*value).value.show()
+                                ╘══╛ Type 'Q' has no member 'show'
+
+Error at test_declared_name_errors.ce:60:12
+59 │ 
+60 │ bounded[T: Box[i32]]: fun
+                ╘═╛ 'Box' is not a trait
+
+[compilation failed]

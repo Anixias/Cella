@@ -109,31 +109,7 @@ public sealed partial class CodeGenerator
 				map[block] = _context.AppendBasicBlock(functionValue, $"{block.Label}.{k}");
 			
 			map[region.Head] = k + 1 < heads.Count ? heads[k + 1] : outerMap[done];
-			var copySubstitution = new Dictionary<TypeParameterSymbol, TypeSymbol>(outerSubstitution);
-			if (items[k].Type is { } itemType)
-			{
-				copySubstitution[loop.ItemType] = itemType;
-				foreach (var narrowed in loop.Narrowed)
-					copySubstitution[narrowed] = itemType;
-			}
-			
-			if (items[k].ValueType is { } valueType)
-				copySubstitution[loop.ValueType] = valueType;
-			
-			foreach (var instantiation in loop.Instantiations)
-			{
-				if (items[k].Function is not { } item ||
-				    _typePool.InstantiateItem(described, item,
-					    [..instantiation.Arguments.Select(Substitute)]) is not { } instance)
-					continue;
-				
-				var instanceType = _typePool.GetListedFunctionType(instance);
-				copySubstitution[instantiation.StandIn] = instanceType;
-				foreach (var narrowed in instantiation.Narrowed)
-					copySubstitution[narrowed] = instanceType;
-			}
-			
-			substitution = copySubstitution;
+			substitution = _typePool.ExtendCopy(outerSubstitution, loop, items[k]);
 			_activeItems[loop] = items[k];
 			var reachable = FindReachableInCopy(region);
 			AllocateLocals(blocks.Where(block => !nestedBlocks.Contains(block) && reachable.Contains(block)), builder);
@@ -183,16 +159,19 @@ public sealed partial class CodeGenerator
 				: BuildEntryAlloca(builder, MapTypeSymbol(local.Symbol.Type), local.Symbol.Name);
 	}
 	
-	private HashSet<BasicBlock> FindReachableInCopy(MetadataLoopRegion region)
+	private HashSet<BasicBlock> FindReachableInCopy(MetadataLoopRegion region) =>
+		FindReachable(region.Head, region.Blocks);
+	
+	private HashSet<BasicBlock> FindReachable(BasicBlock start, HashSet<BasicBlock>? within)
 	{
 		var reachable = new HashSet<BasicBlock>();
-		var pending = new Stack<BasicBlock>([region.Head]);
+		var pending = new Stack<BasicBlock>([start]);
 		while (pending.TryPop(out var block))
 		{
-			if (!region.Blocks.Contains(block) || !reachable.Add(block))
+			if (within?.Contains(block) == false || !reachable.Add(block))
 				continue;
 			
-			foreach (var successor in GetLiveSuccessors(block.Terminator, block == region.Head))
+			foreach (var successor in GetLiveSuccessors(block.Terminator, within is not null && block == start))
 				pending.Push(successor);
 		}
 		

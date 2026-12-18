@@ -412,22 +412,20 @@ public sealed partial class TypePool
 		return [..enumCase.Fields.Select((field, k) => new MetadataItem(k, field.Name, field, null, types[k]))];
 	}
 	
-	public AttributeValue? FindAttribute(MetadataItem? item, TypeSymbol? owner, TypeSymbol tested)
-	{
-		var attributes = item switch
-		{
-			{ Field: { } field } => GetAttributes(field),
-			{ Case: { } enumCase } => GetAttributes(enumCase),
-			{ Declaration: { } declaration } => GetAttributes(declaration),
-			_ when owner is not null => GetAttributes(owner),
-			_ => []
-		};
-		
-		return attributes.FirstOrDefault(attribute => attribute.Type == tested);
-	}
+	public AttributeValue? FindAttribute(MetadataItem? item, TypeSymbol? owner, TypeSymbol tested) =>
+		GetItemAttributes(item, owner).FirstOrDefault(attribute => attribute.Type == tested);
 	
 	public bool? FoldMetadataTest(MetadataKind kind, MetadataLoop? loop, MetadataItem? item,
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? substitution, TypeSymbol? tested, TypeSymbol? owner,
+		bool requiresConstant)
+	{
+		substitution ??= _known;
+		var result = FoldTest(kind, loop, item, substitution, tested, owner, requiresConstant);
+		return result == true && !HoldsDerived(tested, substitution) ? false : result;
+	}
+	
+	private bool? FoldTest(MetadataKind kind, MetadataLoop? loop, MetadataItem? item,
+		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> substitution, TypeSymbol? tested, TypeSymbol? owner,
 		bool requiresConstant)
 	{
 		if (kind == MetadataKind.ConstraintTest && loop is null)
@@ -474,7 +472,7 @@ public sealed partial class TypePool
 			_ => null
 		};
 		
-		TypeSymbol Concrete(TypeSymbol type) => substitution is null ? type : Substitute(type, substitution);
+		TypeSymbol Concrete(TypeSymbol type) => Substitute(type, substitution);
 	}
 	
 	public static bool IsMetadataType(TypeSymbol type) => type is TypeInfoType or MetadataListType or LoopItemType;

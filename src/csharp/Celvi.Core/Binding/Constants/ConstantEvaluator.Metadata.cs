@@ -21,7 +21,7 @@ public sealed partial class ConstantEvaluator
 			{
 				Step();
 				_activeItems[loop] = item;
-				substitution = item.Type is not null ? Extend(outer, loop, item) : outer;
+				substitution = typePool.ExtendCopy(outer, loop, item);
 				if (node.Index is { } index)
 					Declare(index, Integer(index.Type, item.Index));
 				
@@ -37,36 +37,6 @@ public sealed partial class ConstantEvaluator
 			_activeItems.Remove(loop);
 		}
 	}
-	
-	private Dictionary<TypeParameterSymbol, TypeSymbol> Extend(
-		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? outer, MetadataLoop loop, MetadataItem item)
-	{
-		var map = outer?.ToDictionary() ?? [];
-		map[loop.ItemType] = item.Type!;
-		foreach (var narrowed in loop.Narrowed)
-			map[narrowed] = item.Type!;
-		
-		if (item.ValueType is { } valueType)
-			map[loop.ValueType] = valueType;
-		
-		foreach (var instantiation in loop.Instantiations)
-		{
-			if (item.Function is not { } function ||
-			    typePool.InstantiateItem(Substitute(loop.Described, outer), function,
-				    [..instantiation.Arguments.Select(argument => Substitute(argument, outer))]) is not { } instance)
-				continue;
-			
-			var instanceType = typePool.GetListedFunctionType(instance);
-			map[instantiation.StandIn] = instanceType;
-			foreach (var narrowed in instantiation.Narrowed)
-				map[narrowed] = instanceType;
-		}
-		
-		return map;
-	}
-	
-	private TypeSymbol Substitute(TypeSymbol type, IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? map) =>
-		map is null ? type : typePool.Substitute(type, map);
 	
 	private Constant? FoldMetadata(ResolvedMetadataExpressionNode node)
 	{

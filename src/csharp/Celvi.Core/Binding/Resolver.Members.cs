@@ -203,13 +203,18 @@ public sealed partial class Resolver
 		return new ResolvedTypeConstantExpressionNode(use, _typePool.GetTypeConstantType(use), node);
 	}
 	
+	private IEnumerable<TraitType> GetNarrowedBounds(TypeParameterSymbol parameter) =>
+		CurrentResolutionContext.TypeNarrowings is { } narrowings
+			? _typePool.GetBounds(parameter).Select(trait => _typePool.SubstituteTrait(trait, narrowings))
+			: _typePool.GetBounds(parameter);
+	
 	private TypeConstantUse[] FindTypeConstants(TypeSymbol type, string name) =>
 		[..GetTypeConstants(type).Where(use => use.Constant.Name == name)];
 	
 	private IEnumerable<TypeConstantUse> GetTypeConstants(TypeSymbol type)
 	{
 		var traits = type is TypeParameterSymbol parameter
-			? _typePool.GetBounds(parameter)
+			? GetNarrowedBounds(parameter)
 			: GetVisibleConformances(type).Select(conformance => _typePool.GetConformanceTrait(conformance, type));
 		
 		return traits
@@ -456,7 +461,7 @@ public sealed partial class Resolver
 				.Where(method => IsDynMember(method.Function));
 		
 		if (type is TypeParameterSymbol parameter)
-			return _typePool.GetBounds(parameter).SelectMany(trait => GetInstanceMethods(trait, query))
+			return GetNarrowedBounds(parameter).SelectMany(trait => GetInstanceMethods(trait, query))
 				.Concat(GetActiveMemberBlocks(parameter).SelectMany(impl => impl.Functions.Where(method =>
 					query.Finds(method) && IsVisibleExtensionMember(impl, method.Function.Visibility))));
 		
@@ -564,7 +569,7 @@ public sealed partial class Resolver
 				.OfType<PropertySymbol>();
 		
 		if (type is TypeParameterSymbol parameter)
-			return _typePool.GetBounds(parameter)
+			return GetNarrowedBounds(parameter)
 				.Select(trait => GetInstanceProperty(trait, name))
 				.OfType<PropertySymbol>()
 				.Concat(GetActiveMemberBlocks(parameter).Select(impl => impl.Properties.FirstOrDefault(p =>

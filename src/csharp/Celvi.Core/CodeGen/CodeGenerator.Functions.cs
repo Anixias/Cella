@@ -247,21 +247,31 @@ public sealed partial class CodeGenerator
 		// Build blocks
 		using var builder = current.Module.Context.CreateBuilder();
 		builder.PositionAtEnd(allocaBlock);
-		AllocateLocals(function.Blocks.Where(block => !regionBlocks.Contains(block)), builder);
+		var reachable = FindReachable(function.Blocks[0], null);
+		AllocateLocals(function.Blocks.Where(block => !regionBlocks.Contains(block) && reachable.Contains(block)),
+			builder);
 		
 		for (var i = 0; i < function.Blocks.Count; i++)
 		{
 			var block = function.Blocks[i];
-			if (regionBlocks.Contains(block))
-			{
-				if (regions.FirstOrDefault(region => region.Head == block) is { } region)
-					EmitMetadataLoop(function, region, blockMap, builder);
-				
+			var isHead = regions.Any(region => region.Head == block);
+			if (regionBlocks.Contains(block) && !isHead)
 				continue;
-			}
 			
 			var llvmBlock = blockMap[block];
 			builder.PositionAtEnd(llvmBlock);
+			if (!reachable.Contains(block))
+			{
+				builder.BuildUnreachable();
+				continue;
+			}
+			
+			if (isHead)
+			{
+				EmitMetadataLoop(function, regions.First(region => region.Head == block), blockMap, builder);
+				continue;
+			}
+			
 			EnterBlock(block);
 			
 			// First block allocates stack variables for parameters

@@ -12,7 +12,8 @@ internal sealed class ModuleState
 	LoweredModule lowered,
 	LLVMModuleRef module,
 	LLVMDIBuilderRef diBuilder,
-	TypePool typePool
+	TypePool typePool,
+	Func<IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>> substitution
 )
 {
 	public LoweredModule Lowered { get; } = lowered;
@@ -22,7 +23,10 @@ internal sealed class ModuleState
 	public Dictionary<string, LLVMMetadataRef> DebugNamespaces { get; } = [];
 	public Dictionary<FunctionInfo, LLVMFunctionInfo> Functions { get; } = [];
 	public Dictionary<TypeSymbol, LLVMValueRef> DropGlue { get; } = [];
-	public Dictionary<VariableInfo, LLVMValueRef> Variables { get; } = new(new VariableComparer(typePool));
+	
+	public Dictionary<VariableInfo, LLVMValueRef> Variables { get; } =
+		new(new VariableComparer(typePool, substitution));
+	
 	public Dictionary<GlobalSymbol, LLVMValueRef> Globals { get; } = [];
 	public Dictionary<GlobalSymbol, LLVMValueRef> StaticAccessors { get; } = [];
 	public List<(LLVMValueRef Global, TypeSymbol Type)> DroppedStatics { get; } = [];

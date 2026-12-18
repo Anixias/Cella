@@ -48,6 +48,7 @@ public sealed class PatternNode
 	public Token? Field { get; private init; }
 	public PatternNode? Binding { get; private init; }
 	public Token? Constant { get; private init; }
+	public ImmutableArray<TypeParameterNode> Declared { get; private init; } = [];
 	
 	public bool IsInclusive => Operator?.Type == TokenType.OpDotDotEqual;
 	
@@ -67,12 +68,14 @@ public sealed class PatternNode
 	};
 	
 	public static PatternNode CreateType(IEnumerable<Token> typePath, Token caseName, ITypeNode type,
-		SourceLocation sourceLocation) => new(PatternKind.Type, sourceLocation)
-	{
-		TypePath = [..typePath],
-		CaseName = caseName,
-		Type = type
-	};
+		SourceLocation sourceLocation, IEnumerable<TypeParameterNode>? declared = null) =>
+		new(PatternKind.Type, sourceLocation)
+		{
+			TypePath = [..typePath],
+			CaseName = caseName,
+			Type = type,
+			Declared = [..declared ?? []]
+		};
 	
 	public static PatternNode CreateBinding(Token? mode, Token name)
 	{
@@ -126,6 +129,7 @@ public sealed class PatternNode
 			Elements = Elements,
 			HasParentheses = HasParentheses,
 			Type = Type,
+			Declared = Declared,
 			Mode = Mode,
 			Value = value,
 			Upper = Upper,

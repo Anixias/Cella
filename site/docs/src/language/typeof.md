@@ -114,6 +114,8 @@ A field can't be moved out of a value, unless its type is known to copy.
 
 `description: constraints` is a constant `bool`, true when the described type meets the [constraints](constraints.md). They're written as after a type parameter's `:`, on the same line. The description is `typeOf(T)`, `name.type` or the variable of a loop over type arguments. Where a test on `name.type` is known to have passed, the field's type meets the constraints: `name.of(value)` is copied under `copy`, and a trait's members can be called on it. Where a test on `typeOf(T)` is known to have passed, `T` meets them: every value of type `T`, including those declared before the test, and every `T` written there. A test on a type argument only tests.
 
+A record or enum among the constraints holds when the type is that record or enum, with matching arguments, and where it holds, the type is that record or enum. In the brackets of a test, of constraints, a trait on a field's value or an attribute, a name that doesn't name anything else declares a type parameter, as in a bound. It takes the type found in that position, can take constraints, as in `Box[V: copy]`, and exists only where the test is known to have passed. A name that already names a type tests for that type, and `_` matches any argument, type or value, without naming it.
+
 ## Loops over cases
 
 A `for` loop over `typeOf(T).cases` runs its body once per case, in declaration order. `name.name` is the case's name.
@@ -142,7 +144,7 @@ A loop over `typeOf(T).constants` runs once per constant of the type, and `name.
 
 ## Attributes
 
-`name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. `name is Attribute` only tests. `typeOf(T) is Attribute binding`, `name.type is Attribute binding` and the same test on a type argument read the attributes of a type. [Attributes](attributes.md) covers how they're written.
+`name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. A generic attribute's arguments can declare names, as in `name is Cases[C] cases`, by the rules for constraint tests. `name is Attribute` only tests. `typeOf(T) is Attribute binding`, `name.type is Attribute binding` and the same test on a type argument read the attributes of a type. [Attributes](attributes.md) covers how they're written.
 
 ## `match`
 

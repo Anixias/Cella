@@ -120,7 +120,7 @@ public sealed partial class ConstantEvaluator
 		substitution is null ? function : typePool.SubstituteFunction(function, substitution);
 	
 	private TypeSymbol SubstituteType(TypeSymbol type) =>
-		substitution is null ? type : typePool.Substitute(type, substitution);
+		substitution is null ? typePool.SubstituteKnown(type) : typePool.Substitute(type, substitution);
 	
 	private static bool IsConcrete(FunctionInfo function) =>
 		function.TypeArguments.IsDefaultOrEmpty || !function.TypeArguments.Any(TypePool.ContainsTypeParameters);

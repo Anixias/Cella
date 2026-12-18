@@ -740,6 +740,7 @@ public sealed partial class FileParser
 	{
 		ParseBlock = ParseBlockStatement,
 		ParseConstraintList = ParseConstraintTest,
+		ParseDeclaredParameter = ParseQuietDeclaredParameter,
 		NamesDeclare = namesDeclare,
 		ReportRecovered = Diagnostics.Add,
 		ReportInactive = MarkInactive,

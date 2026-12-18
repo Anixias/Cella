@@ -46,6 +46,7 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 	public MetadataListType? ParameterList { get; set; }
 	public MetadataListType? TypeParameterList { get; set; }
 	public List<MetadataInstantiation> Instantiations { get; } = [];
+	public List<TypeDerivation> Derivations { get; } = [];
 	
 	public MetadataInstantiation? FindInstantiation(TypeSymbol standIn) =>
 		Instantiations.FirstOrDefault(instantiation => instantiation.StandIn == standIn);
@@ -103,6 +104,20 @@ public sealed class MetadataInstantiation(TypeParameterSymbol standIn, Immutable
 	public ImmutableArray<TypeSymbol> Arguments { get; } = arguments;
 	public List<TypeParameterSymbol> Narrowed { get; } = [];
 }
+
+public enum DerivationSource
+{
+	Attribute,
+	Conformance
+}
+
+public sealed record TypeDerivation
+(
+	DerivationSource Source,
+	TypeSymbol? Subject,
+	TypeSymbol Pattern,
+	ImmutableArray<TypeParameterSymbol> Variables
+);
 
 public sealed record MetadataItem(int Index, string Name, FieldSymbol? Field, EnumCaseSymbol? Case, TypeSymbol? Type)
 {

@@ -157,7 +157,7 @@ Overloads that differ only in their type parameters' names have the same signatu
 
 ## Parameters declared in bounds
 
-In a bound's brackets, a name that does not name anything else declares a new parameter. `[I: Iterator[T]]` declares `T`, inferred from the arguments, then from `I`'s implementation. `T` gets the constraints the trait puts on that position, and can add its own, as in `[I: Iterator[T: copy]]`.
+In a bound's brackets, a name that does not name anything else declares a new parameter. `[I: Iterator[T]]` declares `T`, inferred from the arguments, then from `I`'s implementation. `T` gets the constraints the trait puts on that position, and can add its own, as in `[I: Iterator[T: copy]]`. The same rule declares names in the brackets of [tests on types](typeof.md#testing-constraints).
 
 ## Types that share a name
 

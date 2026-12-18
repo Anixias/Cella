@@ -362,7 +362,7 @@ public sealed unsafe partial class CodeGenerator : IDisposable
 		var llvmModule = _context.CreateModuleWithName(module.Symbol.Name);
 		llvmModule.Target = TargetTriple;
 		llvmModule.DataLayout = _dataLayoutStr;
-		current = new ModuleState(module, llvmModule, llvmModule.CreateDIBuilder(), _typePool);
+		current = new ModuleState(module, llvmModule, llvmModule.CreateDIBuilder(), _typePool, () => substitution);
 		_moduleStates[module.Symbol] = current;
 		MapNativeSymbols();
 		if (_config.DebugInfo)

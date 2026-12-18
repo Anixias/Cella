@@ -199,6 +199,7 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 	
 	public BlockParser? ParseBlock { get; init; }
 	public ConstraintListParser? ParseConstraintList { get; init; }
+	public TypeParser.DeclaredParameterParser? ParseDeclaredParameter { get; init; }
 	public bool NamesDeclare { get; init; }
 	public Action<Diagnostic>? ReportRecovered { get; init; }
 	
@@ -489,12 +490,18 @@ public sealed class ExpressionParser(ImmutableArray<Token> tokens, List<Token>? 
 		if (!IsNextNewline(index) && Peek(index, TokenType.OpOpenBracket))
 		{
 			index = start;
-			var type = ParseType(ref index);
+			var declared = new List<TypeParameterNode>();
+			var type = new TypeParser(Tokens, ContextualKeywords)
+			{
+				ParseDeclaredParameter = ParseDeclaredParameter,
+				Declared = declared
+			}.Parse(ref index);
+			
 			if (!IsNextNewline(index) && Peek(index, TokenType.OpDot))
 				throw new ParseException(new Diagnostic(DiagnosticSeverity.Error, type.SourceLocation,
 					"Cannot pass type arguments to cases"));
 			
-			return PatternNode.CreateType(typePath, caseName, type, type.SourceLocation);
+			return PatternNode.CreateType(typePath, caseName, type, type.SourceLocation, declared);
 		}
 		
 		if (IsNextNewline(index) || !Match(ref index, out var openParen, TokenType.OpOpenParen))

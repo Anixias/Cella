@@ -31,6 +31,10 @@ public sealed partial class TypePool
 			return unmet;
 		
 		var name = argument.Name;
+		if (parameter.Shapes.FirstOrDefault(shape => (map is null ? shape : Substitute(shape, map)) != argument) is
+		    { } unmetShape)
+			return (unmetShape.Name, $"'{name}' isn't '{unmetShape.Name}'");
+		
 		if (FindUnmetTrait(parameter, argument, map) is { } trait)
 			return (trait.Name, $"'{name}' doesn't implement '{trait.Name}'");
 		

@@ -276,10 +276,15 @@ copy[T]: fun(target: ptr[T], source: T)
 	for field in typeOf(T).fields
 		field.of(*target) = field.of(source)
 }
+~
+~ main: fun
+~ {
+~ }
 ```
 
 ```errors
 Cannot change 'field.of(*target)'
+Cannot move values out of 'T'
 ```
 
 ## Testing constraints
@@ -356,6 +361,49 @@ main: fun
 ```output
 7 2
 ```
+
+A record or enum can follow the colon too. `typeOf(C): Box[V]` holds when `C` is some `Box`, and where it holds, `C` is that `Box`. In a test's brackets, a name that doesn't name anything else declares a type parameter, as it does in a [bound](language/type-parameters.md#parameters-declared-in-bounds), and takes the type found there. Here `V` is the type each `Box` holds:
+
+```celvi
+~ mod example
+~
+~ use std.fmt.Display
+~ use std.io.printLine
+~
+Box[T]: rec
+{
+	value: T
+}
+
+Inventory: rec
+{
+	gold: Box[i32]
+	title: Box[str]
+	weight: f32
+}
+
+unbox[T]: fun(value: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.type: Box[V: Display]
+			printLine("{field.name}: {field.of(*value).value}")
+	}
+}
+
+main: fun
+{
+	val inventory = Inventory(Box[i32](40), Box[str]("Satchel"), 2.5)
+	unbox(@inventory)
+}
+```
+
+```output
+gold: 40
+title: Satchel
+```
+
+A declared name can take constraints, such as `V: Display`, and exists only where the test is known to have passed. A name that already names a type tests for that type, and `_` matches any argument without naming it. The same works for traits, as in `typeOf(T): Iterator[Item]` or `field.of(value) is Iterator[Item] items`, where `Item` is the type the implementation gives.
 
 ## Traits that loop over `Self`
 
@@ -619,6 +667,71 @@ quality: high
 shadows: off
 shadows: on
 ```
+
+### Generic attributes
+
+An attribute can be generic. A test names its arguments the way a constraint test does: a name that doesn't name anything else declares a type parameter, which is the attribute's argument wherever the test is known to have passed. This lets one loop read attributes whose arguments differ from method to method:
+
+```celvi
+~ mod example
+~
+~ use std.View
+~ use std.io.printLine
+~
+Cases[C]: rec
+{
+	items: View[C]
+}
+
+Pair: rec
+{
+	left: i32
+	right: i32
+}
+
+MathTests: rec
+{
+	#Cases(@[Pair(1, 2), Pair(2, 3)])
+	adds: fun(self, pair: Pair)
+	{
+		printLine("{pair.left} + {pair.right} = {pair.left + pair.right}")
+	}
+
+	#Cases(@[1, 4, 9])
+	squares: fun(self, n: i32)
+	{
+		printLine("{n} squared is {n * n}")
+	}
+}
+
+run[T: default]: fun
+{
+	var tests = T()
+	for method in typeOf(T).methods
+	{
+		if method is Cases[C: copy] cases && method.type: fun[C]
+		{
+			for case in cases.items
+				method.of(tests)(case)
+		}
+	}
+}
+
+main: fun
+{
+	run[MathTests]()
+}
+```
+
+```output
+1 + 2 = 3
+2 + 3 = 5
+1 squared is 1
+4 squared is 16
+9 squared is 81
+```
+
+`C` is `Pair` for `adds` and `i32` for `squares`. The test holds only when `C` copies, since reading a `View` copies its items, and `method.type: fun[C]` holds only when the method takes one `C`. A name that already names a type tests for that exact argument, and `_` matches any argument, as in `method is Cases[_] cases`.
 
 ## Enum cases
 

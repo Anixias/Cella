@@ -1,5 +1,6 @@
 ﻿using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
+using Celvi.Diagnostics;
 
 namespace Celvi.Core.Syntax;
 
@@ -280,10 +281,12 @@ public sealed partial class FileParser
 		var constructors = new List<ConstructorConstraintNode>();
 		var enumTags = new List<ITypeNode>();
 		var constantTraits = new List<ITypeNode>();
+		var declared = new List<TypeParameterNode>();
 		var reported = Diagnostics.Count;
-		if (ParseConstraints(ref index, keywords, traits, constructors, enumTags, true, null, constantTraits))
+		if (ParseConstraints(ref index, keywords, traits, constructors, enumTags, true, declared, constantTraits))
 			return new(colon, keywords, traits, constructors)
 			{
+				Declared = [..declared],
 				EnumTag = enumTags.FirstOrDefault(),
 				ConstantTraits = [..constantTraits]
 			};
@@ -292,6 +295,26 @@ public sealed partial class FileParser
 			ReportExpected(index, "a constraint");
 		
 		throw new ParseException(Diagnostics.Last());
+	}
+	
+	private TypeParameterNode ParseQuietDeclaredParameter(ref int index)
+	{
+		var attempt = new List<Diagnostic>();
+		var outer = Diagnostics.Redirect(attempt);
+		TypeParameterNode parameter;
+		try
+		{
+			parameter = ParseDeclaredParameter(ref index);
+		}
+		finally
+		{
+			Diagnostics.Redirect(outer);
+		}
+		
+		foreach (var diagnostic in attempt)
+			Diagnostics.Add(diagnostic);
+		
+		return parameter;
 	}
 	
 	private TypeParameterNode ParseDeclaredParameter(ref int index)

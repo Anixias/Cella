@@ -73,7 +73,7 @@ public sealed partial class Resolver
 				},
 			(NativeMemberIntrinsic.FunctionValue, LoopItemType info) =>
 				new ResolvedMetadataExpressionNode(MetadataKind.FunctionValue,
-					_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node)
+					GetItemValueType(info.Loop), node)
 				{
 					Loop = info.Loop
 				},
@@ -88,7 +88,7 @@ public sealed partial class Resolver
 				ResolveArgumentMember(node, intrinsic, arguments, property),
 			(NativeMemberIntrinsic.ConstantValue, LoopItemType info) =>
 				new ResolvedMetadataExpressionNode(MetadataKind.ConstantValue,
-					_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node)
+					GetItemValueType(info.Loop), node)
 				{
 					Loop = info.Loop
 				},
@@ -356,7 +356,7 @@ public sealed partial class Resolver
 		var method = new ResolvedMetadataExpressionNode(MetadataKind.BoundMethod,
 			instantiation is { StandIn: var standIn }
 				? _instantiationNarrowings.GetValueOrDefault(standIn, standIn)
-				: _narrowings.GetValueOrDefault(loop, loop.ItemType), node.Target)
+				: GetItemValueType(loop), node.Target)
 		{
 			Loop = loop,
 			Described = instantiation?.StandIn,
@@ -375,7 +375,7 @@ public sealed partial class Resolver
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		var getter = new ResolvedMetadataExpressionNode(MetadataKind.BoundMethod,
-			_typePool.GetFunctionType(false, [], _narrowings.GetValueOrDefault(loop, loop.ItemType)), node)
+			_typePool.GetFunctionType(false, [], GetItemValueType(loop)), node)
 		{
 			Loop = loop,
 			Subject = receiver
@@ -401,7 +401,7 @@ public sealed partial class Resolver
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
 		
 		var setter = new ResolvedMetadataExpressionNode(MetadataKind.BoundSetter,
-			_typePool.GetFunctionType(false, [_narrowings.GetValueOrDefault(loop, loop.ItemType)], NativeSymbols.Void),
+			_typePool.GetFunctionType(false, [GetItemValueType(loop)], NativeSymbols.Void),
 			node.Left)
 		{
 			Loop = loop,
@@ -455,8 +455,13 @@ public sealed partial class Resolver
 		
 		return new ResolvedAccessExpressionNode(receiver,
 			_writableLoops.Contains(info.Loop) ? info.Loop.WritableMember : info.Loop.Member,
-			_narrowings.GetValueOrDefault(info.Loop, info.Loop.ItemType), node);
+			GetItemValueType(info.Loop), node);
 	}
+	
+	private TypeSymbol GetItemValueType(MetadataLoop loop) =>
+		_narrowings.GetValueOrDefault(loop, loop.ItemType) is { Shapes: [var shape, ..] }
+			? CurrentResolutionContext.Narrow(shape)
+			: _narrowings.GetValueOrDefault(loop, loop.ItemType);
 	
 	private bool IsDescribedBy(TypeSymbol type, TypeSymbol described) =>
 		type == described || type is TypeParameterSymbol parameter &&
@@ -498,10 +503,18 @@ public sealed partial class Resolver
 		if (GetTestedTypeNode(node) is not { } typeNode)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
+		var names = DeclareTestNames([typeNode], node.Pattern.Declared);
+		return WithTestNames(names, () => ResolveAttributeTest(node, typeNode, names, loop, owner));
+	}
+	
+	private IResolvedExpressionNode ResolveAttributeTest(IsExpressionNode node, ITypeNode typeNode, TestNames names,
+		MetadataLoop? loop, TypeSymbol? owner)
+	{
 		var type = CurrentResolutionContext.ResolveType(typeNode);
 		if (IsInvalid(type))
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
+		AssignDerivations(names, [(type, owner, DerivationSource.Attribute)], loop);
 		var trailing = node.Pattern.Binding;
 		if (trailing?.Mode is { } mode)
 			Diagnostics.Add(new(DiagnosticSeverity.Error, mode.SourceLocation, mode.Type == TokenType.OpAt
@@ -528,7 +541,8 @@ public sealed partial class Resolver
 			TestedType = type,
 			TypeBinding = binding,
 			AttributeLoop = loop,
-			AttributeOwner = owner
+			AttributeOwner = owner,
+			DeclaredTypes = names.Named
 		};
 		
 		return new ResolvedIsExpressionNode(subject, pattern, false, false, node);
@@ -540,10 +554,18 @@ public sealed partial class Resolver
 		if (GetTestedTypeNode(node) is not { } typeNode)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
+		var names = DeclareTestNames([typeNode], node.Pattern.Declared);
+		return WithTestNames(names, () => ResolveFieldTraitTest(node, typeNode, names, value, loop));
+	}
+	
+	private IResolvedExpressionNode ResolveFieldTraitTest(IsExpressionNode node, ITypeNode typeNode, TestNames names,
+		IResolvedExpressionNode value, MetadataLoop loop)
+	{
 		var narrowed = new TypeParameterSymbol(loop.ItemType.Name, []) { IsImplicit = true };
 		if ((CurrentResolutionContext with { TraitSelf = narrowed }).ResolveTrait(typeNode) is not { } trait)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
+		AssignDerivations(names, [(trait, narrowed, DerivationSource.Conformance)], null);
 		var current = _narrowings.GetValueOrDefault(loop, loop.ItemType);
 		_typePool.SetBounds(narrowed, [.._typePool.GetBounds(current), trait]);
 		_typePool.CopyConstantBounds(current, narrowed);
@@ -581,7 +603,8 @@ public sealed partial class Resolver
 			TypeBinding = binding,
 			TraitLoop = loop,
 			NarrowedType = narrowed,
-			IsConstantTest = isConstant
+			IsConstantTest = isConstant,
+			DeclaredTypes = names.Named
 		};
 		
 		return new ResolvedIsExpressionNode(value, pattern, isMut, false, node);

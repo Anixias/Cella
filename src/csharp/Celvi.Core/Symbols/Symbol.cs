@@ -203,6 +203,8 @@ public sealed class TypeParameterSymbol(string name, IEnumerable<Token> keywords
 	public GlobalSymbol? Constant { get; init; }
 	public string? Owner { get; init; }
 	public TypeParameterSymbol? Origin { get; init; }
+	public TypeDerivation? Derivation { get; internal set; }
+	public ImmutableArray<TypeSymbol> Shapes { get; internal set; } = [];
 	public TypeSymbol? ValueType { get; internal set; }
 	public ImmutableArray<TokenType> InheritedConstraints { get; internal set; } = [];
 	

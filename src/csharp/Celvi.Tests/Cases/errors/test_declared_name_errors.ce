@@ -1,0 +1,66 @@
+mod test
+
+Seq[T]: rec
+{
+	data: imm[T]
+	length: usize
+}
+
+Cases[C]: rec
+{
+	items: Seq[C]
+}
+
+Box[T]: rec
+{
+	value: T
+}
+
+Show: trait
+{
+	show: fun(self)
+}
+
+outside[T]: fun
+{
+	for method in typeOf(T).methods
+	{
+		if method is Cases[C] cases
+		{
+		}
+		else
+		{
+			var missing: C
+		}
+
+		var after: C
+	}
+}
+
+uncopied[T]: fun
+{
+	for method in typeOf(T).methods
+	{
+		if method is Cases[C] cases && cases.items.length > 0
+		{
+			val first = cases.items.data[0]
+		}
+	}
+}
+
+unshown[T]: fun(value: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field.type: Box[Q]
+			field.of(*value).value.show()
+	}
+}
+
+bounded[T: Box[i32]]: fun
+{
+}
+
+main: fun
+{
+}

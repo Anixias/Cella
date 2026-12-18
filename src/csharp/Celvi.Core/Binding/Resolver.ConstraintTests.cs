@@ -26,17 +26,34 @@ public sealed partial class Resolver
 			return Error(node, $"'{node.Subject.SourceLocation.GetText().ToString()}' isn't a type description",
 				NativeSymbols.Bool, node.Subject);
 		
-		if (described is TypeParameterSymbol standIn && _instantiationLoops.TryGetValue(standIn, out var owner))
-			return ResolveInstantiationTest(node, owner, standIn);
+		var names = DeclareTestNames(node.Constraints.Traits, node.Constraints.Declared);
+		return WithTestNames(names, () => ResolveConstraintTest(node, described, names));
+	}
+	
+	private IResolvedExpressionNode ResolveConstraintTest(ConstraintTestExpressionNode node, TypeSymbol described,
+		TestNames names)
+	{
+		var standIn = described as TypeParameterSymbol;
+		var owner = standIn is null ? null : _instantiationLoops.GetValueOrDefault(standIn);
+		var loop = owner ?? (standIn is null ? null : _fieldTypeLoops.GetValueOrDefault(standIn));
+		var narrowed = loop is null ? standIn : null;
+		var current = owner is not null
+			? _instantiationNarrowings.GetValueOrDefault(standIn!, standIn!)
+			: loop is null
+				? narrowed
+				: _narrowings.GetValueOrDefault(loop, loop.ItemType);
 		
-		var loop = described is TypeParameterSymbol parameter ? _fieldTypeLoops.GetValueOrDefault(parameter) : null;
-		var narrowed = loop is null ? described as TypeParameterSymbol : null;
-		var current = loop is null ? narrowed : _narrowings.GetValueOrDefault(loop, loop.ItemType);
 		if (BuildConstraintTest(node.Constraints, current?.Name ?? described.Name, current,
-			    narrowed?.Origin ?? narrowed) is not { } tested)
+			    owner is null ? narrowed?.Origin ?? narrowed : null) is not { } tested)
 			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
 		
-		if (loop is not null)
+		AssignDerivations(names,
+			_typePool.GetBounds(tested).Concat(tested.Shapes)
+				.Select(bound => (bound, (TypeSymbol?)described, DerivationSource.Conformance)), null);
+		
+		if (owner is not null)
+			loop!.FindInstantiation(standIn!)!.Narrowed.Add(tested);
+		else if (loop is not null)
 		{
 			loop.Narrowed.Add(tested);
 			_fieldTypeLoops[tested] = loop;
@@ -45,38 +62,15 @@ public sealed partial class Resolver
 		return new ResolvedMetadataExpressionNode(MetadataKind.ConstraintTest, NativeSymbols.Bool, node)
 		{
 			Loop = loop,
-			Described = loop is null ? described : null,
-			Tested = tested
-		};
-	}
-	
-	private IResolvedExpressionNode ResolveInstantiationTest(ConstraintTestExpressionNode node, MetadataLoop loop,
-		TypeParameterSymbol standIn)
-	{
-		var current = _instantiationNarrowings.GetValueOrDefault(standIn, standIn);
-		if (BuildConstraintTest(node.Constraints, current.Name, current, null) is not { } tested)
-			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
-		
-		loop.FindInstantiation(standIn)!.Narrowed.Add(tested);
-		return new ResolvedMetadataExpressionNode(MetadataKind.ConstraintTest, NativeSymbols.Bool, node)
-		{
-			Loop = loop,
-			Described = standIn,
-			Tested = tested
+			Described = owner is not null ? standIn : loop is null ? described : null,
+			Tested = tested,
+			DeclaredTypes = names.Named
 		};
 	}
 	
 	private TypeParameterSymbol? BuildConstraintTest(TypeParameterNode node, string name,
 		TypeParameterSymbol? current, TypeParameterSymbol? origin)
 	{
-		var traitKeywords = node.Keywords.Where(static keyword => keyword.Type == TokenType.KeywordTrait).ToList();
-		foreach (var keyword in traitKeywords)
-			Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, "Cannot test 'trait'"));
-		
-		if (traitKeywords.Count > 0)
-			return null;
-		
-		_constraintLists.ReportConflicts(node);
 		var tested = new TypeParameterSymbol(name,
 			[..current?.Keywords ?? [], ..SymbolCollector.GetConstraintKeywords(node)])
 		{
@@ -86,16 +80,33 @@ public sealed partial class Resolver
 			Definition = origin?.Definition
 		};
 		
+		return ApplyConstraints(tested, node, current) ? tested : null;
+	}
+	
+	private bool ApplyConstraints(TypeParameterSymbol tested, TypeParameterNode node, TypeParameterSymbol? current)
+	{
+		var traitKeywords = node.Keywords.Where(static keyword => keyword.Type == TokenType.KeywordTrait).ToList();
+		foreach (var keyword in traitKeywords)
+			Diagnostics.Add(new(DiagnosticSeverity.Error, keyword.SourceLocation, "Cannot test 'trait'"));
+		
+		if (traitKeywords.Count > 0)
+			return false;
+		
+		_constraintLists.ReportConflicts(node);
 		var context = CurrentResolutionContext with
 		{
 			TraitSelf = tested,
 			TraitPlace = CompletionPlace.Constraint
 		};
 		
-		var bounds = node.Traits.Select(context.ResolveTraitReference).ToList();
+		var bounds = node.Traits
+			.Select(trait =>
+				context.NamesRecordOrEnum(trait) ? context.ResolveType(trait) : context.ResolveTraitReference(trait))
+			.ToList();
+		
 		_constraintLists.ReportRepeatedTraits(node.Traits, bounds);
 		if (bounds.Any(static bound => bound is null or InvalidType))
-			return null;
+			return false;
 		
 		var functions = bounds.OfType<FunctionType>().ToOrderedSet();
 		if (functions.Count > 1)
@@ -104,7 +115,7 @@ public sealed partial class Resolver
 				Diagnostics.Add(new(DiagnosticSeverity.Error, functionNode.SourceLocation,
 					"Cannot require more than one function type"));
 			
-			return null;
+			return false;
 		}
 		
 		var constructors = node.Constructors
@@ -143,7 +154,8 @@ public sealed partial class Resolver
 			..constructors.Where(static constructor => constructor.Signature.ParameterTypes.Length > 1)
 		]);
 		
+		tested.Shapes = [..current?.Shapes ?? [], ..bounds.OfType<NamedTypeSymbol>()];
 		_typePool.InheritSelfConstraints(tested);
-		return tested;
+		return true;
 	}
 }

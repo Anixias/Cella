@@ -35,6 +35,8 @@ public readonly struct ResolutionContext
 	public Action<Action>? RecordUndo { get; init; }
 	public ImmutableArray<TypeParameterSymbol> TypeParameters { get; init; }
 	public IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? TypeNarrowings { get; init; }
+	public ImmutableArray<TypeParameterSymbol> ScopedTypes { get; init; }
+	public Dictionary<Token, TypeParameterSymbol>? Discards { get; init; }
 	public ImmutableArray<TypeParameterSymbol> ExcludedParameters { get; init; }
 	public string? ExclusionPlace { get; init; }
 	public TraitSymbol? Trait { get; init; }
@@ -135,7 +137,9 @@ public readonly struct ResolutionContext
 	
 	private const string RootModuleName = "mod";
 	
-	public Symbol? Resolve(Token name) => Record(name, Resolve(name.Text));
+	public Symbol? Resolve(Token name) => name.IsDiscard && Discards?.GetValueOrDefault(name) is { } discard
+		? discard
+		: Record(name, Resolve(name.Text));
 	
 	public Symbol? ResolveAll(Token name) => Record(name, ResolveAll(name.Text));
 	
@@ -213,6 +217,9 @@ public readonly struct ResolutionContext
 	{
 		if (LocalScope?.Resolve(name) is { } localSymbol)
 			return localSymbol;
+		
+		if (!ScopedTypes.IsDefault && ScopedTypes.LastOrDefault(scoped => scoped.Name == name) is { } scopedType)
+			return Narrow(scopedType);
 		
 		if (ContainingFunction?.Symbol.Parameters.FirstOrDefault(p => p.Name == name) is { } param)
 			return param;
@@ -580,6 +587,19 @@ public readonly struct ResolutionContext
 		
 		return null;
 	}
+	
+	public bool NamesRecordOrEnum(ITypeNode node) => (node switch
+		{
+			IdentifierTypeNode identifier => Resolve(identifier.Token.Text),
+			GenericTypeNode generic => FindQualifiedQuietly([..generic.Qualifiers, generic.Identifier]),
+			QualifiedTypeNode qualified => FindQualifiedQuietly(qualified.Parts),
+			_ => null
+		}) switch
+		{
+			RecordSymbol or EnumSymbol => true,
+			AmbiguousSymbol ambiguous => TypeOverloads.FindFamily(ambiguous) is [RecordSymbol or EnumSymbol, ..],
+			_ => false
+		};
 	
 	public TypeSymbol? ResolveTraitReference(ITypeNode node) => node switch
 	{
@@ -1439,6 +1459,15 @@ public readonly struct ResolutionContext
 				(named is TraitSymbol || TypeOverloads.FindFamily(named) is [TraitSymbol, ..]) =>
 				ResolveTrait(type) ?? (TypeSymbol)NativeSymbols.Invalid,
 			TypeArgumentNode argument => ResolveType(argument.Type),
+			IdentifierArgumentNode { Identifier: { IsDiscard: true } discard } when
+				parameter is { IsValue: true } && Discards?.ContainsKey(discard) == true =>
+				Discards[discard] = new TypeParameterSymbol(discard.Text, [])
+				{
+					IsValue = true,
+					IsImplicit = true,
+					Definition = discard,
+					ValueType = parameter.ValueType
+				},
 			IdentifierArgumentNode argument => Resolve(argument.Identifier) switch
 			{
 				TypeParameterSymbol { IsValue: true } value => value,
@@ -1479,7 +1508,7 @@ public readonly struct ResolutionContext
 	
 	private TypeSymbol ResolveDeclaredArgument(DeclaredArgumentNode node)
 	{
-		if (Resolve(node.Identifier.Text) is not TypeSymbol type)
+		if (Resolve(node.Identifier) is not TypeSymbol type)
 			return NativeSymbols.Invalid;
 		
 		Record(node.Identifier, type);

@@ -60,7 +60,7 @@ public sealed class TypeParameterNode
 			.Concat(CollectBareNames(node.Declared))
 			.Concat(CollectBareNames(node.Nested)));
 	
-	private static IEnumerable<Token> CollectBareNames(ITypeNode type) => type is GenericTypeNode generic
+	public static IEnumerable<Token> CollectBareNames(ITypeNode type) => type is GenericTypeNode generic
 		? generic.Arguments.SelectMany(static argument => argument switch
 		{
 			IdentifierArgumentNode identifier => [identifier.Identifier],

@@ -1,4 +1,5 @@
-﻿using Celvi.Core.Symbols;
+﻿using System.Collections.Immutable;
+using Celvi.Core.Symbols;
 using Celvi.Core.Syntax.Nodes;
 
 namespace Celvi.Core.Binding.Nodes;
@@ -40,6 +41,7 @@ public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol
 	public MetadataListKind ListKind { get; init; }
 	public FieldView? View { get; init; }
 	public IResolvedExpressionNode? Subject { get; init; }
+	public ImmutableArray<TypeParameterSymbol> DeclaredTypes { get; init; } = [];
 	
 	public ResolvedMetadataExpressionNode WithType(TypeSymbol type) => new(Kind, type, Syntax)
 	{
@@ -48,7 +50,8 @@ public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol
 		Tested = Tested,
 		ListKind = ListKind,
 		View = View,
-		Subject = Subject
+		Subject = Subject,
+		DeclaredTypes = DeclaredTypes
 	};
 }
 
