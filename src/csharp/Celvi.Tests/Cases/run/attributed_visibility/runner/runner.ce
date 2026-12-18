@@ -1,0 +1,78 @@
+mod runner
+
+ext
+{
+	printf: pub fun(format: cstr, ...) -> i32
+}
+
+Test: pub rec
+Save: pub rec
+
+Halve: pub trait
+{
+	halve: fun(mut self)
+}
+
+i32: impl Halve
+{
+	halve: fun(mut self) => self /= 2
+}
+
+run[M: mod]: pub fun
+{
+	for function in modOf(M).functions
+	{
+		if function is Test && function.type: fun[]
+		{
+			printf("%s.%s\n", modOf(M).name, function.name)
+			function.value()
+		}
+	}
+
+	for T in modOf(M).types
+		printf("type %s\n", typeOf(T).name)
+	
+	for constant in modOf(M).constants
+	{
+		if constant.type: copy
+			printf("constant %s\n", constant.name)
+	}
+
+	for variable in modOf(M).variables
+	{
+		if variable.isWritable && variable.value is Halve @halved
+		{
+			halved.halve()
+			printf("variable %s halved\n", variable.name)
+		}
+	}
+}
+
+save[T]: pub fun(value: ptr[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field is Save && field.isWritable && field.of(*value) is Halve @halved
+		{
+			halved.halve()
+			printf("field %s halved\n", field.name)
+		}
+		else
+			printf("field %s skipped\n", field.name)
+	}
+
+	for method in typeOf(T).methods
+	{
+		if method is Test && method.type: fun[-> i32]
+			printf("method %s gives %d\n", method.name, method.of(*value)())
+	}
+}
+
+#Test
+internalCheck: fun
+{
+	printf("  runner internal\n")
+}
+
+#Save
+limit: const i32 = 4

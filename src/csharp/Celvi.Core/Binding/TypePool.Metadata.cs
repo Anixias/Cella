@@ -281,7 +281,7 @@ public sealed partial class TypePool
 	private IEnumerable<GlobalInfo> GetListedConstants(TypeSymbol type, FieldView view) =>
 		type is NamedTypeSymbol named
 			? named.StaticFields
-				.Where(global => global.IsConstant && view.CanUse(type, global.Visibility))
+				.Where(global => global.IsConstant && view.CanUse(type, global.Visibility, global.Syntax))
 				.Select(global => GlobalInfos?.Invoke(global))
 				.OfType<GlobalInfo>()
 			: [];
@@ -289,16 +289,16 @@ public sealed partial class TypePool
 	private IEnumerable<(PropertySymbol Property, FunctionInfo Getter, FunctionInfo? Setter)> GetListedProperties(
 		TypeSymbol type, FieldView view) => type is NamedTypeSymbol named
 		? named.Properties
-			.Where(property => !property.IsStatic && view.CanUse(type, property.Visibility))
-			.Select(property => (Property: property, Getter: FindAccessor(type, property.Getter, view),
-				Setter: FindAccessor(type, property.Setter, view)))
+			.Where(property => !property.IsStatic && view.CanUse(type, property.Visibility, property.Node))
+			.Select(property => (Property: property, Getter: FindAccessor(type, property.Getter, view, property.Node),
+				Setter: FindAccessor(type, property.Setter, view, property.Node)))
 			.Where(static found => found.Getter is not null &&
 			                       found.Getter.Value.DeclaredSignature.GetMode(0) != ParameterMode.Value)
 			.Select(static found => (found.Property, found.Getter!.Value, found.Setter))
 		: [];
 	
-	private FunctionInfo? FindAccessor(TypeSymbol type, AccessorImpl? accessor, FieldView view) =>
-		accessor is FunctionAccessor { Function: var function } && view.CanUse(type, function.Visibility) &&
+	private FunctionInfo? FindAccessor(TypeSymbol type, AccessorImpl? accessor, FieldView view, object? property) =>
+		accessor is FunctionAccessor { Function: var function } && view.CanUse(type, function.Visibility, property) &&
 		FunctionInfos?.Invoke(function) is { } info
 			? InstantiateFunction(info, GetWitnessArguments(type, function, default, []))
 			: null;
@@ -310,7 +310,7 @@ public sealed partial class TypePool
 			                   function.Kind == (kind == MetadataListKind.Methods
 				                   ? FunctionKind.Method
 				                   : FunctionKind.Free) &&
-			                   view.CanUse(type, function.Visibility))
+			                   view.CanUse(type, function.Visibility, function.Syntax))
 			.Select(function => FunctionInfos?.Invoke(function) is { } info
 				? InstantiateFunction(info,
 					GetWitnessArguments(type, function, default, function.DeclaredTypeParameters))
@@ -523,9 +523,7 @@ public sealed partial class TypePool
 			MetadataKind.FieldIsWritable => item switch
 			{
 				{ Field: { } field } => loop.View.CanWrite(Concrete(loop.Described), field),
-				{ Global: { Symbol: var global } } => global.IsMutable &&
-				                                      loop.View.Modules?.IsVisible(global, global.WriteVisibility,
-					                                      loop.View.File) != false,
+				{ Global: { Symbol: var global } } => global.IsMutable && loop.View.CanWrite(global),
 				_ => item.Setter is not null
 			},
 			MetadataKind.AttributeTest => FindAttribute(item, null, Concrete(tested!)) is not null,
@@ -593,8 +591,9 @@ public sealed partial class TypePool
 	};
 	
 	private static IEnumerable<Symbol> GetModuleMembers(ModuleType module, FieldView view) => module.Path.Members.Values
+		.Concat(module.Path.PrivateMembers.Values)
 		.SelectMany(static members => members)
-		.Where(symbol => view.Modules?.IsVisible(symbol, view.File) != false)
+		.Where(view.CanSee)
 		.OrderBy(module.Index.GetDeclarationOrder);
 	
 	private IEnumerable<FunctionInfo> GetModuleFunctions(ModuleType module, FieldView view) =>

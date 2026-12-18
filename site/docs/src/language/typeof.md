@@ -130,7 +130,7 @@ A `for` loop over `typeOf(T).typeArguments` runs its body once per generic argum
 
 ## Loops over functions and methods
 
-A `for` loop over `typeOf(T).functions` runs its body once per static function, and one over `typeOf(T).methods` once per method, in declaration order. Functions that take `own self`, operators, constructors and destructors aren't listed, and neither is anything code at the loop couldn't call by name. `name.name` is the function's name, and `name.type` describes its type without the receiver, as `typeOf` would.
+A `for` loop over `typeOf(T).functions` runs its body once per static function, and one over `typeOf(T).methods` once per method, in declaration order. Functions that take `own self`, operators, constructors and destructors aren't listed, and neither is anything code at the loop couldn't call by name, unless it has an attribute. `name.name` is the function's name, and `name.type` describes its type without the receiver, as `typeOf` would.
 
 The function's type is checked once for every function, so it can be called only where a constraint test such as `name.type: fun[i32 -> i32]` is known to have passed. Then `name.value` is the static function as a value of that type, and `name.of(value)(arguments)` calls the method on `value`. A function type without a result, such as `fun[]`, also holds for functions that return something, and the result is discarded. `name.of(value)` can only be called, never stored.
 
@@ -152,7 +152,7 @@ A loop over `typeOf(T).constants` runs once per constant of the type, and `name.
 
 ## Private fields
 
-A loop lists only the fields readable where it's written, and `length` counts the same ones. `pvt` fields are listed in the type's own members and in a trait's default body looping over `Self`, and `mod` fields in the type's module. A loop over a type parameter's fields lists the fields readable in its own module, whatever the type.
+A loop lists only the fields readable where it's written, and `length` counts the same ones. `pvt` fields are listed in the type's own members and in a trait's default body looping over `Self`, and `mod` fields in the type's module. A loop over a type parameter's fields lists the fields readable in its own module, whatever the type. A field, function, property or constant with an attribute is listed everywhere, and can be read, called and changed through metadata as if it were public.
 
 ## Diagnostics
 

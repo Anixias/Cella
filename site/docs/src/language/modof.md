@@ -71,7 +71,7 @@ Each list is a `for` loop's source, and each has a `length`.
 - **`types`:** the module's records and enums without type parameters. The loop variable is the type, named like a type parameter: `typeOf(T)` describes it, and it can be used wherever a type can, as in `run[T]()` or `var value: T`.
 - **`modules`:** the modules nested directly in it, in order of their names. The loop variable describes a module as `modOf` would.
 
-A list holds only what code at the loop could name, as for a type's members. Functions, constants, variables and types are in order of their projects, libraries before the program, then of their files' paths, then of their place in a file. External functions and variables, operators and generic types aren't listed.
+A list holds what code at the loop could name, as for a type's members, along with every declaration that has an attribute. Functions, constants, variables and types are in order of their projects, libraries before the program, then of their files' paths, then of their place in a file. External functions and variables, operators and generic types aren't listed.
 
 ## Module parameters
 

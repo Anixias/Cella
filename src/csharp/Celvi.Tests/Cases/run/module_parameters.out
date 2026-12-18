@@ -1,10 +1,11 @@
 game.first
   first ran
+game.hidden
 game.second
   second ran
 game.physics.falls
 --
 game.physics.falls
-3 tests
+4 tests
 game.physics 1
 [exit code 0]

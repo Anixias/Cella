@@ -1,0 +1,12 @@
+mod test
+
+use runner.printf
+
+main: fun
+{
+	runner.run[game]()
+	var player = game.Player.make()
+	runner.save(@player)
+	printf("total %d, counter %d\n", player.total(), game.counter())
+	runner.run[runner]()
+}

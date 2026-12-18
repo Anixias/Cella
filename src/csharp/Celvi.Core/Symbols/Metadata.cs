@@ -1,6 +1,7 @@
 ﻿using System.Collections.Immutable;
 using Celvi.Core.Binding;
 using Celvi.Core.Binding.Constants;
+using Celvi.Core.Syntax.Nodes;
 using Celvi.Core.Text;
 
 namespace Celvi.Core.Symbols;
@@ -109,13 +110,40 @@ public sealed class MetadataLoop(MetadataListType list, string variableName)
 
 public sealed record FieldView(ModuleIndex? Modules, FileSymbol File, TypeSymbol? Within, bool SeesAll)
 {
-	public bool CanRead(TypeSymbol owner, FieldSymbol field) => CanUse(owner, field.Visibility);
+	public bool CanRead(TypeSymbol owner, FieldSymbol field) => CanUse(owner, field.Visibility, field.Node);
 	
-	public bool CanUse(TypeSymbol owner, Visibility visibility) =>
-		SeesAll || Modules?.IsAccessible(owner, visibility, File, Within) != false;
+	public bool CanUse(TypeSymbol owner, Visibility visibility, object? declaration) =>
+		SeesAll || IsAttributed(declaration) || Modules?.IsAccessible(owner, visibility, File, Within) != false;
 	
-	public bool CanWrite(TypeSymbol owner, FieldSymbol field) =>
-		SeesAll || Modules?.IsAccessible(owner, field.WriteVisibility, File, Within) != false;
+	public bool CanWrite(TypeSymbol owner, FieldSymbol field) => CanUse(owner, field.WriteVisibility, field.Node);
+	
+	public bool CanSee(Symbol symbol) => HasAttributes(symbol) || Modules?.IsVisible(symbol, File) != false;
+	
+	public static bool HasAttributes(Symbol symbol) => IsAttributed(GetDeclaration(symbol));
+	
+	public bool CanWrite(GlobalSymbol global) =>
+		IsAttributed(global.Syntax) || Modules?.IsVisible(global, global.WriteVisibility, File) != false;
+	
+	private static object? GetDeclaration(Symbol symbol) => symbol switch
+	{
+		FunctionSymbol function => function.Syntax,
+		GlobalSymbol global => global.Syntax,
+		RecordSymbol record => record.Node,
+		EnumSymbol enumType => enumType.Node,
+		PropertySymbol property => property.Node,
+		_ => null
+	};
+	
+	private static bool IsAttributed(object? declaration) => declaration switch
+	{
+		FieldNode field => !field.Attributes.IsEmpty,
+		FunctionNode function => !function.Attributes.IsEmpty,
+		GlobalNode global => !global.Attributes.IsEmpty,
+		PropertyNode property => !property.Attributes.IsEmpty,
+		RecordNode record => !record.Attributes.IsEmpty,
+		EnumNode enumType => !enumType.Attributes.IsEmpty,
+		_ => false
+	};
 }
 
 public sealed class LoopFieldSymbol(MetadataLoop loop, string name, bool isWritable) : FieldSymbol(name, null, true)

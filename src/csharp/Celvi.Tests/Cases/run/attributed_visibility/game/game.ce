@@ -1,0 +1,58 @@
+mod game
+
+use runner.Test
+use runner.Save
+use runner.printf
+
+#Test
+first: pub fun
+{
+	printf("  first ran\n")
+}
+
+#Test
+hidden: fun
+{
+	printf("  hidden ran\n")
+}
+
+plain: fun
+{
+}
+
+#Save
+count: var i32 = 10
+
+spare: var i32 = 7
+
+counter: pub fun -> i32 => count + spare
+
+#Test
+Secret: pvt rec
+{
+}
+
+Plain: pvt rec
+{
+}
+
+Player: pub rec
+{
+	#Save
+	health: pvt i32
+
+	gold: pvt i32
+
+	make: fun -> Player
+	{
+		var made = Player()
+		made.health = 10
+		made.gold = 3
+		ret made
+	}
+
+	total: fun(self) -> i32 => self.health + self.gold
+
+	#Test
+	secret: pvt fun(self) -> i32 => self.gold * 100
+}

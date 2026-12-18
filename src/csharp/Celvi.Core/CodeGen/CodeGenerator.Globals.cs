@@ -103,7 +103,7 @@ public sealed unsafe partial class CodeGenerator
 			global.DLLStorageClass = LLVMDLLStorageClass.LLVMDLLImportStorageClass;
 		else if (!_assemblySymbol.SignatureTable.Globals.ContainsKey(info.Symbol))
 			Import(global, info.Symbol);
-		else if (info.Symbol.Visibility != Visibility.Public)
+		else if (info.Symbol.Visibility != Visibility.Public && !IsExported(info.Symbol))
 			global.Visibility = LLVMVisibility.LLVMHiddenVisibility;
 		
 		return global;

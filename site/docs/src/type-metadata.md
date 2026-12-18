@@ -1310,6 +1310,56 @@ main: fun
 2 1
 ```
 
+A declaration with an attribute is listed everywhere: any loop, in any module or project, can read, call and change it as if it were public, where the declaration itself allows it. That's how a library finds what a program marked for it, private or not:
+
+```celvi group=private file=main.ce
+~ mod example
+~
+~ use std.io.printLine
+~
+Save: rec
+
+saved[T]: fun(value: imm[T])
+{
+	for field in typeOf(T).fields
+	{
+		if field is Save
+			printLine("saving {field.name}")
+		else
+			printLine("skipping {field.name}")
+	}
+}
+
+main: fun
+{
+	val player = game.Player.start()
+	saved(@player)
+}
+```
+
+```celvi group=private file=game.ce
+mod game
+
+use example.Save
+
+Player: pub rec
+{
+	#Save
+	health: pvt i32
+
+	cooldown: pvt f32
+
+	name: str
+
+	start: fun -> Player => Player()
+}
+```
+
+```output
+saving health
+skipping name
+```
+
 ## Limits
 
 - Unions have no fields to list, since nothing says which one holds a value.

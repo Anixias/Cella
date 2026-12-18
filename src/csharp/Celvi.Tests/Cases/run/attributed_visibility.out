@@ -1,0 +1,21 @@
+Hint at game\game.ce:19:1
+18 │ 
+19 │ plain: fun
+     ╘═══╛ 'plain' is never used
+
+game.first
+  first ran
+game.hidden
+  hidden ran
+type Secret
+type Player
+variable count halved
+field health halved
+method secret gives 300
+total 8, counter 12
+runner.internalCheck
+  runner internal
+type Test
+type Save
+constant limit
+[exit code 0]

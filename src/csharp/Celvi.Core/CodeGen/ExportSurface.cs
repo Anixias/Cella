@@ -45,6 +45,15 @@ public sealed class ExportSurface
 			}
 		}
 		
+		foreach (var symbol in _declared.Where(FieldView.HasAttributes))
+		{
+			if (symbol is PropertySymbol property)
+				foreach (var accessor in GetAccessors([property]))
+					Reach(accessor);
+			else
+				Reach(symbol);
+		}
+		
 		foreach (var conformance in typePool.Conformances.Where(IsOutsideConformance))
 		{
 			foreach (var witness in conformance.Witnesses.Values.OfType<FunctionWitness>())
