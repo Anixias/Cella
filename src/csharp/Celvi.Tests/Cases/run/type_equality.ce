@@ -1,0 +1,91 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Message: rec
+
+#Message
+Login: rec
+{
+	name: cstr
+}
+
+Helper: rec
+
+#Message
+Chat: rec
+{
+	text: cstr
+}
+
+Statement: trait
+
+Assign: rec impl Statement
+{
+	value: i32
+}
+
+Leave: rec impl Statement
+
+Visit[N, R]: trait
+{
+	visit: fun(mut self, node: imm[N]) -> R
+}
+
+StatementVisitor[R]: trait req Visit[Assign, R] + Visit[Leave, R]
+{
+	dispatch: fun(mut self, node: dyn[Statement]) -> R
+	{
+		for T in modOf(test).types
+		{
+			if typeOf(T): Statement && typeOf(Self): Visit[T, R] && *node is T statement
+				ret self.visit(@statement)
+		}
+
+		panic
+	}
+}
+
+Printer: rec impl StatementVisitor[i32]
+
+Printer: impl Visit[Assign, i32] + Visit[Leave, i32]
+{
+	visit: fun(mut self, node: imm[Assign]) -> i32 => node.value
+	visit: fun(mut self, node: imm[Leave]) -> i32 => -1
+}
+
+idOf[P]: const fun -> i32
+{
+	var id = 0
+	for T in modOf(test).types
+	{
+		if typeOf(T) is Message
+		{
+			if typeOf(T) == typeOf(P)
+				ret id
+			
+			id += 1
+		}
+	}
+
+	ret -1
+}
+
+same[A, B]: fun -> bool => typeOf(A) == typeOf(B)
+
+main: fun
+{
+	const login = idOf[Login]()
+	const chat = idOf[Chat]()
+	printf("%d %d %d\n", login, chat, idOf[Helper]())
+	printf("%d %d %d %d\n", i32(same[i32, i32]()), i32(same[i32, u8]()), i32(typeOf(Login) != typeOf(Chat)),
+		i32(modOf(test) == modOf(mod.test)))
+	
+	var printer = Printer()
+	val assign = Assign(7)
+	val leave = Leave()
+	printf("%d %d\n", printer.dispatch(@assign), printer.dispatch(@leave))
+}

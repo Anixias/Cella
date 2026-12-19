@@ -491,6 +491,9 @@ public sealed partial class TypePool
 		IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol> substitution, TypeSymbol? tested, TypeSymbol? owner,
 		bool requiresConstant)
 	{
+		if (kind == MetadataKind.SameType)
+			return CompareTypes(RemoveNarrowing(Concrete(owner!)), RemoveNarrowing(Concrete(tested!)));
+		
 		if (kind == MetadataKind.ConstraintTest && loop is null)
 			return Concrete(owner!) is var concrete && !ContainsTypeParameters(concrete)
 				? FindConstraintViolation((TypeParameterSymbol)tested!, concrete, substitution) is null
@@ -542,6 +545,9 @@ public sealed partial class TypePool
 		
 		TypeSymbol Concrete(TypeSymbol type) => Substitute(type, substitution);
 	}
+	
+	private static bool? CompareTypes(TypeSymbol first, TypeSymbol second) =>
+		first == second ? true : ContainsTypeParameters(first) || ContainsTypeParameters(second) ? null : false;
 	
 	public static bool IsMetadataType(TypeSymbol type) =>
 		type is TypeInfoType or ModuleInfoType or MetadataListType or LoopItemType;

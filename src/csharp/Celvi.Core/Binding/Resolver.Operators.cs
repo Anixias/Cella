@@ -317,6 +317,30 @@ public sealed partial class Resolver
 		}
 	}
 	
+	private static IResolvedExpressionNode? CompareDescriptions(IExpressionNode node, Token op,
+		IResolvedExpressionNode left, IResolvedExpressionNode right)
+	{
+		if (op.Type is not (TokenType.OpEqualEqual or TokenType.OpBangEqual) ||
+		    (left.Type, right.Type) is not ((TypeInfoType, TypeInfoType) or (ModuleInfoType, ModuleInfoType)))
+			return null;
+		
+		var test = new ResolvedMetadataExpressionNode(MetadataKind.SameType, NativeSymbols.Bool, node)
+		{
+			Described = Describe(left.Type),
+			Tested = Describe(right.Type)
+		};
+		
+		return op.Type == TokenType.OpEqualEqual
+			? test
+			: new ResolvedUnaryOpExpressionNode(test, new NativeImpl(TokenType.OpBang, NativeSymbols.Bool), node);
+		
+		static TypeSymbol Describe(TypeSymbol description) => description switch
+		{
+			TypeInfoType info => info.Described,
+			_ => ((ModuleInfoType)description).Described
+		};
+	}
+	
 	private IResolvedExpressionNode PreferSymbol(IResolvedExpressionNode operand) =>
 		operand is ResolvedCaseNameExpressionNode { Symbol: not null } caseName
 			? AsPlace(GetFallback(caseName))
@@ -342,6 +366,9 @@ public sealed partial class Resolver
 		var candidates = _operatorRegistry.GetBinaryCandidates(op.Type);
 		if (AnyInvalid(left, right))
 			return new ResolvedInvalidExpressionNode(node, CurrentTargetType);
+		
+		if (CompareDescriptions(node, op, left, right) is { } compared)
+			return compared;
 		
 		if (left.Type is PointerType && right.Type is PointerType && RecordComparison(left, right))
 			return new ResolvedLiteralExpressionNode(NativeSymbols.Bool, false, node);

@@ -27,7 +27,8 @@ public enum MetadataKind
 	ArgumentIsValue,
 	ArgumentValue,
 	FunctionIsGeneric,
-	VariableAddress
+	VariableAddress,
+	SameType
 }
 
 public sealed class ResolvedMetadataExpressionNode(MetadataKind kind, TypeSymbol type, IExpressionNode syntax)

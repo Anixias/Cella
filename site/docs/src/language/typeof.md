@@ -48,6 +48,8 @@ name.of(value) is const Trait binding
 name.isWritable
 name.type: constraints
 typeOf(Type): constraints
+typeOf(Type) == typeOf(Type)
+typeOf(Type) != typeOf(Type)
 name is Attribute binding
 match name { arms }
 match name.of(value) { arms }
@@ -81,6 +83,8 @@ name.of(value) = value
 `typeOf(T).name` is the type's name, with its generic arguments, as a constant string. `fields.length`, `cases.length` and `typeArguments.length` count the fields, cases and generic arguments, as a `usize`. In a generic function both are worked out for each compiled copy: `typeOf(T).name` is `"Box[i32]"` in the copy for `Box[i32]`. Both, and the names, indexes and values a loop gives, can initialize a `const`.
 
 A description exists only while compiling. It can be read, but not stored in a variable, passed to a function or used when the program runs.
+
+`==` and `!=` between two descriptions are constant `bool`s that tell whether they describe the same type. In a generic function they're worked out for each compiled copy.
 
 Only records have fields and only enums have cases. Other types have none, and unions can't list their fields.
 

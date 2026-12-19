@@ -42,6 +42,7 @@ modOf(module)
 modOf(mod.module)
 modOf(mod)
 modOf(M)
+modOf(module) == modOf(module)
 name[M: mod]: fun
 name[module]()
 modOf(module).name
@@ -59,7 +60,7 @@ for name in modOf(module).modules statement
 
 ## Descriptions
 
-`modOf(module)` takes a module's name as code writes it, including the shortened names of nested modules and `mod.` to start from the top of the module tree. `modOf(mod)` describes the top of the tree itself. A description exists only while compiling, as with [`typeOf`](typeof.md). `name` is the module's full name.
+`modOf(module)` takes a module's name as code writes it, including the shortened names of nested modules and `mod.` to start from the top of the module tree. `modOf(mod)` describes the top of the tree itself. A description exists only while compiling, as with [`typeOf`](typeof.md). `name` is the module's full name. `==` and `!=` between two module descriptions tell whether they describe the same module, as a constant.
 
 ## Lists
 

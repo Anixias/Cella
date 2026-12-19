@@ -1051,6 +1051,54 @@ type f32, 4 bytes
 value 2 of usize
 ```
 
+## Comparing types
+
+`==` and `!=` between two descriptions tell whether they describe the same type, as a constant. With a loop over a module's types, that's enough to number types, as a network protocol does for its messages:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Message: rec
+
+#Message
+Login: rec
+
+Helper: rec
+
+#Message
+Chat: rec
+
+idOf[P]: const fun -> i32
+{
+	var id = 0
+	for T in modOf(example).types
+	{
+		if typeOf(T) is Message
+		{
+			if typeOf(T) == typeOf(P)
+				ret id
+			
+			id += 1
+		}
+	}
+
+	ret -1
+}
+
+main: fun
+{
+	const login = idOf[Login]()
+	const chat = idOf[Chat]()
+	printLine("{login} {chat}")
+}
+```
+
+```output
+0 1
+```
+
 ## Functions and methods
 
 A loop over `typeOf(T).functions` runs once for each static function of the type, and a loop over `typeOf(T).methods` once for each method. Like fields, each has a `name`, attributes, and a `type`, here the function's type without its receiver. A constraint test on that type says how the function can be called, and inside it, `function.value(...)` calls a static function and `method.of(value)(...)` calls a method on a value:
