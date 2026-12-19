@@ -1425,6 +1425,8 @@ Pong: pub rec
 
 The lists and conditions see only the declarations written in the code, so a generated member can't decide what else is generated.
 
+An error that only some copies have says which items they're for, as in "In the copies for 'x' and 'z'". Warnings and hints about how the code is written, such as unreachable code or an unused variable, appear only when every copy has them: a test on the item makes a branch dead in some copies, and that's what the test is for. Warnings about what one copy does, such as a float pattern for a `f32` field, are shown for the copies that have them.
+
 ### Generated requirements
 
 A `for` or `if` in a trait's `req` list adds a requirement for each item, on the next line or between braces. A visitor can require a `visit` for every statement type in a module, so adding a statement type without handling it is an error in every visitor:

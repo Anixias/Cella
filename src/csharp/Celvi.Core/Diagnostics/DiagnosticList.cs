@@ -41,13 +41,9 @@ public sealed class DiagnosticList : IEnumerable<Diagnostic>
 			return;
 		}
 		
-		var key = new LineColumnKey(diagnostic.Line, diagnostic.Column);
-		var atKey = _diagnostics.GetOrAdd(key);
-		if (atKey.Any(existing => existing.IsSameAs(diagnostic)))
-			return;
-		
 		Gate?.Record(diagnostic);
-		atKey.Add(diagnostic);
+		var key = new LineColumnKey(diagnostic.Line, diagnostic.Column);
+		_diagnostics.GetOrAdd(key).Add(diagnostic);
 		_added.Add((key, diagnostic));
 		Count++;
 		

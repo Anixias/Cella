@@ -181,7 +181,7 @@ A loop over `typeOf(T).constants` runs once per constant of the type, and `name.
 
 ## Generated declarations
 
-A `for` or `if` among the members of a record, enum, trait or `impl` block, in a trait's `req` list, or between a module's declarations, writes out what it holds once for each item, or once if its constant condition holds. Its list must be fields, cases, types or type arguments. A string in a member's or case's name position names it, and `field.type` is the field's type wherever a type goes. Each copy is checked like written code. The lists and conditions see only the declarations written in the code. [Generating declarations](../type-metadata.md#generating-declarations) has examples.
+A `for` or `if` among the members of a record, enum, trait or `impl` block, in a trait's `req` list, or between a module's declarations, writes out what it holds once for each item, or once if its constant condition holds. Its list must be fields, cases, types or type arguments. A string in a member's or case's name position names it, and `field.type` is the field's type wherever a type goes. Each copy is checked like written code. An error in only some copies names their items. Warnings and hints about how the code is written appear only when every copy has them; warnings about what a copy does appear for the copies that have them. The lists and conditions see only the declarations written in the code. [Generating declarations](../type-metadata.md#generating-declarations) has examples.
 
 ## Private fields
 

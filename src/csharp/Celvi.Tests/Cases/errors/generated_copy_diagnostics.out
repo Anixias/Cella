@@ -1,0 +1,28 @@
+Hint at generated_copy_diagnostics.ce:27:8
+26 │ {
+27 │     val unused = 3
+             ╘════╛ 'unused' is never used
+
+Warning at generated_copy_diagnostics.ce:34:4
+33 │ {
+34 │     0 => true
+         ^ Float patterns compare exactly
+         | In the copy for 'y'
+
+Error at generated_copy_diagnostics.ce:40:52
+39 │ if field is Key
+40 │     "{field.name}Half": fun(point: Point) -> f32 => field.of(point)
+                                                         ╘═════════════╛ Cannot convert type 'i32' to 'f32'
+
+Error at generated_copy_diagnostics.ce:43:52
+42 │ for field in typeOf(Point).fields
+43 │     "{field.name}Whole": fun(point: Point) -> f32 => field.of(point)
+                                                          ╘═════════════╛ Cannot convert type 'i32' to 'f32'
+                                                                        | In the copies for 'x' and 'z'
+
+Hint at generated_copy_diagnostics.ce:48:6
+47 │ {
+48 │     val ranks = Lookup.xRank() + Lookup.yRank() + Lookup.zRank()
+             ╘═══╛ 'ranks' is never used
+
+[compilation failed]

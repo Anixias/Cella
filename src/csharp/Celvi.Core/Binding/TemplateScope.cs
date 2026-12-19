@@ -5,7 +5,7 @@ using Celvi.Diagnostics;
 
 namespace Celvi.Core.Binding;
 
-public readonly record struct TemplateChoice(TemplateNode Template, int Item);
+public readonly record struct TemplateChoice(TemplateNode Template, int Item, string? ItemName);
 
 public sealed class TemplateTable
 {

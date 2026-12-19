@@ -1,0 +1,49 @@
+mod test
+
+Key: rec
+
+Point: rec
+{
+	#Key
+	x: i32
+	y: f32
+	z: i32
+}
+
+Lookup: rec
+{
+	for field in typeOf(Point).fields
+		"{field.name}Rank": fun -> i32
+		{
+			if field is Key
+				ret 1
+			
+			ret 2
+		}
+	
+	for field in typeOf(Point).fields
+		"{field.name}Unused": fun -> i32
+		{
+			val unused = 3
+			ret 4
+		}
+	
+	for field in typeOf(Point).fields
+		"{field.name}Zero": fun(point: Point) -> bool => match field.of(point)
+		{
+			0 => true
+			else => false
+		}
+	
+	for field in typeOf(Point).fields
+		if field is Key
+			"{field.name}Half": fun(point: Point) -> f32 => field.of(point)
+	
+	for field in typeOf(Point).fields
+		"{field.name}Whole": fun(point: Point) -> f32 => field.of(point)
+}
+
+main: fun
+{
+	val ranks = Lookup.xRank() + Lookup.yRank() + Lookup.zRank()
+}

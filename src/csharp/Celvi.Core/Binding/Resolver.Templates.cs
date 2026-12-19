@@ -29,7 +29,7 @@ public sealed partial class Resolver
 	private Dictionary<string, Symbol> BindChoices(ResolutionContext context, ImmutableArray<TemplateChoice> choices)
 	{
 		var names = new Dictionary<string, Symbol>();
-		foreach (var (template, item) in choices)
+		foreach (var (template, item, _) in choices)
 		{
 			if (template.Binding is not { } binding ||
 			    FindTemplateItems(template, context with { Template = TemplateScope.Of(names) }) is not var
@@ -169,7 +169,7 @@ public sealed partial class Resolver
 		{
 			if (template.Condition is { } condition &&
 			    EvaluateConstant(condition, context, NativeSymbols.Bool) is BoolConstant { Value: true })
-				ExpandCopy(template, context, names, outer.Add(new(template, -1)), output);
+				ExpandCopy(template, context, names, outer.Add(new(template, -1, null)), output);
 			
 			return;
 		}
@@ -185,7 +185,7 @@ public sealed partial class Resolver
 			};
 			
 			ExpandCopy(template, context with { Template = TemplateScope.Of(bound) }, bound,
-				outer.Add(new(template, k)), output);
+				outer.Add(new(template, k, items[k].Name)), output);
 		}
 	}
 	

@@ -52,6 +52,9 @@ public sealed class ErrorContainment : IDiagnosticGate
 	
 	public bool IsResolving { get; set; }
 	
+	public IDeclarationNode? FindOwner(Diagnostic diagnostic) =>
+		_owners.TryGetValue(diagnostic, out var entry) ? entry.Owner.Declaration : null;
+	
 	public Owner Current
 	{
 		get

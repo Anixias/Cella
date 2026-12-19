@@ -339,6 +339,7 @@ public sealed partial class Builder
 		// Phase 6: Control flow analysis
 		{
 			var cfgDiagnostics = new DiagnosticList();
+			var functionOwners = new Dictionary<Diagnostic, IDeclarationNode>(ReferenceEqualityComparer.Instance);
 			diagnostics.Add(cfgDiagnostics);
 			var controlFlowAnalyzer = new ControlFlowAnalyzer(cfgDiagnostics);
 			var memoryChecker = new MemoryChecker(typePool, signatureCollector.Evaluator, cfgDiagnostics);
@@ -350,7 +351,9 @@ public sealed partial class Builder
 				{
 					foreach (var function in file.Functions)
 					{
+						var mark = cfgDiagnostics.Count;
 						controlFlowAnalyzer.Analyze(function);
+						RecordOwner(function, mark);
 						function.Normalize();
 						checkable.Add(function);
 					}
@@ -358,7 +361,11 @@ public sealed partial class Builder
 				
 				ct.ThrowIfCancellationRequested();
 				foreach (var function in checkable.OrderBy(static function => function.Info.Symbol.Captures.IsEmpty))
+				{
+					var mark = cfgDiagnostics.Count;
 					memoryChecker.Check(function);
+					RecordOwner(function, mark);
+				}
 				
 				foreach (var file in module.Files)
 					file.Functions.RemoveAll(static function => function.IsCheckOnly);
@@ -370,10 +377,17 @@ public sealed partial class Builder
 			var lintLevels = project.Project.LintLevels;
 			diagnostics =
 			[
-				new(diagnostics.SelectMany(static list => list)
+				new(TemplateDiagnostics.Merge(diagnostics.SelectMany(static list => list), templates, files,
+						diagnostic => containment.FindOwner(diagnostic) ?? functionOwners.GetValueOrDefault(diagnostic))
 					.Select(diagnostic => Lints.Apply(diagnostic, lintLevels))
 					.OfType<Diagnostic>())
 			];
+			
+			void RecordOwner(LoweredFunction function, int mark)
+			{
+				foreach (var diagnostic in cfgDiagnostics.Skip(mark))
+					functionOwners[diagnostic] = function.Info.Symbol.Syntax;
+			}
 			
 			_projects.Add(new(project.FilePath,
 				[
