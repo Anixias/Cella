@@ -1,0 +1,47 @@
+mod test
+
+Visit[N, R]: trait
+{
+	visit: fun(mut self, node: imm[N]) -> R
+}
+
+Pair: rec
+{
+	a: i32
+	b: i64
+}
+
+Wrong: trait req
+	for T in 3
+		Visit[T, i32]
+
+Listed: trait req
+	for function in typeOf(Pair).functions
+		Visit[Pair, i32]
+
+Keyword: trait req
+	for field in typeOf(Pair).fields
+		copy
+
+Same: trait req
+	for field in typeOf(Pair).fields
+		Visit[Pair, i32]
+
+Unknown: trait req
+	for field in typeOf(Pair).fields
+		Visit[field.missing, i32]
+
+Fields: trait req
+	for field in typeOf(Pair).fields
+		Visit[field.type, i32]
+
+Partial: rec
+
+Partial: impl Fields
+{
+	visit: fun(mut self, node: imm[i32]) -> i32 => 1
+}
+
+main: fun
+{
+}

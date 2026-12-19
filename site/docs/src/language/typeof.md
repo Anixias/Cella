@@ -78,6 +78,24 @@ name.of(value)[arguments](arguments)
 name.of(value) = value
 ```
 
+```forms
+Name: rec
+{
+	for name in list
+		member
+	if condition
+	{
+		members
+	}
+	"text {name.name}": member
+}
+
+Name: trait req Trait +
+	for Name in list
+		if condition
+			Trait[Name]
+```
+
 ## Descriptions
 
 `typeOf(T).name` is the type's name, with its generic arguments, as a constant string. `fields.length`, `cases.length` and `typeArguments.length` count the fields, cases and generic arguments, as a `usize`. In a generic function both are worked out for each compiled copy: `typeOf(T).name` is `"Box[i32]"` in the copy for `Box[i32]`. Both, and the names, indexes and values a loop gives, can initialize a `const`.
@@ -154,6 +172,10 @@ A loop over `typeOf(T).constants` runs once per constant of the type, and `name.
 
 `match` takes a field, a case, a type description or a field's value. Its arms are attribute types, or traits for a field's value, and are tested in order: the first one that holds runs. A `match` expression needs an `else`. Bindings, `@` and guards work as with `is`.
 
+## Generated declarations
+
+A `for` or `if` among the members of a record, enum, trait or `impl` block, or in a trait's `req` list, writes out what it holds once for each item, or once if its constant condition holds. Its list must be fields, cases, types or type arguments. A string in a member's or case's name position names it, and `field.type` is the field's type wherever a type goes. Each copy is checked like written code. The lists and conditions see only the declarations written in the code. [Generating declarations](../type-metadata.md#generating-declarations) has examples.
+
 ## Private fields
 
 A loop lists only the fields readable where it's written, and `length` counts the same ones. `pvt` fields are listed in the type's own members and in a trait's default body looping over `Self`, and `mod` fields in the type's module. A loop over a type parameter's fields lists the fields readable in its own module, whatever the type. A field, function, property or constant with an attribute is listed everywhere, and can be read, called and changed through metadata as if it were public.
@@ -188,6 +210,10 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot convert type 'Other' to 'Point' | `of` is given a value of another type. |
 | Cannot change attributes | An attribute test uses `@`. |
 | Expected a type | A test on a field names something other than a type, or takes it apart with parentheses. |
+| Cannot generate declarations from functions | A generated declaration's list isn't fields, cases, types or type arguments. |
+| Cannot generate requirements from type 'integer literal' | A generated requirement's list isn't a list of items. |
+| 'a-x' is not a valid name | A computed name isn't a name. |
+| Expected a trait | A generated requirement is something other than a trait. |
 
 ## See also
 

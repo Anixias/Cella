@@ -111,7 +111,71 @@ public sealed partial class FileParser
 		return true;
 	}
 	
-	private TemplateNode? ParseMemberTemplate(ref int index, Token? block, ITypeNode? matchedType, bool inEnum)
+	private delegate bool TemplateBodyParser(ref int index, List<IDeclarationNode> members,
+		List<EnumCaseNode> cases, List<ITypeNode> traits);
+	
+	private TemplateNode? ParseMemberTemplate(ref int index, Token? block, ITypeNode? matchedType, bool inEnum) =>
+		ParseTemplate(ref index, (ref i, members, cases, _) =>
+			ParseTemplateBody(ref i, block, matchedType, inEnum, cases, members), false);
+	
+	public TemplateNode? ParseRequirementTemplateAt(int start)
+	{
+		var index = start;
+		return ParseRequirementTemplate(ref index);
+	}
+	
+	private TemplateNode? ParseRequirementTemplate(ref int index) =>
+		ParseTemplate(ref index, (ref i, members, _, traits) => ParseRequirementBody(ref i, members, traits), true);
+	
+	private bool ParseRequirementBody(ref int index, List<IDeclarationNode> members, List<ITypeNode> traits)
+	{
+		if (Match(ref index, out var openBrace, TokenType.OpOpenBrace))
+		{
+			do
+			{
+				if (!ParseRequirementItem(ref index, members, traits))
+					return false;
+			} while (Match(ref index, TokenType.OpPlus));
+			
+			if (Match(ref index, TokenType.OpCloseBrace))
+				return true;
+			
+			ReportUnclosed(openBrace);
+			return false;
+		}
+		
+		if (!IsOnSameLine(index))
+			return ParseRequirementItem(ref index, members, traits);
+		
+		ReportExpected(index, "'{' or a new line");
+		return false;
+	}
+	
+	private bool ParseRequirementItem(ref int index, List<IDeclarationNode> members, List<ITypeNode> traits)
+	{
+		if (StartsTemplate(index))
+		{
+			if (ParseRequirementTemplate(ref index) is not { } nested)
+				return false;
+			
+			members.Add(nested);
+			return true;
+		}
+		
+		if (!Peek(index, TokenType.Identifier) || _constraintKeywords.ContainsKey(Tokens[index].Text))
+		{
+			ReportExpected(index, "a trait");
+			return false;
+		}
+		
+		if (ParseConstraintType(ref index) is not { } trait)
+			return false;
+		
+		traits.Add(trait);
+		return true;
+	}
+	
+	private TemplateNode? ParseTemplate(ref int index, TemplateBodyParser parseBody, bool isRequirement)
 	{
 		var start = index;
 		var keyword = Tokens[index++];
@@ -148,12 +212,13 @@ public sealed partial class FileParser
 		
 		var members = new List<IDeclarationNode>();
 		var cases = new List<EnumCaseNode>();
+		var traits = new List<ITypeNode>();
 		var outerNames = templateNames;
 		var names = new List<int>();
 		templateNames = names;
 		try
 		{
-			if (!ParseTemplateBody(ref index, block, matchedType, inEnum, cases, members))
+			if (!parseBody(ref index, members, cases, traits))
 				return null;
 		}
 		finally
@@ -164,6 +229,8 @@ public sealed partial class FileParser
 		return new TemplateNode(keyword, [..members])
 		{
 			Cases = [..cases],
+			Traits = [..traits],
+			IsRequirement = isRequirement,
 			NameIndexes = [..names],
 			Binding = binding,
 			Source = source,

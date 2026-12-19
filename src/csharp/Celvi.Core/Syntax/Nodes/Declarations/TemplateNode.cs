@@ -8,6 +8,8 @@ public sealed class TemplateNode(Token keyword, ImmutableArray<IDeclarationNode>
 	public Token Keyword { get; } = keyword;
 	public ImmutableArray<IDeclarationNode> Members { get; } = members;
 	public ImmutableArray<EnumCaseNode> Cases { get; init; } = [];
+	public ImmutableArray<ITypeNode> Traits { get; init; } = [];
+	public bool IsRequirement { get; init; }
 	public ImmutableArray<int> NameIndexes { get; init; } = [];
 	public Token? Binding { get; init; }
 	public IExpressionNode? Source { get; init; }

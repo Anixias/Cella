@@ -50,6 +50,9 @@ Name: trait
 Name: trait req Trait + constraint { ... }
 Name: trait req Trait
 Name[T]: trait { ... }
+Name: trait req
+	for Name in list
+		Trait[Name]
 ```
 
 ```forms
@@ -157,6 +160,8 @@ Implementing a trait implements the traits it requires too, in the same declarat
 A trait that requires another can declare one of that trait's members again, with the same signature and a body. That body is the default for the required trait's member everywhere it is used. When several traits on the way give one, the one from the trait that requires the others wins. Two defaults from unrelated traits are an error.
 
 `req` before `fun` or `op` in such a declaration removes the default instead.
+
+A `for` or `if` in the list adds a requirement for each item of a [description's list](../type-metadata.md#generated-requirements), on the next line or between braces.
 
 ```celvi
 ~ mod example

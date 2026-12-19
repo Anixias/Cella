@@ -112,7 +112,7 @@ public sealed partial class SignatureCollector
 				: CompletionPlace.Constraint
 		};
 		
-		var bounds = node.Traits.Select(deferring.ResolveTraitReference).ToList();
+		var bounds = node.Traits.Select(trait => WithTemplate(deferring, trait).ResolveTraitReference(trait)).ToList();
 		_constraintLists.ReportRepeatedTraits(node.Traits, bounds);
 		if (node.EnumTag is { } tagNode && !parameter.IsSelf &&
 		    _constraintLists.ResolveEnumTag(tagNode, context) is { } tag)

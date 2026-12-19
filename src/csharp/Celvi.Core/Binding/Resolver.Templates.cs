@@ -69,13 +69,36 @@ public sealed partial class Resolver
 		return ([..members], [..cases]);
 	}
 	
+	public ImmutableArray<ITypeNode> ExpandRequirements(ImmutableArray<TemplateNode> templates,
+		ResolutionContext context)
+	{
+		var output = new TemplateOutput([], [], null, false) { InRequirements = true };
+		var previous = Diagnostics.Redirect(Templates.Diagnostics);
+		try
+		{
+			var reporting = context with { Diagnostics = Diagnostics };
+			foreach (var template in templates)
+				Expand(template, reporting, new Dictionary<string, Symbol>(), [], output);
+		}
+		finally
+		{
+			Diagnostics.Redirect(previous);
+		}
+		
+		return [..output.Traits];
+	}
+	
 	private sealed record TemplateOutput
 	(
 		List<IDeclarationNode> Members,
 		List<EnumCaseNode> Cases,
 		ITypeNode? MatchedType,
 		bool InEnum
-	);
+	)
+	{
+		public bool InRequirements { get; init; }
+		public List<ITypeNode> Traits { get; } = [];
+	}
 	
 	private void Expand(TemplateNode template, ResolutionContext context, IReadOnlyDictionary<string, Symbol> names,
 		ImmutableArray<TemplateChoice> outer, TemplateOutput output)
@@ -117,8 +140,18 @@ public sealed partial class Resolver
 		}
 		
 		var parser = new FileParser(tokens.ToImmutable(), template.FileName, template.FullPath, template.Flags);
-		if (parser.ParseTemplateAt(template.Start, output.MatchedType, output.InEnum) is not { } copy)
+		var copy = output.InRequirements
+			? parser.ParseRequirementTemplateAt(template.Start)
+			: parser.ParseTemplateAt(template.Start, output.MatchedType, output.InEnum);
+		
+		if (copy is null)
 			return;
+		
+		foreach (var trait in copy.Traits)
+		{
+			output.Traits.Add(trait);
+			Templates.Choices[trait] = choices;
+		}
 		
 		foreach (var member in copy.Members)
 		{
@@ -215,7 +248,7 @@ public sealed partial class Resolver
 			{
 				if (!IsInvalid(source))
 					Diagnostics.Add(new(DiagnosticSeverity.Error, template.Source!.SourceLocation,
-						$"Cannot generate declarations from type '{source.Type.Name}'"));
+						$"Cannot generate {DescribeGenerated(template)} from type '{source.Type.Name}'"));
 				
 				return null;
 			}
@@ -224,7 +257,7 @@ public sealed partial class Resolver
 			    or MetadataListKind.TypeArguments))
 			{
 				Diagnostics.Add(new(DiagnosticSeverity.Error, template.Source!.SourceLocation,
-					$"Cannot generate declarations from {DescribeList(list.Kind)}"));
+					$"Cannot generate {DescribeGenerated(template)} from {DescribeList(list.Kind)}"));
 				
 				return null;
 			}
@@ -237,6 +270,9 @@ public sealed partial class Resolver
 			_resolutionContexts.Pop();
 		}
 	}
+	
+	private static string DescribeGenerated(TemplateNode template) =>
+		template.IsRequirement ? "requirements" : "declarations";
 	
 	private Symbol BindTemplateItem(MetadataLoop loop, MetadataItem item, Token binding) =>
 		loop.Kind is MetadataListKind.Types or MetadataListKind.TypeArguments

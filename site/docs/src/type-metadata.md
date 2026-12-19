@@ -1425,6 +1425,73 @@ Pong: pub rec
 
 The lists and conditions see only the declarations written in the code, so a generated member can't decide what else is generated.
 
+### Generated requirements
+
+A `for` or `if` in a trait's `req` list adds a requirement for each item, on the next line or between braces. A visitor can require a `visit` for every statement type in a module, so adding a statement type without handling it is an error in every visitor:
+
+```celvi group=generated-requirements file=main.ce
+~ mod example
+~
+~ use example.syntax.[If, Return, Statement]
+~ use std.io.printLine
+~
+Visit[N, R]: trait
+{
+	visit: fun(mut self, node: imm[N]) -> R
+}
+
+VisitsStatements[R]: trait req
+	for T in modOf(syntax).types
+		if T: Statement
+			Visit[T, R]
+
+StatementVisitor[R]: trait req VisitsStatements[R]
+{
+	dispatch: fun(mut self, node: dyn[Statement]) -> R
+	{
+		for T in modOf(syntax).types
+		{
+			if T: Statement && Self: Visit[T, R] && *node is T statement
+				ret self.visit(@statement)
+		}
+
+		panic
+	}
+}
+
+Printer: rec
+
+Printer: impl StatementVisitor[str]
+{
+	visit: fun(mut self, node: imm[If]) -> str => "if"
+	visit: fun(mut self, node: imm[Return]) -> str => "return"
+}
+
+main: fun
+{
+	var printer = Printer()
+	val first = If()
+	val second = Return()
+	printLine("{printer.dispatch(@first)} {printer.dispatch(@second)}")
+}
+```
+
+```celvi group=generated-requirements file=syntax.ce
+mod example.syntax
+
+Statement: pub trait
+
+If: pub rec impl Statement
+
+Return: pub rec impl Statement
+```
+
+```output
+if return
+```
+
+Keeping the generated part in a trait of its own, like `VisitsStatements` here, keeps the main trait's `req` list short. Another `req` item can follow a generated one after a `+` at the end of its line.
+
 ## Private fields
 
 A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.

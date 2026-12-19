@@ -33,7 +33,14 @@ public sealed class TypeParameterNode
 	public SourceLocation SourceLocation => Identifier.SourceLocation;
 	public Token Identifier { get; } = identifier;
 	public ImmutableArray<Token> Keywords { get; } = keywords.ToImmutableArray();
-	public ImmutableArray<ITypeNode> Traits { get; } = traits.ToImmutableArray();
+	public ImmutableArray<ITypeNode> WrittenTraits { get; } = traits.ToImmutableArray();
+	
+	public ImmutableArray<ITypeNode> Traits
+	{
+		get => field.IsDefault ? field = WrittenTraits : field;
+		set;
+	}
+	
 	public ImmutableArray<ConstructorConstraintNode> Constructors { get; } = constructors.ToImmutableArray();
 	public ITypeNode? ValueType { get; init; }
 	public ITypeNode? DefaultType { get; init; }

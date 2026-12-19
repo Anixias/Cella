@@ -532,8 +532,21 @@ public readonly struct ResolutionContext
 		_ => null
 	};
 	
+	private TypeSymbol? FindFixedItemType(Symbol? variable, string member) =>
+		variable is LocalVariableSymbol { Type: FixedItemType { Item.Type: { } itemType } item } &&
+		TypePool.ResolveMember(item, member) is PropertySymbol
+		{
+			Getter: NativeAccessor { Intrinsic: NativeMemberIntrinsic.FieldType }
+		}
+			? itemType
+			: null;
+	
 	private Symbol? FindQualifiedQuietly(ImmutableArray<Token> parts)
 	{
+		if (parts is [var variable, var member] && FindFixedItemType(Resolve(variable.Text), member.Text) is
+			    { } fixedType)
+			return fixedType;
+		
 		var symbol = Resolve(parts[0].Text);
 		foreach (var part in parts.Skip(1))
 			symbol = symbol is ModulePathSymbol module ? ResolveAllMembers(module, part.Text) : null;
@@ -545,7 +558,7 @@ public readonly struct ResolutionContext
 	{
 		VarExpressionNode root => Resolve(root.Identifier.Text) is ModulePathSymbol module
 			? ResolveAllMembers(module, access.Member.Text)
-			: null,
+			: FindFixedItemType(Resolve(root.Identifier.Text), access.Member.Text),
 		AccessExpressionNode inner => FindQualifiedQuietly(inner) is ModulePathSymbol module
 			? ResolveAllMembers(module, access.Member.Text)
 			: null,
@@ -1003,11 +1016,7 @@ public readonly struct ResolutionContext
 	private TypeSymbol ResolveQualifiedType(QualifiedTypeNode node)
 	{
 		if (node.Parts is [var variable, var member] &&
-		    Resolve(variable.Text) is LocalVariableSymbol { Type: FixedItemType { Item.Type: { } itemType } item } &&
-		    TypePool.ResolveMember(item, member.Text) is PropertySymbol
-		    {
-			    Getter: NativeAccessor { Intrinsic: NativeMemberIntrinsic.FieldType }
-		    })
+		    FindFixedItemType(Resolve(variable.Text), member.Text) is { } itemType)
 			return itemType;
 		
 		var name = string.Join('.', node.Parts.Select(static p => p.Text));
@@ -1077,7 +1086,7 @@ public readonly struct ResolutionContext
 		VarExpressionNode v => Resolve(v.Identifier),
 		AccessExpressionNode a => ResolveModule(a.Target) is { } module
 			? Record(a.Member, ResolveMember(module, a.Member.Text))
-			: null,
+			: FindQualifiedQuietly(a),
 		_ => null
 	};
 	

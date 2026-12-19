@@ -134,11 +134,19 @@ public sealed partial class FileParser
 	
 	private bool ParseConstraints(ref int index, List<Token> keywords, List<ITypeNode> traits,
 		List<ConstructorConstraintNode> constructors, List<ITypeNode> enumTags, bool isOnOneLine,
-		List<TypeParameterNode>? declared = null, List<ITypeNode>? constantTraits = null)
+		List<TypeParameterNode>? declared = null, List<ITypeNode>? constantTraits = null,
+		List<TemplateNode>? templates = null)
 	{
 		do
 		{
-			if (constantTraits is not null && Match(ref index, TokenType.KeywordConst))
+			if (templates is not null && StartsTemplate(index))
+			{
+				if (ParseRequirementTemplate(ref index) is not { } template)
+					return false;
+				
+				templates.Add(template);
+			}
+			else if (constantTraits is not null && Match(ref index, TokenType.KeywordConst))
 			{
 				if (ParseConstraintType(ref index, declared) is not { } constant)
 					return false;

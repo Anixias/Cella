@@ -1,0 +1,99 @@
+mod test
+
+use test.syntax.[Block, If, Return, Statement]
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Visit[N, R]: trait
+{
+	visit: fun(mut self, node: imm[N]) -> R
+}
+
+VisitsStatements[R]: trait req
+	for T in modOf(syntax).types
+		if T: Statement
+			Visit[T, R]
+
+StatementVisitor[R]: trait req VisitsStatements[R]
+{
+	dispatch: fun(mut self, node: dyn[Statement]) -> R
+	{
+		for T in modOf(syntax).types
+		{
+			if T: Statement && Self: Visit[T, R] && *node is T statement
+				ret self.visit(@statement)
+		}
+		
+		panic
+	}
+}
+
+Sized: trait
+{
+	size: fun(self) -> i32
+}
+
+Seen[N]: trait
+
+Pair: rec
+{
+	first: Block
+	second: If
+}
+
+SizedFields: trait req Sized +
+	for field in typeOf(Pair).fields
+	{
+		Visit[field.type, i32] + Seen[field.type]
+	}
+
+Counter: rec
+{
+	count: i32
+}
+
+Counter: impl StatementVisitor[i32]
+{
+	visit: fun(mut self, node: imm[If]) -> i32
+	{
+		self.count += 1
+		ret 10
+	}
+	
+	visit: fun(mut self, node: imm[Return]) -> i32
+	{
+		self.count += 1
+		ret 20
+	}
+}
+
+Measure: rec
+
+Measure: impl SizedFields
+{
+	size: fun(self) -> i32 => 2
+	visit: fun(mut self, node: imm[Block]) -> i32 => 3
+	visit: fun(mut self, node: imm[If]) -> i32 => 4
+}
+
+total[V: SizedFields]: fun(visitor: V) -> i32
+{
+	var copy = visitor
+	ret copy.size() + copy.visit(@Block()) + copy.visit(@If())
+}
+
+main: fun
+{
+	var counter = Counter()
+	val first = If()
+	val second = Return()
+	val a = counter.dispatch(@first)
+	val b = counter.dispatch(@second)
+	printf("%d %d %d\n", a, b, counter.count)
+	
+	val measure = Measure()
+	printf("%d\n", total(measure))
+}

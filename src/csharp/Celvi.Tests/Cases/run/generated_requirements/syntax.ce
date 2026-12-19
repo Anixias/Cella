@@ -1,0 +1,13 @@
+mod test.syntax
+
+Statement: pub trait
+
+If: pub rec
+
+If: impl Statement
+
+Return: pub rec
+
+Return: impl Statement
+
+Block: pub rec

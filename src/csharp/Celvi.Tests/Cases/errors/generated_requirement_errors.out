@@ -1,0 +1,31 @@
+Error at generated_requirement_errors.ce:15:11
+14 │ Wrong: trait req
+15 │     for T in 3
+                  ^ Cannot generate requirements from type 'integer literal'
+
+Error at generated_requirement_errors.ce:19:18
+18 │ Listed: trait req
+19 │     for function in typeOf(Pair).functions
+                         ╘════════════════════╛ Cannot generate requirements from functions
+
+Error at generated_requirement_errors.ce:24:3
+23 │ for field in typeOf(Pair).fields
+24 │     copy
+         ╘══╛ Expected a trait
+
+Error at generated_requirement_errors.ce:28:3
+27 │ for field in typeOf(Pair).fields
+28 │     Visit[Pair, i32]
+         ╘══════════════╛ 'Visit[Pair, i32]' is required more than once
+
+Error at generated_requirement_errors.ce:32:9
+31 │ for field in typeOf(Pair).fields
+32 │     Visit[field.missing, i32]
+               ╘═══════════╛ 'field.missing' is not a type
+
+Error at generated_requirement_errors.ce:42:2
+41 │ {
+42 │     visit: fun(mut self, node: imm[i32]) -> i32 => 1
+         ╘═══╛ 'visit' doesn't match 'Visit[i64, i32].visit'
+
+[compilation failed]

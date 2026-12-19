@@ -133,9 +133,11 @@ public sealed partial class FileParser
 		var constructors = new List<ConstructorConstraintNode>();
 		var enumTags = new List<ITypeNode>();
 		var constantTraits = new List<ITypeNode>();
+		var templates = new List<TemplateNode>();
 		if (IsOnSameLine(index) && Match(ref index, _traitListKeywords, TokenType.KeywordReq))
 		{
-			if (!ParseConstraints(ref index, keywords, traits, constructors, enumTags, true, null, constantTraits) &&
+			if (!ParseConstraints(ref index, keywords, traits, constructors, enumTags, true, null, constantTraits,
+				    templates) &&
 			    !Peek(index, TokenType.OpOpenBrace))
 				return null;
 			
@@ -172,7 +174,8 @@ public sealed partial class FileParser
 			{
 				EnumTag = enumTags.FirstOrDefault(),
 				ConstantTraits = [..constantTraits]
-			}
+			},
+			RequirementTemplates = [..templates]
 		};
 	}
 	

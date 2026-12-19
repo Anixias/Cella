@@ -209,7 +209,7 @@ public sealed partial class Resolver
 		var trait = (TraitSymbol)_symbolTable.DeclarationSymbols[node];
 		GetDynMembers(trait);
 		_resolutionContexts.Push(CurrentResolutionContext with { ContainingType = trait.Self, Trait = trait });
-		ResolveTemplateHeaders(node.WrittenMembers);
+		ResolveTemplateHeaders([..node.WrittenMembers, ..node.RequirementTemplates]);
 		var members = node.Members.SelectMany(member => InTemplate(member, VisitTraitMember)).ToList();
 		_resolutionContexts.Pop();
 		return new ResolvedTraitNode(trait, members, node);

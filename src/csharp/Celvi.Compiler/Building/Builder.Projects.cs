@@ -178,8 +178,13 @@ public sealed partial class Builder
 			var table = new TemplateTable();
 			var owners = files.SelectMany(static file => file.Declarations).Where(HasTemplates).ToList();
 			foreach (var owner in owners)
+			{
 				SetMembers(owner, [..GetWrittenMembers(owner).Where(static member => member is not TemplateNode)],
 					owner is EnumNode written ? written.WrittenCases : []);
+				
+				if (owner is TraitNode reset)
+					reset.Requirements.Traits = reset.Requirements.WrittenTraits;
+			}
 			
 			if (owners.Count == 0)
 				return table;
@@ -198,6 +203,12 @@ public sealed partial class Builder
 					enumNode?.WrittenCases ?? [], enumNode?.MatchedType, enumNode is not null, context);
 				
 				SetMembers(owner, members, cases);
+				if (owner is TraitNode { RequirementTemplates.IsEmpty: false } trait)
+					trait.Requirements.Traits =
+					[
+						..trait.Requirements.WrittenTraits,
+						..expander.ExpandRequirements(trait.RequirementTemplates, context)
+					];
 			}
 			
 			snapshot.Restore();
@@ -683,7 +694,8 @@ public sealed partial class Builder
 	};
 	
 	private static bool HasTemplates(IDeclarationNode owner) =>
-		GetWrittenMembers(owner).Any(static member => member is TemplateNode);
+		GetWrittenMembers(owner).Any(static member => member is TemplateNode) ||
+		owner is TraitNode { RequirementTemplates.IsEmpty: false };
 	
 	private static void SetMembers(IDeclarationNode owner, ImmutableArray<IDeclarationNode> members,
 		ImmutableArray<EnumCaseNode> cases)
