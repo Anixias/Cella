@@ -283,6 +283,10 @@ public sealed partial class Resolver
 		}
 		else
 		{
+			if (op.Type is TokenType.OpEqualEqual or TokenType.OpBangEqual &&
+			    ResolveTestedType(node.Left) is { } first && ResolveTestedType(node.Right) is { } second)
+				return CompareTypes(node, op, first, second);
+			
 			var candidates = _operatorRegistry.GetBinaryCandidates(op.Type);
 			var isConjunction = op.Type == TokenType.OpAmpersandAmpersand;
 			var isDisjunction = op.Type == TokenType.OpBarBar;
@@ -317,28 +321,37 @@ public sealed partial class Resolver
 		}
 	}
 	
-	private static IResolvedExpressionNode? CompareDescriptions(IExpressionNode node, Token op,
+	private IResolvedExpressionNode? CompareDescriptions(IExpressionNode node, Token op,
 		IResolvedExpressionNode left, IResolvedExpressionNode right)
 	{
 		if (op.Type is not (TokenType.OpEqualEqual or TokenType.OpBangEqual) ||
 		    (left.Type, right.Type) is not ((TypeInfoType, TypeInfoType) or (ModuleInfoType, ModuleInfoType)))
 			return null;
 		
-		var test = new ResolvedMetadataExpressionNode(MetadataKind.SameType, NativeSymbols.Bool, node)
-		{
-			Described = Describe(left.Type),
-			Tested = Describe(right.Type)
-		};
+		if (left.Syntax is TypeOfExpressionNode || right.Syntax is TypeOfExpressionNode)
+			return RejectTypeOfTest(node, left.Syntax is TypeOfExpressionNode ? left.Syntax : right.Syntax);
 		
-		return op.Type == TokenType.OpEqualEqual
-			? test
-			: new ResolvedUnaryOpExpressionNode(test, new NativeImpl(TokenType.OpBang, NativeSymbols.Bool), node);
+		return CompareTypes(node, op, Describe(left.Type), Describe(right.Type));
 		
 		static TypeSymbol Describe(TypeSymbol description) => description switch
 		{
 			TypeInfoType info => info.Described,
 			_ => ((ModuleInfoType)description).Described
 		};
+	}
+	
+	private static IResolvedExpressionNode CompareTypes(IExpressionNode node, Token op, TypeSymbol first,
+		TypeSymbol second)
+	{
+		var test = new ResolvedMetadataExpressionNode(MetadataKind.SameType, NativeSymbols.Bool, node)
+		{
+			Described = first,
+			Tested = second
+		};
+		
+		return op.Type == TokenType.OpEqualEqual
+			? test
+			: new ResolvedUnaryOpExpressionNode(test, new NativeImpl(TokenType.OpBang, NativeSymbols.Bool), node);
 	}
 	
 	private IResolvedExpressionNode PreferSymbol(IResolvedExpressionNode operand) =>

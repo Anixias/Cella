@@ -1,0 +1,26 @@
+mod test
+
+Suite: rec
+
+check[T]: fun -> i32
+{
+	if typeOf(T): copy
+		ret 1
+
+	if typeOf(T) is Suite
+		ret 2
+
+	if typeOf(T) == typeOf(i32)
+		ret 3
+
+	ret match typeOf(T)
+	{
+		Suite => 4
+		else => 5
+	}
+}
+
+main: fun
+{
+	check[i32]()
+}

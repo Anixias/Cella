@@ -61,7 +61,7 @@ Plain: rec
 
 describe[T]: fun(value: T)
 {
-	val title = match typeOf(T)
+	val title = match T
 	{
 		Title t => t.text
 		else => "untitled"

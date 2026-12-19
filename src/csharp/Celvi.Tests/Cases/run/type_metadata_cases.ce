@@ -94,7 +94,7 @@ same: fun(left: cstr, right: cstr) -> bool
 
 saveName[T]: fun -> cstr
 {
-	if typeOf(T) is SaveName name
+	if T is SaveName name
 		ret name.text
 
 	ret typeOf(T).name
@@ -124,7 +124,7 @@ main: fun
 	printf("%zu arguments\n", typeOf(Box[i32, Player]).typeArguments.length)
 	for A, i in typeOf(Box[i32, Player]).typeArguments
 	{
-		if typeOf(A) is SaveName name
+		if A is SaveName name
 			printf("%d %s saved as %s\n", i, typeOf(A).name, name.text)
 		else
 			printf("%d %s with %zu fields\n", i, typeOf(A).name, typeOf(A).fields.length)

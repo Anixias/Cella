@@ -31,22 +31,22 @@ wrong[T]: fun(value: T)
 			printf("field\n")
 	}
 
-	if typeOf(T): trait
+	if T: trait
 		printf("trait\n")
 
-	if typeOf(T): copy + drop
+	if T: copy + drop
 		printf("both\n")
 
-	if typeOf(T): Missing
+	if T: Missing
 		printf("missing\n")
 
-	if typeOf(T): copy + copy
+	if T: copy + copy
 		printf("twice\n")
 
-	if typeOf(T): dyn[Missing]
+	if T: dyn[Missing]
 		printf("dyn\n")
 
-	if typeOf(T): fun[i32 -> i32] + fun[i64 -> i64]
+	if T: fun[i32 -> i32] + fun[i64 -> i64]
 		printf("functions\n")
 
 	if typeOf(T):
@@ -57,7 +57,7 @@ twice[U: copy]: fun(value: U) -> i32 => 2
 
 outsideScope[T]: fun(value: imm[T]) -> T
 {
-	if typeOf(T): copy
+	if T: copy
 	{
 		val inside = twice[T](*value)
 	}
@@ -68,7 +68,7 @@ outsideScope[T]: fun(value: imm[T]) -> T
 
 otherBranch[T]: fun(value: imm[T]) -> T
 {
-	if typeOf(T): copy
+	if T: copy
 		ret *value
 	else
 		ret *value

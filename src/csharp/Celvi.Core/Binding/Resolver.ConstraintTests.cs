@@ -11,16 +11,18 @@ public sealed partial class Resolver
 {
 	public IResolvedExpressionNode Visit(ConstraintTestExpressionNode node)
 	{
-		var subject = VisitNode(node.Subject, null);
-		if (IsInvalid(subject))
-			return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
+		if (node.Subject is TypeOfExpressionNode)
+			return RejectTypeOfTest(node, node.Subject);
 		
-		var described = subject.Type switch
+		var described = ResolveTestedType(node.Subject);
+		if (described is null)
 		{
-			TypeInfoType info => info.Described,
-			LoopItemType { Loop: { Kind: MetadataListKind.TypeArguments } arguments } => arguments.ItemType,
-			_ => null
-		};
+			var subject = VisitNode(node.Subject, null);
+			if (IsInvalid(subject))
+				return new ResolvedInvalidExpressionNode(node, NativeSymbols.Bool);
+			
+			described = (subject.Type as TypeInfoType)?.Described;
+		}
 		
 		if (described is null)
 			return Error(node, $"'{node.Subject.SourceLocation.GetText().ToString()}' isn't a type description",

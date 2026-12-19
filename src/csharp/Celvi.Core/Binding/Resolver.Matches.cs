@@ -14,6 +14,12 @@ public sealed partial class Resolver
 {
 	public IResolvedExpressionNode Visit(IsExpressionNode node)
 	{
+		if (node.Value is TypeOfExpressionNode)
+			return RejectTypeOfTest(node, node.Value);
+		
+		if (ResolveTestedType(node.Value) is { } tested)
+			return ResolveAttributeTest(node, null, tested);
+		
 		var (value, _) = ResolveMatchedValue(node.Value);
 		if ((TryResolveCaseTest(node, value) ?? TryResolveMetadataTest(node, value)) is { } metadataTest)
 			return metadataTest;

@@ -1,0 +1,60 @@
+mod test
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Suite: rec
+
+Box[T]: rec
+{
+	value: T
+}
+
+#Suite
+Player: rec
+{
+	health: i32
+}
+
+Show: trait
+{
+	label: fun(self) -> cstr
+	
+	describe: fun(self) -> i32
+	{
+		if Self: copy
+			ret 1
+
+		ret 0
+	}
+}
+
+Player: impl Show
+{
+	label: fun(self) -> cstr => "player"
+}
+
+flags[T]: fun -> i32
+{
+	var bits = 0
+	if T: copy
+		bits += 1
+	if T is Suite
+		bits += 2
+	if T == Player
+		bits += 4
+	if Box[T]: copy
+		bits += 8
+	if ptr[T]: copy
+		bits += 16
+	ret bits
+}
+
+main: fun
+{
+	printf("%d %d %d\n", flags[i32](), flags[Player](), flags[Box[str]]())
+	printf("%d %d %d\n", i32(Player is Suite), i32(i32 == i32), i32(Box[i32] != Box[u8]))
+	printf("%d\n", Player(1).describe())
+}

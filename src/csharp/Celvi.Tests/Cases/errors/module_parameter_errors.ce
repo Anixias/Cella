@@ -18,7 +18,7 @@ main: fun
 	pick[test]()
 	run()
 	run[nowhere]()
-	if typeOf(i32): mod
+	if i32: mod
 	{
 	}
 }

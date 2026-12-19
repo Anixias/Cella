@@ -108,9 +108,9 @@ main: fun
 	for T in modOf(game).types
 	{
 		printf("type %s, %d fields, %d bytes\n", typeOf(T).name, i32(typeOf(T).fields.length), i32(sizeOf(T)))
-		if typeOf(T) is Test
+		if T is Test
 			printf("  tested\n")
-		if typeOf(T): default
+		if T: default
 			printf("  has a default\n")
 	}
 

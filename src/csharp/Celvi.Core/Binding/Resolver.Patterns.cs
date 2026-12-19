@@ -15,6 +15,12 @@ public sealed partial class Resolver
 {
 	private (IResolvedExpressionNode Value, EnumSymbol? Type) ResolveMatchedValue(IExpressionNode node)
 	{
+		if (node is TypeOfExpressionNode)
+			RejectTypeOfTest(node, node);
+		
+		if (ResolveTestedType(node) is { } tested)
+			return (new ResolvedTypeOfExpressionNode(tested, _typePool.GetTypeInfoType(tested), node), null);
+		
 		var value = AsPlace(VisitNode(node, null));
 		if (!IsInvalid(value) && value.Type is UntypedType)
 			value = MaterializeAsDefault(value);

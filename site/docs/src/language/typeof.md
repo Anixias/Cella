@@ -36,7 +36,7 @@ typeOf(Type).fields
 typeOf(Type).cases
 typeOf(Type).typeArguments
 typeOf(Type).fields.length
-typeOf(Type) is Attribute binding
+Type is Attribute binding
 for name in typeOf(Type).fields statement
 for name, index in typeOf(Type).fields statement
 name.name
@@ -47,9 +47,9 @@ name.of(value) is Trait @binding
 name.of(value) is const Trait binding
 name.isWritable
 name.type: constraints
-typeOf(Type): constraints
-typeOf(Type) == typeOf(Type)
-typeOf(Type) != typeOf(Type)
+Type: constraints
+Type == Type
+Type != Type
 name is Attribute binding
 match name { arms }
 match name.of(value) { arms }
@@ -84,7 +84,7 @@ name.of(value) = value
 
 A description exists only while compiling. It can be read, but not stored in a variable, passed to a function or used when the program runs.
 
-`==` and `!=` between two descriptions are constant `bool`s that tell whether they describe the same type. In a generic function they're worked out for each compiled copy.
+`==` and `!=` between two types, as in `T == Player`, are constant `bool`s that tell whether they're the same type. In a generic function they're worked out for each compiled copy.
 
 Only records have fields and only enums have cases. Other types have none, and unions can't list their fields.
 
@@ -116,7 +116,7 @@ A field can't be moved out of a value, unless its type is known to copy.
 
 ## Testing constraints
 
-`description: constraints` is a constant `bool`, true when the described type meets the [constraints](constraints.md). They're written as after a type parameter's `:`, on the same line. The description is `typeOf(T)`, `name.type` or the variable of a loop over type arguments. Where a test on `name.type` is known to have passed, the field's type meets the constraints: `name.of(value)` is copied under `copy`, and a trait's members can be called on it. Where a test on `typeOf(T)` is known to have passed, `T` meets them: every value of type `T`, including those declared before the test, and every `T` written there. A test on a type argument only tests.
+`Type: constraints` is a constant `bool`, true when the type meets the [constraints](constraints.md). They're written as after a type parameter's `:`, on the same line. The left side is a type, such as `T`, `Self`, `Player` or `Box[T]`, or the description of an item's type, such as `name.type`, but not `typeOf(T)`. Where a test on `name.type` is known to have passed, the field's type meets the constraints: `name.of(value)` is copied under `copy`, and a trait's members can be called on it. Where a test on `T` is known to have passed, `T` meets them: every value of type `T`, including those declared before the test, and every `T` written there.
 
 A record or enum among the constraints holds when the type is that record or enum, with matching arguments, and where it holds, the type is that record or enum. In the brackets of a test, of constraints, a trait on a field's value or an attribute, a name that doesn't name anything else declares a type parameter, as in a bound. It takes the type found in that position, can take constraints, as in `Box[V: copy]`, and exists only where the test is known to have passed. A name that already names a type tests for that type, and `_` matches any argument, type or value, without naming it.
 
@@ -148,7 +148,7 @@ A loop over `typeOf(T).constants` runs once per constant of the type, and `name.
 
 ## Attributes
 
-`name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. A generic attribute's arguments can declare names, as in `name is Cases[C] cases`, by the rules for constraint tests. `name is Attribute` only tests. `typeOf(T) is Attribute binding`, `name.type is Attribute binding` and the same test on a type argument read the attributes of a type. [Attributes](attributes.md) covers how they're written.
+`name is Attribute binding` tests whether a field or case has an attribute of that type, and names its value, read-only. A generic attribute's arguments can declare names, as in `name is Cases[C] cases`, by the rules for constraint tests. `name is Attribute` only tests. `T is Attribute binding` and `name.type is Attribute binding` read the attributes of a type. [Attributes](attributes.md) covers how they're written.
 
 ## `match`
 
@@ -180,7 +180,8 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot call a value of type 'function.type' | A function from a loop is called outside a constraint test on its type. |
 | Cannot move values out of 'T' | A field whose type isn't known to copy is moved out of a value. |
 | This match doesn't handle every value of 'typeOf[Point].field' | A `match` expression on a description has no `else`. |
-| 'value' isn't a type description | The left side of a constraint test isn't a description of a type. |
+| 'value' isn't a type description | The left side of a constraint test isn't a type or a description of one. |
+| Cannot test 'typeOf(T)' | A test, `match` or comparison is written on `typeOf(T)` instead of on `T`. |
 | Cannot test 'trait' | A constraint test uses `trait`. |
 | Expected a constraint | Nothing follows a constraint test's `:` on its line. |
 | Cannot use 'const' in this pattern | `const` is used in a pattern other than a trait test on a field's value. |

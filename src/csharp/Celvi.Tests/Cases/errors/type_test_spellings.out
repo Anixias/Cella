@@ -1,0 +1,21 @@
+Error at type_test_spellings.ce:7:5
+6 │ {
+7 │     if typeOf(T): copy
+           ╘═══════╛ Cannot test 'typeOf(T)'
+
+Error at type_test_spellings.ce:10:5
+ 9 │ 
+10 │ if typeOf(T) is Suite
+        ╘═══════╛ Cannot test 'typeOf(T)'
+
+Error at type_test_spellings.ce:13:5
+12 │ 
+13 │ if typeOf(T) == typeOf(i32)
+        ╘═══════╛ Cannot test 'typeOf(T)'
+
+Error at type_test_spellings.ce:16:12
+15 │ 
+16 │ ret match typeOf(T)
+               ╘═══════╛ Cannot test 'typeOf(T)'
+
+[compilation failed]

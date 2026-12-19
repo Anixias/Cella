@@ -110,49 +110,49 @@ copyable[T]: const fun -> i32
 }
 
 holderCount: const i32 = copyable[Holder]()
-holderCopies: const bool = typeOf(Holder): copy
-nameDrops: const bool = typeOf(Name): drop
+holderCopies: const bool = Holder: copy
+nameDrops: const bool = Name: drop
 
 check[T]: fun
 {
 	val name = typeOf(T).name
-	if typeOf(T): copy
+	if T: copy
 		printf("%s: copy\n", name)
 
-	if typeOf(T): drop
+	if T: drop
 		printf("%s: drop\n", name)
 
-	if typeOf(T): null
+	if T: null
 		printf("%s: null\n", name)
 
-	if typeOf(T): ext
+	if T: ext
 		printf("%s: ext\n", name)
 
-	if typeOf(T): atomic
+	if T: atomic
 		printf("%s: atomic\n", name)
 
-	if typeOf(T): enum
+	if T: enum
 		printf("%s: enum\n", name)
 
-	if typeOf(T): enum(u8)
+	if T: enum(u8)
 		printf("%s: enum(u8)\n", name)
 
-	if typeOf(T): new
+	if T: new
 		printf("%s: new\n", name)
 
-	if typeOf(T): new(i32)
+	if T: new(i32)
 		printf("%s: new(i32)\n", name)
 
-	if typeOf(T): Size
+	if T: Size
 		printf("%s: Size\n", name)
 
-	if typeOf(T): const Size
+	if T: const Size
 		printf("%s: const Size\n", name)
 
-	if typeOf(T): fun[i32 -> i32]
+	if T: fun[i32 -> i32]
 		printf("%s: fun[i32 -> i32]\n", name)
 
-	if typeOf(T): default + copy
+	if T: default + copy
 		printf("%s: default + copy\n", name)
 }
 
@@ -162,7 +162,7 @@ arguments[T]: fun
 	{
 		for A in field.type.typeArguments
 		{
-			if typeOf(A): copy
+			if A: copy
 				printf("%s.%s: %s copies\n", typeOf(T).name, field.name, typeOf(A).name)
 			else
 				printf("%s.%s: %s doesn't copy\n", typeOf(T).name, field.name, typeOf(A).name)
@@ -178,7 +178,7 @@ main: fun
 	printf("%d %d %d\n", a.name.id, a.level, a.speed)
 	printf("%d %d\n", countCopies[Holder](), countCopies[Plain]())
 	printf("%d %d %d\n", holderCount, holderCopies, nameDrops)
-	if typeOf(Plain): copy
+	if Plain: copy
 		printf("Plain copies\n")
 
 	check[i32]()

@@ -289,7 +289,7 @@ Cannot move values out of 'T'
 
 ## Testing constraints
 
-A description followed by `:` and [constraints](language/constraints.md) tests whether the type meets them, written as after a type parameter's `:`. Where a test on `field.type` is known to have passed, the field's type meets the constraints, so inside `field.type: copy`, `field.of(value)` is copied:
+A type or a description followed by `:` and [constraints](language/constraints.md) tests whether the type meets them, written as after a type parameter's `:`. Where a test on `field.type` is known to have passed, the field's type meets the constraints, so inside `field.type: copy`, `field.of(value)` is copied:
 
 ```celvi
 ~ mod example
@@ -330,7 +330,7 @@ main: fun
 9 7 2
 ```
 
-Anything that can follow a type parameter's `:` can follow the colon, such as `copy + default`, `new(i32)`, `enum(u8)`, a trait or `const Hash`. A test on `typeOf(T)` works the same way for `T` itself: where it's known to have passed, every `T` meets the constraints, including values declared before the test:
+Anything that can follow a type parameter's `:` can follow the colon, such as `copy + default`, `new(i32)`, `enum(u8)`, a trait or `const Hash`. A test on `T` itself works the same way: where it's known to have passed, every `T` meets the constraints, including values declared before the test:
 
 ```celvi
 ~ mod example
@@ -344,7 +344,7 @@ Log: own rec
 
 read[T]: fun(value: imm[T], fallback: T) -> T
 {
-	if typeOf(T): copy
+	if T: copy
 		ret *value
 
 	ret fallback
@@ -362,7 +362,7 @@ main: fun
 7 2
 ```
 
-A record or enum can follow the colon too. `typeOf(C): Box[V]` holds when `C` is some `Box`, and where it holds, `C` is that `Box`. In a test's brackets, a name that doesn't name anything else declares a type parameter, as it does in a [bound](language/type-parameters.md#parameters-declared-in-bounds), and takes the type found there. Here `V` is the type each `Box` holds:
+A record or enum can follow the colon too. `C: Box[V]` holds when `C` is some `Box`, and where it holds, `C` is that `Box`. In a test's brackets, a name that doesn't name anything else declares a type parameter, as it does in a [bound](language/type-parameters.md#parameters-declared-in-bounds), and takes the type found there. Here `V` is the type each `Box` holds:
 
 ```celvi
 ~ mod example
@@ -403,7 +403,7 @@ gold: 40
 title: Satchel
 ```
 
-A declared name can take constraints, such as `V: Display`, and exists only where the test is known to have passed. A name that already names a type tests for that type, and `_` matches any argument without naming it. The same works for traits, as in `typeOf(T): Iterator[Item]` or `field.of(value) is Iterator[Item] items`, where `Item` is the type the implementation gives.
+A declared name can take constraints, such as `V: Display`, and exists only where the test is known to have passed. A name that already names a type tests for that type, and `_` matches any argument without naming it. The same works for traits, as in `T: Iterator[Item]` or `field.of(value) is Iterator[Item] items`, where `Item` is the type the implementation gives.
 
 ## Traits that loop over `Self`
 
@@ -565,7 +565,7 @@ Attributes must be constants
 
 ### On types
 
-An attribute before a record or an enum belongs to the type. `typeOf(T) is Attribute name` reads it, and `field.type` describes a field's type, so a loop can read the attributes of each field's type too:
+An attribute before a record or an enum belongs to the type. `T is Attribute name` reads it, and `field.type` describes a field's type, so a loop can read the attributes of each field's type too:
 
 ```celvi
 ~ mod example
@@ -596,7 +596,7 @@ Game: rec
 
 savedName[T]: fun -> str
 {
-	if typeOf(T) is SaveName name
+	if T is SaveName name
 		ret name.text
 
 	ret typeOf(T).name
@@ -1053,7 +1053,7 @@ value 2 of usize
 
 ## Comparing types
 
-`==` and `!=` between two descriptions tell whether they describe the same type, as a constant. With a loop over a module's types, that's enough to number types, as a network protocol does for its messages:
+`==` and `!=` between two types tell whether they're the same type, as a constant. With a loop over a module's types, that's enough to number types, as a network protocol does for its messages:
 
 ```celvi
 ~ mod example
@@ -1075,9 +1075,9 @@ idOf[P]: const fun -> i32
 	var id = 0
 	for T in modOf(example).types
 	{
-		if typeOf(T) is Message
+		if T is Message
 		{
-			if typeOf(T) == typeOf(P)
+			if T == P
 				ret id
 			
 			id += 1

@@ -129,7 +129,7 @@ firsts[T: default]: fun
 	var suite = T()
 	for method in typeOf(T).methods
 	{
-		if method is Cases[C: copy + Source[Q]] cases && typeOf(Q): copy && method.type: fun[Q]
+		if method is Cases[C: copy + Source[Q]] cases && Q: copy && method.type: fun[Q]
 		{
 			for k in 0..cases.items.length
 				method.of(suite)(cases.items.data[k].first())
@@ -142,7 +142,7 @@ values[T: default]: fun
 	var suite = T()
 	for method in typeOf(T).methods
 	{
-		if method is Cases[C: copy] cases && typeOf(C): Box[Q: copy] && method.type: fun[Q]
+		if method is Cases[C: copy] cases && C: Box[Q: copy] && method.type: fun[Q]
 		{
 			for k in 0..cases.items.length
 				method.of(suite)(cases.items.data[k].value)
@@ -154,7 +154,7 @@ sources[T]: fun(value: imm[T])
 {
 	for field in typeOf(T).fields
 	{
-		if field.of(*value) is Source[Q] source && typeOf(Q): Show
+		if field.of(*value) is Source[Q] source && Q: Show
 			source.first().show()
 		else
 			printf("%s: none\n", field.name)
@@ -170,11 +170,11 @@ boxed[T]: fun(value: imm[T])
 	}
 }
 
-exact[T, C]: fun -> bool => typeOf(T) is Table[C, _]
+exact[T, C]: fun -> bool => T is Table[C, _]
 
 keys[T]: fun
 {
-	if typeOf(T) is Table[K: Show, _] table
+	if T is Table[K: Show, _] table
 		table.key.show()
 	else
 		printf("%s: no table\n", typeOf(T).name)
@@ -205,17 +205,17 @@ main: fun
 	keys[Holder]()
 	const counted = total[Suite]()
 	printf("total %d\n", i32(counted))
-	if typeOf(Tagged) is Table[_, V] table
+	if Tagged is Table[_, V] table
 	{
 		val doubled: i64 = table.value * 2
 		printf("value %lld\n", doubled)
 	}
 
-	if typeOf(Tagged) is Table[cstr, i64] written
+	if Tagged is Table[cstr, i64] written
 		printf("written %s\n", written.key)
-	if typeOf(Tagged) is Grid[_, _] grid
+	if Tagged is Grid[_, _] grid
 		printf("grid %d\n", i32(grid.cells.length))
-	if typeOf(Tagged) is Grid[E, 4] sized
+	if Tagged is Grid[E, 4] sized
 	{
 		val first: E = sized.cells[3]
 		printf("last %d\n", i32(first))

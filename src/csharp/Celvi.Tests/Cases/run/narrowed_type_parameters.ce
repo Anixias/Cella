@@ -36,7 +36,7 @@ Twin: trait
 {
 	twin: fun(self) -> i32
 	{
-		if typeOf(Self): copy
+		if Self: copy
 		{
 			val first = self
 			val second = self
@@ -56,7 +56,7 @@ Box[T]: own rec
 
 	peek: fun(self, fallback: T) -> T
 	{
-		if typeOf(T): copy
+		if T: copy
 			ret self.item
 
 		ret fallback
@@ -65,7 +65,7 @@ Box[T]: own rec
 
 read[T]: fun(value: imm[T], fallback: T) -> T
 {
-	if typeOf(T): copy
+	if T: copy
 		ret *value
 
 	ret fallback
@@ -73,7 +73,7 @@ read[T]: fun(value: imm[T], fallback: T) -> T
 
 reset[T]: fun(items: ptr[T], count: usize)
 {
-	if !(typeOf(T): default + copy)
+	if !(T: default + copy)
 		ret
 
 	for i in 0..count
@@ -85,7 +85,7 @@ reset[T]: fun(items: ptr[T], count: usize)
 
 sizeOrZero[T]: fun(value: T) -> i32
 {
-	if typeOf(T): Size
+	if T: Size
 		ret value.size()
 
 	ret 0
@@ -96,10 +96,10 @@ twice[U: copy]: fun(value: U) -> i32 => 2
 nested[T]: fun(value: T) -> i32
 {
 	var outside: T = value
-	if typeOf(T): copy
+	if T: copy
 	{
 		val copied = outside
-		if typeOf(T): Size
+		if T: Size
 			ret copied.size() + outside.size() + twice[T](outside)
 
 		ret twice(copied)
@@ -110,7 +110,7 @@ nested[T]: fun(value: T) -> i32
 
 apply[T]: fun(value: imm[T]) -> i32
 {
-	if !(typeOf(T): copy)
+	if !(T: copy)
 		ret 0
 	else
 	{
@@ -122,7 +122,7 @@ apply[T]: fun(value: imm[T]) -> i32
 
 same[T]: fun(a: imm[T], b: imm[T]) -> bool
 {
-	if typeOf(T): copy + Same
+	if T: copy + Same
 	{
 		val left = *a
 		val right = *b

@@ -668,6 +668,23 @@ public sealed partial class Resolver
 				$"Cannot use '{constant.Text}' in this pattern"));
 	}
 	
+	private TypeSymbol? ResolveTestedType(IExpressionNode expression)
+	{
+		if (expression is not (VarExpressionNode or AccessExpressionNode or IndexerExpressionNode
+			    or TypeExpressionNode) ||
+		    (CurrentResolutionContext with { UntestedArguments = default }).TryResolveExpressionAsType(expression) is
+		    not { } type || ModuleType.Describes(type))
+			return null;
+		
+		return type is TypeParameterSymbol parameter && _fieldTypeLoops.TryGetValue(parameter, out var loop) &&
+		       loop.Kind is MetadataListKind.Types or MetadataListKind.TypeArguments
+			? loop.ItemType
+			: type;
+	}
+	
+	private ResolvedInvalidExpressionNode RejectTypeOfTest(IExpressionNode node, IExpressionNode subject) =>
+		Error(node, $"Cannot test '{subject.SourceLocation.GetText().ToString()}'", NativeSymbols.Bool, subject);
+	
 	private bool IsMetadataSubject(IResolvedExpressionNode value) =>
 		TypePool.IsMetadataType(value.Type) ||
 		value.Type is TypeParameterSymbol parameter && _fieldTypeLoops.ContainsKey(parameter);
@@ -678,9 +695,10 @@ public sealed partial class Resolver
 		if (patterns.IsEmpty)
 			return ([], null);
 		
+		var tested = subject is TypeOfExpressionNode described ? new TypeExpressionNode(described.Target) : subject;
 		var tests = patterns
 			.Select(pattern =>
-				VisitNode(new IsExpressionNode(subject, pattern, pattern.SourceLocation), NativeSymbols.Bool))
+				VisitNode(new IsExpressionNode(tested, pattern, pattern.SourceLocation), NativeSymbols.Bool))
 			.ToList();
 		
 		if (tests.Count > 1)

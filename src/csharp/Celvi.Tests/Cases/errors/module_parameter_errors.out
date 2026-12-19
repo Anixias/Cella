@@ -38,9 +38,9 @@ Error at module_parameter_errors.ce:20:6
 20 │ run[nowhere]()
          ╘═════╛ 'nowhere' is not a module
 
-Error at module_parameter_errors.ce:21:18
+Error at module_parameter_errors.ce:21:10
 20 │ run[nowhere]()
-21 │ if typeOf(i32): mod
-                     ╘═╛ Cannot test 'mod'
+21 │ if i32: mod
+             ╘═╛ Cannot test 'mod'
 
 [compilation failed]
