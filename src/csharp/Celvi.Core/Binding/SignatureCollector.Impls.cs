@@ -523,10 +523,12 @@ public sealed partial class SignatureCollector
 			property.ContainingType = target;
 		
 		var memberContext = declaration.Context with { ContainingType = target, ImplBlock = impl };
+		_memberContexts[declaration.Node] = memberContext;
 		foreach (var member in ((ImplNode)declaration.Node).Members)
 		{
+			var templated = WithTemplate(memberContext, member);
 			var memberSymbol = _symbolTable.DeclarationSymbols[member];
-			_declarations[memberSymbol] = new(member, WithTypeParameters(memberContext, memberSymbol));
+			_declarations[memberSymbol] = new(member, WithTypeParameters(templated, memberSymbol));
 			if (member is FunctionNode function)
 			{
 				RegisterBounds(function.TypeParameters, ((FunctionSymbol)memberSymbol).DeclaredTypeParameters,
@@ -539,7 +541,7 @@ public sealed partial class SignatureCollector
 				continue;
 			
 			foreach (var accessor in property.Accessors)
-				_declarations[_symbolTable.DeclarationSymbols[accessor]] = new(accessor, memberContext);
+				_declarations[_symbolTable.DeclarationSymbols[accessor]] = new(accessor, templated);
 		}
 	}
 	

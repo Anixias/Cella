@@ -69,16 +69,6 @@ public sealed partial class Builder
 				false);
 		}
 		
-		// Phase 2a: Symbol collection
-		SymbolTable symbolTable;
-		{
-			var symbolCollector = new SymbolCollector();
-			foreach (var ast in files)
-				symbolCollector.Collect(ast);
-			
-			symbolTable = symbolCollector.Build();
-		}
-		
 		var dependencyList = dependencies.ToImmutableArray();
 		var dependencySymbols = dependencyList.Select(static d => d.AssemblySymbol).ToImmutableArray();
 		var allDependencies = CollectDependencies(dependencyList);
@@ -136,19 +126,9 @@ public sealed partial class Builder
 			? (name, symbol) => names.GetOrAdd(name.SourceLocation.Source.FilePath).Add((name, symbol))
 			: (Action<Token, Symbol>?)null;
 		
-		var containment = new ErrorContainment(files);
-		var signatureCollector = new SignatureCollector(GetIdentity(project), entryPointName, symbolTable, typePool,
-			dependencySymbols, indirectSymbols, FindAliases(project, dependencyList), pointerBitSize)
-		{
-			QualifiesEntryPoint = isEntry,
-			RecordName = recordName,
-			Probe = probe,
-			ProjectImports = projectImports,
-			OwnPrelude = ownPrelude,
-			Containment = containment
-		};
-		
-		signatureCollector.Diagnostics.Gate = containment;
+		var templates = ExpandTemplates();
+		var (symbolTable, signatureCollector, resolver, containment) = CreateCollectors(recordName, true, templates);
+		diagnostics.Add(new(templates.Diagnostics));
 		
 		foreach (var alias in signatureCollector.Modules.AliasConflicts)
 		{
@@ -157,16 +137,73 @@ public sealed partial class Builder
 			generatesCode = false;
 		}
 		
-		var resolver = new Resolver(symbolTable, signatureCollector, typePool, pointerBitSize)
-		{
-			Containment = containment,
-			RecordName = recordName,
-			Probe = probe,
-			ProjectImports = projectImports
-		};
-		
-		resolver.Diagnostics.Gate = containment;
 		signatureCollector.Collect([..files], resolver);
+		
+		(SymbolTable, SignatureCollector, Resolver, ErrorContainment) CreateCollectors(
+			Action<Token, Symbol>? recordsNames, bool isFinal, TemplateTable table)
+		{
+			var symbolCollector = new SymbolCollector();
+			foreach (var ast in files)
+				symbolCollector.Collect(ast);
+			
+			var symbols = symbolCollector.Build();
+			var contained = new ErrorContainment(files);
+			var collector = new SignatureCollector(GetIdentity(project), entryPointName, symbols, typePool,
+				dependencySymbols, indirectSymbols, FindAliases(project, dependencyList), pointerBitSize)
+			{
+				QualifiesEntryPoint = isEntry,
+				RecordName = recordsNames,
+				Probe = isFinal ? probe : null,
+				ProjectImports = projectImports,
+				OwnPrelude = ownPrelude,
+				Containment = contained
+			};
+			
+			collector.Diagnostics.Gate = contained;
+			var created = new Resolver(symbols, collector, typePool, pointerBitSize)
+			{
+				Containment = contained,
+				RecordName = recordsNames,
+				Probe = isFinal ? probe : null,
+				ProjectImports = projectImports,
+				Templates = table
+			};
+			
+			created.Diagnostics.Gate = contained;
+			return (symbols, collector, created, contained);
+		}
+		
+		TemplateTable ExpandTemplates()
+		{
+			var table = new TemplateTable();
+			var owners = files.SelectMany(static file => file.Declarations).Where(HasTemplates).ToList();
+			foreach (var owner in owners)
+				SetMembers(owner, [..GetWrittenMembers(owner).Where(static member => member is not TemplateNode)],
+					owner is EnumNode written ? written.WrittenCases : []);
+			
+			if (owners.Count == 0)
+				return table;
+			
+			var snapshot = typePool.CreateSnapshot();
+			var (_, collector, expander, _) = CreateCollectors(null, false, table);
+			collector.Collect([..files], expander);
+			expander.Diagnostics.Gate = null;
+			foreach (var owner in owners)
+			{
+				if (!collector.MemberContexts.TryGetValue(owner, out var context))
+					continue;
+				
+				var enumNode = owner as EnumNode;
+				var (members, cases) = expander.ExpandTemplates(GetWrittenMembers(owner),
+					enumNode?.WrittenCases ?? [], enumNode?.MatchedType, enumNode is not null, context);
+				
+				SetMembers(owner, members, cases);
+			}
+			
+			snapshot.Restore();
+			return table;
+		}
+		
 		diagnostics.Add(new(naming.CheckImplTypeParameters(files, signatureCollector.DeclaresTypeParameter,
 			signatureCollector.GetFreeParameterNames)));
 		
@@ -634,6 +671,42 @@ public sealed partial class Builder
 			ImportedFunctions = ownImports,
 			ImportedGlobals = ownGlobalImports
 		};
+	}
+	
+	private static ImmutableArray<IDeclarationNode> GetWrittenMembers(IDeclarationNode owner) => owner switch
+	{
+		RecordNode record => record.WrittenMembers,
+		EnumNode enumNode => enumNode.WrittenMembers,
+		TraitNode trait => trait.WrittenMembers,
+		ImplNode impl => impl.WrittenMembers,
+		_ => []
+	};
+	
+	private static bool HasTemplates(IDeclarationNode owner) =>
+		GetWrittenMembers(owner).Any(static member => member is TemplateNode);
+	
+	private static void SetMembers(IDeclarationNode owner, ImmutableArray<IDeclarationNode> members,
+		ImmutableArray<EnumCaseNode> cases)
+	{
+		switch (owner)
+		{
+			case RecordNode record:
+				record.Members = members;
+				break;
+			
+			case EnumNode enumNode:
+				enumNode.Members = members;
+				enumNode.Cases = cases;
+				break;
+			
+			case TraitNode trait:
+				trait.Members = members;
+				break;
+			
+			case ImplNode impl:
+				impl.Members = members;
+				break;
+		}
 	}
 	
 	private bool ReportErrors(ProjectInfo project, List<DiagnosticList> diagnostics)

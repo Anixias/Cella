@@ -1,0 +1,86 @@
+Error at generated_member_errors.ce:11:11
+10 │ {
+11 │     for x in typeOf(Pair).functions
+                  ╘════════════════════╛ Cannot generate declarations from functions
+
+Error at generated_member_errors.ce:14:11
+13 │ 
+14 │ for x in 3
+              ^ Cannot generate declarations from type 'integer literal'
+
+Error at generated_member_errors.ce:18:3
+17 │ for field in typeOf(Pair).fields
+18 │     "{field.name}-x": i32
+         ╘══════════════╛ 'a-x' is not a valid name
+
+Error at generated_member_errors.ce:18:3
+17 │ for field in typeOf(Pair).fields
+18 │     "{field.name}-x": i32
+         ╘══════════════╛ 'b-x' is not a valid name
+
+Error at generated_member_errors.ce:21:3
+20 │ for field in typeOf(Pair).fields
+21 │     same: i32
+         ╘══╛ Field 'same' is declared more than once in 'Bad'
+
+Error at generated_member_errors.ce:24:52
+23 │ for field in typeOf(Pair).fields
+24 │     "read{field.name}": fun(self) -> i32 => field.of(self)
+                                                          ╘══╛ Cannot convert type 'Bad' to 'Pair'
+
+Error at generated_member_errors.ce:26:22
+25 │ 
+26 │ for field in typeOf(Self).fields
+                         ╘══╛ Type 'Self' not found in this scope
+
+Error at generated_member_errors.ce:32:11
+31 │ 
+32 │ if Bad().two == 2
+              ╘═╛ Type 'Bad' has no member 'two'
+
+Error at generated_member_errors.ce:39:43
+38 │ for field in typeOf(Pair).fields
+39 │     "{field.name}Size": fun -> i32 => field.missing
+                                                 ╘═════╛ Type 'typeOf[Pair].field' has no member 'missing'
+
+Hint at generated_member_errors.ce:42:3
+41 │ for field in typeOf(Pair).fields
+42 │     "{field.name}Broken": fun(self) -> i32 => (
+         ╘══════════════════╛ 'aBroken' is never used
+
+Hint at generated_member_errors.ce:42:3
+41 │ for field in typeOf(Pair).fields
+42 │     "{field.name}Broken": fun(self) -> i32 => (
+         ╘══════════════════╛ 'bBroken' is never used
+
+Error at generated_member_errors.ce:42:45
+41 │ for field in typeOf(Pair).fields
+42 │     "{field.name}Broken": fun(self) -> i32 => (
+                                                   ^ Expected an expression
+
+Error at generated_member_errors.ce:48:3
+47 │ for field in typeOf(Pair).fields
+48 │     "{field.name}"
+         ╘════════════╛ Case 'a' is declared more than once in 'Shape'
+
+Error at generated_member_errors.ce:48:3
+47 │ for field in typeOf(Pair).fields
+48 │     "{field.name}"
+         ╘════════════╛ Case 'b' is declared more than once in 'Shape'
+
+Error at generated_member_errors.ce:51:3
+50 │ for field in typeOf(Pair).fields
+51 │     "{field.name}"
+         ╘════════════╛ Case 'a' is declared more than once in 'Shape'
+
+Error at generated_member_errors.ce:51:3
+50 │ for field in typeOf(Pair).fields
+51 │     "{field.name}"
+         ╘════════════╛ Case 'b' is declared more than once in 'Shape'
+
+Error at generated_member_errors.ce:70:20
+69 │ val open = Copy().open
+70 │ val shut = Copy().shut
+                       ╘══╛ Type 'Copy' has no member 'shut'
+
+[compilation failed]

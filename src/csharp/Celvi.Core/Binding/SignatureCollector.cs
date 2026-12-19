@@ -16,6 +16,8 @@ public interface IConstantResolver
 	Constant? EvaluateConstant(IExpressionNode expression, ResolutionContext context, TypeSymbol? targetType);
 	
 	ValueParameterUse? FindValueParameterUse(IExpressionNode expression, ResolutionContext context);
+	
+	ResolutionContext WithTemplate(ResolutionContext context, object member);
 }
 
 public sealed partial class SignatureCollector
@@ -50,6 +52,13 @@ public sealed partial class SignatureCollector
 	private readonly SignatureTable _dependencyTable;
 	private readonly SignatureTable.Builder _builder = new();
 	private readonly OrderedDictionary<Symbol, Declaration> _declarations = [];
+	private readonly Dictionary<IDeclarationNode, ResolutionContext> _memberContexts = [];
+	
+	public IReadOnlyDictionary<IDeclarationNode, ResolutionContext> MemberContexts => _memberContexts;
+	
+	private ResolutionContext WithTemplate(ResolutionContext context, object member) =>
+		constants?.WithTemplate(context, member) ?? context;
+	
 	private readonly Dictionary<FileNode, ResolutionContext> _fileContexts = [];
 	private readonly OrderedDictionary<SourceLocation, Diagnostic> _projectImportFailures = [];
 	private readonly HashSet<Token> _repeatedProjectImports = [];
@@ -588,15 +597,17 @@ public sealed partial class SignatureCollector
 				? context with { ContainingType = traitSymbol.Self, Trait = traitSymbol }
 				: context with { ContainingType = symbol as TypeSymbol };
 			
+			_memberContexts[declaration] = memberContext;
 			foreach (var member in members)
 			{
+				var templated = WithTemplate(memberContext, member);
 				var memberSymbol = _symbolTable.DeclarationSymbols[member];
-				_declarations[memberSymbol] = new(member, WithTypeParameters(memberContext, memberSymbol));
+				_declarations[memberSymbol] = new(member, WithTypeParameters(templated, memberSymbol));
 				if (member is not PropertyNode property)
 					continue;
 				
 				foreach (var accessor in property.Accessors)
-					_declarations[_symbolTable.DeclarationSymbols[accessor]] = new(accessor, memberContext);
+					_declarations[_symbolTable.DeclarationSymbols[accessor]] = new(accessor, templated);
 			}
 		}
 	}

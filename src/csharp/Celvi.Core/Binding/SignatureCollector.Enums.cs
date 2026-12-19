@@ -55,7 +55,8 @@ public sealed partial class SignatureCollector
 			
 			ImmutableArray<TypeSymbol> types =
 			[
-				..enumCase.Fields.Select(f => RejectValueDyn(f.Node!.Type, memberContext.ResolveType(f.Node!.Type)))
+				..enumCase.Fields.Select(f => RejectValueDyn(f.Node!.Type,
+					WithTemplate(memberContext, enumCase.Node).ResolveType(f.Node!.Type)))
 			];
 			
 			for (var i = 0; i < types.Length; i++)
@@ -179,7 +180,8 @@ public sealed partial class SignatureCollector
 			var caseValues = new List<BigInteger>();
 			foreach (var expression in node.Values)
 			{
-				if (EvaluateMatchValue(enumCase, expression, matchedType, context) is not { } value)
+				if (EvaluateMatchValue(enumCase, expression, matchedType, WithTemplate(context, node)) is not
+				    { } value)
 					continue;
 				
 				caseValues.Add(value);
@@ -283,7 +285,7 @@ public sealed partial class SignatureCollector
 		{
 			var value = enumCase.Node.Value is { } expression
 				? EvaluateCaseValue(enumCase, expression,
-					context with
+					WithTemplate(context, enumCase.Node) with
 					{
 						LocalScope = scope,
 						ExcludedParameters = enumType.TypeParameters,

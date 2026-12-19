@@ -232,6 +232,17 @@ public sealed partial class FileParser
 				continue;
 			
 			RecordSite(index, CompletionSite.TopLevel);
+			if (StartsTemplate(index))
+			{
+				var templateStart = index;
+				if (ParseMemberTemplate(ref index, block, null, false) is { } template)
+					members.Add(template);
+				else if (ResyncMember(ref index, templateStart))
+					return false;
+				
+				continue;
+			}
+			
 			if (Match(ref index, TokenType.KeywordWhen))
 			{
 				if (!ParseWhen(ref index, (ref i, open, isActive) =>
@@ -438,6 +449,17 @@ public sealed partial class FileParser
 					? "Cannot give attributes to members of enums"
 					: "Cannot give attributes to these declarations";
 			
+			if (StartsTemplate(index))
+			{
+				var templateStart = index;
+				if (ParseMemberTemplate(ref index, block, matchedType, true) is { } template)
+					members.Add(template);
+				else if (ResyncMember(ref index, templateStart))
+					return false;
+				
+				continue;
+			}
+			
 			if (Match(ref index, TokenType.KeywordWhen))
 			{
 				if (!ParseWhen(ref index, (ref i, open, isActive) => isActive
@@ -545,15 +567,26 @@ public sealed partial class FileParser
 		return true;
 	}
 	
-	private bool StartsEnumCase(int index) => Peek(index, TokenType.Identifier) && !StartsEnumMember(index) &&
+	private bool StartsEnumCase(int index) => IsMemberName(index) && !StartsEnumMember(index) &&
 	                                          !Peek(index, TokenType.KeywordWhen);
 	
-	private bool StartsEnumMember(int index) => Peek(index, TokenType.Identifier) &&
+	private bool StartsEnumMember(int index) => IsMemberName(index) &&
 	                                            (Peek(index + 1, TokenType.OpColon) ||
 	                                             Peek(index + 1, TokenType.OpOpenBracket) && IsOnSameLine(index + 1));
 	
+	private bool MatchCaseName(ref int index, out Token name)
+	{
+		name = Tokens[index];
+		if (!IsComputedName(index))
+			return false;
+		
+		index++;
+		return true;
+	}
+	
 	private IDeclarationNode? ParseEnumMember(ref int index, Token? block)
 	{
+		RecordComputedName(index);
 		var identifier = Tokens[index++];
 		if (ParseTypeParameters(ref index) is not { } typeParameters || !Match(ref index, TokenType.OpColon))
 			return null;
@@ -583,8 +616,9 @@ public sealed partial class FileParser
 	
 	private EnumCaseNode? ParseEnumCase(ref int index, ITypeNode? matchedType)
 	{
+		RecordComputedName(index);
 		if (Tokens[index].IsDiscard ||
-		    !Match(ref index, out var name, TokenType.Identifier))
+		    !Match(ref index, out var name, TokenType.Identifier) && !MatchCaseName(ref index, out name))
 		{
 			ReportExpected(index, "a case name");
 			return null;

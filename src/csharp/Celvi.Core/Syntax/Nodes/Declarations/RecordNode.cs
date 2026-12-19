@@ -16,7 +16,14 @@ public sealed class RecordNode
 	public ImmutableArray<Token> Modifiers { get; } = modifiers.ToImmutableArray();
 	public Token? Visibility { get; init; }
 	public bool IsOwn { get; init; }
-	public ImmutableArray<IDeclarationNode> Members { get; } = members.ToImmutableArray();
+	public ImmutableArray<IDeclarationNode> WrittenMembers { get; } = members.ToImmutableArray();
+	
+	public ImmutableArray<IDeclarationNode> Members
+	{
+		get => field.IsDefault ? field = [..WrittenMembers.Where(static member => member is not TemplateNode)] : field;
+		set;
+	}
+	
 	public ImmutableArray<TypeParameterNode> TypeParameters { get; init; } = [];
 	public SourceLocation? Body { get; init; }
 	public Token? LastHeaderToken { get; init; }

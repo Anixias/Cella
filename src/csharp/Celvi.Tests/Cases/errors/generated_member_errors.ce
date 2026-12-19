@@ -1,0 +1,71 @@
+mod test
+
+Pair: rec
+{
+	a: i32
+	b: i32
+}
+
+Bad: rec
+{
+	for x in typeOf(Pair).functions
+		y: i32
+	
+	for x in 3
+		z: i32
+	
+	for field in typeOf(Pair).fields
+		"{field.name}-x": i32
+	
+	for field in typeOf(Pair).fields
+		same: i32
+	
+	for field in typeOf(Pair).fields
+		"read{field.name}": fun(self) -> i32 => field.of(self)
+	
+	for field in typeOf(Self).fields
+		w: i32
+	
+	if typeOf(Pair).fields.length == 2
+		two: i32
+	
+	if Bad().two == 2
+		three: i32
+	
+	for field in typeOf(Pair).fields
+		"{field.name}": i32
+	
+	for field in typeOf(Pair).fields
+		"{field.name}Size": fun -> i32 => field.missing
+	
+	for field in typeOf(Pair).fields
+		"{field.name}Broken": fun(self) -> i32 => (
+}
+
+Shape: enum
+{
+	for field in typeOf(Pair).fields
+		"{field.name}"
+	
+	for field in typeOf(Pair).fields
+		"{field.name}"
+}
+
+Locked: rec
+{
+	open: i32
+	shut: pvt set i32
+}
+
+Copy: rec
+{
+	for field in typeOf(Locked).fields
+		if field.isWritable
+			"{field.name}": field.type
+}
+
+main: fun
+{
+	val open = Copy().open
+	val shut = Copy().shut
+}

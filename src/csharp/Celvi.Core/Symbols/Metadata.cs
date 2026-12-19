@@ -57,6 +57,12 @@ public sealed class LoopItemType(MetadataLoop loop) : TypeSymbol(loop.ItemName)
 	public MetadataLoop Loop { get; } = loop;
 }
 
+public sealed class FixedItemType(MetadataLoop loop, MetadataItem item) : TypeSymbol(loop.ItemName)
+{
+	public MetadataLoop Loop { get; } = loop;
+	public MetadataItem Item { get; } = item;
+}
+
 public sealed class MetadataLoop(MetadataListType list, string variableName)
 {
 	public TypeSymbol Described { get; } = list.Described;

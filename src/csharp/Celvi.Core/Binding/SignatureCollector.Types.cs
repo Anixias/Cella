@@ -255,6 +255,7 @@ public sealed partial class SignatureCollector
 		
 		AddMemberAttributes(node.Members);
 		var storedTypes = new List<(FieldNode Field, ITypeNode Node, TypeSymbol Type)>();
+		var signatures = new List<Symbol>();
 		foreach (var member in node.Members)
 		{
 			using var frame = Own(member);
@@ -307,10 +308,16 @@ public sealed partial class SignatureCollector
 					break;
 				
 				default:
-					Complete(symbol);
+					signatures.Add(symbol);
 					break;
 			}
 		}
+		
+		_typePool.RegisterRecord(record);
+		_completedTypes.Add(record);
+		Exit();
+		foreach (var symbol in signatures)
+			Complete(symbol);
 		
 		var parsed = ParsedMembers(node.Members);
 		var functions = parsed.OfType<FunctionNode>().ToLookup(IsModeOperator);
@@ -330,9 +337,6 @@ public sealed partial class SignatureCollector
 		ReportConstructorConflicts(parsed);
 		ReportModeOperators(record, [..functions[true]]);
 		ReportOperators(record, functions[false]);
-		_typePool.RegisterRecord(record);
-		_completedTypes.Add(record);
-		Exit();
 		ReportDefaultConstructor(record, node.Members);
 		
 		if (record.IsUnion)

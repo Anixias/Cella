@@ -22,6 +22,10 @@ public sealed record Diagnostic
 	public int Line { get; }
 	public int Column { get; }
 	
+	public bool IsSameAs(Diagnostic other) =>
+		Severity == other.Severity && SourceLocation == other.SourceLocation && Message == other.Message &&
+		Hints.SequenceEqual(other.Hints) && Lint == other.Lint;
+	
 	public Diagnostic(DiagnosticSeverity severity, SourceLocation sourceLocation, string message)
 	{
 		Severity = severity;

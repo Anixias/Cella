@@ -1329,6 +1329,102 @@ A function can take a module as a generic argument, with the `mod` constraint, s
 
 Items come in a fixed order: by project, libraries before the program, then by file path, then by their place in a file. Nested modules come in order of their names. `variable.value` is a module variable itself, and it can be changed where `variable.isWritable` is known to hold. A loop over `types` names each record and enum as a type, so `typeOf(T)` describes it and `run[T]()` passes it on. [`modOf`](language/modof.md) has the details.
 
+## Generating declarations
+
+A `for` or `if` among the members of a record, enum, trait or `impl` block writes out the members inside it: once for each item of a list, or once if a constant condition holds. A string in a member's name position gives the member its name, `field.type` is the field's type, and `field.of(value)` reaches the field:
+
+```celvi
+~ mod example
+~
+~ use std.io.printLine
+~
+Player: rec
+{
+	health: i32
+	speed: f32
+
+	for field in typeOf(Player).fields
+		"get{field.name}": fun(self) -> field.type => field.of(self)
+}
+
+Changes: rec
+{
+	for field in typeOf(Player).fields
+	{
+		"{field.name}Changed": bool
+		"old{field.name}": field.type
+	}
+}
+
+main: fun
+{
+	val player = Player(7, 2.5)
+	printLine("{player.gethealth()} {player.getspeed()}")
+
+	var changes = Changes()
+	changes.oldhealth = 4
+	changes.healthChanged = true
+	printLine("{changes.oldhealth} {changes.healthChanged} {changes.speedChanged}")
+}
+```
+
+```output
+7 2.5
+4 true false
+```
+
+Each copy is checked like a member written out by hand, with `field` standing for one field. Lists of fields, cases, types and type arguments can generate members, and the loops and conditions can test attributes and constraints. An enum can generate cases the same way, for example one case for each type in a module that has an attribute:
+
+```celvi group=generated-cases file=main.ce
+~ mod example
+~
+~ use example.messages.[Message, Ping, Pong]
+~ use std.io.printLine
+~
+Packet: enum
+{
+	for T in modOf(messages).types
+		if T is Message
+			"{typeOf(T).name}"(value: T)
+}
+
+describe: fun(packet: Packet) -> i32 => match packet
+{
+	Ping(val ping) => ping.id
+	Pong(val pong) => pong.id + pong.delay
+}
+
+main: fun
+{
+	printLine("{describe(Packet.Ping(Ping(1)))} {describe(Packet.Pong(Pong(2, 3)))}")
+}
+```
+
+```celvi group=generated-cases file=messages.ce
+mod example.messages
+
+Message: pub rec
+
+#Message
+Ping: pub rec
+{
+	id: i32
+}
+
+#Message
+Pong: pub rec
+{
+	id: i32
+	delay: i32
+}
+```
+
+```output
+1 5
+```
+
+The lists and conditions see only the declarations written in the code, so a generated member can't decide what else is generated.
+
 ## Private fields
 
 A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.
@@ -1414,3 +1510,4 @@ skipping name
 - A field can't be moved out of a value unless its type is known to copy.
 - An array's length can't come from a description, just as it can't come from `sizeOf(T)` in generic code.
 - Only fields, records, enums, enum cases, the functions, parameters, properties and constants of records and enums, and the functions, parameters, constants and variables of modules take attributes.
+- Only lists of fields, cases, types and type arguments can generate declarations.

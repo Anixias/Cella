@@ -1,0 +1,21 @@
+mod test.packets
+
+Message: pub rec
+
+#Message
+Ping: pub rec
+{
+	id: i32
+}
+
+#Message
+Pong: pub rec
+{
+	id: i32
+	delay: i32
+}
+
+Other: pub rec
+{
+	id: i32
+}

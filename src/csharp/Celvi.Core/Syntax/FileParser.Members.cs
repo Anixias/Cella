@@ -38,6 +38,144 @@ public sealed partial class FileParser
 				$"Cannot give attributes to {DescribeAttributeTarget(member)}";
 	}
 	
+	private List<int>? templateNames;
+	
+	private bool StartsTemplate(int index) => (Peek(index, TokenType.KeywordFor) || Peek(index, TokenType.KeywordIf)) &&
+	                                          !Peek(index + 1, TokenType.OpColon);
+	
+	private bool IsComputedName(int index) => templateNames is not null && index < Tokens.Length &&
+	                                          Tokens[index].Type is TokenType.StringLiteral
+		                                          or TokenType.InterpolatedStringLiteral;
+	
+	private bool IsMemberName(int index) => Peek(index, TokenType.Identifier) || IsComputedName(index);
+	
+	private void RecordComputedName(int index)
+	{
+		if (IsComputedName(index) && !templateNames!.Contains(index))
+			templateNames.Add(index);
+	}
+	
+	private bool MatchComputedName(ref int index, out Token name)
+	{
+		name = Tokens[index];
+		if (!IsComputedName(index) || !Peek(index + 1, TokenType.OpColon))
+			return false;
+		
+		RecordComputedName(index++);
+		return true;
+	}
+	
+	public TemplateNode? ParseTemplateAt(int start, ITypeNode? matchedType, bool inEnum)
+	{
+		var index = start;
+		return ParseMemberTemplate(ref index, null, matchedType, inEnum);
+	}
+	
+	private bool ParseTemplateBody(ref int index, Token? block, ITypeNode? matchedType, bool inEnum,
+		List<EnumCaseNode> cases, List<IDeclarationNode> members)
+	{
+		if (Match(ref index, out var openBrace, TokenType.OpOpenBrace))
+			return inEnum
+				? ParseEnumBody(ref index, openBrace, block, matchedType, cases, members)
+				: ParseMembers(ref index, openBrace, block, members);
+		
+		if (IsOnSameLine(index))
+		{
+			ReportExpected(index, "'{' or a new line");
+			return false;
+		}
+		
+		if (StartsTemplate(index))
+		{
+			if (ParseMemberTemplate(ref index, block, matchedType, inEnum) is not { } nested)
+				return false;
+			
+			members.Add(nested);
+			return true;
+		}
+		
+		if (inEnum && !StartsEnumMember(index))
+		{
+			if (ParseEnumCase(ref index, matchedType) is not { } enumCase)
+				return false;
+			
+			cases.Add(enumCase);
+			return true;
+		}
+		
+		var member = inEnum ? ParseEnumMember(ref index, block) : ParseMember(ref index, block);
+		if (member is null)
+			return false;
+		
+		members.Add(member);
+		return true;
+	}
+	
+	private TemplateNode? ParseMemberTemplate(ref int index, Token? block, ITypeNode? matchedType, bool inEnum)
+	{
+		var start = index;
+		var keyword = Tokens[index++];
+		Token? binding = null;
+		IExpressionNode? source = null;
+		IExpressionNode? condition = null;
+		try
+		{
+			if (keyword.Type == TokenType.KeywordFor)
+			{
+				if (!Match(ref index, out var name, TokenType.Identifier))
+				{
+					ReportExpected(index, "a name");
+					return null;
+				}
+				
+				binding = name;
+				if (!Match(ref index, TokenType.KeywordIn))
+				{
+					ReportExpected(index, "'in'");
+					return null;
+				}
+				
+				source = ParseExpression(ref index);
+			}
+			else
+				condition = ParseExpression(ref index);
+		}
+		catch (ParseException e)
+		{
+			AddParseError(e);
+			return null;
+		}
+		
+		var members = new List<IDeclarationNode>();
+		var cases = new List<EnumCaseNode>();
+		var outerNames = templateNames;
+		var names = new List<int>();
+		templateNames = names;
+		try
+		{
+			if (!ParseTemplateBody(ref index, block, matchedType, inEnum, cases, members))
+				return null;
+		}
+		finally
+		{
+			templateNames = outerNames;
+		}
+		
+		return new TemplateNode(keyword, [..members])
+		{
+			Cases = [..cases],
+			NameIndexes = [..names],
+			Binding = binding,
+			Source = source,
+			Condition = condition,
+			SourceTokens = Tokens,
+			Start = start,
+			FileName = fileName,
+			FullPath = fullPath,
+			Flags = flags
+		};
+	}
+	
 	private List<AttributeNode> ParseAttributes(ref int index)
 	{
 		var attributes = new List<AttributeNode>();
@@ -81,7 +219,8 @@ public sealed partial class FileParser
 			return null;
 		}
 		
-		if (!Match(ref index, out var identifier, TokenType.Identifier))
+		if (!Match(ref index, out var identifier, TokenType.Identifier) &&
+		    !MatchComputedName(ref index, out identifier))
 		{
 			ReportUnexpected(Tokens[index]);
 			return null;

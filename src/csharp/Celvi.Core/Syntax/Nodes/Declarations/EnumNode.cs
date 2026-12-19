@@ -21,8 +21,22 @@ public sealed class EnumNode
 	public bool IsExternal { get; } = isExternal;
 	public bool IsOwn { get; init; }
 	public ITypeNode? TagType { get; } = tagType;
-	public ImmutableArray<EnumCaseNode> Cases { get; } = cases.ToImmutableArray();
-	public ImmutableArray<IDeclarationNode> Members { get; } = members.ToImmutableArray();
+	public ImmutableArray<EnumCaseNode> WrittenCases { get; } = cases.ToImmutableArray();
+	
+	public ImmutableArray<EnumCaseNode> Cases
+	{
+		get => field.IsDefault ? field = WrittenCases : field;
+		set;
+	}
+	
+	public ImmutableArray<IDeclarationNode> WrittenMembers { get; } = members.ToImmutableArray();
+	
+	public ImmutableArray<IDeclarationNode> Members
+	{
+		get => field.IsDefault ? field = [..WrittenMembers.Where(static member => member is not TemplateNode)] : field;
+		set;
+	}
+	
 	public ImmutableArray<TypeParameterNode> TypeParameters { get; init; } = [];
 	public ITypeNode? MatchedType { get; init; }
 	public bool IsMatch => MatchedType is not null;

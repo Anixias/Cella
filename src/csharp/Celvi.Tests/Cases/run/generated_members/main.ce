@@ -1,0 +1,120 @@
+mod test
+
+use test.packets.Message
+use test.packets.Ping
+use test.packets.Pong
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Range: rec
+{
+	low: i32
+	high: i32
+}
+
+Player: rec
+{
+	#Range(0, 100)
+	health: i32
+	speed: i32
+	level: pvt set i32
+	
+	for field in typeOf(Player).fields
+		"get{field.name}": fun(self) -> field.type => field.of(self)
+	
+	for field in typeOf(Player).fields
+		if field is Range
+			"{field.name}Limited": bool
+}
+
+Changes: rec
+{
+	for field in typeOf(Player).fields
+	{
+		"{field.name}Changed": bool
+		"old{field.name}": field.type
+	}
+	
+	for field in typeOf(Player).fields
+		if field.isWritable
+			"{field.name}": field.type
+	
+	if typeOf(Player).fields.length == 3
+		complete: bool
+}
+
+Pair: rec
+{
+	first: i32
+	second: i32
+}
+
+Flat: rec
+{
+	for T in modOf(packets).types
+		if T is Message
+			for field in typeOf(T).fields
+				"{typeOf(T).name}{field.name}": field.type
+}
+
+Packet: enum
+{
+	for T in modOf(packets).types
+		if T is Message
+			"{typeOf(T).name}"(value: T)
+}
+
+Counter: trait
+{
+	for field in typeOf(Pair).fields
+		"count{field.name}": fun(self) -> i32
+}
+
+Pair: impl Counter
+{
+	for field in typeOf(Pair).fields
+		"count{field.name}": fun(self) -> i32 => field.of(self) * 10
+}
+
+describe: fun(packet: Packet) -> i32 => match packet
+{
+	Ping(val ping) => ping.id
+	Pong(val pong) => pong.id + pong.delay
+}
+
+flag: fun(value: bool) -> i32
+{
+	if value
+		ret 1
+	
+	ret 0
+}
+
+main: fun
+{
+	var player = Player()
+	player.health = 7
+	player.speed = 3
+	player.healthLimited = true
+	printf("%d %d %d %d\n", player.gethealth(), player.getspeed(), player.getlevel(), flag(player.healthLimited))
+	
+	var changes = Changes()
+	changes.oldhealth = 4
+	changes.healthChanged = true
+	changes.health = 9
+	changes.complete = true
+	printf("%d %d %d %d\n", changes.oldhealth, flag(changes.healthChanged), changes.health, flag(changes.complete))
+	
+	var flat = Flat()
+	flat.Pingid = 5
+	flat.Pongdelay = 6
+	printf("%d %d %d\n", flat.Pingid, flat.Pongid, flat.Pongdelay)
+	
+	printf("%d %d\n", describe(Packet.Ping(Ping(1))), describe(Packet.Pong(Pong(2, 3))))
+	
+	val pair = Pair(4, 5)
+	printf("%d %d\n", pair.countfirst(), pair.countsecond())
+}

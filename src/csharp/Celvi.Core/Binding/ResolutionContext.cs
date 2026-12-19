@@ -36,6 +36,7 @@ public readonly struct ResolutionContext
 	public ImmutableArray<TypeParameterSymbol> TypeParameters { get; init; }
 	public IReadOnlyDictionary<TypeParameterSymbol, TypeSymbol>? TypeNarrowings { get; init; }
 	public ImmutableArray<TypeParameterSymbol> ScopedTypes { get; init; }
+	public TemplateScope? Template { get; init; }
 	public ImmutableArray<TypeParameterSymbol> UntestedArguments { get; init; }
 	public Dictionary<Token, TypeParameterSymbol>? Discards { get; init; }
 	public ImmutableArray<TypeParameterSymbol> ExcludedParameters { get; init; }
@@ -233,6 +234,9 @@ public readonly struct ResolutionContext
 		
 		if (!TypeParameters.IsDefault && TypeParameters.FirstOrDefault(p => p.Name == name) is { } typeParameter)
 			return Narrow(typeParameter);
+		
+		if (Template?.Resolve(name) is { } templated)
+			return templated;
 		
 		if (Trait is { } trait && name == trait.Self.Name)
 			return Narrow(trait.Self);
@@ -998,6 +1002,14 @@ public readonly struct ResolutionContext
 	
 	private TypeSymbol ResolveQualifiedType(QualifiedTypeNode node)
 	{
+		if (node.Parts is [var variable, var member] &&
+		    Resolve(variable.Text) is LocalVariableSymbol { Type: FixedItemType { Item.Type: { } itemType } item } &&
+		    TypePool.ResolveMember(item, member.Text) is PropertySymbol
+		    {
+			    Getter: NativeAccessor { Intrinsic: NativeMemberIntrinsic.FieldType }
+		    })
+			return itemType;
+		
 		var name = string.Join('.', node.Parts.Select(static p => p.Text));
 		switch (ResolveQualifiedName(node.Parts))
 		{

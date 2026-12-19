@@ -15,7 +15,14 @@ public sealed class TraitNode
 	public Token Identifier { get; } = identifier;
 	public ImmutableArray<Token> Modifiers { get; } = modifiers.ToImmutableArray();
 	public Token? Visibility { get; init; }
-	public ImmutableArray<IDeclarationNode> Members { get; } = members.ToImmutableArray();
+	public ImmutableArray<IDeclarationNode> WrittenMembers { get; } = members.ToImmutableArray();
+	
+	public ImmutableArray<IDeclarationNode> Members
+	{
+		get => field.IsDefault ? field = [..WrittenMembers.Where(static member => member is not TemplateNode)] : field;
+		set;
+	}
+	
 	public ImmutableArray<TypeParameterNode> TypeParameters { get; init; } = [];
 	public TypeParameterNode Requirements { get; init; } = new(identifier, [], [], []);
 }

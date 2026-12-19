@@ -550,7 +550,21 @@ public sealed partial class TypePool
 		first == second ? true : ContainsTypeParameters(first) || ContainsTypeParameters(second) ? null : false;
 	
 	public static bool IsMetadataType(TypeSymbol type) =>
-		type is TypeInfoType or ModuleInfoType or MetadataListType or LoopItemType;
+		type is TypeInfoType or ModuleInfoType or MetadataListType or LoopItemType or FixedItemType;
+	
+	public FixedItemType CreateFixedItemType(MetadataLoop loop, MetadataItem item)
+	{
+		var type = new FixedItemType(loop, item);
+		RegisterNativeMember(type, "name", NativeMemberIntrinsic.ItemName, NativeSymbols.Str);
+		if (item.Type is { } itemType)
+		{
+			RegisterNativeMember(type, "type", NativeMemberIntrinsic.FieldType, GetTypeInfoType(itemType));
+			RegisterNativeMember(type, "of", NativeMemberIntrinsic.FieldOf, itemType);
+			RegisterNativeMember(type, "isWritable", NativeMemberIntrinsic.FieldIsWritable, NativeSymbols.Bool);
+		}
+		
+		return type;
+	}
 	
 	private List<MetadataItem> FindModuleItems(MetadataLoop loop, ModuleType module,
 		IReadOnlyDictionary<MetadataLoop, MetadataItem> active) => loop.Kind switch
