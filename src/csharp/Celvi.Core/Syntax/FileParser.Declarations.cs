@@ -72,7 +72,8 @@ public sealed partial class FileParser
 		Token identifier;
 		if (StartsContextualName(index))
 			identifier = Tokens[index++];
-		else if (!Match(ref index, out identifier, _topLevelContextualKeywords, TokenType.Identifier))
+		else if (!Match(ref index, out identifier, _topLevelContextualKeywords, TokenType.Identifier) &&
+		         !MatchComputedName(ref index, out identifier))
 			return false;
 		
 		var target = ParseImplTarget(ref index, identifier);

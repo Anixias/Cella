@@ -118,6 +118,72 @@ public sealed partial class FileParser
 		ParseTemplate(ref index, (ref i, members, cases, _) =>
 			ParseTemplateBody(ref i, block, matchedType, inEnum, cases, members), false);
 	
+	public TemplateNode? ParseTopLevelTemplateAt(int start)
+	{
+		var index = start;
+		return ParseTopLevelTemplate(ref index);
+	}
+	
+	private TemplateNode? ParseTopLevelTemplate(ref int index) =>
+		ParseTemplate(ref index, (ref i, members, _, _) => ParseTopLevelTemplateBody(ref i, members), false);
+	
+	private bool ParseTopLevelTemplateBody(ref int index, List<IDeclarationNode> declarations)
+	{
+		if (Match(ref index, out var openBrace, TokenType.OpOpenBrace))
+		{
+			while (!Match(ref index, TokenType.OpCloseBrace))
+			{
+				if (AtEnd(index))
+				{
+					ReportUnclosed(openBrace);
+					return false;
+				}
+				
+				if (!ParseTopLevelTemplateItem(ref index, declarations, true))
+					RecoverTopLevel(ref index, true);
+			}
+			
+			return true;
+		}
+		
+		if (!IsOnSameLine(index))
+			return ParseTopLevelTemplateItem(ref index, declarations, false);
+		
+		ReportExpected(index, "'{' or a new line");
+		return false;
+	}
+	
+	private bool ParseTopLevelTemplateItem(ref int index, List<IDeclarationNode> declarations, bool insideBraces)
+	{
+		var useIndex = index;
+		if (MatchUse(ref useIndex, out var useToken))
+		{
+			Report(useToken, "Cannot generate imports");
+			ParseImportExpression(ref useIndex);
+			index = useIndex;
+			return true;
+		}
+		
+		var extIndex = index;
+		if (StartsVisibleExternals(index) || Match(ref extIndex, _topLevelContextualKeywords, TokenType.KeywordExt))
+		{
+			Report(Tokens[index], "Cannot generate 'ext' blocks");
+			var count = declarations.Count;
+			var parsed = ParseTopLevelWithCuts(ref index, declarations, null, insideBraces);
+			declarations.RemoveRange(count, declarations.Count - count);
+			return parsed;
+		}
+		
+		if (!StartsTemplate(index))
+			return ParseTopLevelWithCuts(ref index, declarations, null, insideBraces);
+		
+		if (ParseTopLevelTemplate(ref index) is not { } nested)
+			return false;
+		
+		declarations.Add(nested);
+		return true;
+	}
+	
 	public TemplateNode? ParseRequirementTemplateAt(int start)
 	{
 		var index = start;

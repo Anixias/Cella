@@ -43,16 +43,6 @@ Error at generated_member_errors.ce:39:43
 39 │     "{field.name}Size": fun -> i32 => field.missing
                                                  ╘═════╛ Type 'typeOf[Pair].field' has no member 'missing'
 
-Hint at generated_member_errors.ce:42:3
-41 │ for field in typeOf(Pair).fields
-42 │     "{field.name}Broken": fun(self) -> i32 => (
-         ╘══════════════════╛ 'aBroken' is never used
-
-Hint at generated_member_errors.ce:42:3
-41 │ for field in typeOf(Pair).fields
-42 │     "{field.name}Broken": fun(self) -> i32 => (
-         ╘══════════════════╛ 'bBroken' is never used
-
 Error at generated_member_errors.ce:42:45
 41 │ for field in typeOf(Pair).fields
 42 │     "{field.name}Broken": fun(self) -> i32 => (

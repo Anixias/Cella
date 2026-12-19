@@ -1,0 +1,37 @@
+mod test
+
+use test.units.[Archer, Knight]
+
+for T in 3
+	x: fun {}
+
+for T in modOf(units).types
+	same: fun {}
+
+for T in modOf(units).types
+	"{typeOf(T).name}-x": fun {}
+
+for T in modOf(units).types
+	ext
+	{
+		puts: fun(text: cstr) -> i32
+	}
+
+for T in modOf(units).types
+{
+	use test.units.Archer
+}
+
+for T in modOf(units).functions
+	y: fun {}
+
+for T in modOf(units).types
+	"{typeOf(T).name}Copy": rec
+
+for T in modOf(test).types
+	"{typeOf(T).name}Again": rec
+
+main: fun
+{
+	val copy = ArcherCopyCopy()
+}

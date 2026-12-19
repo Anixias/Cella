@@ -42,50 +42,111 @@ public sealed partial class Resolver
 		return names;
 	}
 	
-	public (ImmutableArray<IDeclarationNode> Members, ImmutableArray<EnumCaseNode> Cases) ExpandTemplates(
-		ImmutableArray<IDeclarationNode> written, ImmutableArray<EnumCaseNode> writtenCases, ITypeNode? matchedType,
-		bool inEnum, ResolutionContext context)
+	public static bool HasTemplates(IDeclarationNode owner) => owner switch
 	{
-		var members = new List<IDeclarationNode>();
-		var cases = new List<EnumCaseNode>(writtenCases);
-		var previous = Diagnostics.Redirect(Templates.Diagnostics);
-		try
+		FileNode file => file.WrittenDeclarations.Any(static declaration => declaration is TemplateNode),
+		RecordNode record => record.WrittenMembers.Any(static member => member is TemplateNode),
+		EnumNode enumNode => enumNode.WrittenMembers.Any(static member => member is TemplateNode),
+		TraitNode trait => trait.WrittenMembers.Any(static member => member is TemplateNode) ||
+		                   !trait.RequirementTemplates.IsEmpty,
+		ImplNode impl => impl.WrittenMembers.Any(static member => member is TemplateNode),
+		_ => false
+	};
+	
+	public static void ResetTemplates(IDeclarationNode owner)
+	{
+		switch (owner)
 		{
-			var output = new TemplateOutput(members, cases, matchedType, inEnum);
-			var reporting = context with { Diagnostics = Diagnostics };
-			foreach (var member in written)
-			{
-				if (member is TemplateNode template)
-					Expand(template, reporting, new Dictionary<string, Symbol>(), [], output);
-				else
-					members.Add(member);
-			}
+			case FileNode file:
+				file.Declarations = [..file.WrittenDeclarations.Where(static node => node is not TemplateNode)];
+				break;
+			
+			case RecordNode record:
+				record.Members = [..record.WrittenMembers.Where(static member => member is not TemplateNode)];
+				break;
+			
+			case EnumNode enumNode:
+				enumNode.Members = [..enumNode.WrittenMembers.Where(static member => member is not TemplateNode)];
+				enumNode.Cases = enumNode.WrittenCases;
+				break;
+			
+			case TraitNode trait:
+				trait.Members = [..trait.WrittenMembers.Where(static member => member is not TemplateNode)];
+				trait.Requirements.Traits = trait.Requirements.WrittenTraits;
+				break;
+			
+			case ImplNode impl:
+				impl.Members = [..impl.WrittenMembers.Where(static member => member is not TemplateNode)];
+				break;
 		}
-		finally
-		{
-			Diagnostics.Redirect(previous);
-		}
-		
-		return ([..members], [..cases]);
 	}
 	
-	public ImmutableArray<ITypeNode> ExpandRequirements(ImmutableArray<TemplateNode> templates,
-		ResolutionContext context)
+	public void ExpandTemplates(IDeclarationNode owner, ResolutionContext context)
 	{
-		var output = new TemplateOutput([], [], null, false) { InRequirements = true };
 		var previous = Diagnostics.Redirect(Templates.Diagnostics);
 		try
 		{
-			var reporting = context with { Diagnostics = Diagnostics };
-			foreach (var template in templates)
-				Expand(template, reporting, new Dictionary<string, Symbol>(), [], output);
+			ExpandOwner(owner, context with { Diagnostics = Diagnostics }, new Dictionary<string, Symbol>(), []);
 		}
 		finally
 		{
 			Diagnostics.Redirect(previous);
 		}
+	}
+	
+	private void ExpandOwner(IDeclarationNode owner, ResolutionContext context,
+		IReadOnlyDictionary<string, Symbol> names, ImmutableArray<TemplateChoice> outer)
+	{
+		switch (owner)
+		{
+			case FileNode file:
+				file.Declarations = ExpandList(file.WrittenDeclarations, context, names, outer,
+					new([], [], null, false) { AtTopLevel = true });
+				
+				break;
+			
+			case RecordNode record:
+				record.Members = ExpandList(record.WrittenMembers, context, names, outer, new([], [], null, false));
+				break;
+			
+			case EnumNode enumNode:
+				var output = new TemplateOutput([], [..enumNode.WrittenCases], enumNode.MatchedType, true);
+				enumNode.Members = ExpandList(enumNode.WrittenMembers, context, names, outer, output);
+				enumNode.Cases = [..output.Cases];
+				break;
+			
+			case TraitNode trait:
+				trait.Members = ExpandList(trait.WrittenMembers, context, names, outer, new([], [], null, false));
+				var requirements = new TemplateOutput([], [], null, false) { InRequirements = true };
+				foreach (var template in trait.RequirementTemplates)
+					Expand(template, context, names, outer, requirements);
+				
+				trait.Requirements.Traits = [..trait.Requirements.WrittenTraits, ..requirements.Traits];
+				break;
+			
+			case ImplNode impl:
+				var implContext = context.ContainingType is null
+					? context with { ContainingType = context.ResolveType(impl.Target) }
+					: context;
+				
+				impl.Members = ExpandList(impl.WrittenMembers, implContext, names, outer, new([], [], null, false));
+				break;
+		}
+	}
+	
+	private ImmutableArray<IDeclarationNode> ExpandList(ImmutableArray<IDeclarationNode> written,
+		ResolutionContext context, IReadOnlyDictionary<string, Symbol> names, ImmutableArray<TemplateChoice> outer,
+		TemplateOutput output)
+	{
+		foreach (var member in written)
+		{
+			if (member is TemplateNode template)
+				Expand(template, context, names, outer, output);
+			else
+				output.Members.Add(member);
+		}
 		
-		return [..output.Traits];
+		return [..output.Members];
 	}
 	
 	private sealed record TemplateOutput
@@ -97,6 +158,7 @@ public sealed partial class Resolver
 	)
 	{
 		public bool InRequirements { get; init; }
+		public bool AtTopLevel { get; init; }
 		public List<ITypeNode> Traits { get; } = [];
 	}
 	
@@ -140,9 +202,7 @@ public sealed partial class Resolver
 		}
 		
 		var parser = new FileParser(tokens.ToImmutable(), template.FileName, template.FullPath, template.Flags);
-		var copy = output.InRequirements
-			? parser.ParseRequirementTemplateAt(template.Start)
-			: parser.ParseTemplateAt(template.Start, output.MatchedType, output.InEnum);
+		var copy = ParseCopy(parser, template, output);
 		
 		if (copy is null)
 			return;
@@ -161,6 +221,8 @@ public sealed partial class Resolver
 			{
 				output.Members.Add(member);
 				Templates.Choices[member] = choices;
+				if (output.AtTopLevel && HasTemplates(member))
+					ExpandOwner(member, context, names, choices);
 			}
 		}
 		
@@ -169,6 +231,16 @@ public sealed partial class Resolver
 			output.Cases.Add(enumCase);
 			Templates.Choices[enumCase] = choices;
 		}
+	}
+	
+	private static TemplateNode? ParseCopy(FileParser parser, TemplateNode template, TemplateOutput output)
+	{
+		if (output.InRequirements)
+			return parser.ParseRequirementTemplateAt(template.Start);
+		
+		return output.AtTopLevel
+			? parser.ParseTopLevelTemplateAt(template.Start)
+			: parser.ParseTemplateAt(template.Start, output.MatchedType, output.InEnum);
 	}
 	
 	private string? ComputeName(Token token, ResolutionContext context)

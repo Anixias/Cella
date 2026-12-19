@@ -123,7 +123,8 @@ public sealed partial class Resolver
 	private IEnumerable<(IResolvedDeclarationNode Node, Token Name)> FindDeclarations(
 		IEnumerable<IResolvedDeclarationNode> declarations)
 	{
-		foreach (var declaration in declarations)
+		foreach (var declaration in
+		         declarations.Where(declaration => !Templates.Choices.ContainsKey(declaration.Syntax)))
 		{
 			switch (declaration)
 			{

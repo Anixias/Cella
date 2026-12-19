@@ -176,15 +176,14 @@ public sealed partial class Builder
 		TemplateTable ExpandTemplates()
 		{
 			var table = new TemplateTable();
-			var owners = files.SelectMany(static file => file.Declarations).Where(HasTemplates).ToList();
+			List<IDeclarationNode> owners =
+			[
+				..files.Where(Resolver.HasTemplates),
+				..files.SelectMany(static file => file.WrittenDeclarations).Where(Resolver.HasTemplates)
+			];
+			
 			foreach (var owner in owners)
-			{
-				SetMembers(owner, [..GetWrittenMembers(owner).Where(static member => member is not TemplateNode)],
-					owner is EnumNode written ? written.WrittenCases : []);
-				
-				if (owner is TraitNode reset)
-					reset.Requirements.Traits = reset.Requirements.WrittenTraits;
-			}
+				Resolver.ResetTemplates(owner);
 			
 			if (owners.Count == 0)
 				return table;
@@ -195,20 +194,8 @@ public sealed partial class Builder
 			expander.Diagnostics.Gate = null;
 			foreach (var owner in owners)
 			{
-				if (!collector.MemberContexts.TryGetValue(owner, out var context))
-					continue;
-				
-				var enumNode = owner as EnumNode;
-				var (members, cases) = expander.ExpandTemplates(GetWrittenMembers(owner),
-					enumNode?.WrittenCases ?? [], enumNode?.MatchedType, enumNode is not null, context);
-				
-				SetMembers(owner, members, cases);
-				if (owner is TraitNode { RequirementTemplates.IsEmpty: false } trait)
-					trait.Requirements.Traits =
-					[
-						..trait.Requirements.WrittenTraits,
-						..expander.ExpandRequirements(trait.RequirementTemplates, context)
-					];
+				if (collector.MemberContexts.TryGetValue(owner, out var context))
+					expander.ExpandTemplates(owner, context);
 			}
 			
 			snapshot.Restore();
@@ -682,43 +669,6 @@ public sealed partial class Builder
 			ImportedFunctions = ownImports,
 			ImportedGlobals = ownGlobalImports
 		};
-	}
-	
-	private static ImmutableArray<IDeclarationNode> GetWrittenMembers(IDeclarationNode owner) => owner switch
-	{
-		RecordNode record => record.WrittenMembers,
-		EnumNode enumNode => enumNode.WrittenMembers,
-		TraitNode trait => trait.WrittenMembers,
-		ImplNode impl => impl.WrittenMembers,
-		_ => []
-	};
-	
-	private static bool HasTemplates(IDeclarationNode owner) =>
-		GetWrittenMembers(owner).Any(static member => member is TemplateNode) ||
-		owner is TraitNode { RequirementTemplates.IsEmpty: false };
-	
-	private static void SetMembers(IDeclarationNode owner, ImmutableArray<IDeclarationNode> members,
-		ImmutableArray<EnumCaseNode> cases)
-	{
-		switch (owner)
-		{
-			case RecordNode record:
-				record.Members = members;
-				break;
-			
-			case EnumNode enumNode:
-				enumNode.Members = members;
-				enumNode.Cases = cases;
-				break;
-			
-			case TraitNode trait:
-				trait.Members = members;
-				break;
-			
-			case ImplNode impl:
-				impl.Members = members;
-				break;
-		}
 	}
 	
 	private bool ReportErrors(ProjectInfo project, List<DiagnosticList> diagnostics)

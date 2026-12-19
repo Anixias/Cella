@@ -1,0 +1,67 @@
+mod test
+
+use test.units.[Archer, Describable, Knight, Saved, Wall]
+
+ext
+{
+	printf: fun(format: cstr, ...) -> i32
+}
+
+Describe: trait
+{
+	describe: fun(self) -> i32
+}
+
+for T in modOf(units).types
+	if T is Describable && !(T: Describe)
+		T: impl Describe
+		{
+			describe: fun(self) -> i32 => score(typeOf(T).fields.length)
+		}
+
+for T in modOf(units).types
+	if T is Saved
+	{
+		"make{typeOf(T).name}": fun -> T => T()
+		
+		"{typeOf(T).name}Changes": rec
+		{
+			for field in typeOf(T).fields
+				"{field.name}Changed": bool
+			
+			fieldCount: fun -> usize => typeOf(T).fields.length
+		}
+	}
+
+if sizeOf(Wall) > 100
+	limit: const i32 = 1
+
+if sizeOf(Wall) <= 100
+	limit: const i32 = 2
+
+flag: fun(value: bool) -> i32
+{
+	if value
+		ret 1
+	
+	ret 0
+}
+
+score: fun(fields: usize) -> i32
+{
+	if fields == 1
+		ret 10
+	
+	ret 20
+}
+
+show[T: Describe]: fun(value: T) -> i32 => value.describe()
+
+main: fun
+{
+	printf("%d %d %d\n", show(Archer(3)), show(Knight(4, 5)), show(Wall()))
+	val knight = makeKnight()
+	var changes = KnightChanges()
+	changes.armorChanged = true
+	printf("%d %d %d %d\n", knight.health, flag(changes.armorChanged), score(KnightChanges.fieldCount()), limit)
+}

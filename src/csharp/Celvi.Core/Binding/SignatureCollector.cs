@@ -574,11 +574,13 @@ public sealed partial class SignatureCollector
 		_builder.ImportEnvironments[file] = imports;
 		context = context with { Imports = imports };
 		_fileContexts[node] = context;
+		_memberContexts[node] = context;
 		
 		foreach (var declaration in node.Declarations)
 		{
+			var declarationContext = WithTemplate(context, declaration);
 			var symbol = _symbolTable.DeclarationSymbols[declaration];
-			_declarations[symbol] = new(declaration, WithTypeParameters(context, symbol));
+			_declarations[symbol] = new(declaration, WithTypeParameters(declarationContext, symbol));
 			if (symbol is EnumSymbol { HasPayload: false, IsMatch: false } enumType)
 				_typePool.RegisterEnumConversions(enumType);
 			
@@ -594,8 +596,8 @@ public sealed partial class SignatureCollector
 			};
 			
 			var memberContext = symbol is TraitSymbol traitSymbol
-				? context with { ContainingType = traitSymbol.Self, Trait = traitSymbol }
-				: context with { ContainingType = symbol as TypeSymbol };
+				? declarationContext with { ContainingType = traitSymbol.Self, Trait = traitSymbol }
+				: declarationContext with { ContainingType = symbol as TypeSymbol };
 			
 			_memberContexts[declaration] = memberContext;
 			foreach (var member in members)

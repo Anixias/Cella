@@ -1,0 +1,27 @@
+mod test.units
+
+use test.Describe
+
+Describable: pub rec
+
+Saved: pub rec
+
+#Describable
+Archer: pub rec
+{
+	range: i32
+}
+
+#Describable
+#Saved
+Knight: pub rec
+{
+	health: i32
+	armor: i32
+}
+
+#Describable
+Wall: pub rec impl Describe
+{
+	describe: fun(self) -> i32 => 7
+}

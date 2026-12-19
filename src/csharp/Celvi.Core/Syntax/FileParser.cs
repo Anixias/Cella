@@ -364,6 +364,20 @@ public sealed partial class FileParser
 			    StartsTopLevelDeclaration(index))
 				Report(Tokens[index], "Expected a new line before the next declaration");
 			
+			if (StartsTemplate(index))
+			{
+				if (ParseTopLevelTemplate(ref index) is { } template)
+					declarations.Add(template);
+				else
+					ResyncTopLevel(ref index);
+				
+				errorsAfterDeclaration = Diagnostics.ErrorCount;
+				moduleNameAllowed = false;
+				importsAllowed = false;
+				conditionAllowed = false;
+				continue;
+			}
+			
 			if (ParseTopLevelWithCuts(ref index, declarations, null))
 			{
 				errorsAfterDeclaration = Diagnostics.ErrorCount;
@@ -395,7 +409,7 @@ public sealed partial class FileParser
 			ModuleName = moduleName,
 			Imports = imports.ToImmutableArray(),
 			ImportCondition = importCondition,
-			Declarations = declarations.ToImmutableArray(),
+			WrittenDeclarations = declarations.ToImmutableArray(),
 			BrokenStatements = _brokenStatements,
 			BrokenDeclarations = _brokenDeclarations,
 			DeclarationsWithSyntaxErrors = _declarationsWithErrors,

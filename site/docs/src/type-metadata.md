@@ -1492,6 +1492,85 @@ if return
 
 Keeping the generated part in a trait of its own, like `VisitsStatements` here, keeps the main trait's `req` list short. Another `req` item can follow a generated one after a `+` at the end of its line.
 
+### At the top of a module
+
+A `for` or `if` between a module's declarations writes out whole functions, constants, variables, types and `impl` blocks. An `impl` for every marked type works like a derive, and testing the trait first skips types that already implement it:
+
+```celvi group=generated-module file=main.ce
+~ mod example
+~
+~ use example.units.[Archer, Knight, Named, Wall]
+~ use std.io.printLine
+~
+Describe: trait
+{
+	describe: fun(self) -> str
+}
+
+for T in modOf(units).types
+	if T is Named && !(T: Describe)
+		T: impl Describe
+		{
+			describe: fun(self) -> str => typeOf(T).name
+		}
+
+for T in modOf(units).types
+	if T is Named
+		"{typeOf(T).name}Changes": rec
+		{
+			for field in typeOf(T).fields
+				"{field.name}Changed": bool
+		}
+
+show[T: Describe]: fun(value: T) => printLine(value.describe())
+
+main: fun
+{
+	show(Archer(3))
+	show(Knight(4))
+	show(Wall())
+
+	var changes = KnightChanges()
+	changes.healthChanged = true
+	printLine("{changes.healthChanged}")
+}
+```
+
+```celvi group=generated-module file=units.ce
+mod example.units
+
+use example.Describe
+
+Named: pub rec
+
+#Named
+Archer: pub rec
+{
+	range: i32
+}
+
+#Named
+Knight: pub rec
+{
+	health: i32
+}
+
+#Named
+Wall: pub rec impl Describe
+{
+	describe: fun(self) -> str => "a wall"
+}
+```
+
+```output
+Archer
+Knight
+a wall
+true
+```
+
+Imports, modules and `ext` blocks can't be generated. Like everywhere else, the lists see only written declarations, so `modOf(example).types` doesn't list `KnightChanges`.
+
 ## Private fields
 
 A loop lists only the fields that can be read where it's written, and `fields.length` counts the same ones. A type's own members see its `pvt` fields, and so does a trait's default body looping over `Self`. Anywhere else, a loop sees the fields that code there could read by name. A generic function sees the same fields for every type it's given: those readable in its own module.

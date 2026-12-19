@@ -1,0 +1,46 @@
+Hint at main.ce:3:1
+2 │ 
+3 │ use test.units.[Archer, Knight]
+    ╘═════════════════════════════╛ Unused import
+
+Error at main.ce:5:10
+4 │ 
+5 │ for T in 3
+             ^ Cannot generate declarations from type 'integer literal'
+
+Error at main.ce:9:2
+8 │ for T in modOf(units).types
+9 │     same: fun {}
+        ╘══╛ 'same' is declared more than once with the same signature
+
+Error at main.ce:12:2
+11 │ for T in modOf(units).types
+12 │     "{typeOf(T).name}-x": fun {}
+         ╘══════════════════╛ 'Archer-x' is not a valid name
+
+Error at main.ce:12:2
+11 │ for T in modOf(units).types
+12 │     "{typeOf(T).name}-x": fun {}
+         ╘══════════════════╛ 'Knight-x' is not a valid name
+
+Error at main.ce:15:2
+14 │ for T in modOf(units).types
+15 │     ext
+         ╘═╛ Cannot generate 'ext' blocks
+
+Error at main.ce:22:2
+21 │ {
+22 │     use test.units.Archer
+         ╘═╛ Cannot generate imports
+
+Error at main.ce:25:10
+24 │ 
+25 │ for T in modOf(units).functions
+              ╘════════════════════╛ Cannot generate declarations from functions
+
+Error at main.ce:36:13
+35 │ {
+36 │     val copy = ArcherCopyCopy()
+                    ╘══════════════╛ Symbol 'ArcherCopyCopy' not found in this scope
+
+[compilation failed]

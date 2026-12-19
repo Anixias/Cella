@@ -17,8 +17,9 @@ public sealed partial class Resolver
 		_resolutionContexts.Push(CreateFileContext(file));
 		
 		var resolvedDeclarations = new List<IResolvedDeclarationNode>(node.Declarations.Length);
+		ResolveTemplateHeaders(node.WrittenDeclarations);
 		foreach (var declaration in node.Declarations)
-			resolvedDeclarations.Add(VisitNode(declaration));
+			resolvedDeclarations.AddRange(InTemplate(declaration, written => [VisitNode(written)]));
 		
 		RecordPanicTarget(file, node);
 		resolvedDeclarations.AddRange(_lambdas.Where(lambda => lambda.FunctionInfo.File == file));

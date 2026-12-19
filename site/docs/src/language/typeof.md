@@ -94,6 +94,13 @@ Name: trait req Trait +
 	for Name in list
 		if condition
 			Trait[Name]
+
+for Name in list
+	if condition
+		Name: impl Trait
+		{
+			members
+		}
 ```
 
 ## Descriptions
@@ -174,7 +181,7 @@ A loop over `typeOf(T).constants` runs once per constant of the type, and `name.
 
 ## Generated declarations
 
-A `for` or `if` among the members of a record, enum, trait or `impl` block, or in a trait's `req` list, writes out what it holds once for each item, or once if its constant condition holds. Its list must be fields, cases, types or type arguments. A string in a member's or case's name position names it, and `field.type` is the field's type wherever a type goes. Each copy is checked like written code. The lists and conditions see only the declarations written in the code. [Generating declarations](../type-metadata.md#generating-declarations) has examples.
+A `for` or `if` among the members of a record, enum, trait or `impl` block, in a trait's `req` list, or between a module's declarations, writes out what it holds once for each item, or once if its constant condition holds. Its list must be fields, cases, types or type arguments. A string in a member's or case's name position names it, and `field.type` is the field's type wherever a type goes. Each copy is checked like written code. The lists and conditions see only the declarations written in the code. [Generating declarations](../type-metadata.md#generating-declarations) has examples.
 
 ## Private fields
 
@@ -214,6 +221,8 @@ A loop lists only the fields readable where it's written, and `length` counts th
 | Cannot generate requirements from type 'integer literal' | A generated requirement's list isn't a list of items. |
 | 'a-x' is not a valid name | A computed name isn't a name. |
 | Expected a trait | A generated requirement is something other than a trait. |
+| Cannot generate imports | A `use` is inside a generated declaration. |
+| Cannot generate 'ext' blocks | An `ext` block is inside a generated declaration. |
 
 ## See also
 
